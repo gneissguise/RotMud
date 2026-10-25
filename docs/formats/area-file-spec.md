@@ -17,7 +17,7 @@ cursor over `ReadOnlySpan<char>` with the same semantics and no allocation.
 | --- | --- | --- |
 | `fread_letter` | Skips whitespace, returns the next single character. | EOF returns the EOF value; the caller reports a boot error. |
 | `fread_number` | Skips whitespace. Accepts an optional `+` or `-`. Reads decimal digits. If the next character is `\|`, recursively reads another number and adds it. | Any non-digit after the sign is a fatal "bad format" error. |
-| `fread_flag` | Skips whitespace. Accepts a leading `-` for negation. Reads a run of ASCII letters as bit tokens, then decimal digits, then an optional `\|` followed by another flag expression. | None; unknown letters simply contribute zero. |
+| `fread_flag` | Skips whitespace. Accepts a leading `-` for negation. Reads a run of ASCII letters as bit tokens, then decimal digits, then an optional `\|` followed by another flag expression. | None; characters outside the letter and digit ranges end the token and are pushed back. |
 | `fread_word` | Skips whitespace, then reads one whitespace-delimited token. Accepts `'...'` and `"..."` quoted forms. | Overlong word is a fatal error. |
 | `fread_string` | Skips leading whitespace. Reads until `~`. Interior `\n` is stored as `\n\r`; `\r` is dropped. A leading `~` yields the empty string. | EOF before `~` is a boot error. |
 | `fread_to_eol` | Consumes the rest of the current line. | None. |
@@ -389,21 +389,30 @@ Vintage ROM area files use the same letter encoding but a different semantic
 table in places. The normalizer (`Rom24Normalizer`, milestone 1.6) detects the
 flavor and applies these rules:
 
-1. **Sanctuary.** ROM `AFF_SANCTUARY` is `H`, `1 << 7`. ROT moved sanctuary to
+1. **Flavor detection.** A legacy `#AREA` header starts with a format string.
+   If the string starts with `ROM`, the file is `AreaFlavor.Rom24`; otherwise
+   it is `AreaFlavor.Rot14`. Modern `#AREADATA` files are always ROT 1.4. The
+   detected value is stored in `AreaFile.Flavor`.
+2. **Sanctuary.** ROM `AFF_SANCTUARY` is `H`, `1 << 7`. ROT moved sanctuary to
    `shielded_by` as `SHD_SANCTUARY`, also `H`, `1 << 7`. The normalizer clears
-   `AffectedBy.Sanctuary` (there is no such ROT bit) and sets
-   `ShieldFlags.Sanctuary`.
-2. **Stun.** ROT stores `int Stun` as a round counter. ROM has no equivalent;
-   the normalizer initializes it to 0.
+   the legacy `affected_by` bit and sets `ShieldFlags.Sanctuary`.
 3. **Affected-by gaps.** ROT leaves bits `B`, `H`, `N`, and `O` unused in
-   `affected_by`. A ROM file that sets one of those bits must not be allowed to
-   alias an unrelated ROT effect.
-4. **Section names.** `#MOBOLD`/`#OBJOLD` and `#AREA` indicate older content;
+   `affected_by`. The normalizer clears those bits so a ROM value cannot alias
+   an unrelated ROT effect. Sanctuary (`H`) is the only gap bit with a ROT
+   destination in this milestone; the others are dropped.
+4. **Stun.** ROT stores `int Stun` as a round counter. ROM has no equivalent.
+   Stun is runtime state on the character, initialized to 0 when the character
+   is created (Phase 2.2); the normalizer adds no prototype stun field.
+5. **Section names.** `#MOBOLD`/`#OBJOLD` and `#AREA` indicate older content;
    `#MOBILES`/`#OBJECTS` and `#AREADATA` indicate current content. Both may
    appear in one file.
-5. **Race tables.** Modern records OR race bits into `act`, `affected_by`,
+6. **Race tables.** Modern records OR race bits into `act`, `affected_by`,
    `shielded_by`, and the flag groups. Normalization must not double-apply them
    when a record is reloaded.
+
+The normalizer adjusts flag semantics on records the ROT loader already parsed.
+It does not introduce a second field-order parser for raw ROM records whose
+column layout differs from ROT.
 
 ## 14. Port checklist
 

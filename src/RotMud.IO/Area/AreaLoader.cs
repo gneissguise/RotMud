@@ -7,9 +7,9 @@ using RotMud.IO.Lexing;
 namespace RotMud.IO.Area;
 
 /// <summary>
-/// Loads one ROT 1.4 <c>.are</c> file. Section dispatch, field order, and the
-/// legacy conversions mirror <c>boot_db</c>, <c>db2.c</c>, and the loaders in
-/// <c>ROT1_4Src/src/db.c</c>.
+/// Loads one ROT 1.4 <c>.are</c> file and normalizes ROM 2.4 flag semantics.
+/// Section dispatch, field order, and the legacy conversions mirror
+/// <c>boot_db</c>, <c>db2.c</c>, and the loaders in <c>ROT1_4Src/src/db.c</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,6 +28,11 @@ namespace RotMud.IO.Area;
 /// <c>#HELPS</c> or <c>#SOCIALS</c> and no area header. The C loader keeps that
 /// data in global lists outside any area; this loader returns a synthesized
 /// header so every file produces an <see cref="AreaFile"/>.
+/// </para>
+/// <para>
+/// The returned area records its source in <see cref="AreaFile.Flavor"/>. A
+/// ROM 2.4 flavored file is passed through <see cref="Rom24Normalizer"/> before
+/// it is returned.
 /// </para>
 /// </remarks>
 public static class AreaLoader
@@ -49,7 +54,7 @@ public static class AreaLoader
         var context = new LoadContext(sourceName);
         var lexer = new AreaSpanLexer(text, sourceName);
         context.Parse(ref lexer);
-        return context.Build();
+        return Rom24Normalizer.Normalize(context.Build());
     }
 
     private sealed class LoadContext
@@ -91,6 +96,7 @@ public static class AreaLoader
         private readonly List<(int RoomVnum, int Door, int LockState)> _pendingDoorResets = [];
 
         private AreaHeader? _header;
+        private AreaFlavor _flavor = AreaFlavor.Rot14;
 
         public LoadContext(string sourceName)
         {
@@ -186,6 +192,7 @@ public static class AreaLoader
             return new AreaFile
             {
                 Header = _header ?? SynthesizeHeader(),
+                Flavor = _flavor,
                 Mobiles = _mobiles,
                 Objects = _objects,
                 Rooms = _rooms,
@@ -198,6 +205,7 @@ public static class AreaLoader
         private void ParseAreaData(ref AreaSpanLexer lexer)
         {
             RequireNoHeader(ref lexer);
+            _flavor = AreaFlavor.Rot14;
 
             string name = "New Area";
             string builders = "";
@@ -257,7 +265,8 @@ public static class AreaLoader
         {
             RequireNoHeader(ref lexer);
 
-            _ = ReadString(ref lexer); // Format description, discarded by the C loader.
+            ReadOnlySpan<char> formatString = lexer.ReadTildeString();
+            _flavor = Rom24Normalizer.DetectFlavor(formatString);
             string fileName = ReadString(ref lexer);
             string name = ReadString(ref lexer);
             string credits = ReadString(ref lexer);

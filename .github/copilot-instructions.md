@@ -60,7 +60,7 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
   - Object `value[]` layout varies by item type (weapon, container/pit, drink/fountain, wand/staff, potion/pill/scroll, default).
   - Mob records: `ac[4]` values are stored `* 10`; hit, mana, and damage are dice triples; `wealth` is a plain number.
 - **Dice Rolls:** Zero-allocation stack parsing for `DiceRoll` (`Count d Sides + Bonus`, for example `3d8+12` and `18d9+100`). Area files write a literal `+`; negative bonuses, if supported at all, are a port extension.
-- **ROM 2.4 Area Compatibility:** When loading vintage ROM 2.4 areas, detect format flavor and normalize: map legacy `AFF_SANCTUARY` (`H`, `1 << 7` in both ROM and ROT) into ROT's `ShieldFlags.Sanctuary` (`SHD_SANCTUARY`, `H`, `1 << 7`), and initialize the `stunned` counter to `0`.
+- **ROM 2.4 Area Compatibility:** When loading vintage ROM 2.4 areas, detect format flavor from the legacy `#AREA` format string (`ROM` without `ROT` means ROM 2.4; `#AREADATA` is ROT 1.4) and normalize: map legacy `AFF_SANCTUARY` (`H`, `1 << 7` in both ROM and ROT) into ROT's `ShieldFlags.Sanctuary` (`SHD_SANCTUARY`, `H`, `1 << 7`), clear the unused `affected_by` bits `B`, `H`, `N`, and `O`, and leave stun to runtime initialization (a new character starts at `Stun = 0`).
 
 ---
 

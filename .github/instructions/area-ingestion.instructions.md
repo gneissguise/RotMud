@@ -15,5 +15,5 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Section dispatch: `$`, `AREA`, `AREADATA`, `HELPS`, `MOBOLD`, `MOBILES`, `MOBPROGS`, `OBJOLD`, `OBJECTS`, `RESETS`, `ROOMS`, `SHOPS`, `SOCIALS`, `SPECIALS`.
 - Parse both `#MOBOLD`/`#MOBILES` and `#OBJOLD`/`#OBJECTS`.
 - Door, reset, vnum, object condition, `value[]`, and mob AC details are in `.github/copilot-instructions.md` Section 4.
-- ROM 2.4 normalization maps legacy `AFF_SANCTUARY` (`1 << 7`) to `ShieldFlags.Sanctuary` and sets `stunned = 0`.
+- ROM 2.4 normalization detects flavor from the legacy `#AREA` format string, maps legacy `AFF_SANCTUARY` (`1 << 7`) to `ShieldFlags.Sanctuary`, clears the unused `affected_by` bits `B`, `H`, `N`, and `O`, and leaves stun to runtime initialization (a new character starts at `Stun = 0`).
 - Read `.are` files unmodified. Never rewrite source area files.

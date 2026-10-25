@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `AreaFlavor`, `AreaFile.Flavor`, and `Rom24Normalizer`: legacy ROM 2.4
+  areas are detected from the `#AREA` format string, sanctuary moves to
+  `shielded_by`, and unused `affected_by` bits are cleared (`ROADMAP`
+  milestone 1.6).
+- `Rom24NormalizerTests`: flavor detection, sanctuary and gap-bit
+  normalization, ROT pass-through, and loader integration.
 - `src/RotMud.IO/Area/` area ingestion: `AreaLoader` dispatches every ROT 1.4
   section, `AreaFile` carries the parsed result, and `AreaLookups` ports the
   word-to-number tables from `const.c`, `tables.c`, `clans.c`, and
@@ -91,6 +97,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Legacy `#AREA` headers retain the format string long enough to distinguish
+  ROM 2.4 from ROT 1.4. The detected flavor is stored on `AreaFile.Flavor`.
+- ROM 2.4 normalization leaves stun to the runtime character: area records
+  carry no stun column, and `Vitals.Stun` starts at 0 in Phase 2.2.
 - MobProg bindings are stored in execution order, so the last `M` block in a
   mobile record runs first, matching the C prepend in `db2.c`.
 - The area loader normalizes legacy `#AREA`, `#MOBOLD`, and `#OBJOLD` records
