@@ -59,9 +59,9 @@ Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.
 
 ## Phase 1: Ingestion & Compatibility Layer
 
-[STATUS: NOT STARTED]
+[STATUS: IN PROGRESS]
 
-- [ ] **1.1** Span cursor. File: `src/RotMud.IO/Lexing/AreaSpanLexer.cs`. Namespace: `RotMud.IO.Lexing`. `ref struct` over `ReadOnlySpan<char>` with `ReadTildeString`, `ReadNumber`, `ReadWordSpan`, `ReadLetter`, `ReadFlag`, `ReadToEol`. Zero allocation; strips `\r`; leading `\n` clean on tilde strings. Verify: xUnit `AreaSpanLexerTests` (tilde, CRLF, signed numbers with `|`, flag negation). Depends: Phase 0.
+- [x] **1.1** Span cursor. File: `src/RotMud.IO/Lexing/AreaSpanLexer.cs`. Namespace: `RotMud.IO.Lexing`. `ref struct` over `ReadOnlySpan<char>` with `ReadTildeString`, `ReadNumber`, `ReadWordSpan`, `ReadLetter`, `ReadFlag`, `ReadToEol`. Zero allocation; strips `\r`; leading `\n` clean on tilde strings. Verify: xUnit `AreaSpanLexerTests` (tilde, CRLF, signed numbers with `|`, flag negation). Depends: Phase 0.
 - [ ] **1.2** Dice. Files: `src/RotMud.Core/Dice/DiceRoll.cs`, `src/RotMud.Core/Dice/DiceRollParser.cs`. Namespace: `RotMud.Core.Dice`. Stack parser for `3d8+12`, `18d9+100`, `2d6+3`; roll via `Random.Shared`. Verify: xUnit `DiceRollParserTests`, `DiceRollRollTests`. Depends: Phase 0. Parallel with 1.1.
 - [ ] **1.3** 64-bit flags. Files: `src/RotMud.Core/Flags/ActFlags.cs`, `AffectedBy.cs`, `ShieldFlags.cs`, `WearFlags.cs`, `RoomFlags.cs`, `OffenseFlags.cs`, `ImmunityFlags.cs`, `ResistanceFlags.cs`, `VulnerabilityFlags.cs`, `FlagParser.cs`. Namespace: `RotMud.Core.Flags`. `[Flags] enum : ulong`; `FlagParser` maps `A`=1<<0 ... `Z`=1<<25, `a`=1<<26 ... `z`=1<<51; supports `-` negation and `|` OR. Verify: xUnit `FlagParserTests`. Depends: Phase 0. Parallel with 1.1.
 - [ ] **1.4** Area records. Files: `src/RotMud.Core/Domain/AreaHeader.cs`, `MobileData.cs`, `ObjectData.cs`, `RoomData.cs`, `DoorData.cs`, `ResetData.cs`, `ShopData.cs`, `MobProgData.cs`, `ExtraDescription.cs`. Namespace: `RotMud.Core.Domain`. Plain record types matching ROT field layout. Verify: compile; consumed by 1.5. Depends: 1.2, 1.3.
@@ -183,3 +183,6 @@ Parallel opportunities: Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) vs IO-side (1.1
 2026-10-24: [Implemented] - Audited the docs against `ROT1_4Src/`; corrected MobProg keyword behavior, added the remaining flag vectors, documented socials and exit fixups, and added security, operations, testing, client, OLC, and glossary references (milestone 0.12 complete).
 2026-10-24: [Modified] - Polished the docs set: unified status labels, terminology, related-document sections, and added a status legend, reading paths, and a C source map to `docs/README.md`.
 2026-10-24: [Architectural Decision] - Phase 0 remains `[STATUS: IN PROGRESS]` because optional milestone 0.9 (GitHub Actions CI) is still open.
+2026-10-25: [Implemented] - Added `AreaSpanLexer` and `AreaFormatException` in `src/RotMud.IO/Lexing/`, with `AreaSpanLexerTests`, a `WordScanBenchmarks` rework, and a new `TildeStringBenchmarks` (milestone 1.1 complete; Phase 1 in progress).
+2026-10-25: [Architectural Decision] - The `WordScanBenchmarks` scaffolding is now a real `AreaSpanLexer.ReadWordSpan` comparison, superseding the 2026-10-24 note that it would be replaced in Phase 1. A dice benchmark is still pending with milestone 1.2.
+2026-10-25: [Fixed] - `AreaSpanLexer.ReadNumber` applies the sign before the `|` chain, matching `db.c:2714-2718`; `-1|2` is `1`, not `-3`.

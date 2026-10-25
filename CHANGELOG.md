@@ -11,8 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `global.json` pinning SDK `10.0.302` with `rollForward: latestFeature`.
 - `benchmarks/RotMud.Benchmarks`, a BenchmarkDotNet 0.15.8 harness registered in
-  `RotMud.slnx`, with a `WordScanBenchmarks` smoke benchmark comparing span word
-  scanning against `string.Split`.
+  `RotMud.slnx`, with `WordScanBenchmarks` (`AreaSpanLexer.ReadWordSpan` against
+  `string.Split`) and `TildeStringBenchmarks` (multi-line `ReadTildeString`).
+- `src/RotMud.IO/Lexing/AreaSpanLexer.cs` and `AreaFormatException`: a
+  zero-allocation span cursor mirroring `fread_letter`, `fread_number`,
+  `fread_flag`, `fread_word`, `fread_string`, and `fread_to_eol`, reporting line
+  and column on malformed input (`ROADMAP` milestone 1.1).
+- `AreaSpanLexerTests`: behavior tests for CRLF rewriting, quoted words, `|`
+  chains, two's complement flag negation, and allocation assertions.
 - VS Code task set in `.vscode/tasks.json`: `rotmud: build`, `rotmud: test`,
   `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and
   `rotmud: benchmark (smoke)` (a single dry job).
@@ -49,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Reworked `WordScanBenchmarks` to compare `AreaSpanLexer.ReadWordSpan` against
+  `string.Split`, and added `TildeStringBenchmarks` for the multi-line
+  `ReadTildeString` path.
 - Polished the `docs/` reference set: consistent status labels, mobile and
   MobProg terminology, related-document sections, a status legend, reading
   paths, and a C source map in `docs/README.md`.
@@ -57,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `AreaSpanLexer.ReadNumber` applies the sign to the leading term before adding
+  `|` chained values, matching `fread_number` in `db.c` (`-1|2` is `1`).
 - Corrected MobProg documentation against `mob_prog.c`: `mobexists` and
   `objexists` match names only, `exists` and `class` are accepted keywords that
   are not implemented, `$r`/`$R` pick player characters, and `grpsize` counts
