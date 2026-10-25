@@ -38,6 +38,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FlagParserTests` and `FlagVectorTests`: parsing behavior, allocation
   assertions, single-bit structural checks, letter round trips, and spot checks
   against the C header.
+- `src/RotMud.Core/Domain/`: area prototype records for headers, mobiles,
+  objects, rooms, doors, resets, shops, MobProgs, extra descriptions, and
+  affects. They mirror the `merc.h` field layout and reuse `DiceRoll` and the
+  flag vectors (`ROADMAP` milestone 1.4).
+- `ExitFlags`, plus `MobProgTrigger`, `MobProgBinding`, and `AffectWhere` for
+  door state, MobProg triggers, resolved program bindings, and affect targets.
+- `AreaRecordTests`: fixed slot counts, loader defaults, and trigger and affect
+  discriminants.
 - VS Code task set in `.vscode/tasks.json`: `rotmud: build`, `rotmud: test`,
   `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and
   `rotmud: benchmark (smoke)` (a single dry job).
@@ -74,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documented `ExitFlags` (doors) and the `MobProgTrigger` mapping in the flag
+  reference, and renumbered the following sections.
 - Reworked `FlagParser` pipe handling into a bounded loop that tracks the
   running sign, so long chains cannot exhaust the stack. Parsing results are
   unchanged.
@@ -94,6 +104,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Corrected the `ShopData` profit comments: `profit_buy` applies when a player
+  buys from the shop and `profit_sell` when a player sells to it, matching
+  `get_cost`.
 - Corrected the flag reference: negation sign-extends, so a 64-bit `-AB` is
   `0UL - 3UL`, not `~3UL`, and `|` chains add rather than OR (`A|A` is 2).
 - `AreaSpanLexer.ReadNumber` applies the sign to the leading term before adding

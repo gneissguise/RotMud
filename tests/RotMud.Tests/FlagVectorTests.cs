@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Reflection;
+using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
 namespace RotMud.Tests;
@@ -21,6 +22,7 @@ public class FlagVectorTests
         typeof(WearFlags),
         typeof(RoomFlags),
         typeof(ExtraFlags),
+        typeof(ExitFlags),
         typeof(OffenseFlags),
         typeof(ImmunityFlags),
         typeof(ResistanceFlags),
@@ -29,6 +31,7 @@ public class FlagVectorTests
         typeof(PartFlags),
         typeof(CommFlags),
         typeof(WiznetFlags),
+        typeof(MobProgTrigger),
     };
 
     [Theory]
@@ -91,6 +94,8 @@ public class FlagVectorTests
         Assert.Equal(1UL << 0, (ulong)WearFlags.Take);
         Assert.Equal(1UL << 17, (ulong)WearFlags.WearFace);
         Assert.Equal(1UL << 23, (ulong)RoomFlags.Locked);
+        Assert.Equal(1UL << 0, (ulong)ExitFlags.IsDoor);
+        Assert.Equal(1UL << 11, (ulong)ExitFlags.NoLock);
         Assert.Equal(1UL << 28, (ulong)ExtraFlags.QuestPoint);
         Assert.Equal(1UL << 21, (ulong)OffenseFlags.Feed);
         Assert.Equal(1UL << 25, (ulong)ImmunityFlags.Iron);
@@ -98,6 +103,7 @@ public class FlagVectorTests
         Assert.Equal(1UL << 24, (ulong)PartFlags.Tusks);
         Assert.Equal(1UL << 30, (ulong)CommFlags.NoAnnounce);
         Assert.Equal(1UL << 19, (ulong)WiznetFlags.Spam);
+        Assert.Equal(1UL << 15, (ulong)MobProgTrigger.Surr);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 # Bitvectors and Flags
 
-**Status:** reference manual for `src/RotMud.Core/Flags/` (milestone 1.3) and
-`src/RotMud.IO/Lexing/AreaSpanLexer.ReadFlag` (milestone 1.1).
+**Status:** reference manual for `src/RotMud.Core/Flags/` (milestones 1.3 and
+1.4) and `src/RotMud.IO/Lexing/AreaSpanLexer.ReadFlag` (milestone 1.1).
 
 ROT stores every flag set as a bitvector. The file format writes letters, one
 character per bit. The port stores `ulong` and exposes each set as a distinct
@@ -161,7 +161,7 @@ apply to all bits, but many are not used by the shipped areas.
 | `E` | 4 | 16 | `AFF_DETECT_MAGIC` |
 | `F` | 5 | 32 | `AFF_DETECT_HIDDEN` |
 | `G` | 6 | 64 | `AFF_DETECT_GOOD` |
-| `H` | 7 | 128 | unused (ROM `AFF_SANCTUARY`; see section 13) |
+| `H` | 7 | 128 | unused (ROM `AFF_SANCTUARY`; see section 14) |
 | `I` | 8 | 256 | `AFF_FAERIE_FIRE` |
 | `J` | 9 | 512 | `AFF_INFRARED` |
 | `K` | 10 | 1,024 | `AFF_CURSE` |
@@ -485,7 +485,26 @@ Bits `U` to `Z` are unused.
 | `S` | 18 | 262,144 | `WIZ_PREFIX` |
 | `T` | 19 | 524,288 | `WIZ_SPAM` |
 
-## 13. Normalization and table identity
+## 13. `ExitFlags` (doors)
+
+Doors are not read with `fread_flag`. The loader maps the numeric `locks` value
+(0 to 4) to these bits, and `D` resets add `EX_CLOSED` and `EX_LOCKED` at boot.
+Bits 3 and 4 are unused.
+
+| Token | Bit | Value | Macro |
+| --- | --- | --- | --- |
+| `A` | 0 | 1 | `EX_ISDOOR` |
+| `B` | 1 | 2 | `EX_CLOSED` |
+| `C` | 2 | 4 | `EX_LOCKED` |
+| `F` | 5 | 32 | `EX_PICKPROOF` |
+| `G` | 6 | 64 | `EX_NOPASS` |
+| `H` | 7 | 128 | `EX_EASY` |
+| `I` | 8 | 256 | `EX_HARD` |
+| `J` | 9 | 512 | `EX_INFURIATING` |
+| `K` | 10 | 1,024 | `EX_NOCLOSE` |
+| `L` | 11 | 2,048 | `EX_NOLOCK` |
+
+## 14. Normalization and table identity
 
 - `AffectedBy` bit `H` is unused in ROT. Legacy ROM `AFF_SANCTUARY` also uses
   `H`, but its meaning moved. Normalization clears the affected bit and sets
@@ -495,10 +514,11 @@ Bits `U` to `Z` are unused.
   wear flags, and `ROOM_LAW` in room flags. Always parse into a typed set, never
   into a bare integer that can be passed to the wrong check.
 - `mprog_flags` are numeric triggers (`TRIG_ACT = A = 1`, through
-  `TRIG_SURR = P = 32,768`), but area files store the trigger as a word
-  (`act`, `speech`, and so on). Do not parse them with the letter reader.
+  `TRIG_SURR = P = 32,768`) modeled by `MobProgTrigger`, but area files store
+  the trigger as a word (`act`, `speech`, and so on). Do not parse them with the
+  letter reader.
 
-## 14. C# representation
+## 15. C# representation
 
 Use a distinct type per vector. Example:
 
