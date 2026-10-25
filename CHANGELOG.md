@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and column on malformed input (`ROADMAP` milestone 1.1).
 - `AreaSpanLexerTests`: behavior tests for CRLF rewriting, quoted words, `|`
   chains, two's complement flag negation, and allocation assertions.
+- `src/RotMud.Core/Dice/DiceRoll.cs` and `DiceRollParser`: an immutable
+  `NdS+B` expression with `Minimum`, `Maximum`, and `Roll`, plus a
+  zero-allocation span parser. Degenerate `dice( n, 0 )` and `dice( n, 1 )`
+  cases match `db.c`, and gameplay rolls use `Random.Shared` (`ROADMAP`
+  milestone 1.2).
+- `DiceRollParserTests` and `DiceRollRollTests`: notation parsing, malformed
+  input, `Int32` bounds, allocation assertions, and seeded roll invariants.
+- `DiceRollBenchmarks`: notation parsing and light and heavy rolls, with the
+  parse path reporting 0 B allocated.
 - VS Code task set in `.vscode/tasks.json`: `rotmud: build`, `rotmud: test`,
   `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and
   `rotmud: benchmark (smoke)` (a single dry job).
@@ -55,6 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Simplified `DiceRoll` and `DiceRollParser`: one shared maximum formula, a
+  switch expression for the degenerate roll cases, a single invariant format
+  string for `ToString`, and a single bonus-parsing path. Parsing and rolling
+  behavior is unchanged; only the `FormatException` message text differs.
 - Reworked `WordScanBenchmarks` to compare `AreaSpanLexer.ReadWordSpan` against
   `string.Split`, and added `TildeStringBenchmarks` for the multi-line
   `ReadTildeString` path.
