@@ -1,4 +1,5 @@
 using System.Buffers;
+using RotMud.Core.Flags;
 
 namespace RotMud.IO.Lexing;
 
@@ -178,7 +179,7 @@ public ref struct AreaSpanLexer
         {
             while (IsLetter(c))
             {
-                value += LetterBit(c);
+                value += FlagParser.LetterBit(c);
                 c = NextChar();
             }
         }
@@ -454,11 +455,4 @@ public ref struct AreaSpanLexer
     private static bool IsDigit(char c) => c is >= '0' and <= '9';
 
     private static bool IsLetter(char c) => c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z');
-
-    private static ulong LetterBit(char c) => c switch
-    {
-        >= 'A' and <= 'Z' => 1UL << (c - 'A'),
-        >= 'a' and <= 'z' => 1UL << (26 + (c - 'a')),
-        _ => 0UL,
-    };
 }

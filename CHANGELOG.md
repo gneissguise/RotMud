@@ -28,6 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   input, `Int32` bounds, allocation assertions, and seeded roll invariants.
 - `DiceRollBenchmarks`: notation parsing and light and heavy rolls, with the
   parse path reporting 0 B allocated.
+- `src/RotMud.Core/Flags/`: fifteen `[Flags] enum : ulong` vectors covering
+  mobile and player act bits, affects, shields, wear, rooms, object extras,
+  offenses, immunities, resistances, vulnerabilities, forms, parts,
+  communication, and wiznet. Each vector has a `None` member and explicit bit
+  values from `merc.h` (`ROADMAP` milestone 1.3).
+- `FlagParser`: zero-allocation parsing of `A` to `z` letter tokens, decimal
+  digits, `|` chains, and `-` negation with `fread_flag` semantics.
+- `FlagParserTests` and `FlagVectorTests`: parsing behavior, allocation
+  assertions, single-bit structural checks, letter round trips, and spot checks
+  against the C header.
 - VS Code task set in `.vscode/tasks.json`: `rotmud: build`, `rotmud: test`,
   `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and
   `rotmud: benchmark (smoke)` (a single dry job).
@@ -64,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Reworked `FlagParser` pipe handling into a bounded loop that tracks the
+  running sign, so long chains cannot exhaust the stack. Parsing results are
+  unchanged.
+- `AreaSpanLexer.ReadFlag` now uses the shared `FlagParser.LetterBit` mapping
+  instead of a private copy.
 - Simplified `DiceRoll` and `DiceRollParser`: one shared maximum formula, a
   switch expression for the degenerate roll cases, a single invariant format
   string for `ToString`, and a single bonus-parsing path. Parsing and rolling
@@ -79,6 +94,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Corrected the flag reference: negation sign-extends, so a 64-bit `-AB` is
+  `0UL - 3UL`, not `~3UL`, and `|` chains add rather than OR (`A|A` is 2).
 - `AreaSpanLexer.ReadNumber` applies the sign to the leading term before adding
   `|` chained values, matching `fread_number` in `db.c` (`-1|2` is `1`).
 - Corrected MobProg documentation against `mob_prog.c`: `mobexists` and

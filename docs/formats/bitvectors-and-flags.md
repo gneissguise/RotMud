@@ -91,13 +91,16 @@ The port must use `ulong` end to end and must not inherit that truncation.
 | `100` | `100` |
 | `100\|A` | `101` |
 | `A\|100` | `101` |
-| `-AB` | `-(1 + 2) = -3`; as a `ulong`, `~3UL` |
+| `-AB` | `-(1 + 2) = -3`; as a `ulong`, `0UL - 3UL` (two's complement sign extension) |
 | `-1` | Negative mask; see note below |
 
 Notes:
 
 - The leading `-` applies to the whole expression and returns `-number` in C.
-  In a `ulong` domain, convert the parsed magnitude first, then apply `~value`.
+  In a `ulong` domain, convert the parsed magnitude first, then apply two's
+  complement, `0UL - value`. `~value` would be one less.
+- Chained values are added, not OR-ed: `A|A` is 2. For disjoint bits the result
+  is the same as OR.
 - Letters and digits can be mixed in one expression. The C reader consumes
   letters first, then digits, then an optional `|` recurse.
 - Unknown letters contribute zero. They are not an error.
