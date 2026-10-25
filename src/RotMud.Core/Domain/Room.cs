@@ -1,0 +1,157 @@
+using RotMud.Core.Flags;
+
+namespace RotMud.Core.Domain;
+
+/// <summary>
+/// A live room: the runtime half of <c>room_index_data</c> in
+/// <c>ROT1_4Src/src/merc.h</c>. Prototype data stays on
+/// <see cref="Prototype"/>; occupancy and exit targets live here.
+/// </summary>
+/// <remarks>
+/// <see cref="Flags"/> is a mutable copy of the prototype flags because
+/// <c>fix_exits</c> (<c>db.c:1524</c>) adds <c>ROOM_NO_MOB</c> to rooms with no
+/// usable exits, and later phases toggle light and law bits at runtime.
+/// </remarks>
+public sealed class Room
+{
+    /// <summary>Creates a room from its prototype.</summary>
+    /// <param name="prototype">Room prototype to wrap.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="prototype"/> is null.</exception>
+    public Room(RoomData prototype)
+    {
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        Prototype = prototype;
+        Flags = prototype.Flags;
+        Exits = new Exit?[DoorData.DirectionCount];
+    }
+
+    /// <summary>Room prototype data from the area file.</summary>
+    public RoomData Prototype { get; }
+
+    /// <summary>Room vnum.</summary>
+    public int Vnum => Prototype.Vnum;
+
+    /// <summary>Room name, from the prototype.</summary>
+    public string Name => Prototype.Name;
+
+    /// <summary>Area that owns this room. Set by world assembly.</summary>
+    public Area? Area { get; set; }
+
+    /// <summary>Mutable room flags, seeded from the prototype.</summary>
+    public RoomFlags Flags { get; set; }
+
+    /// <summary>Head of the character list, linked through <see cref="Character.NextInRoom"/>.</summary>
+    public Character? People { get; set; }
+
+    /// <summary>Head of the object list, linked through <see cref="GameObject.NextContent"/>.</summary>
+    public GameObject? Contents { get; set; }
+
+    /// <summary>
+    /// Resolved exits, indexed by direction from 0 to 11. Entries stay null where
+    /// the area file declares no exit, and <see cref="Exit.ToRoom"/> is null when
+    /// the target vnum does not resolve.
+    /// </summary>
+    public Exit?[] Exits { get; }
+
+    /// <summary>Adds a character at the head of the room list, mirroring <c>char_to_room</c>.</summary>
+    /// <param name="character">Detached character.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public void AddCharacter(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (ReferenceEquals(character.InRoom, this))
+        {
+            return;
+        }
+
+        character.InRoom?.RemoveCharacter(character);
+        character.NextInRoom = People;
+        People = character;
+        character.InRoom = this;
+        character.Zone = Area;
+    }
+
+    /// <summary>Removes a character from the room list, mirroring <c>char_from_room</c>.</summary>
+    /// <param name="character">Character currently in this room.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public void RemoveCharacter(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (!ReferenceEquals(character.InRoom, this))
+        {
+            return;
+        }
+
+        if (ReferenceEquals(People, character))
+        {
+            People = character.NextInRoom;
+        }
+        else
+        {
+            Character? previous = People;
+            while (previous is not null && !ReferenceEquals(previous.NextInRoom, character))
+            {
+                previous = previous.NextInRoom;
+            }
+
+            if (previous is not null)
+            {
+                previous.NextInRoom = character.NextInRoom;
+            }
+        }
+
+        character.WasInRoom = this;
+        character.NextInRoom = null;
+        character.InRoom = null;
+    }
+
+    /// <summary>Adds an object at the head of the room list, mirroring <c>obj_to_room</c>.</summary>
+    /// <param name="item">Detached object.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public void AddObject(GameObject item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        item.Detach();
+        item.NextContent = Contents;
+        Contents = item;
+        item.InRoom = this;
+    }
+
+    /// <summary>Removes an object from the room list.</summary>
+    /// <param name="item">Object currently in this room.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public void RemoveObject(GameObject item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (!ReferenceEquals(item.InRoom, this))
+        {
+            return;
+        }
+
+        if (ReferenceEquals(Contents, item))
+        {
+            Contents = item.NextContent;
+        }
+        else
+        {
+            GameObject? previous = Contents;
+            while (previous is not null && !ReferenceEquals(previous.NextContent, item))
+            {
+                previous = previous.NextContent;
+            }
+
+            if (previous is not null)
+            {
+                previous.NextContent = item.NextContent;
+            }
+        }
+
+        item.NextContent = null;
+        item.InRoom = null;
+    }
+}

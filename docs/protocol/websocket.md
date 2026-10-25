@@ -17,7 +17,7 @@ no server-side terminal emulation.
 | Text frames | UTF-8 game stream |
 | Binary frames | UTF-8 JSON control messages |
 | Max frame | 8 KiB |
-| Max line | 256 characters (`MAX_INPUT_LENGTH`) |
+| Max line | 254 characters (`MAX_INPUT_LENGTH - 2`, after canonicalisation) |
 
 The text/binary split is the protocol's type discriminator. A game line never
 needs JSON parsing, and a control message is never mistaken for player input.
@@ -46,11 +46,18 @@ sequenceDiagram
 ### Client to server
 
 - Each frame contains one or more lines of input.
-- Lines are separated by `\n`, `\r`, or `\r\n`. Empty lines are ignored.
+- Lines are separated by `\n`, `\r`, or `\r\n`. Consecutive terminators are
+  consumed as one break.
+- The line is canonicalised exactly as `read_from_buffer` does: only printable
+  ASCII survives, backspace deletes the previous character, and a blank line
+  becomes a single space so an argument-less command still dispatches.
 - The server does not trim trailing spaces. The interpreter strips leading
   spaces and applies its own rules.
-- A line longer than 256 characters is truncated at the boundary, matching
-  `one_argument`. The server may send `server.error` with `line-truncated`.
+- A line longer than 254 characters is rejected, not truncated. The server
+  sends `server.error` with `line-too-long`, discards the line, and keeps the
+  connection open, matching the C "Line too long." path.
+- A leading `!` repeats the previous command. Repeat counters warn at 25 and 35
+  and substitute `quit` at 45.
 - A frame containing more than 64 lines is rejected with close code 1008.
 - NUL bytes are rejected with close code 1007.
 - Invalid UTF-8 is rejected with close code 1007.
@@ -98,11 +105,11 @@ are ignored. Unknown fields are ignored.
 | `server.error` | `code`, `message` | Non-fatal protocol or input error |
 
 ```json
-{ "type": "server.hello", "protocol": 1, "encoding": "utf-8", "ansi": true, "maxLine": 256 }
+{ "type": "server.hello", "protocol": 1, "encoding": "utf-8", "ansi": true, "maxLine": 254 }
 { "type": "server.echo", "mask": true }
 { "type": "server.state", "state": "get-old-password" }
 { "type": "server.ping", "nonce": 1730000000 }
-{ "type": "server.error", "code": "line-truncated", "message": "Input truncated to 256 characters" }
+{ "type": "server.error", "code": "line-too-long", "message": "Input exceeds 254 characters" }
 ```
 
 ## 5. Password masking
@@ -171,8 +178,11 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002.
 
 ## 9. Backpressure
 
-- Inbound lines are queued in a bounded channel per connection. When full, the
-  server stops reading the socket instead of blocking the pulse loop.
+- Inbound lines are queued in a bounded channel of 64 lines per connection.
+  When it is full, surplus lines are dropped and counted rather than blocking
+  the pulse loop, and the server may close the connection.
+- The pulse loop dispatches at most one queued command per connection per pulse,
+  matching the C `incomm` hold.
 - Outbound data is buffered per connection. If the backlog exceeds 1 MiB, the
   connection is closed with 4002. A stalled browser must not grow the server
   heap without limit.
@@ -196,7 +206,9 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002.
 | --- | --- |
 | Upgrade `/ws` | 101, then `server.hello` |
 | Send `look\r\n` | Text output, then prompt without newline |
-| Send `a\nb\n` in one frame | Two commands in order |
+| Send `a\nb\n` in one frame | Two commands, dispatched one per pulse |
+| Send a 255-character line | `server.error` `line-too-long`, line dropped |
+| Send `!` twice | Second repeat replays the last command |
 | Send invalid UTF-8 | Close 1007 |
 | Send malformed control JSON | `server.error`, connection stays open |
 | Omit `client.hello` | Still playable; hello is advisory |

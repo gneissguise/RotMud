@@ -547,6 +547,35 @@ public class AreaLoaderTests
         Assert.Contains("Duplicate room vnum 1", exception.Message);
     }
 
+    [Fact]
+    public void Load_RetainsResetsThatTargetRoomsInAnotherFile()
+    {
+        const string text =
+            "#AREADATA\n" +
+            "Name Cross~\n" +
+            "VNUMs 1000 1099\n" +
+            "End\n" +
+            "#ROOMS\n" +
+            "#1000\n" +
+            "One~\n" +
+            "~\n" +
+            "0 0 1\n" +
+            "S\n" +
+            "#0\n" +
+            "#RESETS\n" +
+            "M 0 3000 1 2000 2\n" +
+            "S\n" +
+            "#$\n";
+
+        AreaFile area = AreaLoader.Load(text, "cross.are");
+
+        Assert.Empty(area.Rooms[0].Resets);
+        OrphanReset orphan = Assert.Single(area.OrphanResets);
+        Assert.Equal(2000, orphan.RoomVnum);
+        Assert.Equal('M', orphan.Reset.Command);
+        Assert.Equal(3000, orphan.Reset.Arg1);
+    }
+
     private static string CorpusPath(string name)
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

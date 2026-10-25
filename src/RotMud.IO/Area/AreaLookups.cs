@@ -35,6 +35,33 @@ internal static class AreaLookups
     /// <summary><c>WEAPON_TWO_HANDS</c> bit in a legacy weapon value slot.</summary>
     internal const int TwoHandsWeaponFlag = 1 << 5;
 
+    /// <summary><c>ITEM_SCROLL</c>.</summary>
+    internal const int ItemScroll = 2;
+
+    /// <summary><c>ITEM_WAND</c>.</summary>
+    internal const int ItemWand = 3;
+
+    /// <summary><c>ITEM_STAFF</c>.</summary>
+    internal const int ItemStaff = 4;
+
+    /// <summary><c>ITEM_WEAPON</c>.</summary>
+    internal const int ItemWeapon = 5;
+
+    /// <summary><c>ITEM_TREASURE</c>.</summary>
+    internal const int ItemTreasure = 8;
+
+    /// <summary><c>ITEM_ARMOR</c>.</summary>
+    internal const int ItemArmor = 9;
+
+    /// <summary><c>ITEM_POTION</c>.</summary>
+    internal const int ItemPotion = 10;
+
+    /// <summary><c>ITEM_MONEY</c>.</summary>
+    internal const int ItemMoney = 20;
+
+    /// <summary><c>ITEM_PILL</c>.</summary>
+    internal const int ItemPill = 26;
+
     private static readonly NamedValue[] Items =
     [
         new("light", 1),

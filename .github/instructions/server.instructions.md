@@ -9,7 +9,7 @@ applyTo: "src/RotMud.Server/**"
 Apply the full contract in `.github/copilot-instructions.md`. Key points:
 
 - Single-threaded world authority. Only the pulse step mutates `MudWorld`.
-- `PeriodicTimer` at 4 pulses per second (250 ms). `PULSE_VIOLENCE = 12`, `PULSE_MOBILE = 16`, `PULSE_TICK = 120`.
+- `PeriodicTimer` at 4 pulses per second (250 ms). `PULSE_VIOLENCE = 12`, `PULSE_MOBILE = 16`, `PULSE_MUSIC = 24`, `PULSE_TICK = 240`, `PULSE_AREA = 480` (from `merc.h`).
 - Network readers and WebSocket handlers enqueue into `Channel<string>` and never mutate entities.
 - Cross-thread work goes through `MudWorld.EnqueueAction(Action)`.
 - Never block the pulse loop on disk I/O. Persistence runs asynchronously.

@@ -100,6 +100,8 @@ public static class AreaLoader
         private readonly Dictionary<int, string> _specials = [];
         private readonly List<(int RoomVnum, ResetData Reset)> _pendingResets = [];
         private readonly List<(int RoomVnum, int Door, int LockState)> _pendingDoorResets = [];
+        private readonly List<OrphanReset> _orphanResets = [];
+        private readonly List<OrphanDoorReset> _orphanDoorResets = [];
 
         private AreaHeader? _header;
         private AreaFlavor _flavor = AreaFlavor.Rot14;
@@ -205,6 +207,8 @@ public static class AreaLoader
                 Shops = _shops,
                 MobProgs = _mobProgs,
                 Specials = _specials,
+                OrphanResets = _orphanResets,
+                OrphanDoorResets = _orphanDoorResets,
             };
         }
 
@@ -1344,6 +1348,10 @@ public static class AreaLoader
                 {
                     room.Resets.Add(reset);
                 }
+                else
+                {
+                    _orphanResets.Add(new OrphanReset(roomVnum, reset));
+                }
             }
         }
 
@@ -1353,6 +1361,7 @@ public static class AreaLoader
             {
                 if (!_roomsByVnum.TryGetValue(roomVnum, out RoomData? room))
                 {
+                    _orphanDoorResets.Add(new OrphanDoorReset(roomVnum, doorNumber, lockState));
                     continue;
                 }
 

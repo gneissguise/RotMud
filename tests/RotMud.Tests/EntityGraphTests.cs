@@ -1,0 +1,410 @@
+using System.Runtime.CompilerServices;
+using RotMud.Core.Dice;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.Core.Money;
+
+namespace RotMud.Tests;
+
+/// <summary>
+/// Behavioral tests for the cyclic entity graph: <see cref="Character"/>,
+/// <see cref="Room"/>, <see cref="Exit"/>, and <see cref="GameObject"/>. The
+/// graph relationships come from the pointer fields listed in
+/// <c>ROT1_4Src/src/merc.h</c>, and the linking rules from <c>char_to_room</c>,
+/// <c>char_from_room</c>, <c>obj_to_room</c>, and <c>obj_to_char</c>.
+/// </summary>
+public class EntityGraphTests
+{
+    [Fact]
+    public void MovingIntoARoom_LinksBothDirections()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Area area = new(new AreaHeader { FileName = "test.are", Name = "Test" });
+        room.Area = area;
+        Character character = new(1, "fred");
+
+        character.MoveToRoom(room);
+
+        Assert.Same(character, room.People);
+        Assert.Same(room, character.InRoom);
+        Assert.Same(area, character.Zone);
+        Assert.Null(character.NextInRoom);
+    }
+
+    [Fact]
+    public void MovingBetweenRooms_ClearsTheOldListAndRecordsTheOrigin()
+    {
+        Room origin = MakeRoom(100, "Temple");
+        Room destination = MakeRoom(101, "Alley");
+        Character character = new(1, "fred");
+
+        character.MoveToRoom(origin);
+        character.MoveToRoom(destination);
+
+        Assert.Null(origin.People);
+        Assert.Same(character, destination.People);
+        Assert.Same(origin, character.WasInRoom);
+        Assert.Same(destination, character.InRoom);
+    }
+
+    [Fact]
+    public void RoomList_ChainsThroughNextInRoomAndUnlinksInOrder()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Character first = new(1, "first");
+        Character second = new(2, "second");
+        Character third = new(3, "third");
+
+        room.AddCharacter(first);
+        room.AddCharacter(second);
+        room.AddCharacter(third);
+
+        Assert.Equal(["third", "second", "first"], WalkRoom(room));
+
+        room.RemoveCharacter(second);
+
+        Assert.Equal(["third", "first"], WalkRoom(room));
+        Assert.Null(second.InRoom);
+        Assert.Same(room, second.WasInRoom);
+    }
+
+    [Fact]
+    public void FightingPair_FormsACycleThatTraversesSafely()
+    {
+        Character attacker = new(1, "attacker");
+        Character victim = new(2, "victim");
+
+        attacker.StartFighting(victim);
+        victim.StartFighting(attacker);
+
+        Assert.Same(victim, attacker.Fighting);
+        Assert.Same(attacker, victim.Fighting);
+        Assert.Same(attacker, attacker.Fighting?.Fighting);
+    }
+
+    [Fact]
+    public void StartFighting_ClearsTheStunCounterAndTakesTheFightingPosition()
+    {
+        Character attacker = new(1, "attacker");
+        Character victim = new(2, "victim");
+        attacker.Vitals.Stun = 2;
+        victim.Vitals.Stun = 1;
+
+        Assert.True(attacker.StartFighting(victim));
+
+        Assert.Equal(0, attacker.Vitals.Stun);
+        Assert.Equal(Positions.Fighting, attacker.Position);
+        Assert.Equal(1, victim.Vitals.Stun);
+        Assert.Null(victim.Fighting);
+    }
+
+    [Fact]
+    public void StartFighting_RefusesASecondOpponent()
+    {
+        Character attacker = new(1, "attacker");
+        Character first = new(2, "first");
+        Character second = new(3, "second");
+        attacker.StartFighting(first);
+
+        Assert.False(attacker.StartFighting(second));
+        Assert.Same(first, attacker.Fighting);
+    }
+
+    [Theory]
+    [InlineData(true, Positions.Resting)]
+    [InlineData(false, Positions.Standing)]
+    public void StopFighting_RestoresTheDefaultPosition(bool isNpc, int expected)
+    {
+        Character character = new(1, "combatant")
+        {
+            Act = isNpc ? ActFlags.IsNpc : ActFlags.None,
+            DefaultPosition = Positions.Resting,
+        };
+        character.StartFighting(new Character(2, "victim"));
+
+        character.StopFighting();
+
+        Assert.Equal(expected, character.Position);
+        Assert.Null(character.Fighting);
+        Assert.Equal(0, character.Vitals.Stun);
+    }
+
+    [Fact]
+    public void MasterAndPet_FormACycleThatTraversesSafely()
+    {
+        Character master = new(1, "master");
+        Character pet = new(2, "pet");
+
+        master.Pet = pet;
+        pet.Master = master;
+
+        Assert.Same(pet, master.Pet);
+        Assert.Same(master, pet.Master);
+        Assert.Same(pet, pet.Master?.Pet);
+    }
+
+    [Fact]
+    public void CarriedObject_LinksBothDirectionsAndDetaches()
+    {
+        Character owner = new(1, "fred");
+        GameObject sword = MakeObject(10, "sword");
+
+        sword.MoveToCharacter(owner);
+
+        Assert.Same(owner, sword.CarriedBy);
+        Assert.Same(sword, owner.Carrying);
+
+        sword.Detach();
+
+        Assert.Null(owner.Carrying);
+        Assert.Null(sword.CarriedBy);
+    }
+
+    [Fact]
+    public void ContainerCycle_TraversesSafely()
+    {
+        GameObject chest = MakeObject(10, "chest");
+        GameObject gem = MakeObject(11, "gem");
+
+        gem.MoveInto(chest);
+
+        Assert.Same(chest, gem.InObject);
+        Assert.Same(gem, chest.Contains);
+        Assert.Null(chest.InObject);
+
+        gem.Detach();
+
+        Assert.Null(chest.Contains);
+        Assert.Null(gem.InObject);
+    }
+
+    [Fact]
+    public void RoomContents_ChainThroughNextContent()
+    {
+        Room room = MakeRoom(100, "Temple");
+        GameObject first = MakeObject(10, "first");
+        GameObject second = MakeObject(11, "second");
+
+        room.AddObject(first);
+        room.AddObject(second);
+
+        Assert.Same(second, room.Contents);
+        Assert.Same(first, second.NextContent);
+        Assert.Same(room, second.InRoom);
+
+        room.RemoveObject(second);
+
+        Assert.Same(first, room.Contents);
+        Assert.Null(second.NextContent);
+        Assert.Null(second.InRoom);
+    }
+
+    [Fact]
+    public void Exit_StartsFromThePrototypeAndKeepsTheResetBaseline()
+    {
+        DoorData prototype = new()
+        {
+            Direction = 0,
+            Keywords = "door",
+            Description = "",
+            ExitInfo = ExitFlags.IsDoor | ExitFlags.Closed,
+            Key = 123,
+            ToVnum = 101,
+        };
+
+        Exit exit = new(prototype);
+        exit.Flags = ExitFlags.IsDoor;
+
+        Assert.True(exit.IsDoor);
+        Assert.Equal(ExitFlags.IsDoor, exit.Flags);
+        Assert.Equal(ExitFlags.IsDoor | ExitFlags.Closed, exit.ResetFlags);
+        Assert.Equal(123, exit.Key);
+    }
+
+    [Fact]
+    public void Exit_ResolvesToTheDestinationRoom()
+    {
+        Room origin = MakeRoom(100, "Temple");
+        Room destination = MakeRoom(101, "Alley");
+        origin.Exits[0] = new Exit(new DoorData
+        {
+            Direction = 0,
+            Keywords = "",
+            Description = "",
+            ToVnum = destination.Vnum,
+        })
+        {
+            ToRoom = destination,
+        };
+
+        Assert.Same(destination, origin.Exits[0]?.ToRoom);
+    }
+
+    [Fact]
+    public void FromPrototype_RollsVitalsWithinThePrototypeDice()
+    {
+        MobileData prototype = MakeMobile(3000, 12);
+        prototype = prototype with { Hit = new DiceRoll(3, 8, 12), Mana = new DiceRoll(2, 6, 4) };
+
+        Character character = Character.FromPrototype(prototype, 7, new Random(2026));
+
+        Assert.Same(prototype, character.Prototype);
+        Assert.Equal(7, character.Id);
+        Assert.InRange(character.Vitals.MaxHit, prototype.Hit.Minimum, prototype.Hit.Maximum);
+        Assert.Equal(character.Vitals.MaxHit, character.Vitals.Hit);
+        Assert.InRange(character.Vitals.MaxMana, prototype.Mana.Minimum, prototype.Mana.Maximum);
+        Assert.Equal(character.Vitals.MaxMana, character.Vitals.Mana);
+        Assert.Equal(Vitals.NewCharacterValue, character.Vitals.MaxMove);
+        Assert.Equal(Vitals.NewCharacterValue, character.Vitals.Move);
+        Assert.Equal(prototype.Level, character.Level);
+        Assert.Equal(0, character.Trust);
+        Assert.Equal(prototype.StartPosition, character.Position);
+        Assert.Equal(prototype.DefaultPosition, character.DefaultPosition);
+        Assert.Equal(prototype.Act, character.Act);
+        Assert.True(character.IsNpc);
+        Assert.Equal(Currency.Zero, character.Currency);
+    }
+
+    [Fact]
+    public void FromPrototype_CopiesTheCombatFieldsFromThePrototype()
+    {
+        MobileData prototype = MakeMobile(3001, 20) with
+        {
+            Damage = new DiceRoll(2, 6, 3),
+            DamageType = 5,
+            ArmorClass = [10, 20, 30, 40],
+            Offense = OffenseFlags.Kick,
+            Immunity = ImmunityFlags.Fire,
+            Resistance = ResistanceFlags.Cold,
+            Vulnerability = VulnerabilityFlags.Acid,
+            Form = FormFlags.Biped | FormFlags.Sentient,
+            Parts = PartFlags.Head | PartFlags.Arms,
+            Size = 2,
+            Material = "iron",
+            Group = 4,
+        };
+
+        Character character = Character.FromPrototype(prototype, 8, new Random(2026));
+
+        Assert.Equal(new DiceRoll(2, 6, 3), character.Damage);
+        Assert.Equal(3, character.DamRoll);
+        Assert.Equal(5, character.DamageType);
+        Assert.Equal([10, 20, 30, 40], character.ArmorClass);
+        Assert.Equal(OffenseFlags.Kick, character.Offense);
+        Assert.Equal(ImmunityFlags.Fire, character.Immunity);
+        Assert.Equal(ResistanceFlags.Cold, character.Resistance);
+        Assert.Equal(VulnerabilityFlags.Acid, character.Vulnerability);
+        Assert.Equal(prototype.Form, character.Form);
+        Assert.Equal(prototype.Parts, character.Parts);
+        Assert.Equal(2, character.Size);
+        Assert.Equal("iron", character.Material);
+        Assert.Equal(4, character.Group);
+    }
+
+    [Fact]
+    public void FromPrototype_PicksSlashPoundOrPierceWhenThePrototypeHasNoAttackType()
+    {
+        MobileData prototype = MakeMobile(3002, 5);
+
+        for (int seed = 0; seed < 20; seed++)
+        {
+            Character character = Character.FromPrototype(prototype, seed, new Random(seed));
+            Assert.Contains(character.DamageType, new[] { 3, 7, 11 });
+        }
+    }
+
+    [Fact]
+    public void FromPrototype_RollsAFixedSexWhenThePrototypeAsksForARandomOne()
+    {
+        MobileData prototype = MakeMobile(3003, 5) with { Sex = 3 };
+
+        for (int seed = 0; seed < 20; seed++)
+        {
+            Character character = Character.FromPrototype(prototype, seed, new Random(seed));
+            Assert.InRange(character.Sex, 1, 2);
+        }
+    }
+
+    [Fact]
+    public void FromPrototype_RejectsNullPrototypes()
+    {
+        Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(null!, 1));
+    }
+
+    [Fact]
+    public void AbandonedCycles_AreCollectedByTheGarbageCollector()
+    {
+        WeakReference reference = CreateAbandonedCycle();
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.False(reference.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CreateAbandonedCycle()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Character attacker = new(1, "attacker");
+        Character victim = new(2, "victim");
+        room.AddCharacter(attacker);
+        room.AddCharacter(victim);
+        attacker.StartFighting(victim);
+        victim.StartFighting(attacker);
+        attacker.Master = victim;
+        victim.Pet = attacker;
+
+        GameObject chest = MakeObject(10, "chest");
+        GameObject gem = MakeObject(11, "gem");
+        room.AddObject(chest);
+        gem.MoveInto(chest);
+        chest.MoveToCharacter(attacker);
+
+        return new WeakReference(attacker);
+    }
+
+    private static string[] WalkRoom(Room room)
+    {
+        List<string> names = [];
+        Character? current = room.People;
+        int guard = 0;
+
+        while (current is not null && guard++ < 100)
+        {
+            names.Add(current.Name);
+            current = current.NextInRoom;
+        }
+
+        return [.. names];
+    }
+
+    private static Room MakeRoom(int vnum, string name) => new(new RoomData
+    {
+        Vnum = vnum,
+        Name = name,
+        Description = "",
+    });
+
+    private static GameObject MakeObject(int vnum, string name) => new(new ObjectData
+    {
+        Vnum = vnum,
+        Name = name,
+        ShortDescription = name,
+        Description = "",
+    });
+
+    private static MobileData MakeMobile(int vnum, int level) => new()
+    {
+        Vnum = vnum,
+        PlayerName = "guard",
+        ShortDescription = "the guard",
+        LongDescription = "A guard stands here.",
+        Description = "",
+        Level = level,
+        Act = ActFlags.IsNpc,
+        StartPosition = 8,
+        Sex = 1,
+    };
+}

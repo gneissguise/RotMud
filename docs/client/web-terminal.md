@@ -47,8 +47,8 @@ queued until the socket is open.
 - Assemble input into a line buffer. Send each completed line as a text frame
   with a trailing `\n`.
 - Handle `Enter`, `Backspace`, arrow keys for local editing, and paste.
-- Send at most 256 characters per line. Longer input is truncated locally and
-  the server also enforces the limit.
+- Send at most 254 characters per line. Truncate locally as a convenience; the
+  server rejects a longer line with `server.error` `line-too-long`.
 - Do not send control sequences for line editing to the server. Only the final
   line is sent.
 - Local echo is on by default. It is disabled while `server.echo` reports

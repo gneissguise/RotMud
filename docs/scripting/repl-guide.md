@@ -3,7 +3,7 @@
 **Status:** operator guide for the live C# REPL planned in Phase 7
 (`RotMud.Scripting.Repl.ScriptHost` and `RotMud.Server.Repl.ReplServer`). The
 commands and ambient objects below are the design contract; confirm names
-against `MudWorld` and `Character` as Phase 2 lands.
+against `MudWorld` and `Character`, which landed in Phase 2.
 
 ## 1. What the REPL is for
 

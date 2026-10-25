@@ -19,11 +19,12 @@ public sealed class AreaLoaderFullCorpusTests(ITestOutputHelper output)
     public void Load_EveryAreaListedFile_InOrder()
     {
         string areaDirectory = CorpusAreaDirectory();
-        List<string> files = ReadAreaList(areaDirectory);
+        IReadOnlyList<AreaFile> areas = AreaCorpusLoader.LoadDirectory(areaDirectory);
+        List<string> files = [.. areas.Select(area => area.Header.FileName)];
 
-        Assert.Equal(62, files.Count);
-        Assert.Equal("help.are", files[0]);
-        Assert.Equal("fanatics.are", files[^1]);
+        Assert.Equal(62, areas.Count);
+        Assert.Equal("help.are", Path.GetFileName(files[0]));
+        Assert.Equal("fanatics.are", Path.GetFileName(files[^1]));
 
         int mobiles = 0;
         int objects = 0;
@@ -32,9 +33,9 @@ public sealed class AreaLoaderFullCorpusTests(ITestOutputHelper output)
         int shops = 0;
         int specials = 0;
 
-        foreach (string file in files)
+        foreach (AreaFile area in areas)
         {
-            AreaFile area = AreaLoader.Load(Path.Combine(areaDirectory, file));
+            string file = Path.GetFileName(area.Header.FileName);
 
             Assert.Equal(AreaFlavor.Rot14, area.Flavor);
             Assert.False(string.IsNullOrWhiteSpace(area.Header.FileName), $"{file} has no file name.");
@@ -70,28 +71,6 @@ public sealed class AreaLoaderFullCorpusTests(ITestOutputHelper output)
         Assert.True(resets > 0, "The corpus contained no resets.");
         Assert.True(shops > 0, "The corpus contained no shops.");
         Assert.True(specials > 0, "The corpus contained no special procedures.");
-    }
-
-    private static List<string> ReadAreaList(string areaDirectory)
-    {
-        List<string> files = [];
-        foreach (string raw in File.ReadLines(Path.Combine(areaDirectory, "area.lst")))
-        {
-            string name = raw.Trim();
-            if (name.Length == 0)
-            {
-                continue;
-            }
-
-            if (name[0] == '$')
-            {
-                break;
-            }
-
-            files.Add(name);
-        }
-
-        return files;
     }
 
     private static int CountResets(AreaFile area)

@@ -108,7 +108,7 @@ behavior.
   on a public interface.
 - Validate the `Origin` header against `RotMud:Web:AllowedOrigins`. Reject with
   close code 4003.
-- Cap text frames at 8 KiB, input lines at 256 characters, and lines per frame
+- Cap text frames at 8 KiB, input lines at 254 characters, and lines per frame
   at 64.
 - Reject invalid UTF-8 and NUL bytes with close code 1007.
 - Heartbeat every 30 seconds; close idle connections after 90 seconds.
@@ -119,7 +119,8 @@ See [the WebSocket protocol](../protocol/websocket.md).
 ## 5. Input handling
 
 - `smash_tilde` replaces `~` before any text can reach a save file.
-- Command and argument buffers are bounded at `MAX_INPUT_LENGTH` (256).
+- Command and argument buffers are bounded at `MAX_INPUT_LENGTH` (256), and a
+  raw input line is rejected once it passes 254 characters.
 - Area files are trusted, but the loader still validates vnums, section names,
   record terminators, and field counts. A malformed area aborts the load with a
   file and line number.

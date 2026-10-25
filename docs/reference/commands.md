@@ -29,9 +29,9 @@ Two paths, matching the C code:
 - Otherwise `one_argument` copies the first whitespace-delimited token and
   skips the spaces that follow it.
 
-`one_argument` truncates at `MAX_INPUT_LENGTH` (256). The command buffer is the
-same size. A longer line is not rejected; it is truncated at the command or
-argument boundary.
+`one_argument` truncates a token at `MAX_INPUT_LENGTH` (256). The input line
+itself is capped earlier: `read_from_buffer` drops a line longer than 254
+characters with "Line too long." before any command lookup happens.
 
 ## 3. Table entry
 

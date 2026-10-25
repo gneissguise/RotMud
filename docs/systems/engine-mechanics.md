@@ -1,8 +1,9 @@
 # Engine Mechanics
 
 **Status:** reference manual for `src/RotMud.Core/Domain/` and the combat and
-update paths in Phase 2. Values come from `ROT1_4Src/src/merc.h`, `fight.c`,
-`update.c`, and `db.c`.
+update paths. The Phase 2 value types and entity graph are in place; the combat,
+regeneration, and reset routines described here arrive in later phases. Values
+come from `ROT1_4Src/src/merc.h`, `fight.c`, `update.c`, and `db.c`.
 
 This document covers the rules the engine executes. The file formats that feed
 those rules are in [the area specification](../formats/area-file-spec.md).

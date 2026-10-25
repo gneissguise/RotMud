@@ -1,7 +1,7 @@
 # Testing and Benchmarking
 
-**Status:** reference manual with planned test layers. The suite currently
-contains one placeholder test.
+**Status:** reference manual with the test layers in use. Phase 2 closed with 383
+xUnit tests, all deterministic and wall-clock free.
 
 ## 1. Projects and packages
 
@@ -12,7 +12,7 @@ contains one placeholder test.
 | Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
 | Coverage | `coverlet.collector` 6.0.4 |
 | Test project | `tests/RotMud.Tests` |
-| References | Core, IO, Scripting (`Commands` added in Phase 4) |
+| References | Core, IO, Scripting, Server (`Commands` added in Phase 4) |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
 ## 2. Running tests
@@ -44,8 +44,8 @@ The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
 | Unit | Pure functions and structs | Dice parsing, flag parsing, currency, `is_name`, ANSI transform |
 | Parser | Area grammar per section | `#MOBILES`, `#OBJECTS`, `#ROOMS`, resets, doors, lookup tables |
 | Corpus | Every shipped `.are` file | Full `area.lst` load with counts and no exceptions |
-| Domain | Cyclic graph, vitals, stun | Safe traversal, cap clamping, combat invariants |
-| Integration | Loop, channels, persistence | Fake time, fake socket, in-memory SQLite |
+| Domain | Cyclic graph, vitals, stun, world indexes | Safe traversal, GC of cycles, cap clamping, action queue bounds |
+| Integration | Loop, channels, boot assembly | `GameLoop.Step()`, `ConnectionChannel`, full corpus `WorldAssembler.Run` |
 | Probe | Live server behavior | `ClientWebSocket` connect, command, prompt |
 
 Name test classes after the unit under test, for example `AreaSpanLexerTests`,
@@ -79,8 +79,10 @@ Milestone 1.7 is implemented by `AreaLoaderFullCorpusTests`:
    shops, and specials.
 6. Write per-file counts to test output so a parsing regression is visible.
 
-Exit target resolution, the `ROOM_NO_MOB` fixup, and MobProg delegate binding
-happen after the world index exists, in Phases 2.3 and 5.6.
+Exit target resolution and the `ROOM_NO_MOB` fixup are covered by
+`WorldAssemblerTests`, which assembles the same corpus through
+`AreaCorpusLoader` and `WorldAssembler`. MobProg delegate binding remains with
+Phase 5.6.
 
 Run it with:
 

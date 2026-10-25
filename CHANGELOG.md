@@ -9,6 +9,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `WorldAssembler` and `AreaCorpusLoader`: `area.lst` driven boot that builds a
+  live world, resolves exits with the `fix_exits` rule, attaches resets whose
+  rooms live in another file, and flags rooms with no usable exit as
+  `ROOM_NO_MOB` (`ROADMAP` milestone 2.4).
+- `LegacyObjectConverter`: port of `convert_objects` and `convert_object`,
+  including the reset-program level derivation, shopkeeper item-type floors,
+  and the weapon, armour, wand, and money value rewrites (`ROADMAP` milestone
+  2.4).
+- `MudWorld`: vnum indexes for rooms and prototypes, ordered area and entity
+  lists, a bounded `ConcurrentQueue<Action>` drained each pulse, and the
+  follower scan that replaces the missing `follower` pointer (`ROADMAP`
+  milestone 2.4).
+- `MudWorldLookupBenchmarks`: hit and miss costs for the room, mobile, and
+  object indexes plus the area range scan.
+- Runtime entity graph: `Character`, `Room`, `Exit`, `GameObject`, and `Area`
+  hold the mutable cyclic links and leave the Phase 1 records as immutable
+  prototypes, with `FromPrototype` factories for mobile and object instances
+  (`ROADMAP` milestone 2.3).
+- `PulseScheduler`, `PulseDue`, `PulsePhase`, and `PulseConstants`: the
+  `update_handler` counters and the 12, 16, 24, 240, and 480 pulse periods from
+  `merc.h` (`ROADMAP` milestone 2.5).
+- `Vitals`: signed 16-bit hit, mana, and move pairs plus the stun round
+  counter, with clamping helpers that match `UMIN(gain, max - current)`
+  (`ROADMAP` milestone 2.2).
+- `Currency`: three-tier platinum, gold, and silver purse with
+  `TotalSilver`, `Normalize`, `Add`, `Subtract`, `TrySpend`, and the
+  `get_carry_weight` contribution (`ROADMAP` milestone 2.1).
+- `GameLoop`, `IPulseHandler`, `ConnectionChannel`, and `CommandInput`: the
+  deterministic 250 ms pulse loop, the per-connection bounded mailbox that
+  yields one command per pulse, and the `read_from_buffer` input rules
+  (`ROADMAP` milestones 2.6 and 2.7).
+- Tests for every Phase 2 milestone: `CurrencyTests`, `VitalsTests`,
+  `PulseSchedulerTests`, `EntityGraphTests`, `MudWorldTests`,
+  `LegacyObjectConverterTests`, `WorldAssemblerTests`, `ConnectionChannelTests`,
+  `CommandInputTests`, and `GameLoopTests`.
 - `AreaLookupsTests`: direct checks for the C lookup table order and the
   fallback values used for unknown names.
 - `AreaLoaderFullCorpusTests`: loads every file in `ROT1_4Src/area/area.lst`
@@ -104,6 +139,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation now matches the implemented input path: the protocol, security,
+  client, and command references use the 254-character line cap, say the server
+  rejects an overlong line instead of truncating it, and describe the blank-line
+  and `!` repeat rules. The architecture overview gained a boot sequence section,
+  and the testing reference and README status were refreshed.
+- `Character.FromPrototype` copies the mobile fields that `create_mobile` copies:
+  damage dice, damage roll from the damage bonus, armour slots, offense,
+  immunity, resistance, and vulnerability flags, form, parts, size, material,
+  group, and default position. A prototype damage type of 0 now rolls slash,
+  pound, or pierce, and sex 3 rolls a fixed sex.
+- `Character.StartFighting` refuses a second opponent, takes the fighting
+  position, and clears stun; `StopFighting` restores the default position. New
+  `Positions` constants cover the `POS_*` table.
+- Corrected the pulse constants to match `merc.h`: `PULSE_TICK` is 240 pulses
+  (60 s), not 120, and `PULSE_AREA` is 480 while `PULSE_MUSIC` is 24. The
+  ROADMAP milestone and the Server instruction file were corrected with it.
+- Moved the currency type into the `RotMud.Core.Money` namespace. A
+  `RotMud.Core.Currency` namespace would shadow the `Currency` type name inside
+  every `RotMud.Core` file.
+- `Vitals` stores signed `short` values, matching `sh_int` on the Linux build,
+  so hit points can go negative before `update_pos` resolves the strike.
+- `LegacyObjectConverter` resets the current mobile per room instead of
+  carrying it across rooms as the C function does. Documented as a deliberate
+  divergence.
+- The test project now references `RotMud.Server` so the pulse loop and mailbox
+  can be tested through `Step()` instead of a wall clock.
 - `AreaSpanLexer.ReadNumber` and `ReadFlag` use bounded loops for `|`
   chains instead of recursion, so malformed long chains cannot grow the stack.
 - `RotMud.IO` grants `InternalsVisibleTo` to `RotMud.Tests` so the area lookup
@@ -146,6 +207,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Legacy weapon conversion clamps the dice count to at least one; the C
+  version divides by zero when a deeply negative level yields no dice.
+- `AreaLoader` keeps resets that target rooms in another area file on
+  `AreaFile.OrphanResets` and `AreaFile.OrphanDoorResets` instead of dropping
+  them; the world assembler joins them once every room exists.
+- The legacy object converter reads the container's already-updated level for
+  `P` resets and applies shop floors as a `UMAX` floor rather than an `UMIN`
+  clamp.
 - Door resets (`D`) now reject door numbers outside the six standard
   directions, matching the `MAX_DIR - 1` bound in `load_resets`.
 - Door resets (`D`) now only change the door state; they are no longer added

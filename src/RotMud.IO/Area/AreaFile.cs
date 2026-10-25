@@ -41,4 +41,25 @@ public sealed record AreaFile
 
     /// <summary>Special procedure names from <c>#SPECIALS</c>, keyed by mobile vnum.</summary>
     public Dictionary<int, string> Specials { get; init; } = [];
+
+    /// <summary>
+    /// Resets whose target room lives in another file. <c>load_resets</c> can join
+    /// these because earlier areas are already loaded, so world assembly attaches
+    /// them after every room exists.
+    /// </summary>
+    public List<OrphanReset> OrphanResets { get; init; } = [];
+
+    /// <summary>Door resets whose target room lives in another file.</summary>
+    public List<OrphanDoorReset> OrphanDoorResets { get; init; } = [];
 }
+
+/// <summary>A reset that could not be attached while its own file was loading.</summary>
+/// <param name="RoomVnum">Room that owns the reset.</param>
+/// <param name="Reset">The reset record.</param>
+public sealed record OrphanReset(int RoomVnum, ResetData Reset);
+
+/// <summary>A door reset that could not be attached while its own file was loading.</summary>
+/// <param name="RoomVnum">Room that owns the door.</param>
+/// <param name="Door">Door number, from 0 to 5.</param>
+/// <param name="LockState">Lock state from the file: 1 closed, 2 closed and locked.</param>
+public sealed record OrphanDoorReset(int RoomVnum, int Door, int LockState);

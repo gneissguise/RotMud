@@ -1,8 +1,9 @@
 # System Topology
 
-**Status:** design contract. The transport and loop land in Phases 2 and 3 of
-`ROADMAP.md`. This document describes the target shape, not the current
-scaffold.
+**Status:** design contract. Phase 2 landed the domain model, world assembly,
+the pulse loop, and the per-connection mailbox; the transport lands in Phase 3.
+Sections that describe the interpreter, scripts, persistence, and the browser
+client are still target design.
 
 ## The core constraint
 
@@ -54,6 +55,23 @@ flowchart LR
 Rule of thumb: if a method can observe or change entity state, it belongs to
 the loop. If it can block on a socket, disk, or compiler, it does not.
 
+## Boot sequence
+
+World assembly replaces the tail of `boot_db` and runs once, before the loop
+starts:
+
+1. `AreaCorpusLoader.LoadDirectory` reads `area.lst` in order and parses every
+   listed file with `AreaLoader`.
+2. `LegacyObjectConverter.Convert` derives levels from the reset programs and
+   rewrites legacy object prototypes with the `convert_objects` and
+   `convert_object` rules.
+3. `WorldAssembler` creates one `Area` per file, registers rooms and prototypes
+   with `MudWorld`, attaches resets whose rooms live in another file, and runs
+   the `fix_exits` pass that resolves exit targets and flags rooms with no usable
+   exit as `ROOM_NO_MOB`.
+4. `GameLoop.RunAsync` starts the pulse timer. After that point nothing mutates
+   the world except the pulse step.
+
 ## Pulse schedule
 
 `PULSE_PER_SECOND` is 4, so one pulse is 250 ms. Phase lengths come from
@@ -68,10 +86,10 @@ the loop. If it can block on a socket, disk, or compiler, it does not.
 | Violence | `PULSE_VIOLENCE` (12) | 12 | 3 s | `violence_update` (swings, stun decrement) |
 | Tick | `PULSE_TICK` (240) | 240 | 60 s | `weather_update`, `char_update`, `obj_update`, `randomize_entrances` |
 
-Source note: `ROADMAP.md` milestone 2.5 currently records `PulseTick = 120`
-(30 s). `merc.h` defines `PULSE_TICK` as `60 * PULSE_PER_SECOND`, which is 240
-pulses or 60 s. Under the Source Fidelity Contract the source value wins; the
-milestone text needs correction before Phase 2 starts.
+Source note: the periods above come from `merc.h`. `PULSE_TICK` is
+`60 * PULSE_PER_SECOND`, which is 240 pulses or 60 s. `ROADMAP` milestone 2.5
+previously recorded 120 pulses; the milestone, this table, and the Server
+instruction file now agree with the source.
 
 After the timed phases, every pulse runs `aggr_update` and `tail_chain`.
 
@@ -79,8 +97,9 @@ After the timed phases, every pulse runs `aggr_update` and `tail_chain`.
 
 1. Drain `ConcurrentQueue<Action>`. These are cross-thread results: REPL
    invocations, completed loads, hot-reload swaps.
-2. Drain every connection's `Channel<string>`, in a stable order. Each line is
-   one command.
+2. Drain every connection's `Channel<string>`, in a stable order. At most one
+   pending line per connection is dispatched per pulse, matching the `incomm`
+   hold in `read_from_buffer`.
 3. Decrement the phase counters and run the phases that are due, in the order
    above.
 4. Flush each connection's outbound buffer, including the prompt.

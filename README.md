@@ -8,8 +8,10 @@ with a high-throughput, zero-allocation .NET engine.
 
 ## Status
 
-Early scaffold. The solution builds and the test suite runs, but most engine
-subsystems are still under implementation.
+Phases 0 to 2 are complete: area ingestion, the core domain model, world
+assembly, and the deterministic pulse loop with its per-connection mailbox.
+Network transport, command dispatch, scripting, persistence, and the browser
+client are next; see the [roadmap](ROADMAP.md) for the current phase.
 
 ## Project documents
 
