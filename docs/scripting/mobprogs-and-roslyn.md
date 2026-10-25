@@ -1,0 +1,326 @@
+# MobProgs and the Roslyn Pipeline
+
+**Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
+5.1 to 5.6). The transpiler is not implemented yet.
+
+MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
+never interprets them line by line at runtime. It parses each block once,
+transpiles it to C#, compiles it to an in-memory assembly, and invokes a
+strongly typed delegate on the game loop.
+
+## 1. Pipeline
+
+```mermaid
+flowchart LR
+    A["#MOBPROGS source string"] --> B["MobProgParser"]
+    B --> C["MobProgAst"]
+    C --> D["SyntaxFactory tree"]
+    D --> E["CSharpCompilation"]
+    E --> F["Emit to MemoryStream"]
+    F --> G["Collectible AssemblyLoadContext"]
+    G --> H["Action&lt;ProgContext&gt; delegate"]
+    H --> I["Pulse loop invocation"]
+```
+
+Compilation happens on a background thread when an area loads or reloads.
+Invocation happens on the pulse loop through `MudWorld.EnqueueAction` when the
+compile was requested from a live command, or directly from the loop when the
+area is loaded during boot.
+
+## 2. Triggers
+
+A mobile record binds a program with `M <trigger> <vnum> <phrase>`. Trigger
+names come from `mprog_flags` in `ROT1_4Src/src/tables.c`; the C macros are in
+`ROT1_4Src/src/merc.h`.
+
+| Trigger | Bit | Phrase meaning |
+| --- | --- | --- |
+| `act` | `A` | Substring match against social or act text |
+| `bribe` | `B` | Minimum amount offered |
+| `death` | `C` | Percentage chance |
+| `entry` | `D` | Percentage chance |
+| `fight` | `E` | Percentage chance |
+| `give` | `F` | Object keyword or vnum |
+| `greet` | `G` | Percentage chance |
+| `grall` | `H` | Percentage chance |
+| `kill` | `I` | Percentage chance |
+| `hpcnt` | `J` | Hit-point percentage threshold |
+| `random` | `K` | Percentage chance (roll under) |
+| `speech` | `L` | Substring match against spoken text |
+| `exit` | `M` | Door direction number, 0 to 5 |
+| `exall` | `N` | Door direction number, 0 to 5 |
+| `delay` | `O` | No trigger handler in ROT 1.4; see below |
+| `surr` | `P` | Percentage chance |
+
+Most triggers call `mp_percent_trigger`, which evaluates
+`number_percent() < atoi(phrase)`. An empty or zero phrase therefore never
+fires. `act` and `speech` use `strstr`, so an empty phrase matches everything.
+
+`delay` is declared in `mprog_flags` and `mob delay` stores a value in
+`mprog_delay`, but no code path fires `TRIG_DELAY`. The value is only read by
+the `isdelay` if-check. Treat the trigger as unimplemented.
+
+Only one program per trigger fires for a given event, in list order, matching
+the `break` in the C trigger loops.
+
+## 3. Program grammar
+
+The source is line oriented. Blank lines are ignored. A line whose first
+non-space character is `*` is a comment.
+
+| Control word | Form | Effect |
+| --- | --- | --- |
+| `if` | `if <check>` | Begins a conditional block |
+| `or` | `or <check>` | ORs another check into the current condition |
+| `and` | `and <check>` | ANDs another check into the current condition |
+| `else` | `else` | Inverts the current condition |
+| `endif` | `endif` | Ends the block |
+| `break`, `end` | `break` | Stops the program |
+| `mob` | `mob <command> [arguments]` | Dispatches to the mob-only command set |
+| anything else | `<command> [arguments]` | Dispatched through the normal interpreter |
+
+Limits from `ROT1_4Src/src/mob_prog.c`: at most 12 nested `if` blocks
+(`MAX_NESTED_LEVEL`) and at most 5 nested program calls (`MAX_CALL_LEVEL`).
+Exceeding either is a diagnostic, not a crash.
+
+Evaluation short-circuits: inside a false parent block, child conditions are
+not evaluated, and `and`/`or` lines are skipped.
+
+## 4. If-check catalog
+
+`cmd_eval` recognizes these keywords. `$x` means the token is expanded through
+`expand_arg` before evaluation. Comparisons use one of `==`, `>=`, `<=`, `>`,
+`<`, `!=`.
+
+### Numeric and room checks
+
+| Check | Form | Value |
+| --- | --- | --- |
+| `rand` | `rand <percent>` | True when `<percent> < number_percent()`, where `number_percent()` is 1 to 100 |
+| `mobhere` | `mobhere <keyword\|vnum>` | A matching mobile is in the room |
+| `objhere` | `objhere <keyword\|vnum>` | A matching object is in the room |
+| `mobexists` | `mobexists <keyword>` | A matching mobile exists in the world; names only, no vnum |
+| `objexists` | `objexists <keyword>` | A matching object exists in the world; names only, no vnum |
+| `people` | `people <op> <n>` | Characters in the room |
+| `players` | `players <op> <n>` | Player characters in the room |
+| `mobs` | `mobs <op> <n>` | Non-player characters in the room |
+| `clones` | `clones <op> <n>` | Mobs with the same vnum in the room |
+| `order` | `order <op> <n>` | Position of the mobile in the room list |
+| `hour` | `hour <op> <n>` | Game hour |
+
+### Character predicates
+
+| Check | Form | Meaning |
+| --- | --- | --- |
+| `ispc` | `ispc $n` | Target is a player character |
+| `isnpc` | `isnpc $n` | Target is a non-player character |
+| `isgood` | `isgood $n` | Alignment >= 350 |
+| `isevil` | `isevil $n` | Alignment <= -350 |
+| `isneutral` | `isneutral $n` | Alignment between -350 and 350, exclusive |
+| `isimmort` | `isimmort $n` | Trust at or above `LEVEL_IMMORTAL` |
+| `ischarm` | `ischarm $n` | Affected by charm |
+| `isfollow` | `isfollow $n` | Leader is present in the same room |
+| `isactive` | `isactive $n` | Position above sleeping |
+| `isdelay` | `isdelay $i` | Mobile has a pending program delay |
+| `isvisible` | `isvisible $n` | Mobile can see the target |
+| `hastarget` | `hastarget $i` | Mobile has a target in the room |
+| `istarget` | `istarget $n` | Target is the mobile's current target |
+| `exists` | `exists $n` | Accepted by the parser but **not implemented** in ROT 1.4; always false |
+
+### Flags, possessions, and identity
+
+| Check | Form | Meaning |
+| --- | --- | --- |
+| `affected` | `affected $n <affect>` | Has the named `AffectedBy` flag |
+| `act` | `act $i <act flag>` | Has the named `ActFlags` bit |
+| `off` | `off $i <offense flag>` | Has the named offense flag |
+| `imm` | `imm $i <immunity flag>` | Has the named immunity flag |
+| `carries` | `carries $n <keyword\|vnum>` | Carries the object |
+| `wears` | `wears $n <keyword\|vnum>` | Wears the object |
+| `has` | `has $n <item type>` | Carries an item of the given type |
+| `uses` | `uses $n <item type>` | Wears or wields an item of the given type |
+| `name` | `name $n <keyword>` | Name matches |
+| `pos` | `pos $n <position>` | Position matches |
+| `clan` | `clan $n <clan name>` | Clan matches |
+| `race` | `race $n <race>` | Race matches |
+| `class` | `class $n <class>` | Accepted by the parser but **not implemented** in ROT 1.4; always false |
+| `objtype` | `objtype $p <item type>` | Object type matches |
+
+### Numeric character and object checks
+
+| Check | Form | Value |
+| --- | --- | --- |
+| `vnum` | `vnum $i == <n>` | Vnum of the actor |
+| `hpcnt` | `hpcnt $i <op> <n>` | `hit * 100 / max(1, max_hit)` |
+| `room` | `room $i == <n>` | Room vnum of the actor |
+| `sex` | `sex $i <op> <n>` | Sex value |
+| `level` | `level $n <op> <n>` | Level |
+| `align` | `align $n <op> <n>` | Alignment |
+| `money` | `money $n <op> <n>` | `gold + silver * 100` |
+| `objval0` to `objval4` | `objvalN <op> <n>` | Object `value[N]` |
+| `grpsize` | `grpsize $n <op> <n>` | Visible group members in the room, excluding the subject |
+
+An unknown check is a compile-time diagnostic. The C code logs a bug and stops
+the program; the port rejects the program at compile time and leaves the mobile
+without that trigger.
+
+### Known gaps in ROT 1.4
+
+Two keywords are listed in `fn_keyword` but have no `case` in `cmd_eval`:
+
+- `exists`
+- `class`
+
+The switch falls through to the later argument parsers and ultimately returns
+false, so both checks silently fail in the original engine. The port has two
+defensible choices: reject them at compile time with a clear diagnostic, or
+implement them with the obvious semantics (`exists` as a world lookup, `class`
+as a class comparison). Whichever is chosen must be recorded as an architectural
+decision, because it is a behavior change from the reference server.
+
+## 5. `$` token expansion
+
+Tokens are expanded in action text and in check arguments. Pronouns follow the
+target's sex (0 neutral, 1 male, 2 female).
+
+| Token | Expands to |
+| --- | --- |
+| `$i` | Mobile keyword (first word of `name`) |
+| `$I` | Mobile short description |
+| `$n` | Actor keyword, capitalized |
+| `$N` | Actor short description or name |
+| `$t` | Victim keyword, capitalized |
+| `$T` | Victim short description or name |
+| `$r` | Random player character in the room, keyword |
+| `$R` | Random player character, display name. The C source tests `ch` instead of `rch` when choosing the non-player or player form, so this token is buggy in ROT 1.4 |
+| `$q` | Mobile's current target, keyword |
+| `$Q` | Mobile's current target, display name |
+| `$j` | Mobile subject pronoun |
+| `$e` | Actor subject pronoun |
+| `$E` | Victim subject pronoun |
+| `$J` | Random character subject pronoun |
+| `$X` | Target subject pronoun |
+| `$k` | Mobile object pronoun |
+| `$m` | Actor object pronoun |
+| `$M` | Victim object pronoun |
+| `$K` | Random character object pronoun |
+| `$Y` | Target object pronoun |
+| `$l` | Mobile possessive pronoun |
+| `$s` | Actor possessive pronoun |
+| `$S` | Victim possessive pronoun |
+| `$L` | Random character possessive pronoun |
+| `$Z` | Target possessive pronoun |
+| `$o` | First object argument, keyword |
+| `$O` | First object argument, short description |
+| `$p` | Second object argument, keyword |
+| `$P` | Second object argument, short description |
+
+Visibility rules are part of the contract. If the mobile cannot see the actor,
+the C code substitutes `someone`; for objects it substitutes `something`; for a
+missing actor it uses the neutral pronoun. The port must produce the same
+fallback strings rather than an empty string or an exception.
+
+`$J` does not resolve a random character on its own. It reuses `rch` when an
+earlier `$r` or `$R` set it; otherwise it falls back to `someone`. `$K` and
+`$L` do resolve `rch` if it is still null.
+
+`$$` is not an escape in ROT. The C code logs a bad-code bug and emits
+` <@@@> `. The parser should reject it at compile time.
+
+## 6. AST to C# mapping
+
+The transpiler emits a class per program:
+
+```csharp
+public sealed class MobProg_1001
+{
+    public static void Run(ProgContext ctx)
+    {
+        if (!ctx.Actor.IsNpc)
+        {
+            ctx.Act("say Hello, $N.");
+        }
+    }
+}
+```
+
+The legacy parser is whitespace based. Design notes sometimes write
+`rand(50)` or `level($n)`; the canonical forms are `rand 50` and `level $n`,
+and only those are accepted.
+
+Representative mappings:
+
+| MobProg | C# |
+| --- | --- |
+| `if ispc($n)` | `if (!ctx.Actor.IsNpc)` |
+| `if isnpc($I)` | `if (ctx.Mob.IsNpc)` |
+| `if level($n) < 10` | `if (ctx.Actor.Level < 10)` |
+| `if hpcnt($i) > 30` | `if (ctx.Mob.HitPercent > 30)` |
+| `if rand 50` | `if (ctx.Random.Percent() > 50)` |
+| `if affected($n, blind)` | `if (ctx.Actor.AffectedBy.HasFlag(AffectedBy.Blind))` |
+| `if carries($n, sword)` | `if (ctx.Actor.Carries("sword"))` |
+| `and isgood($n)` | `if (cond && ctx.Actor.Alignment >= 350)` |
+| `else` | `else` |
+| `endif` | closing brace |
+| `mob say hi` | `ctx.MobAct("say hi")` |
+| `say hi` | `ctx.Act("say hi")` |
+| `break` | `return;` |
+
+Implementation notes:
+
+- Build the tree with `SyntaxFactory`, not string concatenation. String
+  templating reopens injection and escaping risks.
+- Emit `if/else` blocks from the same nesting stack used by the parser.
+  `or`/`and` become `||`/`&&` in the same condition expression, preserving
+  short-circuit order.
+- Keep `$` token expansion as a runtime call, not a compile-time string
+  substitution, because names and visibility are dynamic.
+- Do not inline `rand` as a constant. It must call the world RNG each time.
+
+## 7. Compilation and loading
+
+1. Parse all `#MOBPROGS` blocks of an area into ASTs.
+2. Transpile each AST to a `SyntaxTree`.
+3. Create one `CSharpCompilation` per area with the shared references:
+   `RotMud.Core`, `System.Runtime`, and `System.Linq.Expressions` if needed.
+   No reference to the server assembly is required.
+4. Emit to a `MemoryStream` with `EmitOptions`.
+5. Load the image into a new `AssemblyLoadContext(isCollectible: true)`.
+6. Resolve each program type and create `Action<ProgContext>`.
+7. On area reload, drop the delegates, unload the context, and collect. Never
+   keep a delegate or a `Type` from an unloaded context alive.
+
+Compilation diagnostics are logged with the area file, mob vnum, and program
+vnum. A failed program is disabled for that area; other programs still load.
+Failures never take down the loop.
+
+## 8. Determinism and safety
+
+- `ProgContext` is the only ambient state a program sees. It exposes the mobile,
+  actor, victim, room, arguments, and RNG.
+- Delegates are synchronous and return `void`. They cannot spawn tasks, await,
+  or capture the context beyond the call.
+- All commands emitted by a program go through the same interpreter and output
+  path as player commands, so ANSI handling and prompt rules stay uniform.
+- Infinite loops are impossible by construction: the legacy language has no
+  loop construct, only `if/else` and `break`.
+- Recursion is bounded by `MAX_CALL_LEVEL` (5) and nesting by
+  `MAX_NESTED_LEVEL` (12).
+
+## 9. Test strategy
+
+- Parser tests: comments, blank lines, nested `if`, `or`/`and`, `else`,
+  `endif`, `break`, malformed input, nesting limits.
+- Transpiler tests: compare generated syntax text against expected snippets.
+- Compiler tests: emit, load, invoke with a synthetic `ProgContext`, assert
+  output and state changes.
+- Reload tests: load, unload, force GC, verify the context is collectible and
+  no strong references remain.
+- Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
+  throwing, and report the programs that use unsupported checks.
+
+## Related
+
+- [Area file specification](../formats/area-file-spec.md)
+- [Admin REPL guide](repl-guide.md)
+- [OLC editors](olc.md)

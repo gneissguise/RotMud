@@ -16,6 +16,7 @@ subsystems are still under implementation.
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
+- [Reference documentation](docs/README.md)
 - [License](LICENSE)
 
 ## Design principles
@@ -63,6 +64,21 @@ Run the benchmarks (always in Release):
 ```
 dotnet run -c Release --project benchmarks/RotMud.Benchmarks
 ```
+
+## VS Code tasks
+
+Run `Tasks: Run Task` and pick one of:
+
+- `rotmud: build`: build `RotMud.slnx`.
+- `rotmud: test`: run the xUnit suite.
+- `rotmud: verify`: build the solution, then run the tests.
+- `rotmud: run`: start the server in a background terminal.
+- `rotmud: benchmark`: full BenchmarkDotNet run.
+- `rotmud: benchmark (smoke)`: one dry job per benchmark, for a quick check.
+
+To run the server and open it in a browser, start the
+`RotMud: Server (open browser)` launch configuration. It opens the URL that
+Kestrel logs once the app is listening.
 
 ## Layout
 

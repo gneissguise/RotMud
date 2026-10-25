@@ -1,0 +1,173 @@
+# System Topology
+
+**Status:** design contract. The transport and loop land in Phases 2 and 3 of
+`ROADMAP.md`. This document describes the target shape, not the current
+scaffold.
+
+## The core constraint
+
+The world is one cyclic, mutable object graph: `Character.Fighting` points at a
+victim whose `Fighting` points back, `Room.People` is an intrusive list of
+characters that hold `InRoom`, and `Leader`/`Followers` form a two-way chain.
+Only one thread may touch that graph. Concurrency exists at the edges, never in
+the middle.
+
+Determinism follows from that rule. Given the same command sequence and the
+same dice rolls, the world reaches the same state. Any work that could reorder
+or interleave with the pulse step is moved off-loop and re-entered through a
+queue.
+
+## Topology
+
+```mermaid
+flowchart LR
+    B["Browser (xterm.js)"] -->|"WebSocket frames"| K["Kestrel endpoint /ws"]
+    K --> R["Per-connection frame reader"]
+    R -->|"UTF-8 lines"| M[("Channel&lt;string&gt; (bounded, per connection)")]
+    M --> L["Pulse loop (PeriodicTimer, 250 ms)"]
+    Q[("ConcurrentQueue&lt;Action&gt;")] --> L
+    L --> I["Interpreter and command dispatch"]
+    I --> W["World mutation (single thread)"]
+    W --> A["ANSI transform"]
+    A --> O[("Outbound buffer")]
+    O --> K
+    K -->|"WebSocket frames"| B
+    D["SQLite repository (async)"] -.->|"load result via queue"| Q
+    S["Roslyn compile (async)"] -.->|"delegate via queue"| Q
+```
+
+## Threading boundary
+
+| Concern | Runs | Mutates `MudWorld` | Notes |
+| --- | --- | --- | --- |
+| Kestrel accept and TLS | Thread pool | No | Framework-managed |
+| WebSocket receive | Thread pool | No | Writes lines into the connection channel only |
+| WebSocket send | Thread pool | No | Drains the outbound buffer, one writer per socket |
+| Pulse loop | Dedicated loop | Yes | All game logic runs here, synchronously |
+| Command interpretation | Pulse loop | Yes | No `async`, no `await` |
+| Combat, movement, ticks | Pulse loop | Yes | Strictly ordered by pulse phase |
+| MobProg delegate invocation | Pulse loop | Yes | Compiled delegate is called from the loop |
+| Roslyn compilation | Thread pool | No | Result is enqueued as an `Action` |
+| SQLite reads and writes | Thread pool | No | Repository API is `ValueTask` based |
+| REPL listener | Thread pool | No | Parses input, compiles off-loop, enqueues invocation |
+
+Rule of thumb: if a method can observe or change entity state, it belongs to
+the loop. If it can block on a socket, disk, or compiler, it does not.
+
+## Pulse schedule
+
+`PULSE_PER_SECOND` is 4, so one pulse is 250 ms. Phase lengths come from
+`ROT1_4Src/src/merc.h` and the order from `update_handler` in
+`ROT1_4Src/src/update.c`.
+
+| Phase | Constant | Pulses | Wall clock | Work |
+| --- | --- | --- | --- | --- |
+| Area | `PULSE_AREA` (480) | 480 | 120 s | `area_update` (repops, age) |
+| Music | `PULSE_MUSIC` (24) | 24 | 6 s | `song_update` |
+| Mobile | `PULSE_MOBILE` (16) | 16 | 4 s | `mobile_update` (wander, random triggers) |
+| Violence | `PULSE_VIOLENCE` (12) | 12 | 3 s | `violence_update` (swings, stun decrement) |
+| Tick | `PULSE_TICK` (240) | 240 | 60 s | `weather_update`, `char_update`, `obj_update`, `randomize_entrances` |
+
+Source note: `ROADMAP.md` milestone 2.5 currently records `PulseTick = 120`
+(30 s). `merc.h` defines `PULSE_TICK` as `60 * PULSE_PER_SECOND`, which is 240
+pulses or 60 s. Under the Source Fidelity Contract the source value wins; the
+milestone text needs correction before Phase 2 starts.
+
+After the timed phases, every pulse runs `aggr_update` and `tail_chain`.
+
+## Order inside one pulse
+
+1. Drain `ConcurrentQueue<Action>`. These are cross-thread results: REPL
+   invocations, completed loads, hot-reload swaps.
+2. Drain every connection's `Channel<string>`, in a stable order. Each line is
+   one command.
+3. Decrement the phase counters and run the phases that are due, in the order
+   above.
+4. Flush each connection's outbound buffer, including the prompt.
+5. Re-arm the timer and await the next 250 ms tick.
+
+Steps 1 and 2 are the only ingress points. Nothing else may enqueue state
+changes.
+
+## Lifecycle of one input line
+
+1. The browser sends a UTF-8 frame containing `look`.
+2. The frame reader splits on `\n`, trims a trailing `\r`, and writes the
+   line into that connection's channel. It performs no game logic.
+3. The pulse loop drains the channel and calls `interpret`.
+4. `interpret` strips leading whitespace, takes the first word, and resolves it
+   against the ordered command table using first-character equality plus a
+   case-insensitive prefix test. First match wins.
+5. Gating runs in source order: frozen player check, trust level, position,
+   tier rule (`tier != 1` needs `class >= MAX_CLASS / 2` or
+   `level >= LEVEL_HERO`).
+6. The verb handler mutates the world and calls `act` style output helpers.
+7. Output strings pass through the ANSI transform, which converts `{` brace
+   tokens to SGR sequences without allocating intermediate strings.
+8. The bytes are appended to the connection's outbound buffer. The writer task
+   flushes it to the socket.
+9. If the handler produced output, the prompt is appended and flushed on the
+   same pulse, with no trailing `\r\n`.
+
+## Determinism rules
+
+- No wall-clock reads inside combat, movement, or ticks. Time advances only
+  through pulse counters.
+- Gameplay randomness uses `Random.Shared`. Security material never does.
+- Iteration order over rooms and characters must be stable. Prefer index arrays
+  over hash-set enumeration.
+- Cross-thread completions are applied in queue order, at a fixed point in the
+  pulse, never mid-handler.
+- A MobProg cannot call `await`, spawn a task, or capture world state in a
+  closure that outlives the invocation.
+
+## Ordering and backpressure
+
+Each connection has exactly one reader and one writer, so bytes on the socket
+preserve their original order. The inbound channel is bounded. When it is full,
+the server stops reading that socket (TCP backpressure) rather than dropping
+commands or blocking the loop. A client that never drains output is
+disconnected after a timeout.
+
+The outbound path never blocks: if a socket send is slow, the writer task
+awaits it while the loop continues.
+
+## Prompt contract
+
+The default prompt is:
+
+```
+<%dhp %dm %dmv> %s
+```
+
+It is appended after output and flushed immediately. It must not end with
+`\r\n`, otherwise the next line starts on a new row and the classic MUD prompt
+behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
+`<AFK> `. Tokens and their source definitions are listed in
+`.github/copilot-instructions.md` section 3.
+
+## Where the code lives
+
+| Responsibility | Project | Planned path |
+| --- | --- | --- |
+| Pulse constants, world, entities | `RotMud.Core` | `Domain/` |
+| Area lexing and loading | `RotMud.IO` | `Lexing/`, `Area/` |
+| ANSI transform | `RotMud.IO` | `Ansi/` |
+| Command table and interpreter | `RotMud.Commands` | `Interp/` |
+| MobProg compile and REPL host | `RotMud.Scripting` | `MobProg/`, `Repl/` |
+| Kestrel, sockets, loop, persistence | `RotMud.Server` | `Net/`, `Loop/`, `Persistence/` |
+
+## Invariants to preserve when changing this design
+
+- No world mutation outside the pulse loop.
+- No blocking I/O on the pulse loop.
+- Command table order is significant; do not sort it.
+- Flags are 64-bit; do not narrow to `int`.
+- The prompt has no trailing newline.
+- A compiled MobProg is invoked on the loop, never on the compiling thread.
+
+## Related
+
+- [Security model](security.md)
+- [Engine mechanics](../systems/engine-mechanics.md)
+- [WebSocket protocol](../protocol/websocket.md)

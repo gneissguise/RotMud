@@ -13,8 +13,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `benchmarks/RotMud.Benchmarks`, a BenchmarkDotNet 0.15.8 harness registered in
   `RotMud.slnx`, with a `WordScanBenchmarks` smoke benchmark comparing span word
   scanning against `string.Split`.
-- Optional `.vscode/tasks.json` with `rotmud: verify` (build plus tests) and
-  `rotmud: benchmark` tasks.
+- VS Code task set in `.vscode/tasks.json`: `rotmud: build`, `rotmud: test`,
+  `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and
+  `rotmud: benchmark (smoke)` (a single dry job).
+- `.vscode/launch.json` with a `RotMud: Server (open browser)` configuration that
+  opens the app URL once Kestrel reports it is listening.
+- Reference documentation under `docs/`:
+  - `docs/architecture/overview.md`: transport, pulse loop, and threading model.
+  - `docs/formats/area-file-spec.md`: `.are` grammar and ROM 2.4 normalization.
+  - `docs/formats/bitvectors-and-flags.md`: letter tokens to 64-bit masks.
+  - `docs/scripting/mobprogs-and-roslyn.md`: MobProg grammar and CIL pipeline.
+  - `docs/scripting/repl-guide.md`: admin REPL operator guide.
+  - `docs/persistence/schema.md`: SQLite WAL, JSON document, migration, Argon2id.
+  - `docs/protocol/websocket.md`: framing, control messages, login states,
+    password masking, heartbeat, and close codes.
+  - `docs/systems/engine-mechanics.md`: vitals, stun, combat, regeneration,
+    currency, entity graph, and area resets.
+  - `docs/reference/commands.md`: command table order, prefix matching, and
+    position, level, and tier gating.
+  - `docs/reference/ansi-and-prompt.md`: brace tokens, SGR mappings, channel
+    overrides, and prompt tokens.
+  - `docs/architecture/security.md`: authentication, authorization, transport,
+    input handling, audit, and a feature security checklist.
+  - `docs/operations/runbook.md`: build, ports, configuration, startup,
+    shutdown, health checks, backup and restore, and incident procedures.
+  - `docs/development/testing.md`: test layers, determinism, corpus tests,
+    security tests, and benchmark methodology.
+  - `docs/client/web-terminal.md`: xterm.js rendering, input, masking, resize,
+    reconnect, and close-code handling.
+  - `docs/scripting/olc.md`: area, room, object, mobile, and program editors,
+    builder gating, save validation, and reload.
+  - `docs/systems/progression.md`: class and race tables, experience cost,
+    level gain, and skill storage.
+  - `docs/GLOSSARY.md`: shared project vocabulary.
+
+### Changed
+
+- Polished the `docs/` reference set: consistent status labels, mobile and
+  MobProg terminology, related-document sections, a status legend, reading
+  paths, and a C source map in `docs/README.md`.
+- Expanded the flag reference with extra, offense, immunity, resistance,
+  vulnerability, form, part, communication, and wiznet vectors.
+
+### Fixed
+
+- Corrected MobProg documentation against `mob_prog.c`: `mobexists` and
+  `objexists` match names only, `exists` and `class` are accepted keywords that
+  are not implemented, `$r`/`$R` pick player characters, and `grpsize` counts
+  visible group members excluding the subject.
+- Documented `#SOCIALS` records, `#SPECIALS` comments, the `#HELPS` terminator,
+  and the `fix_exits` `ROOM_NO_MOB` fixup.
+- Clarified the damage clamp conditions in the engine mechanics reference.
 
 ## [0.1.0] - 2026-10-24
 

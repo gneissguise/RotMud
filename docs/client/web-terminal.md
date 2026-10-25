@@ -1,0 +1,154 @@
+# Browser Terminal Client
+
+**Status:** design contract for Phase 8. No client files exist yet. The wire
+contract is in [the WebSocket protocol](../protocol/websocket.md).
+
+## 1. Stack
+
+| Component | Role |
+| --- | --- |
+| `xterm` | Terminal emulator and SGR rendering |
+| `@xterm/addon-fit` | Resize the terminal to its container |
+| `@xterm/addon-webgl` | GPU renderer, with canvas fallback |
+| `terminal.js` | WebSocket, input framing, control messages |
+| `index.html`, `style.css` | Static shell served from `wwwroot` |
+
+Use pinned versions. If a CDN is used in development, vendor the files for
+production so the client does not depend on a third party at boot.
+
+## 2. Boot sequence
+
+1. Load `index.html`, create the terminal, and attach the fit addon.
+2. Open the WebSocket to `/ws` using `ws://` or `wss://` from the page scheme.
+3. Send `client.hello` as a binary control frame.
+4. Wait for `server.hello`. If the protocol version is unsupported, show a
+   message and stop.
+5. Render text frames as they arrive.
+6. On close, show the close code and offer reconnect.
+
+The terminal is usable for typing before `server.hello` arrives, but input is
+queued until the socket is open.
+
+## 3. Rendering contract
+
+- Append every text frame to the terminal. Never replace the buffer.
+- A frame may end mid-line. Do not assume line boundaries.
+- The server sends `\r\n` for line breaks. Do not translate them again.
+- The prompt has no trailing newline. Render it on the active line and keep the
+  cursor after it.
+- SGR sequences are already in the stream. Do not reparse `{}` tokens in the
+  browser; the client displays the server's ANSI output verbatim.
+- Keep a scrollback of at least 5,000 lines. Do not implement paging in the
+  first version.
+- Clear the screen only on an explicit server clear sequence or a client reset.
+
+## 4. Input
+
+- Assemble input into a line buffer. Send each completed line as a text frame
+  with a trailing `\n`.
+- Handle `Enter`, `Backspace`, arrow keys for local editing, and paste.
+- Send at most 256 characters per line. Longer input is truncated locally and
+  the server also enforces the limit.
+- Do not send control sequences for line editing to the server. Only the final
+  line is sent.
+- Local echo is on by default. It is disabled while `server.echo` reports
+  `mask: true`.
+- While masked, render nothing for typed characters, but keep the cursor in
+  place. Do not store the password anywhere except the pending line buffer,
+  and clear it after sending.
+- On paste, split on line breaks and send each line separately.
+
+## 5. Control messages
+
+Client sends:
+
+```json
+{ "type": "client.hello", "protocol": 1, "client": "xterm.js" }
+{ "type": "client.resize", "cols": 120, "rows": 40 }
+{ "type": "client.pong", "nonce": 1730000000 }
+```
+
+Client handles:
+
+| Message | Action |
+| --- | --- |
+| `server.hello` | Validate `protocol`, store `maxLine`, enable rendering |
+| `server.echo` | Toggle local echo masking |
+| `server.state` | Optional debug display; never show raw state to players |
+| `server.ping` | Reply `client.pong` with the same nonce |
+| `server.error` | Show a non-blocking notice in the status bar |
+
+Unknown message types are ignored.
+
+## 6. Connection and reconnect
+
+- Reconnect with exponential backoff: 1, 2, 4, 8, then 15 seconds, capped at 15.
+- Do not auto-reconnect after close code 1008 or 4003. Those are policy
+  rejections and will repeat.
+- After reconnect, the player must authenticate again. There is no session
+  resume in protocol version 1.
+- If the name is still link-dead, the login flow reaches `CON_BREAK_CONNECT`
+  and requires the password.
+
+## 7. Resize
+
+- Use `FitAddon.fit()` on container resize and on `ResizeObserver`.
+- Debounce resize events to 100 ms.
+- Send `client.resize` with `cols` and `rows` after the fit settles.
+- The server uses the size only for future paging decisions. The game stream
+  does not wrap to terminal width in version 1.
+
+## 8. Errors and status
+
+Show a small status bar with:
+
+- Connection state (connecting, open, reconnecting, closed).
+- The last `server.error` code in human-readable form.
+- A reconnect button when closed.
+
+Map close codes:
+
+| Code | Message |
+| --- | --- |
+| 1000 | Disconnected |
+| 1001 | Server restarting |
+| 1007 | Invalid data from client |
+| 1008 | Connection rejected |
+| 1011 | Server error |
+| 4000 | Idle timeout |
+| 4001 | Protocol error |
+| 4002 | Connection too slow |
+| 4003 | Origin rejected |
+
+## 9. Accessibility and fallback
+
+- The terminal must be keyboard reachable and expose a visible focus outline.
+- Announce connection state changes through an ARIA live region.
+- If WebGL is unavailable, fall back to the canvas renderer.
+- If WebSocket is unavailable, show a static message; do not attempt a Telnet
+  fallback.
+
+## 10. File layout and tests
+
+Planned files:
+
+```
+src/RotMud.Server/wwwroot/index.html
+src/RotMud.Server/wwwroot/style.css
+src/RotMud.Server/wwwroot/terminal.js
+src/RotMud.Server/wwwroot/vendor/...
+```
+
+Manual checks:
+
+1. Connect, see the banner, log in.
+2. Type a command, see output and the prompt on the same line.
+3. Resize the window, confirm text reflows and the socket stays open.
+4. Trigger a password prompt, confirm no characters render.
+5. Kill the server, confirm reconnect backoff and the status bar.
+6. Paste multi-line text, confirm each line is sent as a command.
+
+## Related
+
+- [WebSocket protocol](../protocol/websocket.md)
+- [ANSI and prompt](../reference/ansi-and-prompt.md)

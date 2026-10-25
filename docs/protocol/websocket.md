@@ -1,0 +1,212 @@
+# WebSocket Protocol
+
+**Status:** design contract for milestones 3.1 to 3.4 and 8.2 to 8.4. The
+current server only maps `GET /`; the `/ws` endpoint below is not implemented.
+
+The transport replaces Telnet with WebSocket over Kestrel. The browser client
+renders with xterm.js. There is no Telnet negotiation, no IAC byte stream, and
+no server-side terminal emulation.
+
+## 1. Endpoint
+
+| Property | Value |
+| --- | --- |
+| Path | `/ws` |
+| Scheme | `ws://` in development, `wss://` behind a TLS proxy |
+| Subprotocol | none |
+| Text frames | UTF-8 game stream |
+| Binary frames | UTF-8 JSON control messages |
+| Max frame | 8 KiB |
+| Max line | 256 characters (`MAX_INPUT_LENGTH`) |
+
+The text/binary split is the protocol's type discriminator. A game line never
+needs JSON parsing, and a control message is never mistaken for player input.
+
+## 2. Connection sequence
+
+```mermaid
+sequenceDiagram
+    participant C as Browser
+    participant S as Kestrel
+    C->>S: WebSocket upgrade /ws
+    S-->>C: 101 Switching Protocols
+    C->>S: binary client.hello
+    S-->>C: binary server.hello
+    S-->>C: text login banner
+    C->>S: text player name
+    S-->>C: binary server.echo mask=true
+    C->>S: text password
+    S-->>C: binary server.echo mask=false
+    Note over C,S: Login state machine continues
+    S-->>C: text game output + prompt
+```
+
+## 3. Text frames
+
+### Client to server
+
+- Each frame contains one or more lines of input.
+- Lines are separated by `\n`, `\r`, or `\r\n`. Empty lines are ignored.
+- The server does not trim trailing spaces. The interpreter strips leading
+  spaces and applies its own rules.
+- A line longer than 256 characters is truncated at the boundary, matching
+  `one_argument`. The server may send `server.error` with `line-truncated`.
+- A frame containing more than 64 lines is rejected with close code 1008.
+- NUL bytes are rejected with close code 1007.
+- Invalid UTF-8 is rejected with close code 1007.
+
+The server does not echo input. The client renders local echo, except while
+`server.echo` says masking is active.
+
+### Server to client
+
+- Each frame is a UTF-8 text chunk containing ANSI SGR sequences.
+- Lines end with `\r\n`. Internal ROT strings use `\n\r`; the writer normalizes
+  to `\r\n` for the browser.
+- The prompt is sent without a trailing newline and flushed immediately. See
+  [ANSI and prompt](../reference/ansi-and-prompt.md).
+- A chunk may end mid-line. The client must append, not replace, its buffer.
+- Server output is never JSON and never contains control metadata.
+
+## 4. Binary control frames
+
+Every binary frame is a UTF-8 JSON object with a `type` string. Unknown types
+are ignored. Unknown fields are ignored.
+
+### Client control messages
+
+| Type | Fields | Purpose |
+| --- | --- | --- |
+| `client.hello` | `protocol`, `client` | Declares protocol version and client name |
+| `client.resize` | `cols`, `rows` | Terminal size, for future paging decisions |
+| `client.pong` | `nonce` | Heartbeat reply |
+
+```json
+{ "type": "client.hello", "protocol": 1, "client": "xterm.js/5.5" }
+{ "type": "client.resize", "cols": 120, "rows": 40 }
+{ "type": "client.pong", "nonce": 1730000000 }
+```
+
+### Server control messages
+
+| Type | Fields | Purpose |
+| --- | --- | --- |
+| `server.hello` | `protocol`, `encoding`, `ansi`, `maxLine` | Protocol parameters |
+| `server.echo` | `mask` | Enable or disable password masking |
+| `server.state` | `state` | Current login state for diagnostics |
+| `server.ping` | `nonce` | Heartbeat request |
+| `server.error` | `code`, `message` | Non-fatal protocol or input error |
+
+```json
+{ "type": "server.hello", "protocol": 1, "encoding": "utf-8", "ansi": true, "maxLine": 256 }
+{ "type": "server.echo", "mask": true }
+{ "type": "server.state", "state": "get-old-password" }
+{ "type": "server.ping", "nonce": 1730000000 }
+{ "type": "server.error", "code": "line-truncated", "message": "Input truncated to 256 characters" }
+```
+
+## 5. Password masking
+
+Masking replaces the Telnet `IAC WILL ECHO` dance:
+
+1. The login state machine enters a password state.
+2. The server sends `server.echo` with `mask: true` before writing the prompt.
+3. The client hides keystrokes locally but still sends the plaintext line.
+4. The server consumes the line, never logs it, and sends
+   `server.echo` with `mask: false`.
+
+The server must not rely on the client to mask. It must treat the line as
+sensitive regardless of client behavior.
+
+## 6. Login state machine
+
+States come from `ROT1_4Src/src/merc.h`. The port keeps the same order.
+
+| State | Value | Client sends | Notes |
+| --- | --- | --- | --- |
+| `CON_GET_NAME` | 1 | Player name | Empty name disconnects |
+| `CON_GET_OLD_PASSWORD` | 2 | Password | Masked |
+| `CON_CONFIRM_NEW_NAME` | 3 | `Y` or `N` | New character only |
+| `CON_GET_NEW_PASSWORD` | 4 | Password | Masked |
+| `CON_CONFIRM_NEW_PASSWORD` | 5 | Password | Masked |
+| `CON_GET_NEW_RACE` | 6 | Race selection | |
+| `CON_GET_NEW_SEX` | 7 | Sex selection | |
+| `CON_GET_NEW_CLASS` | 8 | Class selection | |
+| `CON_GET_ALIGNMENT` | 9 | Alignment | |
+| `CON_DEFAULT_CHOICE` | 10 | Menu choice | |
+| `CON_GEN_GROUPS` | 11 | Weapon group | |
+| `CON_PICK_WEAPON` | 12 | Weapon choice | |
+| `CON_READ_IMOTD` | 13 | Continue | |
+| `CON_READ_MOTD` | 14 | Continue | Enters play |
+| `CON_BREAK_CONNECT` | 15 | `Y` or `N` | Link-dead takeover |
+| `CON_PLAYING` | 0 | Commands | Normal game loop |
+
+A wrong password and a nonexistent name must produce the same delay and the
+same message. Do not leak whether an account exists.
+
+## 7. Errors and close codes
+
+| Code | Meaning |
+| --- | --- |
+| 1000 | Normal closure |
+| 1001 | Server going away |
+| 1007 | Invalid UTF-8 or NUL in a text frame |
+| 1008 | Policy violation (too many lines, oversized control message) |
+| 1011 | Internal server error |
+| 4000 | Idle timeout (no client input or pong) |
+| 4001 | Protocol violation (bad control JSON, wrong version) |
+| 4002 | Slow consumer (outbound backlog exceeded) |
+| 4003 | Origin rejected |
+
+Codes in the 4000 range are application-defined. The client should show a
+short message and offer reconnect for 1001, 1011, 4000, and 4002.
+
+## 8. Heartbeat and liveness
+
+- The server sends `server.ping` every 30 seconds.
+- The client replies `client.pong` with the same nonce.
+- A connection with no input and no pong for 90 seconds is closed with 4000.
+- Link-dead player characters remain in the world until the normal link-dead
+  rules expire, exactly as in the C server.
+
+## 9. Backpressure
+
+- Inbound lines are queued in a bounded channel per connection. When full, the
+  server stops reading the socket instead of blocking the pulse loop.
+- Outbound data is buffered per connection. If the backlog exceeds 1 MiB, the
+  connection is closed with 4002. A stalled browser must not grow the server
+  heap without limit.
+- Writes from the pulse loop never await. The per-connection writer task drains
+  the buffer.
+
+## 10. Security
+
+- Reject an `Origin` header that is not on the configured allowlist with 4003.
+- Terminate TLS at the proxy; never expose plaintext WebSocket on a public
+  interface.
+- Apply a connection rate limit per source address and a login attempt limit per
+  account.
+- Do not log passwords, password frames, or raw login lines.
+- Keep the control JSON parser small and strict. Reject duplicate or oversized
+  fields.
+
+## 11. Test matrix
+
+| Test | Expected |
+| --- | --- |
+| Upgrade `/ws` | 101, then `server.hello` |
+| Send `look\r\n` | Text output, then prompt without newline |
+| Send `a\nb\n` in one frame | Two commands in order |
+| Send invalid UTF-8 | Close 1007 |
+| Send malformed control JSON | `server.error`, connection stays open |
+| Omit `client.hello` | Still playable; hello is advisory |
+| Password state | `server.echo mask=true`, then `mask=false` |
+| 65 lines in one frame | Close 1008 |
+| Stop reading output | Close 4002 after the backlog limit |
+| No pong for 90 s | Close 4000 |
+
+## Related
+
+- [Browser terminal](../client/web-terminal.md)
+- [ANSI and prompt](../reference/ansi-and-prompt.md)
+- [System topology](../architecture/overview.md)

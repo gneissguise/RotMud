@@ -1,0 +1,173 @@
+# Security Model
+
+**Status:** design contract. The transport, login flow, persistence, and REPL
+land in Phases 3 to 8. Constants are from `ROT1_4Src/src/merc.h`.
+
+## 1. Boundaries
+
+| Boundary | Threat | Control |
+| --- | --- | --- |
+| Browser to Kestrel | Untrusted commands, floods, spoofed origins | WSS, origin allowlist, size and rate limits |
+| Kestrel to pulse loop | Concurrent mutation, reordering | Per-connection channels, single-threaded authority |
+| Application to SQLite | Injection, corruption | Parameterized SQL, single writer, WAL |
+| Operator to REPL | Arbitrary code execution | Loopback bind, immortal gate, reference allowlist |
+| Area files to runtime | Malicious or malformed content | Treat as trusted input, but validate and size-limit |
+| Logs | Leaking credentials | Never log passwords, hashes, or salts |
+
+The first three are the production attack surface. The REPL is a local operator
+tool, not a remote feature.
+
+## 2. Authentication
+
+Login follows the ROT state machine: name, old password, then optional new
+character creation. The password verifier is Argon2id with the parameters in
+[the persistence schema](../persistence/schema.md):
+
+- Salt: at least 16 bytes from `RandomNumberGenerator`.
+- Memory: at least 64 MiB.
+- Iterations: at least 3.
+- Parallelism: at least 2.
+- Output: 32 bytes.
+- Comparison: `CryptographicOperations.FixedTimeEquals`.
+
+Rules:
+
+- A missing name and a wrong password must take the same path and produce the
+  same message. Do not leak account existence.
+- Rate-limit attempts per account and per source address, with backoff.
+- Never migrate a DES `crypt` hash as the active verifier. Force a reset.
+- Rehash on successful login when the stored parameters are below policy.
+- Clear the password buffer after use. Do not put it in a `string` that lives
+  until GC if a `Span<char>` will do.
+
+## 3. Authorization
+
+### Trust and levels
+
+`get_trust` decides the effective level:
+
+- An impersonating immortal is evaluated as the original character.
+- `trust` is used only when nonzero and `COMM_TRUE_TRUST` is set.
+- A non-player character (NPC) at or above `LEVEL_HERO` is capped at `LEVEL_HERO - 1`.
+- Otherwise the character level is used.
+
+Constants:
+
+| Name | Value |
+| --- | --- |
+| `LEVEL_HERO` | 101 |
+| `LEVEL_IMMORTAL` | 102 |
+| `MAX_LEVEL` | 110 |
+| `MAX_CLASS` | 14 |
+
+Command gating uses the entry's `level` and `tier` fields. A `tier != 1`
+command requires `class >= MAX_CLASS / 2` (7) or `level >= LEVEL_HERO`.
+
+### Player restrictions
+
+| Flag | Effect |
+| --- | --- |
+| `PLR_DENY` | Refuse login |
+| `PLR_FREEZE` | Reject every command with a frozen message |
+| `PLR_LOG` | Log every command through wiznet |
+| `PLR_PERMIT` | Bypasses a permit-only site ban (`BAN_PERMIT`) |
+| `PLR_NOSUMMON` | Cannot be summoned |
+| `PLR_NOFOLLOW` | Cannot be followed |
+
+### OLC
+
+Editor commands sit in the command table at level 0, so the table does not gate
+them. `IS_BUILDER` does:
+
+```c
+( !IS_SWITCHED(ch)
+  && ( ch->pcdata->security >= Area->security
+    || strstr(Area->builders, ch->name)
+    || strstr(Area->builders, "All") ) )
+```
+
+Creating an area additionally requires `pcdata->security >= 9`. The port should
+keep the builder check and add an explicit immortal gate, because exposing OLC
+to a mortal through a security misconfiguration is worse than the legacy
+behavior.
+
+### REPL
+
+- Loopback bind only.
+- In-game `eval` gated at `LEVEL_IMMORTAL` (102). `ROADMAP.md` milestone 7.3
+  currently says 105+, and the two must agree before implementation.
+- Reference allowlist: `RotMud.Core`, `RotMud.IO`, and a small BCL subset.
+  No `System.IO`, process APIs, or reflection escape hatches by default.
+- Reject submissions that can terminate the process.
+- Run submissions on the pulse loop, but bound compile time and catch every
+  exception per submission.
+
+## 4. Transport
+
+- Terminate TLS at Kestrel or a trusted proxy. Never serve plaintext WebSocket
+  on a public interface.
+- Validate the `Origin` header against `RotMud:Web:AllowedOrigins`. Reject with
+  close code 4003.
+- Cap text frames at 8 KiB, input lines at 256 characters, and lines per frame
+  at 64.
+- Reject invalid UTF-8 and NUL bytes with close code 1007.
+- Heartbeat every 30 seconds; close idle connections after 90 seconds.
+- Bound outbound backlog at 1 MiB and close slow consumers with 4002.
+
+See [the WebSocket protocol](../protocol/websocket.md).
+
+## 5. Input handling
+
+- `smash_tilde` replaces `~` before any text can reach a save file.
+- Command and argument buffers are bounded at `MAX_INPUT_LENGTH` (256).
+- Area files are trusted, but the loader still validates vnums, section names,
+  record terminators, and field counts. A malformed area aborts the load with a
+  file and line number.
+- MobProg source is compiled, not interpreted. Compilation references are
+  explicit. Generated code runs on the pulse loop and cannot spawn tasks.
+- Never pass player text to `eval`, `exec`, a shell, or a format string.
+
+## 6. Link-dead and takeover
+
+A disconnected player remains in the world under the link-dead rules. On
+reconnect, the login flow reaches `CON_BREAK_CONNECT` when the name is already
+in use. The player must re-enter the password before taking over the existing
+character. Do not transfer control on the name alone.
+
+## 7. Secrets and configuration
+
+- Password hashes and salts live only in the relational shell.
+- Connection strings may include credentials in production. Keep them in
+  environment variables or a secret store, never in `appsettings.json` that is
+  committed.
+- Do not log environment variables or configuration dumps.
+- Treat area files and MobProg code as code. Review changes to them like code.
+
+## 8. Audit and monitoring
+
+Log, at minimum:
+
+- Connection open and close with a connection id and source address.
+- Authentication success and failure by normalized name, without the password.
+- Trust changes and `PLR_LOG` actions.
+- OLC sessions: builder, area vnum, editor, save operation.
+- REPL sessions: source address, operator name, submission outcome.
+- Persistence failures and schema migrations.
+
+Alert on repeated login failures, repeated close code 4002, area load failures,
+and a stalled pulse counter.
+
+## 9. Checklist for new features
+
+- Does the feature accept input from a player? Bound it and validate it.
+- Does it mutate the world? It must run on the pulse loop.
+- Does it touch credentials? Use the hasher and constant-time comparison.
+- Does it expose an admin surface? Gate it by trust and bind it locally.
+- Does it write to disk or the network? Do it off-loop, with a timeout.
+- Does it log? Ensure no secret or password can reach the line.
+
+## Related
+
+- [WebSocket protocol](../protocol/websocket.md)
+- [Persistence schema](../persistence/schema.md)
+- [Operations runbook](../operations/runbook.md)

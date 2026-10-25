@@ -1,0 +1,142 @@
+# Testing and Benchmarking
+
+**Status:** reference manual with planned test layers. The suite currently
+contains one placeholder test.
+
+## 1. Projects and packages
+
+| Item | Value |
+| --- | --- |
+| Test framework | xUnit 2.9.3 |
+| Runner | `xunit.runner.visualstudio` 3.1.4 |
+| Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
+| Coverage | `coverlet.collector` 6.0.4 |
+| Test project | `tests/RotMud.Tests` |
+| References | Core, IO, Scripting (`Commands` added in Phase 4) |
+| Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
+
+## 2. Running tests
+
+```bash
+dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+```
+
+Filter by class or name:
+
+```bash
+dotnet test --filter "FullyQualifiedName~AreaLoaderTests"
+dotnet test --filter "FullyQualifiedName~FlagParserTests"
+```
+
+Build first, then test without rebuilding:
+
+```bash
+dotnet build RotMud.slnx
+dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --no-build
+```
+
+The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
+
+## 3. Test layers
+
+| Layer | Scope | Examples |
+| --- | --- | --- |
+| Unit | Pure functions and structs | Dice parsing, flag parsing, currency, `is_name`, ANSI transform |
+| Parser | Area grammar per section | `#MOBILES`, `#OBJECTS`, `#ROOMS`, resets, doors |
+| Corpus | Every shipped `.are` file | Full `area.lst` load with counts and no exceptions |
+| Domain | Cyclic graph, vitals, stun | Safe traversal, cap clamping, combat invariants |
+| Integration | Loop, channels, persistence | Fake time, fake socket, in-memory SQLite |
+| Probe | Live server behavior | `ClientWebSocket` connect, command, prompt |
+
+Name test classes after the unit under test, for example `AreaSpanLexerTests`,
+`FlagParserTests`, `CurrencyTests`, `InterpreterTests`.
+
+## 4. Determinism rules
+
+- Never read wall-clock time in a test or in code under test. Inject a clock or
+  drive the loop with a fake timer.
+- Never use `Random.Shared` in tests that assert exact outcomes. Inject a
+  seeded `Random` or a small deterministic source.
+- Never depend on hash-set or dictionary enumeration order for assertions.
+- Use `[Theory]` with `InlineData` for the letter and number tables rather than
+  looping inside one test.
+- Assert exact bytes for ANSI output, not normalized strings.
+
+The production hot path must stay allocation-free. Add a test that measures
+allocations with `GC.GetAllocatedBytesForCurrentThread` where the contract
+matters, and pair it with a benchmark for statistical confidence.
+
+## 5. Corpus test
+
+Milestone 1.7 requires a full-corpus probe:
+
+1. Read `ROT1_4Src/area/area.lst`.
+2. Load every listed file in order.
+3. Assert zero exceptions.
+4. Assert nonzero counts for mobiles, objects, rooms, resets, and programs.
+5. Assert every exit target in the vnum range resolves or is nulled by the
+   fixup.
+6. Report aggregate counts so regressions in parsing are visible.
+
+Run this test in CI. It is the cheapest guard against a loader regression.
+
+## 6. Security tests
+
+- Salt generation uses `RandomNumberGenerator`, never `System.Random`.
+- Argon2id roundtrip: hash, verify true, verify false for a wrong password.
+- Parameter rehash on login when policy changes.
+- Constant-time comparison used for tokens and hashes.
+- Password values never appear in log output.
+- Fuzzed area input does not throw unhandled exceptions or allocate unbounded
+  strings.
+
+## 7. Benchmarks
+
+Run the full harness in Release:
+
+```bash
+dotnet run -c Release --project benchmarks/RotMud.Benchmarks
+```
+
+Quick smoke, no interactive prompt:
+
+```bash
+dotnet run -c Release --project benchmarks/RotMud.Benchmarks -- --filter "*" --job dry
+```
+
+The harness uses `BenchmarkSwitcher` so `--filter` and `--job` are forwarded.
+When no arguments are passed it injects `--filter *`, because the switcher
+otherwise prompts.
+
+`WordScanBenchmarks` is a scaffold benchmark. It compares a span word scan with
+`string.Split` and must report 0 B allocated on the span path. It is replaced by
+real lexer and dice benchmarks in Phase 1.
+
+Benchmark rules:
+
+- Always Release. Debug numbers are meaningless for this code.
+- Close other work on the machine. The harness reports environment details in
+  every run.
+- Compare allocations, not just mean time. A zero-allocation lower-Big-O path
+  is the target.
+- Keep individual benchmarks small and single-purpose. Do not benchmark a whole
+  command dispatcher in one method.
+- Use `[MemoryDiagnoser]` and a baseline method.
+
+## 8. Continuous integration
+
+Milestone 0.9 is still open. The intended workflow on push and pull request:
+
+1. `dotnet restore`
+2. `dotnet build RotMud.slnx -c Release`
+3. `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj -c Release`
+4. Corpus test as part of the suite
+5. Publish test results and coverage
+
+Do not run benchmarks in CI. Runner variance makes them noise; run them on a
+quiet machine and commit the report artifact instead.
+
+## Related
+
+- [Operations runbook](../operations/runbook.md)
+- [Area file specification](../formats/area-file-spec.md)
