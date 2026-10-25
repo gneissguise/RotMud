@@ -118,6 +118,10 @@ public sealed record MobileData
     /// <summary>Say phrase from a <c>T</c> block.</summary>
     public string SayDescription { get; init; } = "";
 
-    /// <summary>True for <c>#MOBILES</c> records and false for <c>#MOBOLD</c>.</summary>
+    /// <summary>
+    /// True for <c>#MOBILES</c> records and false for <c>#MOBOLD</c>. Legacy
+    /// mobiles are already converted at load time; this flag records the source
+    /// format only.
+    /// </summary>
     public bool NewFormat { get; init; }
 }

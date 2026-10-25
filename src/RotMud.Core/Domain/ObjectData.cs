@@ -66,6 +66,9 @@ public sealed record ObjectData
     /// <summary>Class number from <c>class_lookup</c>.</summary>
     public int Class { get; init; }
 
-    /// <summary>True for <c>#OBJECTS</c> records and false for <c>#OBJOLD</c>.</summary>
+    /// <summary>
+    /// True for <c>#OBJECTS</c> records and false for <c>#OBJOLD</c>. Legacy
+    /// objects remain pre-conversion until Phase 2.4 world assembly.
+    /// </summary>
     public bool NewFormat { get; init; }
 }

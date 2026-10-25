@@ -226,8 +226,10 @@ Legacy quirks the loader must reproduce:
 `#OBJOLD` has no level or condition; the loader sets level 0 and condition 100.
 After all areas load, `convert_objects` walks the resets and derives an old
 object's level from the mobile or container it is placed with, then
-`convert_object` rewrites the record into the modern in-memory layout. The port
-should perform the same derivation before exposing old objects to gameplay.
+`convert_object` rewrites the record into the modern in-memory layout. Both
+steps need resets, mobiles, and shops from every area, so the port performs
+them during Phase 2.4 world assembly, before old objects are exposed to
+gameplay. The single-file loader returns the pre-conversion record.
 Optional `A` and `E` blocks match the modern form but without the `F`, `C`, and
 `G` blocks.
 

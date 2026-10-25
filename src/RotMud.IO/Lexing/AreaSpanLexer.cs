@@ -107,100 +107,117 @@ public ref struct AreaSpanLexer
     /// <exception cref="AreaFormatException">No decimal digit followed the optional sign.</exception>
     public int ReadNumber()
     {
-        SkipWhitespace();
-
-        char c = NextChar();
-        bool negative = false;
-
-        if (c == '+')
-        {
-            c = NextChar();
-        }
-        else if (c == '-')
-        {
-            negative = true;
-            c = NextChar();
-        }
-
-        if (!IsDigit(c))
-        {
-            throw Error($"Expected a decimal digit but found {Describe(c)}.");
-        }
-
         int number = 0;
-        while (IsDigit(c))
-        {
-            number = unchecked((number * 10) + (c - '0'));
-            c = NextChar();
-        }
 
-        // db.c negates the parsed digits before adding the '|' chain, so the
-        // sign binds to the leading term only.
-        if (negative)
+        while (true)
         {
-            number = unchecked(-number);
-        }
+            SkipWhitespace();
 
-        if (c == '|')
-        {
-            number = unchecked(number + ReadNumber());
-        }
-        else if (c != ' ')
-        {
-            PushBack(c);
-        }
+            char c = NextChar();
+            bool negative = false;
 
-        return number;
+            if (c == '+')
+            {
+                c = NextChar();
+            }
+            else if (c == '-')
+            {
+                negative = true;
+                c = NextChar();
+            }
+
+            if (!IsDigit(c))
+            {
+                throw Error($"Expected a decimal digit but found {Describe(c)}.");
+            }
+
+            int term = 0;
+            while (IsDigit(c))
+            {
+                term = unchecked((term * 10) + (c - '0'));
+                c = NextChar();
+            }
+
+            // db.c negates each term before adding the '|' chain.
+            if (negative)
+            {
+                term = unchecked(-term);
+            }
+
+            number = unchecked(number + term);
+
+            if (c == '|')
+            {
+                continue;
+            }
+
+            if (c != ' ')
+            {
+                PushBack(c);
+            }
+
+            return number;
+        }
     }
 
     /// <summary>
-    /// <c>fread_flag</c>: optional leading <c>-</c>, then ASCII letter bits
-    /// (<c>A</c> to <c>Z</c> are bits 0 to 25, <c>a</c> to <c>z</c> are bits 26 to
-    /// 51), then decimal digits, then optional <c>|</c> chains whose values are
-    /// added. A literal space terminator is consumed; any other terminator is
-    /// pushed back. Characters outside the letter and digit ranges end the
-    /// token rather than raising an error.
+    /// <c>fread_flag</c>: optional <c>-</c> before a term, then ASCII letter
+    /// bits (<c>A</c> to <c>Z</c> are bits 0 to 25, <c>a</c> to <c>z</c> are bits
+    /// 26 to 51), then decimal digits, then optional <c>|</c> chains whose
+    /// values are added. A <c>-</c> negates the remainder of its chain, so
+    /// nested signs toggle the sign of later terms. A literal space terminator
+    /// is consumed; any other terminator is pushed back. Characters outside the
+    /// letter and digit ranges end the token rather than raising an error.
     /// </summary>
     public ulong ReadFlag()
     {
-        SkipWhitespace();
-
-        char c = NextChar();
-        bool negative = false;
-
-        if (c == '-')
-        {
-            negative = true;
-            c = NextChar();
-        }
-
         ulong value = 0;
+        bool flipped = false;
 
-        if (!IsDigit(c))
+        while (true)
         {
-            while (IsLetter(c))
+            SkipWhitespace();
+
+            char c = NextChar();
+            if (c == '-')
             {
-                value += FlagParser.LetterBit(c);
+                flipped = !flipped;
                 c = NextChar();
             }
-        }
 
-        while (IsDigit(c))
-        {
-            value = unchecked((value * 10) + (ulong)(c - '0'));
-            c = NextChar();
-        }
+            ulong term = 0;
 
-        if (c == '|')
-        {
-            value = unchecked(value + ReadFlag());
-        }
-        else if (c != ' ')
-        {
-            PushBack(c);
-        }
+            if (!IsDigit(c))
+            {
+                while (IsLetter(c))
+                {
+                    term += FlagParser.LetterBit(c);
+                    c = NextChar();
+                }
+            }
 
-        return negative ? unchecked(0UL - value) : value;
+            while (IsDigit(c))
+            {
+                term = unchecked((term * 10) + (ulong)(c - '0'));
+                c = NextChar();
+            }
+
+            // A leading '-' negates the rest of that chain, so each later term
+            // inherits the sign parity seen so far.
+            value = unchecked(value + (flipped ? unchecked(0UL - term) : term));
+
+            if (c == '|')
+            {
+                continue;
+            }
+
+            if (c != ' ')
+            {
+                PushBack(c);
+            }
+
+            return value;
+        }
     }
 
     /// <summary>

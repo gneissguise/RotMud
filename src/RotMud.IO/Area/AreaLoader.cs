@@ -24,6 +24,12 @@ namespace RotMud.IO.Area;
 /// builder performs those links across the full corpus.
 /// </para>
 /// <para>
+/// Legacy <c>#OBJOLD</c> records stay in their pre-conversion form. The C
+/// <c>convert_objects</c> and <c>convert_object</c> step needs every area's
+/// resets, mobiles, and shops, so it runs during Phase 2.4 world assembly
+/// rather than in this single-file loader.
+/// </para>
+/// <para>
 /// Files such as <c>help.are</c> and <c>social.are</c> contain only
 /// <c>#HELPS</c> or <c>#SOCIALS</c> and no area header. The C loader keeps that
 /// data in global lists outside any area; this loader returns a synthesized
@@ -865,6 +871,8 @@ public static class AreaLoader
         {
             RequireHeader(ref lexer);
 
+            // Parse the file columns only; convert_objects/convert_object run
+            // during Phase 2.4 world assembly.
             while (true)
             {
                 ExpectHash(ref lexer);

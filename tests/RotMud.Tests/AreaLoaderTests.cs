@@ -250,7 +250,7 @@ public class AreaLoaderTests
     }
 
     [Fact]
-    public void Load_LegacyObject_AppliesTwoHandsAndLegacyRules()
+    public void Load_LegacyObject_ParsesPreConversionFields()
     {
         const string text =
             "#AREADATA\n" +

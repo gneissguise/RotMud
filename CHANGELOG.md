@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `AreaLookupsTests`: direct checks for the C lookup table order and the
+  fallback values used for unknown names.
 - `AreaLoaderFullCorpusTests`: loads every file in `ROT1_4Src/area/area.lst`
   in order, verifies all 62 files parse, recognizes the helper files, checks
   that each area file has rooms, and asserts aggregate counts are nonzero for
@@ -102,6 +104,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `AreaSpanLexer.ReadNumber` and `ReadFlag` use bounded loops for `|`
+  chains instead of recursion, so malformed long chains cannot grow the stack.
+- `RotMud.IO` grants `InternalsVisibleTo` to `RotMud.Tests` so the area lookup
+  tables can be asserted directly.
+- Clarified that legacy `#OBJOLD` loading stops at the pre-conversion record.
+  `convert_objects` level derivation and `convert_object` rewrites are tracked
+  with Phase 2.4 world assembly.
 - Legacy `#AREA` headers retain the format string long enough to distinguish
   ROM 2.4 from ROT 1.4. The detected flavor is stored on `AreaFile.Flavor`.
 - ROM 2.4 normalization leaves stun to the runtime character: area records
@@ -130,6 +139,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paths, and a C source map in `docs/README.md`.
 - Expanded the flag reference with extra, offense, immunity, resistance,
   vulnerability, form, part, communication, and wiznet vectors.
+
+### Removed
+
+- Removed the Phase 0 `UnitTest1` placeholder test.
 
 ### Fixed
 

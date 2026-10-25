@@ -42,7 +42,7 @@ The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
 | Layer | Scope | Examples |
 | --- | --- | --- |
 | Unit | Pure functions and structs | Dice parsing, flag parsing, currency, `is_name`, ANSI transform |
-| Parser | Area grammar per section | `#MOBILES`, `#OBJECTS`, `#ROOMS`, resets, doors |
+| Parser | Area grammar per section | `#MOBILES`, `#OBJECTS`, `#ROOMS`, resets, doors, lookup tables |
 | Corpus | Every shipped `.are` file | Full `area.lst` load with counts and no exceptions |
 | Domain | Cyclic graph, vitals, stun | Safe traversal, cap clamping, combat invariants |
 | Integration | Loop, channels, persistence | Fake time, fake socket, in-memory SQLite |

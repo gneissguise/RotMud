@@ -80,6 +80,14 @@ public class AreaSpanLexerTests
         Assert.Equal('#', newlined.ReadLetter());
     }
 
+    [Fact]
+    public void ReadNumber_HandlesLongPipeChains()
+    {
+        string text = string.Join('|', Enumerable.Repeat("1", 2048));
+
+        Assert.Equal(2048, new AreaSpanLexer(text).ReadNumber());
+    }
+
     [Theory]
     [InlineData("A", 1UL)]
     [InlineData("Z", 1UL << 25)]
@@ -122,6 +130,23 @@ public class AreaSpanLexerTests
         var lexer = new AreaSpanLexer("-1|2");
 
         Assert.Equal(unchecked(0UL - 3UL), lexer.ReadFlag());
+    }
+
+    [Fact]
+    public void ReadFlag_AppliesNestedSignsToTheRemainder()
+    {
+        Assert.Equal(1UL, new AreaSpanLexer("-1|-2").ReadFlag());
+        Assert.Equal(4UL, new AreaSpanLexer("-1|-2|3").ReadFlag());
+        Assert.Equal(unchecked(0UL - 1UL), new AreaSpanLexer("1|-2").ReadFlag());
+        Assert.Equal(unchecked(0UL - 4UL), new AreaSpanLexer("1|-2|3").ReadFlag());
+    }
+
+    [Fact]
+    public void ReadFlag_HandlesLongPipeChains()
+    {
+        string text = string.Join('|', Enumerable.Repeat("A", 2048));
+
+        Assert.Equal(2048UL, new AreaSpanLexer(text).ReadFlag());
     }
 
     [Fact]
