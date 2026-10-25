@@ -271,6 +271,54 @@ public class AreaSpanLexerTests
     }
 
     [Fact]
+    public void PushBack_ReturnsTheCharacterOnTheNextRead()
+    {
+        var lexer = new AreaSpanLexer("abc");
+
+        Assert.Equal('a', lexer.ReadLetter());
+        lexer.PushBack('a');
+
+        Assert.Equal('a', lexer.ReadLetter());
+        Assert.Equal('b', lexer.ReadLetter());
+    }
+
+    [Fact]
+    public void PushBack_IgnoresEof()
+    {
+        var lexer = new AreaSpanLexer("");
+
+        lexer.PushBack(AreaSpanLexer.Eof);
+
+        Assert.True(lexer.IsAtEnd);
+    }
+
+    [Fact]
+    public void PushBack_RequiresACharacterAlreadyRead()
+    {
+        Assert.Throws<InvalidOperationException>(static () => new AreaSpanLexer("abc").PushBack('a'));
+    }
+
+    [Fact]
+    public void ReadLineSpan_ReturnsOneLineAndConsumesTheBreak()
+    {
+        var lexer = new AreaSpanLexer("one\r\ntwo\nthree");
+
+        Assert.Equal("one", lexer.ReadLineSpan().ToString());
+        Assert.Equal("two", lexer.ReadLineSpan().ToString());
+        Assert.Equal("three", lexer.ReadLineSpan().ToString());
+        Assert.True(lexer.IsAtEnd);
+    }
+
+    [Fact]
+    public void ReadLineSpan_SkipsBlankLines()
+    {
+        var lexer = new AreaSpanLexer("\n\n  hello world  \nnext");
+
+        Assert.Equal("hello world  ", lexer.ReadLineSpan().ToString());
+        Assert.Equal("next", lexer.ReadLineSpan().ToString());
+    }
+
+    [Fact]
     public void ReadsAnObjectRecordFromTheShippedCorpus()
     {
         const string record =

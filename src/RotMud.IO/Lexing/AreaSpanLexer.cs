@@ -24,10 +24,10 @@ namespace RotMud.IO.Lexing;
 /// input instead of looping forever.
 /// </para>
 /// <para>
-/// Spans returned by <see cref="ReadWordSpan"/> and <see cref="ReadTildeString"/>
-/// point either into the caller's source buffer or, for multi-line strings, into
-/// a string created inside the call. Both stay valid only while the source
-/// buffer is alive.
+/// Spans returned by <see cref="ReadWordSpan"/>, <see cref="ReadTildeString"/>,
+/// and <see cref="ReadLineSpan"/> point either into the caller's source buffer
+/// or, for multi-line strings, into a string created inside the call. Both stay
+/// valid only while the source buffer is alive.
 /// </para>
 /// </remarks>
 public ref struct AreaSpanLexer
@@ -158,7 +158,8 @@ public ref struct AreaSpanLexer
     /// (<c>A</c> to <c>Z</c> are bits 0 to 25, <c>a</c> to <c>z</c> are bits 26 to
     /// 51), then decimal digits, then optional <c>|</c> chains whose values are
     /// added. A literal space terminator is consumed; any other terminator is
-    /// pushed back. Never fails: unknown characters contribute nothing.
+    /// pushed back. Characters outside the letter and digit ranges end the
+    /// token rather than raising an error.
     /// </summary>
     public ulong ReadFlag()
     {
@@ -388,16 +389,62 @@ public ref struct AreaSpanLexer
         return _source[start];
     }
 
-    /// <summary><c>ungetc()</c>: a pushback of <see cref="Eof"/> is a no-op, as in C.</summary>
-    private void PushBack(char c)
+    /// <summary>
+    /// <c>ungetc</c>: pushes one character back so the next read returns it.
+    /// The character must be one just read from this cursor, which is how the
+    /// record loops use it. Pushing <see cref="Eof"/> is a no-op, as in C.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Nothing has been read from the cursor yet.</exception>
+    public void PushBack(char c)
     {
         if (c == Eof)
         {
             return;
         }
 
+        if (_pos == 0)
+        {
+            throw new InvalidOperationException("PushBack requires a character already read from the lexer.");
+        }
+
         _hasPushback = true;
         _pushed = c;
+    }
+
+    /// <summary>
+    /// <c>fread_string_eol</c>: skips whitespace, then returns the rest of the
+    /// line without its terminator. The line break is consumed, including the
+    /// second half of a <c>\r\n</c> or <c>\n\r</c> pair.
+    /// </summary>
+    public ReadOnlySpan<char> ReadLineSpan()
+    {
+        SkipWhitespace();
+
+        char first = NextChar();
+        if (first == Eof)
+        {
+            return ReadOnlySpan<char>.Empty;
+        }
+
+        int start = _pos - 1;
+        int length = _source[start..].IndexOfAny(LineBreaks);
+        if (length < 0)
+        {
+            _pos = _source.Length;
+            return _source[start..];
+        }
+
+        ReadOnlySpan<char> line = _source.Slice(start, length);
+        Advance(start, length);
+
+        char terminator = NextChar();
+        char next = Peek();
+        if ((terminator == '\r' && next == '\n') || (terminator == '\n' && next == '\r'))
+        {
+            NextChar();
+        }
+
+        return line;
     }
 
     private void SkipWhitespace()

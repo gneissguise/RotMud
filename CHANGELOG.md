@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `src/RotMud.IO/Area/` area ingestion: `AreaLoader` dispatches every ROT 1.4
+  section, `AreaFile` carries the parsed result, and `AreaLookups` ports the
+  word-to-number tables from `const.c`, `tables.c`, `clans.c`, and
+  `handler.c` (`ROADMAP` milestone 1.5).
+- `AreaLoaderTests`: corpus checks for `limbo.are`, `shire.are`, and
+  `chapel.are`, plus synthetic legacy headers, `#MOBOLD`/`#OBJOLD` records,
+  reset ordering, door resets, and MobProg bindings.
+- `AreaSpanLexer.PushBack` and `ReadLineSpan` for one-character lookahead and
+  line-oriented sections.
 - `global.json` pinning SDK `10.0.302` with `rollForward: latestFeature`.
 - `benchmarks/RotMud.Benchmarks`, a BenchmarkDotNet 0.15.8 harness registered in
   `RotMud.slnx`, with `WordScanBenchmarks` (`AreaSpanLexer.ReadWordSpan` against
@@ -82,6 +91,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- MobProg bindings are stored in execution order, so the last `M` block in a
+  mobile record runs first, matching the C prepend in `db2.c`.
+- The area loader normalizes legacy `#AREA`, `#MOBOLD`, and `#OBJOLD` records
+  at load time, including AC interpolation, wealth division, the two-handed
+  weapon bit, slot translation, and lower/upper casing of old descriptions.
 - Documented `ExitFlags` (doors) and the `MobProgTrigger` mapping in the flag
   reference, and renumbered the following sections.
 - Reworked `FlagParser` pipe handling into a bounded loop that tracks the
@@ -104,6 +118,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Door resets (`D`) now reject door numbers outside the six standard
+  directions, matching the `MAX_DIR - 1` bound in `load_resets`.
+- Door resets (`D`) now only change the door state; they are no longer added
+  to the room reset list, matching `load_resets`.
+- `AreaSpanLexer.ReadLineSpan` consumes the first character before slicing,
+  so a pushed-back character and blank-line skipping no longer truncate the
+  line.
 - Corrected the `ShopData` profit comments: `profit_buy` applies when a player
   buys from the shop and `profit_sell` when a player sells to it, matching
   `get_cost`.
