@@ -1,0 +1,39 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / VS Code user state
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test results
+[Tt]est[Rr]esult*/
+TestResults/
+*.trx
+
+# NuGet / local tooling
+packages/
+*.nupkg
+*.snupkg
+.nuget/
+.dotnet/
+
+# Benchmark harness output
+BenchmarkDotNet.Artifacts/
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+
+# ROT runtime data (original C engine)
+ROT1_4Src/player/
+ROT1_4Src/log/
+ROT1_4Src/bin/
+
+# OS noise
+.DS_Store
+Thumbs.db

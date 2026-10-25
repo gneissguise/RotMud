@@ -1,0 +1,143 @@
+# GitHub Copilot & DeepSeek Project Instructions: RotMud (.NET 10 C#)
+
+## Core Architectural Thesis & Language Selection
+**C# (.NET 10) was deliberately selected over Rust, Zig, and TypeScript for this engine.**
+MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim.Fighting`, `ch.InRoom <-> room.People`, `ch.Master <-> follower.Leader`). 
+- Rust's borrow checker rejects cyclic mutable graphs without tedious arena indexing or `Rc<RefCell<T>>`.
+- TypeScript/JavaScript runtimes risk silent memory leaks if cyclic references linger in un-cleared event closures.
+- C# provides the exact sweet spot: a **high-throughput generational mark-and-sweep tracing GC** that collects cyclic reference islands naturally, paired with **`Span<T>`, `Memory<T>`, `ref struct`, and SIMD intrinsics** capable of running at near-C execution speeds with managed type safety.
+
+**Directive for AI Generation:** Always prioritize **maximum mechanical sympathy, low Big-O complexity, and zero-allocation patterns** in the engine hot paths. Write code as a veteran systems programmer: clean, exact, simple, and allocation-free.
+
+---
+
+## 1. Zero-Allocation & Near-C Performance Guidelines
+- **Strictly Prohibited in Hot Paths:** Never call `.Split()`, `Substring()`, `.Replace()`, `Regex`, or LINQ (`.Where()`, `.Select()`, `.ToList()`) during command dispatch, combat, ticks, or stream lexing.
+- **Span-First Slicing:** Process all text and delimiters via `ReadOnlySpan<char>` and stack-allocated `ref struct` scanners (`AreaSpanLexer`).
+- **Hardware-Accelerated Scanning:** Use `System.Buffers.SearchValues<char>` for multi-character searches (whitespace, delimiters, ANSI tokens).
+- **Stack Allocations:** Use `stackalloc` for small temporary scratch buffers (e.g., number-to-string formatting, command token arrays).
+- **Async Efficiency:** Use `ValueTask` / `ValueTask<T>` on hot socket and I/O methods. Never make internal combat, movement, or tick methods `async`; the game loop is synchronous.
+- **Cache-Friendly Data:** Prefer flat arrays, spans, and indexed lookups over deeply nested OOP hierarchies where applicable.
+
+---
+
+## 2. Deterministic Pulse Loop & Actor-Mailbox I/O
+- **Single-Threaded Authority:** The game world is strictly deterministic. Network reader threads MUST NOT mutate `MudWorld`, characters, or rooms directly.
+- **Heartbeat:** Driven by `PeriodicTimer` at `4 pulses/sec` (250ms). Avoid `Thread.Sleep` or drifting timer callbacks.
+  - `PULSE_VIOLENCE = 12` (3s): Round-based combat swings and stuns.
+  - `PULSE_MOBILE = 16` (4s): Mob wandering and random trigger AI.
+  - `PULSE_TICK = 120` (30s): Regen, spell durations, and area resets.
+- **Mailbox Ingress:** Use `System.Threading.Channels` (`Channel<string>`) with `SingleWriter = true` and `SingleReader = true` per connection. WebSocket frame readers write lines asynchronously; the pulse loop drains them synchronously during the pulse step.
+- **Thread-Safe Cross-Thread Queue:** Cross-thread operations (such as the live REPL or web API calls) enqueue delegates into a `ConcurrentQueue<Action>` drained synchronously at the start of each pulse.
+
+---
+
+## 3. ROT 1.4 Mechanics & Domain Invariants
+Original C source is located in the repo at `ROT1_4Src/` as behavioral ground truth.
+- **3 Vitals Plus a Stun Counter:** `char_data` stores `hit`/`max_hit`, `mana`/`max_mana`, and `move`/`max_move` as `sh_int` (max 32,767), plus a separate `int stunned` round counter. There is no `max_stun` and no stun prompt token. Do not add a fourth capped vital. Max values are computed from class/level/Con, not constants; `recycle.c` sets `max_hit = 100` for a new character. `stunned` decrements once per `PULSE_VIOLENCE`; at 0 the character regains equilibrium and skips attacks that round (`fight.c`).
+- **3-Tier Currency System:** ROT uses `Platinum`, `Gold`, and `Silver` only (`long` fields on `char_data`). There is no Copper. Rates: 1 Platinum = 100 Gold = 10,000 Silver; 1 Gold = 100 Silver. Carry weight contributes `(silver/10) + (gold*2/5) + (platinum/100)`. Model currency as a dedicated value type (`Currency`).
+- **Dedicated Shield Vectors (`shielded_by`):** ROT moved Sanctuary, Protection Evil, and Protection Good out of `affected_by` into `shielded_by` using `SHD_*` bits: `SHD_PROTECT_VOODOO` (A, 1), `SHD_INVISIBLE` (B, 2), `SHD_ICE` (C, 4), `SHD_FIRE` (D, 8), `SHD_SHOCK` (E, 16), `SHD_SANCTUARY` (H, 128 = `1 << 7`), `SHD_PROTECT_EVIL` (N, 8192), `SHD_PROTECT_GOOD` (O, 16384). Model them as a dedicated `ShieldFlags` set.
+- **64-Bit Bitvectors:** Never use 32-bit `int` for ROT flags. Use `ulong` (64-bit) or `[Flags] enum : ulong` for `ActFlags`, `AffectedBy`, `ShieldFlags`, `WearFlags`, and `RoomFlags`. Decode uppercase `A`..`Z` as `1UL << (c - 'A')` (bits 0-25) and lowercase `a`..`z` as `1UL << (26 + c - 'a')` (bits 26-51), matching `flag_convert()` in `db.c`. `PLR_LONER` (`gg`, 2^32) proves the 64-bit requirement.
+- **Command Prefix Matching:** Command table is strictly ordered (first match wins, matching `cmd_table` in `interp.c`). Match by testing whether the table name starts with the player input, for example `entry.Name.AsSpan().StartsWith(input, StringComparison.OrdinalIgnoreCase)`, with the first character required to match as in C. This ensures `k` resolves to `kill`, while `kic` resolves to `kick`.
+- **ROT ANSI Color System:** Parse ROT inline `{` brace tokens from `colour()` in `comm.c`, honoring `PLR_COLOUR`. Base colors: `{r` red, `{g` green, `{y` yellow, `{b` blue, `{m` magenta, `{c` cyan, `{w` white, with digit aliases `{1`..`{7`. Bright variants: `{R` bright red, `{G` bright green, `{Y` bright yellow, `{B` bright blue, `{M` bright magenta, `{C` bright cyan, `{W` bright white, `{D` dark grey. Control tokens: `{x`/`{0` reset, `{z` blink, `{{` literal brace. Channel tokens (`{A` auction, `{E` clan gossip, `{F` clan talk, `{H` gossip, `{J` grats, `{K` group tell, `{L` immtalk, `{N` music, `{P` question/answer, `{Q` quote, `{S` say, `{T` shout, `{U` tell, `{V` wiznet, `{a` mob talk, `{e` room title, `{f` opponent condition, `{h`/`{i` fight actions, `{j` disarm, `{k` witness, `{l` quest gossip) are user-overridable. Transform to standard ANSI SGR (`\x1b[...m`) without allocating intermediate strings.
+- **Prompts Do Not End with Newline:** The default prompt is `<%dhp %dm %dmv> %s` (hit, mana, move, prefix). It MUST NOT have a trailing `\r\n`. Flush the network buffer immediately so the client displays the prompt on the active line. Supported tokens include `%h`/`%H` (hit/max hit), `%m`/`%M` (mana/max mana), `%v`/`%V` (move/max move), `%x`/`%X` (exp), `%p`/`%g`/`%s` (platinum/gold/silver), `%a` (alignment), `%e` (exits), `%r` (room name), `%o`/`%R` (room vnum, immortal), and `%c` (newline, emitted as `\n\r`). `%O` and `%z` are OLC editor tokens (immortal only).
+
+---
+
+## 4. Legacy File Ingestion (`.are` format)
+- Read raw `.are` files from `ROT1_4Src/area/` unmodified with zero source file changes.
+- Ingestion runs through `AreaSpanLexer` (`ref struct` cursor over `ReadOnlySpan<char>`):
+  - `ReadTildeString()`: Read to `~`. Clean leading `\n` and strip `\r`.
+  - `ReadNumber()`: Zero-allocation integer parser.
+  - `ReadWordSpan()`: Read non-whitespace slice.
+  - `ReadLetter()`: Read next non-whitespace char.
+- **Area record details:**
+  - `#AREADATA` keys: `Name`, `Builders`, `Credits`, `Security`, `VNUMs <min> <max>`, `End`.
+  - `#ROOMS` doors: `locks` 1 = ISDOOR, 2 = ISDOOR+PICKPROOF, 3 = ISDOOR+NOPASS, 4 = ISDOOR+NOPASS+PICKPROOF.
+  - `#RESETS` letters: `M`, `O`, `P`, `G`, `E`, `D`, `R`; a `*` starts a comment line.
+  - Room vnum hacks: 2900-3399 force `ROOM_LAW`; 20000-20999 force `ROOM_NOWHERE`.
+  - Object condition letters: `P`=100, `G`=90, `A`=75, `W`=50, `D`=25, `B`=10, `R`=0, else 100.
+  - Object `value[]` layout varies by item type (weapon, container/pit, drink/fountain, wand/staff, potion/pill/scroll, default).
+  - Mob records: `ac[4]` values are stored `* 10`; hit, mana, and damage are dice triples; `wealth` is a plain number.
+- **Dice Rolls:** Zero-allocation stack parsing for `DiceRoll` (`Count d Sides + Bonus`, for example `3d8+12` and `18d9+100`). Area files write a literal `+`; negative bonuses, if supported at all, are a port extension.
+- **ROM 2.4 Area Compatibility:** When loading vintage ROM 2.4 areas, detect format flavor and normalize: map legacy `AFF_SANCTUARY` (`H`, `1 << 7` in both ROM and ROT) into ROT's `ShieldFlags.Sanctuary` (`SHD_SANCTUARY`, `H`, `1 << 7`), and initialize the `stunned` counter to `0`.
+
+---
+
+## 5. MobProg Transpilation to CIL via Roslyn
+- **Never interpret MobProgs line-by-line during gameplay.**
+- Transpile legacy scripts (`if ispc($n)`, `level($n) < 10`, `rand(50)`) into equivalent C# syntax trees using Roslyn.
+- Compile into an in-memory assembly using `CSharpCompilation` and emit strongly-typed delegates (`Action<ProgContext>`).
+- Load assemblies into an isolated `AssemblyLoadContext(isCollectible: true)` to support dynamic hot-reloading of areas without restarting the server.
+
+---
+
+## 6. Live Interactive Roslyn REPL
+- Integrated C# REPL running on loopback TCP (`127.0.0.1:4040`) and via in-game Immortal `eval` command. Use `LEVEL_IMMORTAL` (102) for parity with ROT; any higher gate is a deliberate port choice.
+- Persistent state via Roslyn `ScriptState<object>`.
+- Expose ambient global context: `World`, `Self`, `Dump(object)`, `Announce(string)`.
+- **Thread Safety:** Script compilation occurs asynchronously, but delegate invocation MUST be enqueued to `MudWorld.EnqueueAction()` to execute inside the pulse step.
+
+---
+
+## 7. Modern Persistence: Relational Shell + Hybrid JSON Document
+- **Zero-Join Player Hydration:** Persist characters using an embedded relational shell with a document body (**SQLite** in Write-Ahead Logging mode via `Microsoft.Data.Sqlite`, or **PostgreSQL** `jsonb`).
+- **Relational Columns:** Indexed columns for cross-player queries: `id` (PK), `name_normalized` (UNIQUE), `account_id`, `level`, `clan_id`, `password_hash`, and `updated_at`.
+- **Hybrid JSON Payload:** Entire hierarchical character graph (vitals, 64-bit bitmasks, skills dictionary, active affects, recursive inventory/equipment tree) is serialized into a single `data` column using `System.Text.Json` (source-generated or compact). Never use `Newtonsoft.Json`.
+- **Sub-Millisecond Loading:** Loading a player is a single clustered index seek:
+  `SELECT data FROM characters WHERE name_normalized = @name LIMIT 1;`
+- **No Blocking Disk I/O:** Never call blocking file I/O on the main pulse loop. Autosave and character persistence run asynchronously via background workers or asynchronous repository methods.
+
+---
+
+## 8. Modern Cryptography & Authentication Standards
+- **Zero Legacy Hashes:** Completely eliminate 1990s Unix DES `crypt()` and unsalted MD5.
+- **Password Hashing:** Use **Argon2id** (via `Konscious.Security.Cryptography.Argon2` or modern platform bindings) as the mandatory password hashing algorithm:
+  - Salt: Minimum 16 bytes generated using `System.Security.Cryptography.RandomNumberGenerator`.
+  - Tuning targets: Memory >= 64 MB, Iterations >= 3, Parallelism >= 2 threads.
+- **Cryptographic Randomness:** Never use `System.Random` for security, tokens, salt generation, or secret material. Always use `RandomNumberGenerator.GetBytes()` or `RandomNumberGenerator.GetInt32()`. (`Random.Shared` is strictly reserved for gameplay dice rolls and combat calculations).
+- **Constant-Time Verification:** Use `CryptographicOperations.FixedTimeEquals()` for comparing authentication tokens or password hash bytes to protect against timing attacks.
+
+---
+
+## 9. Connection Lifecycle & OLC Modal Handling
+- **State Pattern for Descriptors:** Use a state machine (`CON_GET_NAME`, `CON_GET_OLD_PASSWORD`, `CON_PLAYING`) on `DescriptorData` rather than polluting the gameplay interpreter.
+- **Modal Interpreter Stack for OLC:** When builders enter Oasis OLC (`redit`, `medit`, `oedit`), push a dedicated `IInterpreter` onto the descriptor's modal stack. Popping it on `done` restores standard game commands without altering character state.
+- **WebSocket Protocol:** Binary/UTF-8 frames over WSS. Client renders in `xterm.js` via browser. Password masking handled via client/server control messages rather than Telnet `IAC WILL ECHO`.
+
+---
+
+## 10. CLI & Build Commands for Verification
+- **Build Solution:** `dotnet build`
+- **Run Unit Tests:** `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj`
+- **Run Specific Test Filter:** `dotnet test --filter "FullyQualifiedName~AreaLoaderTests"`
+- **Run Server:** `dotnet run --project src/RotMud.Server/RotMud.Server.csproj`
+
+---
+
+## 11. Living Documentation Maintenance (ROADMAP.md & CHANGELOG.md)
+- **Mandatory on Every Change:** Whenever a feature is implemented, changed, or removed, update both `ROADMAP.md` and `CHANGELOG.md` in the same change. A task is not complete until both files reflect the work.
+- **ROADMAP.md (living plan):**
+  - Check off the matching milestone (`- [ ]` -> `- [x]`), or mark it `- [/]` while in progress.
+  - Update the phase marker (`[STATUS: NOT STARTED | IN PROGRESS | COMPLETE]`).
+  - Append a chronological entry under `# Changelog & Architectural Decisions` using `YYYY-MM-DD: [Implemented|Modified|Removed|Architectural Decision] - Description`.
+- **CHANGELOG.md (versioned history):**
+  - Add entries under `## [Unreleased]` using Keep a Changelog categories: `Added`, `Changed`, `Removed`, `Fixed`, `Security`.
+  - Move entries into a versioned section only when a release is cut.
+- **Never Rewrite History:** Superseded decisions receive a new `[Architectural Decision]` entry instead of editing old ones.
+- **Scope:** Documentation updates are part of the change, not an optional follow-up.
+
+---
+
+## 12. Source Fidelity Contract (ROT1_4Src)
+
+These are the C-side contracts the port must honor. Where the C source and an earlier draft disagree, the C source wins.
+- **Area section dispatch (`boot_db`, `db.c`):** `$`, `AREA`, `AREADATA`, `HELPS`, `MOBOLD`, `MOBILES`, `MOBPROGS`, `OBJOLD`, `OBJECTS`, `RESETS`, `ROOMS`, `SHOPS`, `SOCIALS`, `SPECIALS`.
+- **Dual record formats:** `#MOBOLD` (4 strings, no race, wealth divided by 20) and `#MOBILES` (5 strings plus race); `#OBJOLD` and `#OBJECTS`. Detect and parse both.
+- **Command table gating (`interp.c`):** each entry carries `position`, `level`, `tier`, `log`, `show`. An entry with `tier != 1` requires `class >= MAX_CLASS/2` (7) or `level >= LEVEL_HERO` (101).
+- **Login state machine (`merc.h`, `comm.c`):** `CON_GET_NAME`, `CON_GET_OLD_PASSWORD`, `CON_GET_NEW_PASSWORD`, `CON_GET_NEW_RACE`, `CON_GET_NEW_SEX`, `CON_GET_NEW_CLASS`, `CON_GET_ALIGNMENT`, then `CON_PLAYING`.
+- **Flag and token reading (`db.c`):** `fread_flag` accepts a leading `-` (negation), `|` (OR), and decimal digits in addition to letter bits. `fread_number` accepts `|` chaining. `fread_word` accepts `'...'` and `"..."` quoted forms.
+- **Shared `act` field:** `ACT_*` (NPC) and `PLR_*` (player) occupy the same `char_data.act` bitfield; select by `IS_NPC`.
+- **`affected_by` gaps:** bits `B`, `H`, `N`, and `O` are unused; there is no `AFF_SANCTUARY`.
+- **Keyword matching:** `is_name` matches space-delimited keyword lists with prefix semantics.
+- **Constants (`merc.h`):** `MAX_LEVEL = 110`, `LEVEL_HERO = 101`, `LEVEL_IMMORTAL = 102`, `MAX_CLASS = 14`; `POS_DEAD = 0` through `POS_STANDING = 8`.

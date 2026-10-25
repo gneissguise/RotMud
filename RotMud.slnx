@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RotMud.Commands/RotMud.Commands.csproj" />
+    <Project Path="src/RotMud.Core/RotMud.Core.csproj" />
+    <Project Path="src/RotMud.IO/RotMud.IO.csproj" />
+    <Project Path="src/RotMud.Scripting/RotMud.Scripting.csproj" />
+    <Project Path="src/RotMud.Server/RotMud.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RotMud.Tests/RotMud.Tests.csproj" />
+  </Folder>
+</Solution>

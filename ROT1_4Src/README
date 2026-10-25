@@ -1,0 +1,26 @@
+CHANGES IN 2023 VERSION:
+- default port 4001, http 4080
+  - the http port merely triggers the update
+    of the rot.who file for use by src/who.cgi
+    (this is not a change, just information)
+- rot.who written to /tmp, edit merc.h to change
+- changed donation pit item type from container to pit
+  (in midgaard.are; so that the donate command works)
+
+TO BEGIN:
+- cd src; make
+- cd ../area; chmod +x startup; ./startup
+  - may need to install csh to run (apt install csh)
+  - only need to chmod once
+- login <telnet localhost 4001> and make a character
+- save and logout, edit your player/Name file
+  - change Lvl to 110, Sec to 9 (for OLC), save
+- login and enjoy your Implementor.
+  - you may want to login a second toon, advance
+    them to 110, then have them advance you to 109 and
+    back to 110.  this will add your first toon to
+    wizlist.
+
+- jordan@itbacon.com
+  (I am NOT a C programmer - do not ask me for more)
+

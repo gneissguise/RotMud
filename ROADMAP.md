@@ -1,0 +1,171 @@
+# RotMud Implementation Plan & Living Changelog
+
+**Target path:** `ROADMAP.md`
+**Repository:** `mud-rot-csharp` | **Solution:** `RotMud.slnx` | **Framework:** .NET 10 (satisfies the ".NET 8/9+" directive) | **Tests:** xUnit 2.9.3
+**Ground truth:** `ROT1_4Src/src/` (C reference) + `.github/copilot-instructions.md`
+
+This file is the single source of truth for implementation progress and architectural decisions.
+
+## Autonomous Maintenance Rules (Copilot MUST follow)
+
+1. Before starting any milestone, set its checkbox to `- [/]` and its phase to `[STATUS: IN PROGRESS]`.
+2. When a milestone's verification passes, set its checkbox to `- [x]`.
+3. When all milestones in a phase are `- [x]`, set the phase to `[STATUS: COMPLETE]`.
+4. After any implementation, refactor, or scope cut during a coding session, append a changelog entry to `# Changelog & Architectural Decisions` using `YYYY-MM-DD: [Implemented|Modified|Removed|Architectural Decision] - Description`, chronologically.
+5. When a decision changes or supersedes this plan or the instruction file, record `[Architectural Decision]` and update the affected milestone text.
+6. Never delete history. Prepend corrections as new entries rather than rewriting.
+7. Whenever a feature is implemented, changed, or removed, also add an entry under `## [Unreleased]` in the root `CHANGELOG.md` using Keep a Changelog categories (`Added`, `Changed`, `Removed`, `Fixed`, `Security`).
+
+## Ground Truth Decisions (2026-10-24)
+
+Validated against `ROT1_4Src/`. These supersede conflicting claims in `.github/copilot-instructions.md`:
+
+1. **Currency:** 3 tiers (Platinum, Gold, Silver). 1 Platinum = 100 Gold = 10,000 Silver. No Copper.
+2. **Sanctuary:** `ShieldFlags.Sanctuary = 'H' = 1 << 7` (`SHD_SANCTUARY`). Legacy ROM `AFF_SANCTUARY` is also `H = 1 << 7` and maps to `ShieldFlags.Sanctuary`. It is not `1 << 9`.
+3. **Vitals:** Hit, Mana, Move (each with a max), plus `int Stun` as a round counter (no max, no prompt token). Default prompt: `<hp m mv> ` with no trailing `\r\n`.
+4. **Flags:** 64-bit unsigned (`[Flags] enum : ulong`). Letter bits: `A = 1 << 0` ... `Z = 1 << 25`, lowercase `a = 1 << 26` ... `z = 1 << 51`. `PLR_LONER ('gg') = 1 << 32` requires 64-bit.
+5. **Framework:** keep `net10.0` (already scaffolded; satisfies ".NET 8/9+").
+
+## Project Map & Conventions
+
+Projects and dependencies:
+- `src/RotMud.Core` (no refs): domain model, flags, currency, dice, vitals, serialization DTOs.
+- `src/RotMud.IO` -> Core: span lexer, area ingestion, ROM 2.4 normalization, ANSI parser.
+- `src/RotMud.Commands` -> Core: command table, interpreter, keyword resolution, verb handlers.
+- `src/RotMud.Scripting` -> Core, IO: MobProg transpiler/compiler, REPL host (Roslyn 5.9.0 already wired).
+- `src/RotMud.Server` -> Core, IO, Scripting, Commands (Web SDK): Kestrel/WebSocket, game loop, persistence, security, REPL listener, wwwroot.
+- `tests/RotMud.Tests` -> Core, IO, Scripting (add Commands reference at Phase 4).
+
+Hot-path rules (from copilot-instructions.md): zero allocation; `ReadOnlySpan<char>` and `stackalloc`; `System.Buffers.SearchValues<char>`; no `.Split()`, `Substring()`, `Regex`, or LINQ in dispatch/lexing/ticks; `ValueTask` on socket I/O; synchronous internal game logic; `Random.Shared` for gameplay dice only, `RandomNumberGenerator` for all security material.
+
+## Phase 0: Repository Baseline & Diagnostics
+
+[STATUS: IN PROGRESS]
+
+- [x] **0.1** Solution scaffold: 6 projects registered in `RotMud.slnx`. Verify: `dotnet build` green.
+- [x] **0.2** xUnit test project with one placeholder test. Verify: `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green.
+- [x] **0.3** Roslyn packages in Scripting: `Microsoft.CodeAnalysis.CSharp` 5.9.0 and `Microsoft.CodeAnalysis.CSharp.Scripting` 5.9.0.
+- [x] **0.4** Maintain the living plan at `ROADMAP.md` (moved from `.vscode/plan.md`). Files: `ROADMAP.md`. Namespace: n/a. Verify: file exists at `ROADMAP.md`. Depends: none.
+- [x] **0.5** Common build properties and version. File: `Directory.Build.props`. Namespace: n/a. Set LangVersion latest, Nullable enable, ImplicitUsings enable, AnalysisLevel latest, TreatWarningsAsErrors for non-test projects, Version 0.1.0. Verify: `dotnet build` clean. Depends: 0.1.
+- [ ] **0.6** Pin SDK. File: `global.json`. Namespace: n/a. Pin 10.0.x rollForward latestFeature. Verify: `dotnet --version` honors pin. Depends: 0.1.
+- [x] **0.7** Ignore rules. File: `.gitignore`. Namespace: n/a. Ignore bin/, obj/, *.db, *.db-wal, *.db-shm, ROT1_4Src/player/, ROT1_4Src/log/. Verify: `git status` clean of build artifacts. Depends: 0.1.
+- [ ] **0.8** Benchmark harness. Files: `benchmarks/RotMud.Benchmarks/RotMud.Benchmarks.csproj`, `benchmarks/RotMud.Benchmarks/Program.cs`. Namespace: `RotMud.Benchmarks`. Add BenchmarkDotNet; register project in `RotMud.slnx`. Verify: `dotnet run -c Release --project benchmarks/RotMud.Benchmarks` prints results. Depends: 0.1.
+- [ ] **0.9** CI (optional). File: `.github/workflows/ci.yml`. Namespace: n/a. Build and test on push/PR. Verify: workflow passes in GitHub Actions. Depends: 0.5, 0.6.
+
+Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green after 0.5-0.7.
+
+## Phase 1: Ingestion & Compatibility Layer
+
+[STATUS: NOT STARTED]
+
+- [ ] **1.1** Span cursor. File: `src/RotMud.IO/Lexing/AreaSpanLexer.cs`. Namespace: `RotMud.IO.Lexing`. `ref struct` over `ReadOnlySpan<char>` with `ReadTildeString`, `ReadNumber`, `ReadWordSpan`, `ReadLetter`, `ReadFlag`, `ReadToEol`. Zero allocation; strips `\r`; leading `\n` clean on tilde strings. Verify: xUnit `AreaSpanLexerTests` (tilde, CRLF, signed numbers with `|`, flag negation). Depends: Phase 0.
+- [ ] **1.2** Dice. Files: `src/RotMud.Core/Dice/DiceRoll.cs`, `src/RotMud.Core/Dice/DiceRollParser.cs`. Namespace: `RotMud.Core.Dice`. Stack parser for `3d8+12`, `18d9+100`, `2d6+3`; roll via `Random.Shared`. Verify: xUnit `DiceRollParserTests`, `DiceRollRollTests`. Depends: Phase 0. Parallel with 1.1.
+- [ ] **1.3** 64-bit flags. Files: `src/RotMud.Core/Flags/ActFlags.cs`, `AffectedBy.cs`, `ShieldFlags.cs`, `WearFlags.cs`, `RoomFlags.cs`, `OffenseFlags.cs`, `ImmunityFlags.cs`, `ResistanceFlags.cs`, `VulnerabilityFlags.cs`, `FlagParser.cs`. Namespace: `RotMud.Core.Flags`. `[Flags] enum : ulong`; `FlagParser` maps `A`=1<<0 ... `Z`=1<<25, `a`=1<<26 ... `z`=1<<51; supports `-` negation and `|` OR. Verify: xUnit `FlagParserTests`. Depends: Phase 0. Parallel with 1.1.
+- [ ] **1.4** Area records. Files: `src/RotMud.Core/Domain/AreaHeader.cs`, `MobileData.cs`, `ObjectData.cs`, `RoomData.cs`, `DoorData.cs`, `ResetData.cs`, `ShopData.cs`, `MobProgData.cs`, `ExtraDescription.cs`. Namespace: `RotMud.Core.Domain`. Plain record types matching ROT field layout. Verify: compile; consumed by 1.5. Depends: 1.2, 1.3.
+- [ ] **1.5** Area loader. File: `src/RotMud.IO/Area/AreaLoader.cs`. Namespace: `RotMud.IO.Area`. Dispatch `#AREADATA`, `#MOBILES` (new format), `#MOBOLD`, `#OBJECTS` (new), `#OBJOLD`, `#ROOMS`, `#RESETS`, `#MOBPROGS`, `#SHOPS`, `#SPECIALS`, `#$`. Verify: xUnit `AreaLoaderTests` on `limbo.are`, `shire.are`, `chapel.are`. Depends: 1.1, 1.4.
+- [ ] **1.6** ROM 2.4 normalizer. File: `src/RotMud.IO/Area/Rom24Normalizer.cs`. Namespace: `RotMud.IO.Area`. Detect flavor; map legacy `AFF_SANCTUARY` (1<<7) to `ShieldFlags.Sanctuary`; init `Stun = 0`. Verify: xUnit `Rom24NormalizerTests`. Depends: 1.5.
+- [ ] **1.7** Full corpus probe. Load every `.are` in `ROT1_4Src/area/` honoring `area.lst` ordering, no exceptions, nonzero counts. Verify: xUnit `AreaLoaderFullCorpusTests`. Depends: 1.6.
+
+## Phase 2: Core Domain Model & Deterministic Loop
+
+[STATUS: NOT STARTED]
+
+- [ ] **2.1** Currency. File: `src/RotMud.Core/Currency/Currency.cs`. Namespace: `RotMud.Core.Currency`. `readonly record struct` with `long Platinum, Gold, Silver`; `TotalSilver`; `Normalize()`; add/subtract; weight. Verify: xUnit `CurrencyTests` (1 plat = 100 gold = 10,000 silver; carry). Depends: Phase 1.
+- [ ] **2.2** Vitals. File: `src/RotMud.Core/Domain/Vitals.cs`. Namespace: `RotMud.Core.Domain`. `Hit/Mana/Move` with `MaxHit/MaxMana/MaxMove` (ushort, cap 32767); `int Stun` counter. Verify: xUnit `VitalsTests`. Depends: Phase 1. Parallel with 2.1.
+- [ ] **2.3** Cyclic entity graph. Files: `src/RotMud.Core/Domain/Character.cs`, plus `RoomData.cs`, `ObjectData.cs`, `AreaHeader.cs` reference wiring. Namespace: `RotMud.Core.Domain`. Cyclic refs: `Character.Fighting`, `Character.InRoom`, `Room.People`, `Character.Leader/Followers`. Verify: xUnit `EntityGraphTests` (cycles traverse safely). Depends: 2.2.
+- [ ] **2.4** World + action queue. File: `src/RotMud.Core/Domain/MudWorld.cs`. Namespace: `RotMud.Core.Domain`. Indexes for rooms/mobiles/objects; `EnqueueAction(Action)` over `ConcurrentQueue<Action>`. Verify: xUnit `MudWorldTests`. Depends: 2.3.
+- [ ] **2.5** Pulse constants. File: `src/RotMud.Core/Domain/PulseConstants.cs`. Namespace: `RotMud.Core.Domain`. `PulsesPerSecond = 4`, `PulseViolence = 12`, `PulseMobile = 16`, `PulseTick = 120`. Verify: trivial constants test. Depends: Phase 1. Parallel with 2.1-2.4.
+- [ ] **2.6** Game loop. File: `src/RotMud.Server/Loop/GameLoop.cs`. Namespace: `RotMud.Server.Loop`. `PeriodicTimer(250ms)`; synchronous step drains action queue then per-connection channels; pulse phase scheduling. Verify: xUnit `GameLoopTests` (fake time) + integration probe. Depends: 2.4, 2.5.
+- [ ] **2.7** Connection mailbox. File: `src/RotMud.Server/Net/ConnectionChannel.cs`. Namespace: `RotMud.Server.Net`. `Channel<string>` with `SingleWriter = true`, `SingleReader = true` per connection. Verify: xUnit `ConnectionChannelTests`. Depends: Phase 1. Parallel with 2.6.
+
+## Phase 3: Network Transport & WebSocket Protocol
+
+[STATUS: NOT STARTED]
+
+- [ ] **3.1** WebSocket middleware. File: `src/RotMud.Server/Net/WebSocketMiddleware.cs`. Namespace: `RotMud.Server.Net`. Accept WebSocket; UTF-8 and binary frames; split incoming lines into `ConnectionChannel`. Verify: integration probe via `ClientWebSocket`. Depends: 2.7.
+- [ ] **3.2** Descriptor state machine. File: `src/RotMud.Server/Net/DescriptorData.cs`. Namespace: `RotMud.Server.Net`. `enum ConnectionState { GetName, GetOldPassword, Playing }`; login flow handlers; modal interpreter stack hook. Verify: xUnit `DescriptorStateTests`. Depends: 2.7. Parallel with 3.1.
+- [ ] **3.3** Prompt flusher. File: `src/RotMud.Server/Net/PromptWriter.cs`. Namespace: `RotMud.Server.Net`. Emit `<hp m mv> ` with no trailing `\r\n`; flush immediately. Verify: xUnit `PromptWriterTests` + probe. Depends: 2.7.
+- [ ] **3.4** Program wiring. File: `src/RotMud.Server/Program.cs`. Namespace: `RotMud.Server`. Enable WebSockets; map `/ws`; serve `wwwroot`; start `GameLoop` on background. Verify: `dotnet run --project src/RotMud.Server/RotMud.Server.csproj` and connect. Depends: 3.1, 3.2, 3.3, 2.6.
+
+## Phase 4: Fast Command Dispatcher & ANSI Engine
+
+[STATUS: NOT STARTED]
+
+- [ ] **4.1** Command table. Files: `src/RotMud.Commands/Interp/CommandDef.cs`, `src/RotMud.Commands/Interp/CommandTable.cs`. Namespace: `RotMud.Commands.Interp`. Fields `Name, Position, Level, Tier, Log, Show`; ordered as ROT `cmd_table` (`k`/kill before `kick`). Verify: xUnit `CommandTableOrderingTests`. Depends: Phase 2.
+- [ ] **4.2** Interpreter. File: `src/RotMud.Commands/Interp/Interpreter.cs`. Namespace: `RotMud.Commands.Interp`. First-match-wins prefix via `ReadOnlySpan<char>.StartsWith(..., StringComparison.OrdinalIgnoreCase)`; first-char equality; position/level/tier gating. Verify: xUnit `InterpreterTests` (`k`->kill, `kic`->kick, position blocks). Depends: 4.1.
+- [ ] **4.3** ANSI parser. File: `src/RotMud.IO/Ansi/AnsiParser.cs`. Namespace: `RotMud.IO.Ansi`. Brace tokens `{R {g {B {Y {x {z`, digit aliases, channel tokens, `{{` escape; zero-allocation transform to SGR; honors `PLR_COLOUR`. Verify: xUnit `AnsiParserTests` (byte-exact SGR). Depends: Phase 1. Parallel with 4.1-4.2.
+- [ ] **4.4** Keyword resolution. File: `src/RotMud.Commands/Lookup/KeywordResolver.cs`. Namespace: `RotMud.Commands.Lookup`. `is_name` equivalent over space-delimited keyword lists. Verify: xUnit `KeywordResolverTests`. Depends: Phase 1. Parallel with 4.1-4.3.
+- [ ] **4.5** Core verb stubs. Files: `src/RotMud.Commands/Verbs/LookCommand.cs`, `MovementCommands.cs`, `SayCommand.cs`. Namespace: `RotMud.Commands.Verbs`. Minimal `look`, directions, `say` to smoke test the loop end to end. Verify: integration probe. Depends: 4.2.
+
+## Phase 5: Roslyn CIL MobProg Engine
+
+[STATUS: NOT STARTED]
+
+- [ ] **5.1** ProgContext. File: `src/RotMud.Core/Domain/ProgContext.cs`. Namespace: `RotMud.Core.Domain`. Ambient `ch`, `victim`, `room`, `args`, `rnd`. Verify: compile. Depends: 2.3.
+- [ ] **5.2** MobProg parser. Files: `src/RotMud.Scripting/MobProg/MobProgAst.cs`, `src/RotMud.Scripting/MobProg/MobProgParser.cs`. Namespace: `RotMud.Scripting.MobProg`. Parse `if ispc($n)`, `level($n) < 10`, `rand(50)`, else/endif, actions. Verify: xUnit `MobProgParserTests`. Depends: 5.1.
+- [ ] **5.3** Transpiler. File: `src/RotMud.Scripting/MobProg/MobProgTranspiler.cs`. Namespace: `RotMud.Scripting.MobProg`. AST to C# `SyntaxTree` via Roslyn `SyntaxFactory`. Verify: xUnit `MobProgTranspilerTests`. Depends: 5.2.
+- [ ] **5.4** Compiler + emit. File: `src/RotMud.Scripting/MobProg/MobProgCompiler.cs`. Namespace: `RotMud.Scripting.MobProg`. `CSharpCompilation` in-memory emit; strongly typed `Action<ProgContext>` delegates. Verify: xUnit `MobProgCompilerTests`. Depends: 5.3.
+- [ ] **5.5** Collectible ALC. File: `src/RotMud.Scripting/MobProg/MobProgAssemblyLoadContext.cs`. Namespace: `RotMud.Scripting.MobProg`. `AssemblyLoadContext(isCollectible: true)`; unload on area reload. Verify: unload probe. Depends: 5.4.
+- [ ] **5.6** Area MobProg wiring. Load `#MOBPROGS` records and bind compiled delegates; invoke on trigger. Verify: integration probe with a test area. Depends: 5.5, 1.7.
+
+## Phase 6: Modern Persistence & Cryptography
+
+[STATUS: NOT STARTED]
+
+- [ ] **6.1** SQLite WAL. File: `src/RotMud.Server/Persistence/SqliteDatabase.cs`. Namespace: `RotMud.Server.Persistence`. Add `Microsoft.Data.Sqlite` to Server; WAL mode; schema `characters(id PK, name_normalized UNIQUE, account_id, level, clan_id, password_hash, updated_at, data)`. Verify: xUnit `SqliteDatabaseTests`. Depends: Phase 2. Parallel with Phases 3-5.
+- [ ] **6.2** Save DTO + JSON. File: `src/RotMud.Core/Serialization/CharacterSaveData.cs`. Namespace: `RotMud.Core.Serialization`. `System.Text.Json` source-generated context; whole graph in single `data` column. Verify: xUnit `CharacterSaveDataSerializationTests`. Depends: Phase 2. Parallel with 6.1.
+- [ ] **6.3** Async repository. File: `src/RotMud.Server/Persistence/CharacterRepository.cs`. Namespace: `RotMud.Server.Persistence`. `SELECT data FROM characters WHERE name_normalized = @name LIMIT 1`; upsert; `ValueTask`; never blocks pulse loop. Verify: xUnit `CharacterRepositoryTests` (in-memory SQLite). Depends: 6.1, 6.2.
+- [ ] **6.4** Argon2id. File: `src/RotMud.Server/Security/PasswordHasher.cs`. Namespace: `RotMud.Server.Security`. Add `Konscious.Security.Cryptography.Argon2` (or platform binding); salt >= 16 bytes via `RandomNumberGenerator`; memory >= 64 MB, iterations >= 3, parallelism >= 2. Verify: xUnit `PasswordHasherTests` (roundtrip). Depends: Phase 2. Parallel with 6.1-6.3.
+- [ ] **6.5** Constant-time compare. File: `src/RotMud.Server/Security/TokenComparer.cs`. Namespace: `RotMud.Server.Security`. `CryptographicOperations.FixedTimeEquals` for hashes/tokens. Verify: xUnit `TokenComparerTests`. Depends: Phase 2. Parallel with 6.4.
+
+## Phase 7: Live Roslyn REPL
+
+[STATUS: NOT STARTED]
+
+- [ ] **7.1** ScriptHost. File: `src/RotMud.Scripting/Repl/ScriptHost.cs`. Namespace: `RotMud.Scripting.Repl`. `ScriptState<object>`; ambient `World`, `Self`, `Dump`, `Announce`. Verify: xUnit `ScriptHostTests`. Depends: 2.4.
+- [ ] **7.2** Loopback listener. File: `src/RotMud.Server/Repl/ReplServer.cs`. Namespace: `RotMud.Server.Repl`. `TcpListener` on `127.0.0.1:4040`. Verify: xUnit `ReplServerTests` (connect, send line). Depends: 7.1. Parallel with 7.3.
+- [ ] **7.3** Immortal eval command. File: `src/RotMud.Commands/Verbs/EvalCommand.cs`. Namespace: `RotMud.Commands.Verbs`. Level 105+ gate; compile async; invoke via `MudWorld.EnqueueAction`. Verify: xUnit `EvalCommandTests` + probe. Depends: 7.1, 4.2.
+- [ ] **7.4** Thread-safety integration. Confirm compile off-loop and invocation enqueued. Verify: integration probe from REPL and eval. Depends: 7.2, 7.3.
+
+## Phase 8: In-Browser Web Terminal (Front End)
+
+[STATUS: NOT STARTED]
+
+- [ ] **8.1** Static SPA. Files: `src/RotMud.Server/wwwroot/index.html`, `style.css`. Serve via `UseDefaultFiles`/`UseStaticFiles`. Verify: GET `/` returns index.html. Depends: 3.4. Parallel with Phases 5-7.
+- [ ] **8.2** xterm.js terminal. File: `src/RotMud.Server/wwwroot/index.html`. Include `xterm`, `@xterm/addon-fit`, `@xterm/addon-webgl` (CDN or bundled npm); ANSI render. Verify: manual browser. Depends: 8.1.
+- [ ] **8.3** WebSocket framing client. File: `src/RotMud.Server/wwwroot/terminal.js`. Open `ws://host/ws`; UTF-8/binary frames; send input lines; render output. Verify: manual browser + `ClientWebSocket` probe. Depends: 8.2.
+- [ ] **8.4** Password masking. File: `src/RotMud.Server/wwwroot/terminal.js` + `DescriptorData.cs`. Client/server control messages toggle masking (no Telnet IAC). Verify: manual. Depends: 8.3, 3.2.
+
+## Cross-Phase Dependencies
+
+- Phase 1 depends on Phase 0.
+- Phase 2 depends on Phase 1 (records, flags, dice) for domain types.
+- Phase 3 depends on Phase 2 (loop, mailbox).
+- Phase 4 depends on Phase 2 and Phase 3 (interpreter over descriptors) and Phase 1 (ANSI tokens from area strings).
+- Phase 5 depends on Phase 1 (MOBPROGS parsed) and Phase 2 (ProgContext/entities).
+- Phase 6 depends on Phase 2 (character graph to serialize); independent of Phases 3-5 and 7-8.
+- Phase 7 depends on Phase 2 (EnqueueAction) and Phase 4 (eval command).
+- Phase 8 depends on Phase 3 (WebSocket) and Phase 4 (ANSI output); independent of Phases 5-7.
+
+Parallel opportunities: Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) vs IO-side (1.1, 1.5); Phase 6 crypto/serialization parallel to Phases 3-5; Phase 8 front-end parallel to Phases 5-7.
+
+## Changelog & Architectural Decisions
+
+2026-10-24: [Architectural Decision] - Currency is 3-tier (Platinum/Gold/Silver), no Copper; supersedes the 4-tier claim in copilot-instructions.md.
+2026-10-24: [Architectural Decision] - ShieldFlags.Sanctuary = 1<<7 (SHD_SANCTUARY); legacy ROM AFF_SANCTUARY (H = 1<<7) maps to ShieldFlags.Sanctuary, not 1<<9.
+2026-10-24: [Architectural Decision] - Stun is an int round-counter with no max and no prompt token; default prompt is <hp m mv> with no trailing CRLF.
+2026-10-24: [Architectural Decision] - Keep net10.0 target framework (satisfies the .NET 8/9+ directive).
+2026-10-24: [Verified] - Solution scaffold exists: 6 projects, xUnit 2.9.3, Roslyn 5.9.0 packages in RotMud.Scripting; dotnet build and dotnet test green with placeholder test.
+2026-10-24: [Implemented] - Created the living plan tracker (milestone 0.4 complete).
+2026-10-24: [Implemented] - Added repo-root `README.md`, MIT `LICENSE`, and `.gitignore` (milestone 0.7 complete).
+2026-10-24: [Implemented] - Added root `CHANGELOG.md`; versioned the first pass as v0.1.0.
+2026-10-24: [Implemented] - Added `Directory.Build.props` with `Version` 0.1.0 and common build properties (milestone 0.5 complete).
+2026-10-24: [Implemented] - Added root `CONTRIBUTING.md` covering zero-allocation, loop determinism, testing, and Git conventions.
+2026-10-24: [Modified] - Moved the living plan from `.vscode/plan.md` to `ROADMAP.md`; updated `CONTRIBUTING.md` and `CHANGELOG.md` references.
+2026-10-24: [Modified] - Added links to `ROADMAP.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `LICENSE` in `README.md`.
+2026-10-24: [Modified] - Added a living-documentation maintenance directive to `.github/copilot-instructions.md` requiring `ROADMAP.md` and `CHANGELOG.md` updates for implemented, changed, or removed features.
+2026-10-24: [Modified] - Corrected ROT 1.4 invariants in `.github/copilot-instructions.md` to match `ROT1_4Src/` (3 vitals plus Stun counter, 3-tier currency, `SHD_*` shield bits, ANSI tokens, legacy `AFF_SANCTUARY` at `1 << 7`).
+2026-10-24: [Modified] - Updated `.github/copilot-instructions.md` title and introduction from .NET 8/9 to .NET 10 to match the `net10.0` target.
+2026-10-24: [Modified] - Fixed prefix-match direction, `eval` level gate, dice notation, and C source path in `.github/copilot-instructions.md`; added a Source Fidelity Contract section (area dispatch, dual formats, command gating, login states, flag reading, shared `act` field, `affected_by` gaps, `is_name`, constants).
+2026-10-24: [Modified] - Folded the remaining ROT 1.4 fidelity details into `.github/copilot-instructions.md` (area record details, door/reset/vnum/object-condition rules, mob AC scaling, vitals/currency/stun tick rules, prompt and ANSI token extras).
+2026-10-24: [Implemented] - Added path-scoped Copilot instruction files under `.github/instructions/` for Core, IO, Commands, Scripting, Server, Tests, and docs.

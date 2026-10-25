@@ -1,0 +1,73 @@
+# RotMud
+
+RotMud is a ground-up reimplementation of the ROT 1.4 MUD engine, a ROM-based
+codebase, in modern C# on .NET. The original 1990s C source under `ROT1_4Src/`
+is treated as behavioral ground truth. The port preserves ROT's mechanics, area
+file format, command table, and ANSI color system while replacing the C runtime
+with a high-throughput, zero-allocation .NET engine.
+
+## Status
+
+Early scaffold. The solution builds and the test suite runs, but most engine
+subsystems are still under implementation.
+
+## Project documents
+
+- [Roadmap](ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
+- [License](LICENSE)
+
+## Design principles
+
+- Deterministic single-threaded game loop driven by `PeriodicTimer` at 4 pulses
+  per second (250 ms). Network reader threads never mutate the world directly.
+- Zero-allocation hot paths: `ReadOnlySpan<char>`, `stackalloc`, and
+  `System.Buffers.SearchValues<char>`. No `.Split()`, `Substring()`, `Regex`,
+  or LINQ in dispatch, lexing, or ticks.
+- 64-bit flag vectors (`ulong` and `[Flags] enum : ulong`) for act, affected,
+  shield, wear, and room flags.
+- WebSocket transport over Kestrel with an xterm.js browser client, replacing
+  Telnet.
+- MobProgs are transpiled to C# and compiled to CIL with Roslyn, never
+  interpreted line by line.
+- Modern persistence: SQLite (WAL) relational shell plus a JSON document body,
+  with Argon2id password hashing.
+
+## Requirements
+
+- .NET 10 SDK or later (projects target `net10.0`)
+
+## Build, test, run
+
+Build the solution:
+
+```
+dotnet build
+```
+
+Run the tests:
+
+```
+dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+```
+
+Run the server:
+
+```
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+```
+
+## Layout
+
+- `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
+- `src/RotMud.IO`: area lexer and loader, ROM 2.4 normalization, ANSI parser.
+- `src/RotMud.Commands`: command table and interpreter.
+- `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL.
+- `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
+- `tests/RotMud.Tests`: xUnit test suite.
+- `ROT1_4Src/`: original C source and area files (behavioral ground truth).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
