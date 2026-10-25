@@ -26,7 +26,8 @@ Rules:
   `Substring`, `Replace`, or `Regex` in the hot loop.
 - Do not box, and do not allocate per tick.
 - If an allocation is unavoidable, document why and measure it with the
-  benchmark harness before merging.
+  benchmark harness before merging:
+  `dotnet run -c Release --project benchmarks/RotMud.Benchmarks`.
 
 ## 2. Single-threaded game loop determinism
 

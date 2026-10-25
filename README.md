@@ -58,6 +58,12 @@ Run the server:
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
+Run the benchmarks (always in Release):
+
+```
+dotnet run -c Release --project benchmarks/RotMud.Benchmarks
+```
+
 ## Layout
 
 - `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
@@ -66,6 +72,7 @@ dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 - `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL.
 - `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
 - `tests/RotMud.Tests`: xUnit test suite.
+- `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `ROT1_4Src/`: original C source and area files (behavioral ground truth).
 
 ## License

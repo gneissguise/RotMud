@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `global.json` pinning SDK `10.0.302` with `rollForward: latestFeature`.
+- `benchmarks/RotMud.Benchmarks`, a BenchmarkDotNet 0.15.8 harness registered in
+  `RotMud.slnx`, with a `WordScanBenchmarks` smoke benchmark comparing span word
+  scanning against `string.Split`.
+- Optional `.vscode/tasks.json` with `rotmud: verify` (build plus tests) and
+  `rotmud: benchmark` tasks.
+
 ## [0.1.0] - 2026-10-24
 
 ### Added

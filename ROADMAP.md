@@ -47,9 +47,9 @@ Hot-path rules (from copilot-instructions.md): zero allocation; `ReadOnlySpan<ch
 - [x] **0.3** Roslyn packages in Scripting: `Microsoft.CodeAnalysis.CSharp` 5.9.0 and `Microsoft.CodeAnalysis.CSharp.Scripting` 5.9.0.
 - [x] **0.4** Maintain the living plan at `ROADMAP.md` (moved from `.vscode/plan.md`). Files: `ROADMAP.md`. Namespace: n/a. Verify: file exists at `ROADMAP.md`. Depends: none.
 - [x] **0.5** Common build properties and version. File: `Directory.Build.props`. Namespace: n/a. Set LangVersion latest, Nullable enable, ImplicitUsings enable, AnalysisLevel latest, TreatWarningsAsErrors for non-test projects, Version 0.1.0. Verify: `dotnet build` clean. Depends: 0.1.
-- [ ] **0.6** Pin SDK. File: `global.json`. Namespace: n/a. Pin 10.0.x rollForward latestFeature. Verify: `dotnet --version` honors pin. Depends: 0.1.
+- [x] **0.6** Pin SDK. File: `global.json`. Namespace: n/a. Pin 10.0.x rollForward latestFeature (currently `10.0.302`). Verify: `dotnet --version` honors pin. Depends: 0.1.
 - [x] **0.7** Ignore rules. File: `.gitignore`. Namespace: n/a. Ignore bin/, obj/, *.db, *.db-wal, *.db-shm, ROT1_4Src/player/, ROT1_4Src/log/. Verify: `git status` clean of build artifacts. Depends: 0.1.
-- [ ] **0.8** Benchmark harness. Files: `benchmarks/RotMud.Benchmarks/RotMud.Benchmarks.csproj`, `benchmarks/RotMud.Benchmarks/Program.cs`. Namespace: `RotMud.Benchmarks`. Add BenchmarkDotNet; register project in `RotMud.slnx`. Verify: `dotnet run -c Release --project benchmarks/RotMud.Benchmarks` prints results. Depends: 0.1.
+- [x] **0.8** Benchmark harness. Files: `benchmarks/RotMud.Benchmarks/RotMud.Benchmarks.csproj`, `benchmarks/RotMud.Benchmarks/Program.cs`. Namespace: `RotMud.Benchmarks`. Add BenchmarkDotNet 0.15.8; register project in `RotMud.slnx`. Verify: `dotnet run -c Release --project benchmarks/RotMud.Benchmarks` prints results. Depends: 0.1.
 - [ ] **0.9** CI (optional). File: `.github/workflows/ci.yml`. Namespace: n/a. Build and test on push/PR. Verify: workflow passes in GitHub Actions. Depends: 0.5, 0.6.
 
 Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green after 0.5-0.7.
@@ -169,3 +169,7 @@ Parallel opportunities: Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) vs IO-side (1.1
 2026-10-24: [Modified] - Fixed prefix-match direction, `eval` level gate, dice notation, and C source path in `.github/copilot-instructions.md`; added a Source Fidelity Contract section (area dispatch, dual formats, command gating, login states, flag reading, shared `act` field, `affected_by` gaps, `is_name`, constants).
 2026-10-24: [Modified] - Folded the remaining ROT 1.4 fidelity details into `.github/copilot-instructions.md` (area record details, door/reset/vnum/object-condition rules, mob AC scaling, vitals/currency/stun tick rules, prompt and ANSI token extras).
 2026-10-24: [Implemented] - Added path-scoped Copilot instruction files under `.github/instructions/` for Core, IO, Commands, Scripting, Server, Tests, and docs.
+2026-10-24: [Implemented] - Added root `global.json` pinning SDK `10.0.302` with `rollForward: latestFeature` and `allowPrerelease: false` (milestone 0.6 complete).
+2026-10-24: [Implemented] - Added `benchmarks/RotMud.Benchmarks` (BenchmarkDotNet 0.15.8, exe, Core and IO references) registered in `RotMud.slnx`; added `Lexing/WordScanBenchmarks` as a runnable smoke benchmark (milestone 0.8 complete).
+2026-10-24: [Architectural Decision] - `WordScanBenchmarks` is scaffolding only. It previews the `AreaSpanLexer` word-scan contract and is replaced by real lexer and dice benchmarks in Phase 1.
+2026-10-24: [Architectural Decision] - Phase 0 remains `[STATUS: IN PROGRESS]` because optional milestone 0.9 (GitHub Actions CI) is still open.

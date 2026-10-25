@@ -1,0 +1,33 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "rotmud: verify",
+			"detail": "Build the solution and run the xUnit suite.",
+			"type": "shell",
+			"command": "dotnet build && dotnet test tests/RotMud.Tests/RotMud.Tests.csproj",
+			"args": [],
+			"isBackground": false,
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "none"
+		},
+		{
+			"label": "rotmud: benchmark",
+			"detail": "Run the BenchmarkDotNet harness (Release only).",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run",
+				"-c",
+				"Release",
+				"--project",
+				"benchmarks/RotMud.Benchmarks"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "none"
+		}
+	]
+}
