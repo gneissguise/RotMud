@@ -8,10 +8,11 @@ with a high-throughput, zero-allocation .NET engine.
 
 ## Status
 
-Phases 0 to 2 are complete: area ingestion, the core domain model, world
-assembly, and the deterministic pulse loop with its per-connection mailbox.
-Network transport, command dispatch, scripting, persistence, and the browser
-client are next; see the [roadmap](ROADMAP.md) for the current phase.
+Phases 0 to 3 are complete: area ingestion, the core domain model, world
+assembly, the deterministic pulse loop with its per-connection mailbox, and the
+WebSocket transport with the login flow, ANSI output, and prompt writer.
+Command dispatch, scripting, persistence, and the browser client are next; see
+the [roadmap](ROADMAP.md) for the current phase.
 
 ## Project documents
 

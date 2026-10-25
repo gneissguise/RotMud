@@ -1,7 +1,8 @@
 # Browser Terminal Client
 
-**Status:** design contract for Phase 8. No client files exist yet. The wire
-contract is in [the WebSocket protocol](../protocol/websocket.md).
+**Status:** design contract for Phase 8. The transport is live and `wwwroot`
+holds a placeholder page only; the xterm.js client itself does not exist yet. The
+wire contract is in [the WebSocket protocol](../protocol/websocket.md).
 
 ## 1. Stack
 

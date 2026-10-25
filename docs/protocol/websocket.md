@@ -1,7 +1,9 @@
 # WebSocket Protocol
 
-**Status:** design contract for milestones 3.1 to 3.4 and 8.2 to 8.4. The
-current server only maps `GET /`; the `/ws` endpoint below is not implemented.
+**Status:** implemented contract for milestones 3.1 to 3.6. The `/ws` endpoint,
+control messages, login flow, outbound writer, and origin allowlist are live; the
+browser client follows in 8.2 to 8.4. Heartbeat timers are named in
+`WebConstants` but not yet scheduled.
 
 The transport replaces Telnet with WebSocket over Kestrel. The browser client
 renders with xterm.js. There is no Telnet negotiation, no IAC byte stream, and
@@ -161,7 +163,7 @@ same message. Do not leak whether an account exists.
 | 1008 | Policy violation (too many lines, oversized control message) |
 | 1011 | Internal server error |
 | 4000 | Idle timeout (no client input or pong) |
-| 4001 | Protocol violation (bad control JSON, wrong version) |
+| 4001 | Protocol violation (an unsupported protocol version in `client.hello`) |
 | 4002 | Slow consumer (outbound backlog exceeded) |
 | 4003 | Origin rejected |
 
@@ -180,7 +182,7 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002.
 
 - Inbound lines are queued in a bounded channel of 64 lines per connection.
   When it is full, surplus lines are dropped and counted rather than blocking
-  the pulse loop, and the server may close the connection.
+  the pulse loop, and the connection is closed with 1008.
 - The pulse loop dispatches at most one queued command per connection per pulse,
   matching the C `incomm` hold.
 - Outbound data is buffered per connection. If the backlog exceeds 1 MiB, the
@@ -216,6 +218,10 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002.
 | 65 lines in one frame | Close 1008 |
 | Stop reading output | Close 4002 after the backlog limit |
 | No pong for 90 s | Close 4000 |
+
+Every row above is covered by `WebSocketTransportTests` except the last two,
+which wait on the deferred heartbeat and outbound-backlog timers. The 1 MiB
+budget itself is unit tested in `OutboundBufferTests`.
 
 ## Related
 

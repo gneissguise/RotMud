@@ -11,6 +11,7 @@ xUnit tests, all deterministic and wall-clock free.
 | Runner | `xunit.runner.visualstudio` 3.1.4 |
 | Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
 | Coverage | `coverlet.collector` 6.0.4 |
+| Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test project | `tests/RotMud.Tests` |
 | References | Core, IO, Scripting, Server (`Commands` added in Phase 4) |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
@@ -46,7 +47,7 @@ The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
 | Corpus | Every shipped `.are` file | Full `area.lst` load with counts and no exceptions |
 | Domain | Cyclic graph, vitals, stun, world indexes | Safe traversal, GC of cycles, cap clamping, action queue bounds |
 | Integration | Loop, channels, boot assembly | `GameLoop.Step()`, `ConnectionChannel`, full corpus `WorldAssembler.Run` |
-| Probe | Live server behavior | `ClientWebSocket` connect, command, prompt |
+| Probe | Live server behavior | `WebApplicationFactory<Program>` plus `WebSocketClient` over the real pipeline |
 
 Name test classes after the unit under test, for example `AreaSpanLexerTests`,
 `FlagParserTests`, `CurrencyTests`, `InterpreterTests`.

@@ -1,0 +1,211 @@
+using System.Net.WebSockets;
+using System.Text;
+using RotMud.Core.Domain;
+using RotMud.Server.Net;
+
+namespace RotMud.Tests;
+
+public class LoginFlowTests
+{
+    private sealed class FixedAuthenticator : ILoginAuthenticator
+    {
+        private readonly LoginResult _result;
+
+        public FixedAuthenticator(LoginResult result)
+        {
+            _result = result;
+        }
+
+        public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(_result);
+    }
+
+    private sealed class DeferredAuthenticator : ILoginAuthenticator
+    {
+        private readonly TaskCompletionSource<LoginResult> _result = new();
+
+        public void Complete(LoginResult result) => _result.TrySetResult(result);
+
+        public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
+            new(_result.Task);
+    }
+
+    private sealed class Harness
+    {
+        public Harness(ILoginAuthenticator authenticator)
+        {
+            World = new MudWorld();
+            Writer = new PromptWriter();
+            Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
+            Flow = new LoginFlow(World, authenticator, Writer, new LoginOptions { StartRoomVnum = 3001 });
+        }
+
+        public MudWorld World { get; }
+
+        public PromptWriter Writer { get; }
+
+        public DescriptorData Session { get; }
+
+        public LoginFlow Flow { get; }
+
+        public List<(WebSocketMessageType Type, string Payload)> Begin()
+        {
+            Flow.Begin(Session);
+            Writer.Flush(Session);
+            return Drain();
+        }
+
+        public List<(WebSocketMessageType Type, string Payload)> Handle(string line)
+        {
+            Session.CommandSinceLastOutput = true;
+            Flow.Handle(Session, line);
+            Writer.Flush(Session);
+            return Drain();
+        }
+
+        public string Text(List<(WebSocketMessageType Type, string Payload)> frames) =>
+            string.Concat(frames.Where(frame => frame.Type == WebSocketMessageType.Text).Select(frame => frame.Payload));
+
+        public bool HasControl(List<(WebSocketMessageType Type, string Payload)> frames, string fragment) =>
+            frames.Any(frame => frame.Type == WebSocketMessageType.Binary
+                && frame.Payload.Contains(fragment, StringComparison.Ordinal));
+
+        private List<(WebSocketMessageType, string)> Drain()
+        {
+            List<(WebSocketMessageType, string)> frames = [];
+
+            while (Session.Output.TryRead(out OutboundChunk chunk))
+            {
+                frames.Add((chunk.MessageType, Encoding.UTF8.GetString(chunk.Memory.Span)));
+                Session.Output.Release(chunk);
+            }
+
+            return frames;
+        }
+    }
+
+    [Fact]
+    public void BeginGreetsAndAsksForAName()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Begin();
+
+        Assert.True(harness.HasControl(frames, "server.hello"));
+        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+    }
+
+    [Fact]
+    public void NameAdvancesToTheMaskedPasswordPrompt()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle("probe");
+
+        Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
+        Assert.True(harness.Session.IsMasking);
+        Assert.True(harness.HasControl(frames, "\"server.echo\""));
+        Assert.True(harness.HasControl(frames, "\"mask\":true"));
+        Assert.Equal("Probe", harness.Session.PendingName);
+        Assert.Contains("Password:", harness.Text(frames), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OverlongNameIsRejectedRatherThanTruncated()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle(new string('a', LoginFlow.MaxNameLength + 1));
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        Assert.Equal("", harness.Session.PendingName);
+        Assert.Contains(LoginFlow.IllegalNameMessage, harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BlankNameClosesTheConnection()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        harness.Handle(" ");
+
+        Assert.True(harness.Session.IsClosed);
+        Assert.Equal(WebSocketCloseCode.Normal, harness.Session.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void RejectedPasswordUnmasksAndRepromptsForTheName()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+        harness.Handle("probe");
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle("hunter2");
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        Assert.False(harness.Session.IsMasking);
+        Assert.True(harness.HasControl(frames, "\"mask\":false"));
+        Assert.Contains("Wrong name or password.", harness.Text(frames), StringComparison.Ordinal);
+        Assert.Null(harness.Session.Character);
+    }
+
+    [Fact]
+    public async Task DeferredResultAppliesOnTheNextPulse()
+    {
+        DeferredAuthenticator authenticator = new();
+        Harness harness = new(authenticator);
+        harness.Begin();
+        harness.Handle("probe");
+
+        harness.Handle("hunter2");
+
+        // Nothing is attached until the check finishes.
+        Assert.Null(harness.Session.Character);
+        Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
+
+        Character character = new(99, "Probe");
+        authenticator.Complete(LoginResult.Success(character));
+
+        await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
+        harness.World.DrainActions();
+
+        Assert.Same(character, harness.Session.Character);
+        Assert.Equal(ConnectionState.Playing, harness.Session.State);
+    }
+
+    [Fact]
+    public async Task DeferredResultIsDiscardedWhenTheConnectionEnded()
+    {
+        DeferredAuthenticator authenticator = new();
+        Harness harness = new(authenticator);
+        harness.Begin();
+        harness.Handle("probe");
+        harness.Handle("hunter2");
+
+        harness.Session.RequestClose(WebSocketCloseCode.GoingAway);
+
+        Character character = new(99, "Probe");
+        authenticator.Complete(LoginResult.Success(character));
+
+        await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
+        harness.World.DrainActions();
+
+        Assert.Null(harness.Session.Character);
+        Assert.Empty(harness.World.Characters);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.True(condition());
+    }
+}

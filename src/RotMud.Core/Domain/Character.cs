@@ -84,6 +84,24 @@ public sealed class Character
     /// <summary>Purse carried by the character.</summary>
     public Currency Currency { get; set; }
 
+    /// <summary>The <c>comm</c> bitfield, which gates prompt, compact, and colour behaviour.</summary>
+    public CommFlags Comm { get; set; }
+
+    /// <summary>
+    /// The player's configured prompt template. Empty selects the default
+    /// <c>&lt;%hhp %mm %vmv&gt; </c> form.
+    /// </summary>
+    public string Prompt { get; set; } = "";
+
+    /// <summary>Text appended after every prompt, matching <c>ch-&gt;prefix</c>.</summary>
+    public string Prefix { get; set; } = "";
+
+    /// <summary>Experience points, matching <c>ch-&gt;exp</c>.</summary>
+    public long Experience { get; set; }
+
+    /// <summary>Stored colour selection, where 0 leaves the terminal default.</summary>
+    public byte Color { get; set; }
+
     /// <summary>Hit, mana, move, and the stun counter.</summary>
     /// <remarks>
     /// Returned by reference so the pulse loop can adjust a vital without copying

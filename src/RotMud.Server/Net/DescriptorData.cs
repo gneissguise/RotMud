@@ -1,0 +1,174 @@
+using RotMud.Core.Domain;
+
+namespace RotMud.Server.Net;
+
+/// <summary>
+/// One connected descriptor: the inbound mailbox, the outbound queue, the login
+/// state, and the character it drives. This is the port's
+/// <c>DESCRIPTOR_DATA</c> (<c>ROT1_4Src/src/merc.h:347</c>).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The inbound and outbound sides are thread safe. Everything else is owned by
+/// the pulse loop: only <see cref="GameLoop"/> may change <see cref="State"/>,
+/// <see cref="Character"/>, or the prompt flags, because those describe world
+/// state. The socket receive loop may set <see cref="Client"/>,
+/// <see cref="LastClientActivity"/>, and call <see cref="RequestClose"/>.
+/// </para>
+/// <para>
+/// <see cref="Staging"/> is a scratch buffer for the pulse loop so building a
+/// prompt does not allocate. It is not thread safe; the receive loop keeps its
+/// own <see cref="PooledBufferWriter"/>.
+/// </para>
+/// </remarks>
+public sealed class DescriptorData : IDisposable
+{
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly CancellationToken _lifetimeToken;
+    private int _requestedCloseCode;
+    private int _closed;
+    private long _lastActivityTicks;
+
+    /// <summary>Creates a descriptor for an accepted socket.</summary>
+    /// <param name="id">Monotonic connection id, used in logs.</param>
+    /// <param name="channel">Inbound mailbox for this connection.</param>
+    /// <param name="output">Outbound queue for this connection.</param>
+    /// <param name="remoteAddress">Peer address, for logs only.</param>
+    public DescriptorData(long id, ConnectionChannel channel, OutboundBuffer output, string remoteAddress)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(output);
+
+        Id = id;
+        Channel = channel;
+        Output = output;
+        RemoteAddress = remoteAddress ?? "";
+        _lifetimeToken = _lifetime.Token;
+    }
+
+    /// <summary>Monotonic connection id, for logs.</summary>
+    public long Id { get; }
+
+    /// <summary>Inbound mailbox drained by the pulse loop.</summary>
+    public ConnectionChannel Channel { get; }
+
+    /// <summary>Outbound queue drained by the send loop.</summary>
+    public OutboundBuffer Output { get; }
+
+    /// <summary>Scratch buffer for building outbound payloads on the pulse loop.</summary>
+    public PooledBufferWriter Staging { get; } = new();
+
+    /// <summary>Canonicaliser and repeat counters, one per connection.</summary>
+    public CommandInput Input { get; } = new();
+
+    /// <summary>Peer address, for logs only.</summary>
+    public string RemoteAddress { get; }
+
+    /// <summary>
+    /// Signalled when the connection must stop. Captured at construction so the
+    /// token stays usable after <see cref="Dispose"/> releases the source.
+    /// </summary>
+    public CancellationToken Lifetime => _lifetimeToken;
+
+    /// <summary>Current login or play state.</summary>
+    public ConnectionState State { get; private set; } = ConnectionState.GetName;
+
+    /// <summary>The character in play, or null while logging in.</summary>
+    public Character? Character { get; set; }
+
+    /// <summary>What the browser reported about itself.</summary>
+    public ClientInfo Client { get; set; } = ClientInfo.Unknown;
+
+    /// <summary>Whether the client is currently masking input.</summary>
+    public bool IsMasking { get; private set; }
+
+    /// <summary>Whether a prompt is waiting to be appended on this pulse.</summary>
+    public bool PromptPending { get; set; }
+
+    /// <summary>
+    /// Whether a command has been dispatched since the last flush. Mirrors
+    /// <c>d-&gt;fcommand</c> and drives the leading newline in
+    /// <c>write_to_buffer</c>.
+    /// </summary>
+    public bool CommandSinceLastOutput { get; set; }
+
+    /// <summary>Last frame received from the client, in UTC.</summary>
+    public DateTimeOffset LastClientActivity =>
+        new(Volatile.Read(ref _lastActivityTicks), TimeSpan.Zero);
+
+    /// <summary>Name collected while logging in, before a character exists.</summary>
+    public string PendingName { get; set; } = "";
+
+    /// <summary>Records that a frame arrived from the client.</summary>
+    /// <param name="now">Current UTC time.</param>
+    public void MarkActivity(DateTimeOffset now) =>
+        Volatile.Write(ref _lastActivityTicks, now.UtcTicks);
+
+    /// <summary>Close code the transport should send, or 0 when none was requested.</summary>
+    public int RequestedCloseCode => Volatile.Read(ref _requestedCloseCode);
+
+    /// <summary>
+    /// Whether the connection is closing or closed. Queued work that would attach
+    /// a character checks this first.
+    /// </summary>
+    public bool IsClosed => Volatile.Read(ref _closed) != 0;
+
+    /// <summary>Changes the login state.</summary>
+    /// <param name="state">New state.</param>
+    /// <returns>Whether the state changed.</returns>
+    public bool TrySetState(ConnectionState state)
+    {
+        if (State == state)
+        {
+            return false;
+        }
+
+        State = state;
+        return true;
+    }
+
+    /// <summary>Records that the client must mask its input.</summary>
+    /// <param name="masking">Whether to mask.</param>
+    /// <returns>Whether the value changed.</returns>
+    public bool TrySetMasking(bool masking)
+    {
+        if (IsMasking == masking)
+        {
+            return false;
+        }
+
+        IsMasking = masking;
+        return true;
+    }
+
+    /// <summary>Asks the transport to close the connection with a close code. Safe from any thread.</summary>
+    /// <param name="closeCode">One of the <see cref="WebSocketCloseCode"/> values.</param>
+    public void RequestClose(int closeCode)
+    {
+        if (Interlocked.CompareExchange(ref _requestedCloseCode, closeCode, 0) != 0)
+        {
+            return;
+        }
+
+        Volatile.Write(ref _closed, 1);
+
+        try
+        {
+            _lifetime.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The pulse loop already tore the descriptor down.
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        Volatile.Write(ref _closed, 1);
+        Channel.Dispose();
+        Output.Dispose();
+        Staging.Dispose();
+        _lifetime.Dispose();
+    }
+}

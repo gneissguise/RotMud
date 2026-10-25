@@ -73,7 +73,7 @@ public sealed class ConnectionChannel : IDisposable
     }
 
     /// <summary>Takes at most one pending command for this pulse.</summary>
-    /// <param name="command">The command text, or an empty string when none is pending.</param>
+    /// <param name="command">The command text, or null when none is pending.</param>
     /// <returns>Whether a command was taken.</returns>
     public bool TryDequeueCommand(out string command) => _inbound.Reader.TryRead(out command!);
 

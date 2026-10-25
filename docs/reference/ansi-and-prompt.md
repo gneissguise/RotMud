@@ -1,9 +1,10 @@
 # ANSI and Prompt Reference
 
-**Status:** reference manual for `src/RotMud.IO/Ansi/AnsiParser.cs` (milestone
-4.3) and `src/RotMud.Server/Net/PromptWriter.cs` (milestone 3.3). Behavior is
-taken from `send_to_char` and `colour` in `ROT1_4Src/src/comm.c` and the `C_*`
-constants in `ROT1_4Src/src/merc.h`.
+**Status:** implemented. `src/RotMud.IO/Ansi/AnsiParser.cs` landed early as
+milestone 3.5, and `src/RotMud.Server/Net/PromptWriter.cs` as milestone 3.3.
+Behavior is taken from `send_to_char`, `colour`, `write_to_buffer`, and
+`bust_a_prompt` in `ROT1_4Src/src/comm.c` and the `C_*` constants in
+`ROT1_4Src/src/merc.h`.
 
 ## 1. When the transform runs
 
@@ -110,8 +111,7 @@ this order: `%e`, `%c`, then the numeric and single-character tokens.
 | `%v` | current movement |
 | `%V` | maximum movement |
 | `%x` | experience |
-| `%X` | experience to next level (PC), `none` for NPC |
-| `%p` | platinum |
+| `%X` | experience to next level (PC), `none` for NPC || `%p` | platinum |
 | `%g` | gold |
 | `%s` | silver |
 | `%a` | alignment number above level 9, otherwise `good`, `evil`, or `neutral` |
@@ -127,27 +127,41 @@ Source note: `.github/copilot-instructions.md` groups `%o` and `%R` as room
 vnum. `bust_a_prompt` in `comm.c` uses `%o` for the room vnum and `%R` for the
 OLC editor vnum. The source wins.
 
+Port note: `%X` renders `none` for every recipient until the per-level
+experience table is ported, and `%O` and `%R` emit nothing until OLC exists.
+`%e` and `%r` treat a dark room as unseen for anyone below
+`LEVEL_IMMORTAL`; full light and infravision rules arrive in Phase 4.
+
 ## 5. Default prompt and gating
 
-If the player's prompt string is empty, the default is:
+If the player's prompt string is empty, the default is built by
+`sprintf(buf, "<%dhp %dm %dmv> %s", hit, mana, move, prefix)`:
 
 ```
 <%dhp %dm %dmv> %s
 ```
 
-which renders hit points, mana, movement, and silver. The string has no
-trailing `\r\n`.
+That is a C format string, so its `%d` conversions are plain integers and its
+`%s` is `ch->prefix`, not the silver token. The rendered text is
+`<100hp 100m 100mv> ` followed by the prefix, and there is no trailing `\r\n`.
+In prompt-template syntax the same template is `<%hhp %mm %vmv> `, which is what
+`PromptWriter.DefaultPrompt` holds; the prefix is appended after expansion. The
+`%s` token means silver only inside a player-configured prompt.
 
-Gating, in order:
+Gating, in order, following `process_output` and then `bust_a_prompt`:
 
-1. If the player is AFK (`COMM_AFK`), send `<AFK> ` and skip the rest.
-2. If the player is fighting and can see the opponent, send the battle block:
+1. If the player is fighting and can see the opponent, send the battle block:
    the opponent's ten-character health meter, a `is stunned.` line when the
    opponent's stun counter is nonzero, and the player's own health meter.
-3. If `COMM_COMPACT` is not set, emit a newline before the prompt.
-4. If `COMM_PROMPT` is set, emit the expanded prompt.
-5. Append `ch->prefix` verbatim after the prompt.
-6. Flush immediately. The prompt must not end with a newline.
+2. If `COMM_COMPACT` is not set, emit a newline before the prompt.
+3. If `COMM_PROMPT` is not set, stop here. A player with the prompt turned off
+   gets no prompt at all.
+4. If the prompt string is empty, expand the default and append the prefix, then
+   stop. This early return happens before the AFK check, so an AFK player with
+   an empty prompt still gets the default line.
+5. If `COMM_AFK` is set, emit `<AFK> ` and stop, without the prefix.
+6. Otherwise expand the player's prompt and append `ch->prefix` verbatim.
+7. Flush immediately. The prompt must not end with a newline.
 
 `COMM_TELNET_GA` appends a Telnet go-ahead in the C server. The WebSocket port
 does not replace it with a Telnet sequence; the browser client needs no

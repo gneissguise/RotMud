@@ -26,7 +26,7 @@ MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim
 - **Heartbeat:** Driven by `PeriodicTimer` at `4 pulses/sec` (250ms). Avoid `Thread.Sleep` or drifting timer callbacks.
   - `PULSE_VIOLENCE = 12` (3s): Round-based combat swings and stuns.
   - `PULSE_MOBILE = 16` (4s): Mob wandering and random trigger AI.
-  - `PULSE_TICK = 120` (30s): Regen, spell durations, and area resets.
+  - `PULSE_TICK = 240` (60s): Regen, spell durations, and area resets.
 - **Mailbox Ingress:** Use `System.Threading.Channels` (`Channel<string>`) with `SingleWriter = true` and `SingleReader = true` per connection. WebSocket frame readers write lines asynchronously; the pulse loop drains them synchronously during the pulse step.
 - **Thread-Safe Cross-Thread Queue:** Cross-thread operations (such as the live REPL or web API calls) enqueue delegates into a `ConcurrentQueue<Action>` drained synchronously at the start of each pulse.
 

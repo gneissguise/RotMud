@@ -25,8 +25,8 @@ passed. The pipeline target is `net10.0` and `global.json` pins SDK 10.0.302.
 
 | Port | Endpoint | Status |
 | --- | --- | --- |
-| 5000 | Kestrel HTTP root `/` | Current default, verified |
-| 5000 | WebSocket `/ws` | Phase 3 |
+| 5000 | Kestrel HTTP root `/` | Serves the placeholder page from `wwwroot` |
+| 5000 | WebSocket `/ws` | Live since Phase 3 |
 | 4040 | REPL, loopback only | Phase 7 |
 
 Kestrel uses the default URL when `ASPNETCORE_URLS` is unset. Set it explicitly
@@ -46,14 +46,20 @@ variables and command-line arguments). The planned application settings are:
 
 | Key | Default | Purpose |
 | --- | --- | --- |
+| `RotMud:AreasEnabled` | `true` | Load the area corpus at boot |
 | `RotMud:Areas:ListPath` | `ROT1_4Src/area/area.lst` | Area load order |
-| `RotMud:Areas:Root` | `ROT1_4Src/area` | Area file directory |
+| `RotMud:AreasDirectory` | `ROT1_4Src/area` | Area file directory |
+| `RotMud:StartRoomVnum` | `3001` | Room a new character enters |
+| `RotMud:AllowAnyLogin` | `false`, `true` in Development | Accept any login with a transient character |
 | `RotMud:Database:Path` | `rotmud.db` | SQLite file |
 | `RotMud:Database:BusyTimeoutMs` | `5000` | SQLite busy timeout |
 | `RotMud:Autosave:PulseInterval` | `240` | Autosave every N pulses |
 | `RotMud:Repl:Enabled` | `true` in Development | Loopback REPL |
 | `RotMud:Repl:Port` | `4040` | REPL port |
-| `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist |
+| `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
+
+Relative area paths are resolved against the repository root, found by walking up
+from the content root until `RotMud.slnx` is present.
 
 Store secrets in environment variables or a secret store. The database path and
 area root are not secrets; the password pepper, if one is ever added, is.
@@ -88,8 +94,8 @@ data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.
 
 | Check | Expected |
 | --- | --- |
-| `GET /` | HTTP 200, `Hello World!` until the client lands |
-| `GET /healthz` | Planned: process, loop, database, area count |
+| `GET /` | HTTP 200, placeholder page until the client lands in Phase 8 |
+| `GET /healthz` | HTTP 200 JSON: `status`, `areas`, `rooms`, `characters`, `connections` |
 | Loop pulse counter | Increases 4 times per second |
 | Area count | Nonzero and equal to the entries in `area.lst` |
 | Database | `SELECT 1` succeeds within the busy timeout |

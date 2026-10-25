@@ -1,7 +1,8 @@
 # System Topology
 
-**Status:** design contract. Phase 2 landed the domain model, world assembly,
-the pulse loop, and the per-connection mailbox; the transport lands in Phase 3.
+**Status:** implemented through Phase 3. The domain model, world assembly, the
+pulse loop, the per-connection mailbox, and the WebSocket transport are in place;
+the command table lands in Phase 4.
 Sections that describe the interpreter, scripts, persistence, and the browser
 client are still target design.
 
@@ -143,10 +144,11 @@ changes.
 ## Ordering and backpressure
 
 Each connection has exactly one reader and one writer, so bytes on the socket
-preserve their original order. The inbound channel is bounded. When it is full,
-the server stops reading that socket (TCP backpressure) rather than dropping
-commands or blocking the loop. A client that never drains output is
-disconnected after a timeout.
+preserve their original order. The inbound channel is bounded at 64 lines and
+written with a non-blocking `TryWrite`, so a client that floods input has surplus
+lines dropped and counted rather than blocking the pulse loop; the server may
+close a connection whose dropped-input counter moves. The outbound queue is
+capped at 1 MiB, and a client that stops reading is closed with code 4002.
 
 The outbound path never blocks: if a socket send is slow, the writer task
 awaits it while the loop continues.

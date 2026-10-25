@@ -9,6 +9,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `MapRotMudWebSocket`: the `/ws` endpoint, with the `Origin` allowlist that
+  rejects with 4003, an 8 KiB frame cap, a 64-line frame cap, NUL and invalid
+  UTF-8 rejection, and strict binary control message parsing (`ROADMAP`
+  milestone 3.1).
+- `TextFrameLineReader`: span-based splitting on `\n`, `\r`, and `\r\n` with
+  consecutive terminators consumed as one break, NUL detection, and the 64-line
+  limit.
+- `ConnectionState` and `ConnectionStates`: all 16 `CON_*` states with ROT
+  numeric values, kebab-case wire names, and the password-state predicate.
+- `DescriptorData`, `SessionRegistry`, and `ClientInfo`: the `DESCRIPTOR_DATA`
+  equivalent, holding the inbound mailbox, the bounded outbound queue, the login
+  state, the client's declared terminal, and the pulse-thread staging buffer.
+- `LoginFlow`, `ILoginAuthenticator`, `LoginOptions`, `DevelopmentAuthenticator`,
+  and `RejectingAuthenticator`: the `nanny` subset that reaches
+  `CON_PLAYING` through a banner, a name prompt, and a masked password prompt,
+  with a transient-character development authenticator standing in for Phase 6
+  (`ROADMAP` milestone 3.2).
+- `DescriptorRouter` and `ICommandExecutor` with a `PlaceholderCommandExecutor`:
+  the seam Phase 4 replaces with the ordered command table.
+- `RoomDescriber`: room name, description, and exit list for the login greeting
+  and the `look` placeholder.
+- `OutboundBuffer` and `PooledBufferWriter`: a multi-writer outbound queue with a
+  1 MiB backlog cap that closes a slow consumer with 4002, and a pool-backed
+  `IBufferWriter<byte>` for building payloads without allocating
+  (`ROADMAP` milestone 3.3).
+- `PromptWriter`: the `bust_a_prompt` and `write_to_buffer` port, covering the
+  `comm` gating, the battle health meters, the compact newline, the prefix, the
+  leading break, `\n\r` to `\r\n` normalization, and the rule that a prompt never
+  ends with a newline.
+- `RotMud.IO.Ansi` (`AnsiParser`, `AnsiPalette`, `AnsiColorState`,
+  `AnsiChannelPalette`): the one-pass brace token transform to UTF-8 SGR for the
+  base, bright, control, and 22 channel tables, with `{{`, unknown-token reset,
+  colour-off passthrough, and per-channel overrides. Pulled forward from
+  milestone 4.3 (`ROADMAP` milestone 3.5).
+- `PulseLoopService`, `ServerOptions`, a `wwwroot` placeholder page, and
+  `GET /healthz`: host wiring for the pulse loop, configuration binding,
+  synchronous fail-fast area boot behind a `RotMud:AreasEnabled` switch, static
+  files, and a health endpoint (`ROADMAP` milestone 3.4).
+- `RotMudServerFactory` and `WebSocketTransportTests`: in-memory integration
+  probes over `Microsoft.AspNetCore.Mvc.Testing` and `WebSocketClient` covering
+  upgrade, password masking, `look`, one command per pulse, overlong lines,
+  invalid UTF-8, malformed control JSON, the line cap, protocol version
+  mismatch, and origin rejection (`ROADMAP` milestone 3.6).
+- Unit suites for the new codecs: `AnsiParserTests`, `ControlMessageReaderTests`,
+  `OutboundBufferTests`, `PromptWriterTests`, `SessionRegistryTests`,
+  `ConnectionStateTests`, and `TextFrameLineReaderTests`.
+- `Character` now carries `Comm`, `Prompt`, `Prefix`, `Experience`, and `Color`,
+  mirroring `char_data` fields the prompt path needs.
+- `Levels`: the `MAX_LEVEL`, `LEVEL_HERO`, and `LEVEL_IMMORTAL` constants from
+  `merc.h`.
 - `WorldAssembler` and `AreaCorpusLoader`: `area.lst` driven boot that builds a
   live world, resolves exits with the `fix_exits` rule, attaches resets whose
   rooms live in another file, and flags rooms with no usable exit as
@@ -207,6 +257,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The descriptor is now disposed on the pulse thread after the connection is
+  removed, not on the socket thread, so a flush or dispatch can no longer observe
+  a staging buffer that was already returned to the pool. `RequestClose` is a
+  no-op after disposal and `Lifetime` returns a token captured at construction.
+- A disconnected player is detached from the room and from
+  `MudWorld.Characters`, and a character produced by an authentication that
+  finishes after the connection ended is dropped instead of left orphaned.
+- `OutboundBuffer.Dispose` drains queued payloads back to `ArrayPool`, so a
+  slow-consumer close no longer strands rented buffers.
+- The password buffer is cleared and returned when the authenticator throws, not
+  only on the success path.
+- Each receive fragment is capped at the remaining bytes of the 8 KiB frame
+  limit, so an oversized frame closes with 1008 instead of overflowing the decode
+  buffer.
+- A full inbound mailbox now closes the connection with 1008 rather than
+  silently dropping input, and the 45-repeat cutoff announces
+  `*** I WARNED YOU!!! ***` before `quit`, matching `read_from_buffer`.
+- Transport notices get a leading line break so they do not overwrite the prompt
+  that is already on screen.
+- A name longer than 12 characters is rejected with `Illegal name, try another.`
+  instead of being silently truncated, and the first letter is capitalised the
+  way `nanny` does.
+- `AllowedOrigins` binds the documented `RotMud:Web:AllowedOrigins` key; the
+  earlier flat key was never read.
+- The default prompt is `<%hhp %mm %vmv> `, not a `sprintf` format string, so
+  token expansion produces `<100hp 100m 100mv> ` and the prefix appears once.
+- `PromptWriter` terminates every line of game text, so `Welcome, X.` and the
+  room name no longer run together in the same frame.
+- `docs/architecture/overview.md` describes drop-and-count backpressure for a
+  full inbound queue, which is what `ConnectionChannel.TryWrite` does.
+- `docs/reference/ansi-and-prompt.md` records that `%s` in the default prompt
+  literal is `ch->prefix`; silver is `%s` only in a player-configured prompt.
+- `.github/copilot-instructions.md` records `PULSE_TICK = 240`, matching
+  `merc.h`, the server instructions, and `PulseConstants`.
 - Legacy weapon conversion clamps the dice count to at least one; the C
   version divides by zero when a deeply negative level yields no dice.
 - `AreaLoader` keeps resets that target rooms in another area file on

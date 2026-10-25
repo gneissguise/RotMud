@@ -1,0 +1,587 @@
+using System.Buffers.Text;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.IO.Ansi;
+
+namespace RotMud.Server.Net;
+
+/// <summary>
+/// Builds game output and prompts, then hands them to the per-connection
+/// <see cref="OutboundBuffer"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// This is the port of <c>send_to_char</c>, <c>write_to_buffer</c>, and
+/// <c>bust_a_prompt</c> (<c>ROT1_4Src/src/comm.c</c>) for a WebSocket transport.
+/// Text is transformed in a single pass with <see cref="AnsiParser"/> and encoded
+/// directly to UTF-8, so no intermediate strings are produced.
+/// </para>
+/// <para>
+/// Two ROT behaviours are preserved exactly. First, the leading newline from
+/// <c>write_to_buffer</c>: when the outbound buffer is empty and no command was
+/// just dispatched, output is prefixed with a line break so it never lands on the
+/// prompt line. Second, the prompt has no trailing newline, which is what keeps
+/// the browser cursor on the active line.
+/// </para>
+/// <para>
+/// Output accumulates in <see cref="DescriptorData.Staging"/> during a pulse and
+/// is committed by <see cref="Flush"/>. That mirrors <c>d-&gt;outbuf</c>: the
+/// prompt is appended to whatever the pulse produced, then everything is written
+/// once.
+/// </para>
+/// </remarks>
+public sealed class PromptWriter
+{
+    /// <summary>
+    /// Default prompt when the player has not configured one.
+    /// </summary>
+    /// <remarks>
+    /// <c>bust_a_prompt</c> builds the default with
+    /// <c>sprintf(buf, "&lt;%dhp %dm %dmv&gt; %s", hit, mana, move, prefix)</c>, so the
+    /// rendered text is <c>&lt;100hp 100m 100mv&gt; </c>. In prompt-template syntax the
+    /// three fields are <c>%h</c>, <c>%m</c>, and <c>%v</c>, and the trailing
+    /// <c>%s</c> is the prefix, which is appended after expansion like a custom
+    /// prompt's <c>ch-&gt;prefix</c>.
+    /// </remarks>
+    public const string DefaultPrompt = "<%hhp %mm %vmv> ";
+
+    /// <summary>Replaces the whole prompt while <c>COMM_AFK</c> is set.</summary>
+    public const string AfkPrompt = "<AFK> ";
+
+    private const string ExitsNone = "none";
+
+    private static readonly char[] DirectionLetters = ['N', 'E', 'S', 'W', 'U', 'D'];
+
+    /// <summary>Appends one line of game text, terminated with a line break.</summary>
+    /// <param name="session">Connection receiving the text.</param>
+    /// <param name="text">Text to send, which may contain brace tokens and <c>\n\r</c> breaks.</param>
+    /// <remarks>
+    /// A break is appended only when the text does not already end with one, so
+    /// callers can pass ROT strings that carry their own terminators. Login
+    /// prompts that must leave the cursor on the active line use
+    /// <see cref="WriteText"/> instead.
+    /// </remarks>
+    public void WriteLine(DescriptorData session, ReadOnlySpan<char> text)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        WriteText(session, text);
+
+        if (!EndsWithLineBreak(session.Staging))
+        {
+            AppendCrLf(session.Staging);
+        }
+    }
+
+    /// <summary>Appends text verbatim, with the ROT leading break and no trailing terminator.</summary>
+    /// <param name="session">Connection receiving the text.</param>
+    /// <param name="text">Text to send.</param>
+    public void WriteText(DescriptorData session, ReadOnlySpan<char> text)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Staging.WrittenCount == 0 && !session.CommandSinceLastOutput)
+        {
+            AppendCrLf(session.Staging);
+        }
+
+        WriteNormalized(text, session.Staging, ColorStateFor(session));
+    }
+
+    /// <summary>Appends a caller-built control frame as a binary message.</summary>
+    /// <param name="session">Connection receiving the frame.</param>
+    /// <param name="build">Callback that writes the JSON into the staging buffer.</param>
+    public void WriteControl(DescriptorData session, Action<PooledBufferWriter> build)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(build);
+
+        CommitText(session);
+        build(session.Staging);
+        session.Output.TryCommitBinary(session.Staging.WrittenSpan);
+        session.Staging.Reset();
+    }
+
+    /// <summary>Appends the prompt, commits the pulse's output, and enforces the backlog cap.</summary>
+    /// <param name="session">Connection to flush.</param>
+    /// <remarks>
+    /// Mirrors the tail of <c>process_output</c>: nothing is produced when the
+    /// pulse also produced nothing and no command was dispatched, so an idle
+    /// connection sends no frames at all.
+    /// </remarks>
+    public void Flush(DescriptorData session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Output.OverBudget)
+        {
+            session.RequestClose(WebSocketCloseCode.SlowConsumer);
+            return;
+        }
+
+        bool waiting = session.Staging.WrittenCount > 0
+            || session.CommandSinceLastOutput
+            || session.PromptPending;
+
+        if (!waiting)
+        {
+            return;
+        }
+
+        if (session.State == ConnectionState.Playing)
+        {
+            AppendPrompt(session);
+        }
+
+        CommitText(session);
+
+        session.CommandSinceLastOutput = false;
+        session.PromptPending = false;
+    }
+
+    /// <summary>Resolves the colour state for a recipient.</summary>
+    /// <param name="session">Connection whose character supplies the flags.</param>
+    /// <returns>
+    /// <see cref="AnsiColorState.Plain"/> for an NPC or a player without
+    /// <c>PLR_COLOUR</c>, otherwise the player's stored colour selection.
+    /// </returns>
+    public static AnsiColorState ColorStateFor(DescriptorData session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        Character? character = session.Character;
+
+        if (character is null)
+        {
+            return AnsiColorState.Default;
+        }
+
+        if (character.IsNpc)
+        {
+            return AnsiColorState.Plain;
+        }
+
+        bool colour = ((ulong)character.Act & (ulong)PlayerFlags.Colour) != 0;
+        byte foreground = character.Color <= 16 ? character.Color : (byte)0;
+
+        return new AnsiColorState(colour, foreground, null);
+    }
+
+    private static void CommitText(DescriptorData session)
+    {
+        int written = session.Staging.WrittenCount;
+
+        if (written == 0)
+        {
+            return;
+        }
+
+        session.Output.TryCommitText(session.Staging.WrittenSpan);
+        session.Staging.Reset();
+    }
+
+    private void AppendPrompt(DescriptorData session)
+    {
+        Character? character = session.Character;
+
+        if (character is null)
+        {
+            return;
+        }
+
+        AnsiColorState state = ColorStateFor(session);
+
+        AppendBattleBlock(character, session.Staging, state);
+
+        if ((character.Comm & CommFlags.Compact) == 0)
+        {
+            AppendCrLf(session.Staging);
+        }
+
+        if ((character.Comm & CommFlags.Prompt) == 0)
+        {
+            return;
+        }
+
+        if (character.Prompt.Length == 0)
+        {
+            ExpandPrompt(DefaultPrompt, character, session.Staging, state);
+        }
+        else
+        {
+            if ((character.Comm & CommFlags.Afk) != 0)
+            {
+                ExpandPrompt(AfkPrompt, character, session.Staging, state);
+                return;
+            }
+
+            ExpandPrompt(character.Prompt, character, session.Staging, state);
+        }
+
+        if (character.Prefix.Length > 0)
+        {
+            AnsiParser.Write(character.Prefix, session.Staging, state);
+        }
+    }
+
+    private static void AppendBattleBlock(Character character, PooledBufferWriter staging, in AnsiColorState state)
+    {
+        Character? victim = character.Fighting;
+
+        if (!CanSee(character, victim))
+        {
+            return;
+        }
+
+        AppendCharacterName(victim!, staging, state);
+        AnsiParser.Write("{x: ", staging, state);
+        WriteNormalized(Meter(victim!), staging, state);
+        AnsiParser.Write("{x", staging, state);
+        AppendCrLf(staging);
+
+        if (victim!.Vitals.Stun > 0)
+        {
+            AnsiParser.Write("{f", staging, state);
+            AppendCharacterName(victim, staging, state);
+            AnsiParser.Write(" is stunned.{x", staging, state);
+            AppendCrLf(staging);
+        }
+
+        AnsiParser.Write("You: ", staging, state);
+        WriteNormalized(Meter(character), staging, state);
+        AppendCrLf(staging);
+    }
+
+    private static void AppendCharacterName(Character character, PooledBufferWriter staging, in AnsiColorState state)
+    {
+        ReadOnlySpan<char> name = character.IsNpc ? character.ShortDescription : character.Name;
+
+        if (name.IsEmpty)
+        {
+            return;
+        }
+
+        if (char.IsAsciiLetterLower(name[0]))
+        {
+            AppendAscii(staging, char.ToUpperInvariant(name[0]));
+            WriteNormalized(name[1..], staging, state);
+            return;
+        }
+
+        WriteNormalized(name, staging, state);
+    }
+
+    private static ReadOnlySpan<char> Meter(Character character)
+    {
+        int maximum = character.Vitals.MaxHit;
+        int percent = maximum > 0 ? character.Vitals.Hit * 100 / maximum : -1;
+
+        return percent switch
+        {
+            >= 100 => "[{C**********{x]",
+            >= 90 => "[{M********* {x]",
+            >= 80 => "[{Y********  {x]",
+            >= 70 => "[{G*******   {x]",
+            >= 60 => "[{B******    {x]",
+            >= 50 => "[{m*****     {x]",
+            >= 40 => "[{y****      {x]",
+            >= 30 => "[{g***       {x]",
+            >= 20 => "[{b**        {x]",
+            >= 10 => "[{R*         {x]",
+            _ => "[{x          {x]",
+        };
+    }
+
+    /// <summary>
+    /// Approximates <c>can_see</c> from <c>ROT1_4Src/src/handler.c</c>. Phase 4
+    /// replaces this with the full visibility rules once light and infravision
+    /// exist.
+    /// </summary>
+    private static bool CanSee(Character viewer, Character? target)
+    {
+        if (target is null)
+        {
+            return false;
+        }
+
+        if ((viewer.AffectedBy & AffectedBy.Blind) != 0)
+        {
+            return false;
+        }
+
+        if (!ReferenceEquals(viewer.InRoom, target.InRoom) || viewer.InRoom is null)
+        {
+            return false;
+        }
+
+        if ((viewer.InRoom.Flags & RoomFlags.Dark) != 0 && viewer.Level < Levels.Immortal)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void ExpandPrompt(
+        ReadOnlySpan<char> template,
+        Character character,
+        PooledBufferWriter staging,
+        in AnsiColorState state)
+    {
+        while (!template.IsEmpty)
+        {
+            int marker = template.IndexOf('%');
+
+            if (marker < 0)
+            {
+                AnsiParser.Write(template, staging, state);
+                return;
+            }
+
+            if (marker > 0)
+            {
+                AnsiParser.Write(template[..marker], staging, state);
+            }
+
+            template = template[(marker + 1)..];
+
+            if (template.IsEmpty)
+            {
+                AnsiParser.Write("%", staging, state);
+                return;
+            }
+
+            char token = template[0];
+            template = template[1..];
+
+            if (!TryExpandToken(token, character, staging, state))
+            {
+                AppendAscii(staging, '%');
+                AppendAscii(staging, token);
+            }
+        }
+    }
+
+    private static bool TryExpandToken(
+        char token,
+        Character character,
+        PooledBufferWriter staging,
+        in AnsiColorState state)
+    {
+        ref Vitals vitals = ref character.Vitals;
+
+        switch (token)
+        {
+            case 'h':
+                AppendNumber(staging, vitals.Hit);
+                return true;
+
+            case 'H':
+                AppendNumber(staging, vitals.MaxHit);
+                return true;
+
+            case 'm':
+                AppendNumber(staging, vitals.Mana);
+                return true;
+
+            case 'M':
+                AppendNumber(staging, vitals.MaxMana);
+                return true;
+
+            case 'v':
+                AppendNumber(staging, vitals.Move);
+                return true;
+
+            case 'V':
+                AppendNumber(staging, vitals.MaxMove);
+                return true;
+
+            case 'x':
+                AppendNumber(staging, character.Experience);
+                return true;
+
+            case 'X':
+                AnsiParser.Write("none", staging, state);
+                return true;
+
+            case 'p':
+                AppendNumber(staging, character.Currency.Platinum);
+                return true;
+
+            case 'g':
+                AppendNumber(staging, character.Currency.Gold);
+                return true;
+
+            case 's':
+                AppendNumber(staging, character.Currency.Silver);
+                return true;
+
+            case 'a':
+                if (character.Level > 9)
+                {
+                    AppendNumber(staging, character.Alignment);
+                }
+                else
+                {
+                    AnsiParser.Write(AlignmentWord(character.Alignment), staging, state);
+                }
+
+                return true;
+
+            case 'c':
+                AppendCrLf(staging);
+                return true;
+
+            case 'e':
+                AppendExits(character, staging);
+                return true;
+
+            case 'r':
+                AnsiParser.Write(RoomName(character), staging, state);
+                return true;
+
+            case 'z':
+                if (character.Level >= Levels.Immortal)
+                {
+                    AnsiParser.Write(character.InRoom?.Area?.Name ?? "nowhere", staging, state);
+                }
+
+                return true;
+
+            case 'o':
+                if (character.Level >= Levels.Immortal)
+                {
+                    AppendNumber(staging, character.InRoom?.Vnum ?? 0);
+                }
+
+                return true;
+
+            case 'O':
+            case 'R':
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private static ReadOnlySpan<char> AlignmentWord(int alignment) => alignment switch
+    {
+        >= 350 => "good",
+        <= -350 => "evil",
+        _ => "neutral",
+    };
+
+    private static ReadOnlySpan<char> RoomName(Character character)
+    {
+        Room? room = character.InRoom;
+
+        if (room is null)
+        {
+            return "nowhere";
+        }
+
+        if ((room.Flags & RoomFlags.Dark) != 0 && character.Level < Levels.Immortal)
+        {
+            return "darkness";
+        }
+
+        return room.Name;
+    }
+
+    private static void AppendExits(Character character, PooledBufferWriter staging)
+    {
+        Room? room = character.InRoom;
+
+        if (room is null)
+        {
+            AnsiParser.Write(ExitsNone, staging, AnsiColorState.Plain);
+            return;
+        }
+
+        bool wroteAny = false;
+
+        for (int direction = 0; direction < room.Exits.Length && direction < DirectionLetters.Length; direction++)
+        {
+            Exit? exit = room.Exits[direction];
+
+            if (exit is null || exit.ToRoom is null || (exit.Flags & ExitFlags.Closed) != 0)
+            {
+                continue;
+            }
+
+            if (wroteAny)
+            {
+                AppendAscii(staging, ' ');
+            }
+
+            AppendAscii(staging, DirectionLetters[direction]);
+            wroteAny = true;
+        }
+
+        if (!wroteAny)
+        {
+            AnsiParser.Write(ExitsNone, staging, AnsiColorState.Plain);
+        }
+    }
+
+    private static void WriteNormalized(ReadOnlySpan<char> text, PooledBufferWriter staging, in AnsiColorState state)
+    {
+        while (!text.IsEmpty)
+        {
+            int breakAt = text.IndexOfAny('\n', '\r');
+
+            if (breakAt < 0)
+            {
+                AnsiParser.Write(text, staging, state);
+                return;
+            }
+
+            if (breakAt > 0)
+            {
+                AnsiParser.Write(text[..breakAt], staging, state);
+            }
+
+            char terminator = text[breakAt];
+            AppendCrLf(staging);
+            text = text[(breakAt + 1)..];
+
+            if (!text.IsEmpty && text[0] != terminator && (text[0] == '\n' || text[0] == '\r'))
+            {
+                text = text[1..];
+            }
+        }
+    }
+
+    private static void AppendCrLf(PooledBufferWriter staging)
+    {
+        Span<byte> span = staging.GetSpan(2);
+        span[0] = (byte)'\r';
+        span[1] = (byte)'\n';
+        staging.Advance(2);
+    }
+
+    private static bool EndsWithLineBreak(PooledBufferWriter staging)
+    {
+        int written = staging.WrittenCount;
+
+        return written > 0 && staging.WrittenSpan[written - 1] == (byte)'\n';
+    }
+
+    private static void AppendAscii(PooledBufferWriter staging, char value)
+    {
+        Span<byte> span = staging.GetSpan(1);
+        span[0] = (byte)value;
+        staging.Advance(1);
+    }
+
+    private static void AppendNumber(PooledBufferWriter staging, long value)
+    {
+        Span<byte> span = staging.GetSpan(20);
+
+        if (Utf8Formatter.TryFormat(value, span, out int written))
+        {
+            staging.Advance(written);
+        }
+    }
+}
