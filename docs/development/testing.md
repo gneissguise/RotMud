@@ -68,17 +68,28 @@ matters, and pair it with a benchmark for statistical confidence.
 
 ## 5. Corpus test
 
-Milestone 1.7 requires a full-corpus probe:
+Milestone 1.7 is implemented by `AreaLoaderFullCorpusTests`:
 
-1. Read `ROT1_4Src/area/area.lst`.
-2. Load every listed file in order.
-3. Assert zero exceptions.
-4. Assert nonzero counts for mobiles, objects, rooms, resets, and programs.
-5. Assert every exit target in the vnum range resolves or is nulled by the
-   fixup.
-6. Report aggregate counts so regressions in parsing are visible.
+1. Read `ROT1_4Src/area/area.lst` and stop at the `$` terminator.
+2. Load every listed file in order (62 files in the shipped list).
+3. Assert no exceptions, ROT flavor, nonempty header file and area names.
+4. Assert the five helper files have no area records and every area file has
+   at least one room.
+5. Assert aggregate counts are nonzero for mobiles, objects, rooms, resets,
+   shops, and specials.
+6. Write per-file counts to test output so a parsing regression is visible.
 
-Run this test in CI. It is the cheapest guard against a loader regression.
+Exit target resolution, the `ROOM_NO_MOB` fixup, and MobProg delegate binding
+happen after the world index exists, in Phases 2.3 and 5.6.
+
+Run it with:
+
+```bash
+dotnet test tests/RotMud.Tests/RotMud.Tests.csproj \
+  --filter "FullyQualifiedName~AreaLoaderFullCorpusTests"
+```
+
+Run it in CI too. It is the cheapest guard against a loader regression.
 
 ## 6. Security tests
 

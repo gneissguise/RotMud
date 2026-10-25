@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `AreaLoaderFullCorpusTests`: loads every file in `ROT1_4Src/area/area.lst`
+  in order, verifies all 62 files parse, recognizes the helper files, checks
+  that each area file has rooms, and asserts aggregate counts are nonzero for
+  mobiles, objects, rooms, resets, shops, and specials (`ROADMAP` milestone
+  1.7).
 - `AreaFlavor`, `AreaFile.Flavor`, and `Rom24Normalizer`: legacy ROM 2.4
   areas are detected from the `#AREA` format string, sanctuary moves to
   `shielded_by`, and unused `affected_by` bits are cleared (`ROADMAP`
