@@ -42,6 +42,12 @@ public sealed record AreaFile
     /// <summary>Special procedure names from <c>#SPECIALS</c>, keyed by mobile vnum.</summary>
     public Dictionary<int, string> Specials { get; init; } = [];
 
+    /// <summary>Help entries from <c>#HELPS</c>, in file order.</summary>
+    public List<HelpData> Helps { get; init; } = [];
+
+    /// <summary>Social records from <c>#SOCIALS</c>, in file order.</summary>
+    public List<SocialData> Socials { get; init; } = [];
+
     /// <summary>
     /// Resets whose target room lives in another file. <c>load_resets</c> can join
     /// these because earlier areas are already loaded, so world assembly attaches

@@ -1,0 +1,755 @@
+// Ported from RoT 1.4 (ROT1_4Src/src/note.c, ROT1_4Src/src/act_comm.c).
+// RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+
+using System.Globalization;
+using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
+using RotMud.Core.Domain;
+using RotMud.Core.Domain.Notes;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Verbs;
+
+/// <summary>
+/// The board commands: <c>note</c>, <c>idea</c>, <c>penalty</c>, <c>news</c>,
+/// <c>changes</c>, and <c>weddings</c>, all of which are one <c>parse_note</c>
+/// call with a different board, plus <c>unread</c> and the two report lines
+/// <c>bug</c> and <c>typo</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// Unread tracking is a single stamp per board rather than a flag per note. A note
+/// counts as unread when its posting stamp is newer than the board's stamp, which
+/// is why <c>catchup</c> can mark a whole board read in one assignment and why the
+/// store never has to remember who read what.
+/// </para>
+/// <para>
+/// Two source quirks are kept. <c>read all</c> prints one note and returns, because
+/// the loop it uses shares a <c>return</c> with the single-note path; and removing a
+/// note somebody else addressed to several people only drops the remover's name from
+/// the recipient list rather than deleting the note.
+/// </para>
+/// </remarks>
+public static class NoteCommands
+{
+    /// <summary><c>ROOM_VNUM_CORNER</c>: the room a naughty player is sent to.</summary>
+    public const int CornerRoomVnum = 3;
+
+    /// <summary>Longest draft the source accepts, matching its 4096 byte check.</summary>
+    public const int MaximumDraftLength = 4096;
+
+    /// <summary>Trust needed to delete a note outright, the source's <c>MAX_LEVEL - 1</c>.</summary>
+    public const int DeleteTrust = Levels.MaxLevel - 1;
+
+    private const string CornerLine = "Just keep your nose in the corner like a good little player.";
+
+    private const string ReadWhichLine = "Read which number?";
+
+    private const string RemoveWhichLine = "Note remove which number?";
+
+    private const string DeleteWhichLine = "Note delete which number?";
+
+    private const string NoDraftLine = "You have no note in progress.";
+
+    private const string WrongBoardLine = "You aren't working on that kind of note.";
+
+    private const string DifferentNoteLine = "You already have a different note in progress.";
+
+    private const string NeedRecipientLine = "You need to provide a recipient (name, all, or immortal).";
+
+    private const string NeedSubjectLine = "You need to provide a subject.";
+
+    private const string NoteTooLongLine = "Note too long.";
+
+    private const string NoLinesLine = "No lines left to remove.";
+
+    private const string CannotLine = "You can't do that.";
+
+    /// <summary>Runs <c>note</c>, the board the players use for mail.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void Note(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.Note);
+
+    /// <summary>Runs <c>idea</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void Idea(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.Idea);
+
+    /// <summary>Runs <c>penalty</c>, which only immortals may write.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void Penalty(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.Penalty);
+
+    /// <summary>Runs <c>news</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void News(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.News);
+
+    /// <summary>Runs <c>changes</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void Changes(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.Changes);
+
+    /// <summary>Runs <c>weddings</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Board verb and its argument.</param>
+    public static void Weddings(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Parse(context, argument, NoteKind.Weddings);
+
+    /// <summary>Runs <c>bug</c>: appends the line to the bug report file.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Report text.</param>
+    public static void Bug(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        context.Sink.LogReport("bugs", context.Character, argument);
+        SendToCharacter.WriteLine(context, "Bug logged.");
+    }
+
+    /// <summary>Runs <c>typo</c>: appends the line to the typo report file.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Report text.</param>
+    public static void Typo(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        context.Sink.LogReport("typos", context.Character, argument);
+        SendToCharacter.WriteLine(context, "Typo logged.");
+    }
+
+    /// <summary>Runs <c>unread</c>: one line per board with something new on it.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Unread(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        bool found = false;
+        int weddings = CountUnread(context, ch, NoteKind.Weddings);
+
+        if (weddings > 0)
+        {
+            found = true;
+            WriteCount(context, "There", weddings, "new wedding announcement", "waiting.");
+        }
+
+        int news = CountUnread(context, ch, NoteKind.News);
+
+        if (news > 0)
+        {
+            found = true;
+            WriteCount(context, "There", news, "new news article", "waiting.");
+        }
+
+        int changes = CountUnread(context, ch, NoteKind.Changes);
+
+        if (changes > 0)
+        {
+            found = true;
+            WriteCount(context, "There", changes, "change", "waiting to be read.");
+        }
+
+        int notes = CountUnread(context, ch, NoteKind.Note);
+
+        if (notes > 0)
+        {
+            found = true;
+            WriteCount(context, "You have", notes, "new note", "waiting.");
+        }
+
+        int ideas = CountUnread(context, ch, NoteKind.Idea);
+
+        if (ideas > 0)
+        {
+            found = true;
+            WriteCount(context, "You have", ideas, "unread idea", "to peruse.");
+        }
+
+        int penalties = CountUnread(context, ch, NoteKind.Penalty);
+
+        if (penalties > 0 && TrustResolver.Resolve(ch) >= Levels.Immortal)
+        {
+            found = true;
+            SendToCharacter.WriteLine(
+                context,
+                VerbText.Number(penalties) + (penalties > 1 ? " penalties have" : " penalty has")
+                + " been added.");
+        }
+
+        if (!found)
+        {
+            SendToCharacter.WriteLine(context, "You have no unread notes.");
+        }
+    }
+
+    /// <summary>
+    /// The <c>parse_note</c> port: one routine behind all six board rows.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Verb and its argument.</param>
+    /// <param name="kind">Board being read or written.</param>
+    public static void Parse(in CommandContext context, ReadOnlySpan<char> argument, NoteKind kind)
+    {
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        if (ch.InRoom?.Vnum == CornerRoomVnum && TrustResolver.Resolve(ch) < Levels.Immortal)
+        {
+            SendToCharacter.WriteLine(context, CornerLine);
+            return;
+        }
+
+        NoteBoard board = context.World.Boards.Board(kind);
+        string listName = NoteKinds.ListNameOf(kind);
+
+        ReadOnlySpan<char> verb = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
+        ReadOnlySpan<char> body = SmashTilde(rest);
+
+        if (verb.IsEmpty || Starts(verb, "read"))
+        {
+            Read(context, ch, board, kind, listName, body);
+            return;
+        }
+
+        if (Starts(verb, "list"))
+        {
+            List(context, ch, board, kind);
+            return;
+        }
+
+        if (Starts(verb, "remove"))
+        {
+            Remove(context, ch, board, kind, listName, body, delete: false);
+            return;
+        }
+
+        if (Starts(verb, "delete") && TrustResolver.Resolve(ch) >= DeleteTrust)
+        {
+            Remove(context, ch, board, kind, listName, body, delete: true);
+            return;
+        }
+
+        if (Starts(verb, "catchup"))
+        {
+            ch.SetNoteReadStamp(kind, Now(context));
+            return;
+        }
+
+        if (!MayWrite(ch, kind))
+        {
+            SendToCharacter.WriteLine(context, "You aren't authorized to write " + listName + ".");
+            return;
+        }
+
+        if (verb.SequenceEqual("+"))
+        {
+            AppendLine(context, ch, kind, body);
+            return;
+        }
+
+        if (verb.SequenceEqual("-"))
+        {
+            DropLine(context, ch, kind);
+            return;
+        }
+
+        if (Starts(verb, "subject"))
+        {
+            if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+            {
+                return;
+            }
+
+            draft.Subject = body.ToString();
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        if (Starts(verb, "to"))
+        {
+            if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+            {
+                return;
+            }
+
+            draft.To = body.ToString();
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        if (Starts(verb, "clear"))
+        {
+            ch.DraftNote = null;
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        if (Starts(verb, "show"))
+        {
+            Show(context, ch, kind);
+            return;
+        }
+
+        if (Starts(verb, "post") || Starts(verb, "send"))
+        {
+            Post(context, ch, kind);
+            return;
+        }
+
+        SendToCharacter.WriteLine(context, CannotLine);
+    }
+
+    private static void Read(
+        in CommandContext context,
+        Character ch,
+        NoteBoard board,
+        NoteKind kind,
+        string listName,
+        ReadOnlySpan<char> argument)
+    {
+        if (EqualsWord(argument, "all") || argument.IsEmpty || Starts(argument, "next"))
+        {
+            ReadNext(context, ch, board, kind, listName, all: EqualsWord(argument, "all"));
+            return;
+        }
+
+        if (!TryParseIndex(argument, out int index))
+        {
+            SendToCharacter.WriteLine(context, ReadWhichLine);
+            return;
+        }
+
+        int visible = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            NoteEntry note = board.Notes[position];
+
+            if (!IsNoteTo(ch, note))
+            {
+                continue;
+            }
+
+            if (visible++ == index)
+            {
+                Print(context, ch, kind, position, note);
+                return;
+            }
+        }
+
+        SendToCharacter.WriteLine(context, "There aren't that many " + listName + ".");
+    }
+
+    private static void ReadNext(
+        in CommandContext context,
+        Character ch,
+        NoteBoard board,
+        NoteKind kind,
+        string listName,
+        bool all)
+    {
+        int visible = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            NoteEntry note = board.Notes[position];
+
+            if (IsHidden(ch, kind, note))
+            {
+                if (IsNoteTo(ch, note))
+                {
+                    visible++;
+                }
+
+                continue;
+            }
+
+            Print(context, ch, kind, visible, note);
+            return;
+        }
+
+        _ = all;
+
+        SendToCharacter.WriteLine(context, "You have no unread " + listName + ".");
+    }
+
+    private static void Print(
+        in CommandContext context,
+        Character ch,
+        NoteKind kind,
+        int number,
+        NoteEntry note)
+    {
+        SendToCharacter.WriteLine(
+            context,
+            "[" + VerbText.PadNumber(number, 3) + "] " + note.Sender + ": " + note.Subject);
+
+        SendToCharacter.WriteLine(context, note.Date);
+        SendToCharacter.WriteLine(context, "To: " + note.To);
+        SendToCharacter.Write(context, note.Text);
+
+        ch.MarkNoteRead(kind, note.Stamp);
+    }
+
+    private static void List(in CommandContext context, Character ch, NoteBoard board, NoteKind kind)
+    {
+        int visible = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            NoteEntry note = board.Notes[position];
+
+            if (!IsNoteTo(ch, note))
+            {
+                continue;
+            }
+
+            SendToCharacter.WriteLine(
+                context,
+                "[" + VerbText.PadNumber(visible, 3) + (IsHidden(ch, kind, note) ? " " : "N") + "] "
+                + note.Sender + ": " + note.Subject);
+
+            visible++;
+        }
+
+        if (visible == 0)
+        {
+            SendToCharacter.WriteLine(context, NoteKinds.EmptyLineOf(kind));
+        }
+    }
+
+    private static void Remove(
+        in CommandContext context,
+        Character ch,
+        NoteBoard board,
+        NoteKind kind,
+        string listName,
+        ReadOnlySpan<char> argument,
+        bool delete)
+    {
+        if (!TryParseIndex(argument, out int index))
+        {
+            SendToCharacter.WriteLine(context, delete ? DeleteWhichLine : RemoveWhichLine);
+            return;
+        }
+
+        int visible = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            NoteEntry note = board.Notes[position];
+
+            if (!IsNoteTo(ch, note) || visible++ != index)
+            {
+                continue;
+            }
+
+            if (!delete && StripRecipient(ch, note) is string trimmed)
+            {
+                board.ReplaceRecipients(position, trimmed);
+            }
+            else
+            {
+                board.RemoveAt(position);
+            }
+
+            context.Sink.SaveBoards(context.World.Boards);
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        SendToCharacter.WriteLine(context, "There aren't that many " + listName + ".");
+        _ = kind;
+    }
+
+    /// <summary>
+    /// Rebuilds a recipient list without the reader, or answers
+    /// <see langword="null"/> when the whole note should go instead.
+    /// </summary>
+    /// <param name="ch">Character removing themselves.</param>
+    /// <param name="note">Note being touched.</param>
+    /// <returns>The trimmed list, or null to delete the note.</returns>
+    private static string? StripRecipient(Character ch, NoteEntry note)
+    {
+        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        List<string> kept = [];
+
+        foreach (string word in note.To.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!string.Equals(ch.Name, word, StringComparison.OrdinalIgnoreCase))
+            {
+                kept.Add(word);
+            }
+        }
+
+        return kept.Count == 0 ? null : string.Join(' ', kept);
+    }
+
+    private static void AppendLine(
+        in CommandContext context,
+        Character ch,
+        NoteKind kind,
+        ReadOnlySpan<char> text)
+    {
+        if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+        {
+            return;
+        }
+
+        if (draft.Text.Length + text.Length >= MaximumDraftLength)
+        {
+            SendToCharacter.WriteLine(context, NoteTooLongLine);
+            return;
+        }
+
+        draft.Text += text.ToString() + "\n\r";
+        SendToCharacter.WriteLine(context, "Ok.");
+    }
+
+    private static void DropLine(in CommandContext context, Character ch, NoteKind kind)
+    {
+        if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+        {
+            return;
+        }
+
+        if (draft.Text.Length == 0)
+        {
+            SendToCharacter.WriteLine(context, NoLinesLine);
+            return;
+        }
+
+        int cut = draft.Text.LastIndexOf('\r', Math.Max(0, draft.Text.Length - 2));
+
+        draft.Text = cut < 0 ? "" : draft.Text[..(cut + 1)];
+    }
+
+    private static void Show(in CommandContext context, Character ch, NoteKind kind)
+    {
+        if (ch.DraftNote is not DraftNote draft)
+        {
+            SendToCharacter.WriteLine(context, NoDraftLine);
+            return;
+        }
+
+        if (draft.Kind != kind)
+        {
+            SendToCharacter.WriteLine(context, WrongBoardLine);
+            return;
+        }
+
+        SendToCharacter.WriteLine(
+            context,
+            draft.Sender + ": " + draft.Subject + "\n\rTo: " + draft.To);
+
+        SendToCharacter.Write(context, draft.Text);
+    }
+
+    private static void Post(in CommandContext context, Character ch, NoteKind kind)
+    {
+        if (ch.DraftNote is not DraftNote draft)
+        {
+            SendToCharacter.WriteLine(context, NoDraftLine);
+            return;
+        }
+
+        if (draft.Kind != kind)
+        {
+            SendToCharacter.WriteLine(context, WrongBoardLine);
+            return;
+        }
+
+        if (draft.To.Length == 0)
+        {
+            SendToCharacter.WriteLine(context, NeedRecipientLine);
+            return;
+        }
+
+        if (draft.Subject.Length == 0)
+        {
+            SendToCharacter.WriteLine(context, NeedSubjectLine);
+            return;
+        }
+
+        DateTimeOffset now = context.World.Clock.GetUtcNow();
+
+        context.World.Boards.Board(kind).Add(new NoteEntry(
+            draft.Sender,
+            now.UtcDateTime.ToString("ddd MMM d HH:mm:ss yyyy", CultureInfo.InvariantCulture),
+            now.ToUnixTimeSeconds(),
+            draft.To,
+            draft.Subject,
+            draft.Text));
+
+        ch.DraftNote = null;
+        context.Sink.SaveBoards(context.World.Boards);
+    }
+
+    private static DraftNote? EnsureDraft(in CommandContext context, Character ch, NoteKind kind)
+    {
+        if (ch.DraftNote is DraftNote existing)
+        {
+            if (existing.Kind != kind)
+            {
+                SendToCharacter.WriteLine(context, DifferentNoteLine);
+                return null;
+            }
+
+            return existing;
+        }
+
+        ch.DraftNote = new DraftNote(kind, ch.Name);
+        return ch.DraftNote;
+    }
+
+    private static bool MayWrite(Character ch, NoteKind kind)
+    {
+        int trust = TrustResolver.Resolve(ch);
+
+        return kind switch
+        {
+            NoteKind.News => trust >= Levels.Knight,
+            NoteKind.Changes => trust >= DeleteTrust,
+            NoteKind.Weddings => ch.Wedpost || trust >= Levels.Immortal,
+            NoteKind.Penalty => trust >= Levels.Immortal,
+            _ => true,
+        };
+    }
+
+    private static int CountUnread(in CommandContext context, Character ch, NoteKind kind)
+    {
+        NoteBoard board = context.World.Boards.Board(kind);
+        int count = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            if (!IsHidden(ch, kind, board.Notes[position]))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static void WriteCount(
+        in CommandContext context,
+        string lead,
+        int count,
+        string noun,
+        string tail)
+    {
+        string verb = lead == "There"
+            ? (count > 1 ? " are " : " is ")
+            : " ";
+
+        string plural = count > 1 ? "s" : "";
+
+        SendToCharacter.WriteLine(
+            context,
+            lead + verb + VerbText.Number(count) + " " + noun + plural + " " + tail);
+    }
+
+    /// <summary>
+    /// Whether a note is addressed to a character, the <c>is_note_to</c> port.
+    /// </summary>
+    /// <param name="ch">Reader.</param>
+    /// <param name="note">Note being tested.</param>
+    /// <returns>Whether the note names the reader or a group they belong to.</returns>
+    public static bool IsNoteTo(Character ch, NoteEntry note)
+    {
+        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (KeywordResolver.IsName("all", note.To))
+        {
+            return true;
+        }
+
+        if (TrustResolver.Resolve(ch) >= Levels.Immortal && KeywordResolver.IsName("immortal", note.To))
+        {
+            return true;
+        }
+
+        if (ch.Clan != 0
+            && KeywordResolver.IsName(ClanTable.NameOf(ch.Clan), note.To))
+        {
+            return true;
+        }
+
+        return KeywordResolver.IsExactName(ch.Name, note.To);
+    }
+
+    /// <summary>
+    /// Whether a note counts as already read, the <c>hide_note</c> port.
+    /// </summary>
+    /// <param name="ch">Reader.</param>
+    /// <param name="note">Note being tested.</param>
+    /// <returns>Whether the note should be treated as read or invisible.</returns>
+    public static bool IsHidden(Character ch, NoteKind kind, NoteEntry note)
+    {
+        if (ch.IsNpc)
+        {
+            return true;
+        }
+
+        long lastRead = ch.GetNoteReadStamp(kind);
+
+        if (note.Stamp <= lastRead)
+        {
+            return true;
+        }
+
+        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !IsNoteTo(ch, note);
+    }
+
+    private static long Now(in CommandContext context) =>
+        context.World.Clock.GetUtcNow().ToUnixTimeSeconds();
+
+    /// <summary>
+    /// The <c>smash_tilde</c> port: a tilde would terminate a note on the way out,
+    /// so it becomes a hyphen on the way in.
+    /// </summary>
+    /// <param name="text">Text as typed.</param>
+    /// <returns>The text with every tilde replaced.</returns>
+    private static string SmashTilde(ReadOnlySpan<char> text) =>
+        text.IndexOf('~') < 0 ? text.ToString() : text.ToString().Replace('~', '-');
+
+    private static bool Starts(ReadOnlySpan<char> word, ReadOnlySpan<char> candidate) =>
+        word.Length <= candidate.Length
+        && candidate[..word.Length].Equals(word, StringComparison.OrdinalIgnoreCase);
+
+    private static bool EqualsWord(ReadOnlySpan<char> word, ReadOnlySpan<char> candidate) =>
+        word.Equals(candidate, StringComparison.OrdinalIgnoreCase);
+
+    private static bool TryParseIndex(ReadOnlySpan<char> text, out int index) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out index);
+}

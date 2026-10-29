@@ -132,3 +132,23 @@ docs: add contribution guidelines
 - Keep comments short and factual.
 - Update the relevant plan milestone and changelog entry as part of the same
   change.
+
+## 8. Attribution and licence rules
+
+- RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The
+  upstream terms are not MIT and they bind the whole repository. Read
+  `THIRD-PARTY-NOTICES.md` before touching licence-bearing code or data.
+- A file that ports C behaviour starts with a short header naming the source
+  file and the copyright line, for example:
+
+  ```text
+  // Ported from RoT 1.4 (ROT1_4Src/src/interp.c).
+  // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+  ```
+
+- `RotMud.Commands.Verbs.CreditsCommand`, the `help` command, and the `diku`,
+  `merc`, `rom`, and `rot` help entries exist to satisfy the licence. Do not
+  stub them out, retitle them, or edit their text.
+- `ROT1_4Src/` is read-only ground truth. Never edit it to make a test pass.
+- `LoginOptions.Banner` must keep the DikuMud author names and the RoT and ROM
+  notices. `LicensingComplianceTests` asserts it.

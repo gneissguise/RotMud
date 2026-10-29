@@ -75,6 +75,118 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     }
 
     [Fact]
+    public async Task SayReachesTheSpeakerThroughTheInterpreter()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Speaker", cts.Token);
+        await SendTextAsync(socket, "say hello there\n", cts.Token);
+
+        Frame frame = await ReadUntilAsync(socket, candidate => Text(candidate, "hello there"), cts.Token);
+
+        Assert.Contains("You ", frame.Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task KnownButUnimplementedCommandIsReported()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Caster", cts.Token);
+        await SendTextAsync(socket, "password\n", cts.Token);
+
+        await ReadUntilAsync(
+            socket,
+            candidate => Text(candidate, "That command is not available yet."),
+            cts.Token);
+    }
+
+    [Fact]
+    public async Task UnknownWordSaysHuh()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Typer", cts.Token);
+        await SendTextAsync(socket, "womble\n", cts.Token);
+
+        await ReadUntilAsync(socket, candidate => Text(candidate, "Huh?"), cts.Token);
+    }
+
+    [Fact]
+    public async Task SocialPlaysInsteadOfSayingHuh()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Slogger", cts.Token);
+        await SendTextAsync(socket, "smile\n", cts.Token);
+
+        Frame frame = await ReadUntilAsync(socket, candidate => Text(candidate, "You smile happily."), cts.Token);
+
+        Assert.DoesNotContain("Huh?", frame.Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ScoreShowsTheCharacterSheet()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Auditor", cts.Token);
+        await SendTextAsync(socket, "score\n", cts.Token);
+
+        await ReadUntilAsync(socket, candidate => Text(candidate, "You have scored"), cts.Token);
+    }
+
+    [Fact]
+    public async Task WhoListsTheLoggedInPlayer()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Lister", cts.Token);
+        await SendTextAsync(socket, "who\n", cts.Token);
+
+        await ReadUntilAsync(socket, candidate => Text(candidate, "Lister"), cts.Token);
+    }
+
+    [Fact]
+    public async Task QuitSaysFarewellWithoutAPromptAndClosesNormally()
+    {
+        using CancellationTokenSource cts = new(Timeout);
+        using WebSocket socket = await ConnectAsync(cts.Token);
+
+        await LoginAsync(socket, "Quitter", cts.Token);
+        await SendTextAsync(socket, "quit\n", cts.Token);
+
+        StringBuilder output = new();
+        int closeCode;
+
+        while (true)
+        {
+            Frame frame = await ReadFrameAsync(socket, cts.Token);
+
+            if (frame.Type == WebSocketMessageType.Close)
+            {
+                closeCode = (int)(socket.CloseStatus ?? WebSocketCloseStatus.Empty);
+                break;
+            }
+
+            output.Append(frame.Payload);
+        }
+
+        string farewell = output.ToString();
+
+        Assert.Contains("Reality is attacking you!", farewell, StringComparison.Ordinal);
+        Assert.Contains("UNSPEAKABLE things to you!", farewell, StringComparison.Ordinal);
+        Assert.DoesNotContain(DefaultPrompt, farewell, StringComparison.Ordinal);
+        Assert.Equal((int)WebSocketCloseStatus.NormalClosure, closeCode);
+    }
+
+    [Fact]
     public async Task TwoLinesInOneFrameDispatchOnePerPulse()
     {
         using CancellationTokenSource cts = new(Timeout);

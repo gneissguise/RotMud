@@ -1,4 +1,5 @@
 using RotMud.Core.Domain;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Server.Net;
 
@@ -76,6 +77,15 @@ public sealed class DescriptorData : IDisposable
     /// <summary>The character in play, or null while logging in.</summary>
     public Character? Character { get; set; }
 
+    /// <summary>
+    /// The connection reading this one's input, matching <c>descriptor_data.snoop_by</c>.
+    /// </summary>
+    /// <remarks>
+    /// Held as the descriptor rather than the character so a staff member who switches
+    /// bodies keeps the snoop, which is what the C pointer does. Pulse thread only.
+    /// </remarks>
+    public DescriptorData? SnoopBy { get; set; }
+
     /// <summary>What the browser reported about itself.</summary>
     public ClientInfo Client { get; set; } = ClientInfo.Unknown;
 
@@ -98,6 +108,34 @@ public sealed class DescriptorData : IDisposable
 
     /// <summary>Name collected while logging in, before a character exists.</summary>
     public string PendingName { get; set; } = "";
+
+    /// <summary>
+    /// Argon2id PHC string for the password entered during character creation.
+    /// </summary>
+    /// <remarks>
+    /// The plaintext never outlives the line that produced it: it is hashed off the
+    /// pulse loop and only the hash is kept, which is the same shape a ROT player
+    /// file stores. The field is cleared when the session leaves login.
+    /// </remarks>
+    public string PendingPasswordHash { get; set; } = "";
+
+    /// <summary>
+    /// Document being assembled during character creation.
+    /// </summary>
+    /// <remarks>
+    /// Each creation state fills one field: race, sex, class, then alignment. The
+    /// finished document goes to the registrar, which owns the write.
+    /// </remarks>
+    public CharacterSaveData? PendingSave { get; set; }
+
+    /// <summary>
+    /// Whether this session just finished creating its character.
+    /// </summary>
+    /// <remarks>
+    /// Set when the registration is written and consumed once the character enters play,
+    /// which is where <c>nanny</c> grants the survival pack and the map objects.
+    /// </remarks>
+    public bool IsNewCharacter { get; set; }
 
     /// <summary>Records that a frame arrived from the client.</summary>
     /// <param name="now">Current UTC time.</param>

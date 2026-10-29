@@ -1,5 +1,7 @@
 using System.Buffers;
 using RotMud.Core.Domain;
+using RotMud.Core.Serialization;
+using RotMud.Server.Security;
 
 namespace RotMud.Server.Net;
 
@@ -26,7 +28,7 @@ namespace RotMud.Server.Net;
 /// wrong password, so the flow does not leak whether a name exists.
 /// </para>
 /// </remarks>
-public sealed class LoginFlow
+public sealed partial class LoginFlow
 {
     /// <summary>Longest accepted player name.</summary>
     public const int MaxNameLength = 12;
@@ -40,27 +42,72 @@ public sealed class LoginFlow
     /// <summary>Shown when a name is rejected, before the name prompt is repeated.</summary>
     public const string IllegalNameMessage = "Illegal name, try another.";
 
+    /// <summary>Shortest accepted password, matching the <c>strlen(argument) &lt; 5</c> check in <c>nanny</c>.</summary>
+    public const int MinPasswordLength = 5;
+
+    /// <summary>Prompt for the first password a new character supplies.</summary>
+    public const string NewPasswordPrompt = "Password: ";
+
+    /// <summary>Prompt asking the player to retype the new password.</summary>
+    public const string ConfirmPasswordPrompt = "Please retype password: ";
+
+    /// <summary>Shown when the name being logged in is already attached to a session.</summary>
+    public const string AlreadyPlayingMessage = "That character is already playing.";
+
+    /// <summary>The <c>CON_BREAK_CONNECT</c> question, which has no trailing space in the source.</summary>
+    public const string TakeOverPrompt = "Do you wish to connect anyway (Y/N)?";
+
     private readonly MudWorld _world;
     private readonly ILoginAuthenticator _authenticator;
+    private readonly ICharacterRegistrar _registrar;
+    private readonly IPasswordHasher _hasher;
+    private readonly TimeProvider _clock;
     private readonly PromptWriter _writer;
     private readonly LoginOptions _options;
+    private readonly SessionRegistry _sessions;
+    private readonly ICommandExecutor _executor;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that actions are posted to.</param>
     /// <param name="authenticator">Credential verifier.</param>
+    /// <param name="registrar">Creates the row for a finished character.</param>
+    /// <param name="hasher">Password hasher used during creation.</param>
+    /// <param name="clock">Clock used for the creation document timestamp.</param>
     /// <param name="writer">Output writer.</param>
     /// <param name="options">Login tunables.</param>
-    public LoginFlow(MudWorld world, ILoginAuthenticator authenticator, PromptWriter writer, LoginOptions options)
+    /// <param name="sessions">Session index, bound once the character is attached.</param>
+    /// <param name="executor">Command executor used for the arrival look.</param>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public LoginFlow(
+        MudWorld world,
+        ILoginAuthenticator authenticator,
+        ICharacterRegistrar registrar,
+        IPasswordHasher hasher,
+        TimeProvider clock,
+        PromptWriter writer,
+        LoginOptions options,
+        SessionRegistry sessions,
+        ICommandExecutor executor)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(authenticator);
+        ArgumentNullException.ThrowIfNull(registrar);
+        ArgumentNullException.ThrowIfNull(hasher);
+        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(executor);
 
         _world = world;
         _authenticator = authenticator;
+        _registrar = registrar;
+        _hasher = hasher;
+        _clock = clock;
         _writer = writer;
         _options = options;
+        _sessions = sessions;
+        _executor = executor;
     }
 
     /// <summary>Greets a freshly accepted connection. Pulse thread only.</summary>
@@ -93,6 +140,34 @@ public sealed class LoginFlow
 
             case ConnectionState.GetOldPassword:
                 HandlePassword(session, line);
+                break;
+
+            case ConnectionState.GetNewPassword:
+                HandleNewPassword(session, line);
+                break;
+
+            case ConnectionState.ConfirmNewPassword:
+                HandleConfirmNewPassword(session, line);
+                break;
+
+            case ConnectionState.GetNewRace:
+                HandleRace(session, line);
+                break;
+
+            case ConnectionState.GetNewSex:
+                HandleSex(session, line);
+                break;
+
+            case ConnectionState.GetNewClass:
+                HandleClass(session, line);
+                break;
+
+            case ConnectionState.GetAlignment:
+                HandleAlignment(session, line);
+                break;
+
+            case ConnectionState.BreakConnect:
+                HandleBreakConnect(session, line);
                 break;
 
             default:
@@ -216,25 +291,20 @@ public sealed class LoginFlow
     {
         if (session.IsClosed)
         {
-            // The connection ended while the check was running. Never attach a
-            // character to a dead descriptor; drop it from the world instead.
-            DetachCharacter(result.Character);
+            // The connection ended while the check was running. Nothing has been
+            // attached yet, so there is nothing to undo.
             return;
         }
 
-        if (result.Outcome != LoginOutcome.Success || result.Character is null)
+        if (result.Outcome == LoginOutcome.NewCharacter)
         {
-            if (session.TrySetMasking(false))
-            {
-                _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
-            }
+            BeginCreation(session, result.Name);
+            return;
+        }
 
-            session.TrySetState(ConnectionState.GetName);
-            SendState(session);
-
-            _writer.WriteLine(session, _options.FailureMessage);
-            _writer.WriteText(session, NamePrompt);
-            session.PromptPending = false;
+        if (result.Outcome != LoginOutcome.Success || result.Save is not CharacterSaveData save)
+        {
+            ReturnToNamePrompt(session, _options.FailureMessage);
             return;
         }
 
@@ -243,30 +313,48 @@ public sealed class LoginFlow
             _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
         }
 
-        session.Character = result.Character;
-        session.TrySetState(ConnectionState.Playing);
+        if (IsAlreadyPlaying(session, save.Name))
+        {
+            // check_playing: the same character is attached elsewhere, so hold the
+            // loaded document on the session and ask before disconnecting anybody.
+            AskToTakeOver(session, save);
+            return;
+        }
+
+        EnterWorld(session, save);
+    }
+
+    /// <summary>
+    /// Drops whatever the session was building and returns it to the name prompt.
+    /// </summary>
+    /// <param name="session">Session to reset.</param>
+    /// <param name="notice">
+    /// Line to print before the prompt, or null to prompt straight away. The rejected
+    /// password and the abandoned takeover print a notice; the <c>N</c> answer to the
+    /// takeover question does not, matching <c>nanny</c>.
+    /// </param>
+    private void ReturnToNamePrompt(DescriptorData session, string? notice = null)
+    {
+        session.PendingSave = null;
+        session.PendingPasswordHash = "";
+        session.IsNewCharacter = false;
+        WriteMasking(session, false);
+        session.TrySetState(ConnectionState.GetName);
         SendState(session);
 
-        _writer.WriteLine(session, "Welcome, " + result.Character.Name + ".");
-        RoomDescriber.WriteLook(session, _writer, result.Character);
-        session.PromptPending = true;
+        if (notice is not null)
+        {
+            _writer.WriteLine(session, notice);
+        }
+
+        _writer.WriteText(session, NamePrompt);
+        session.PromptPending = false;
     }
 
     private void SendState(DescriptorData session)
     {
         ConnectionState state = session.State;
         _writer.WriteControl(session, staging => ControlMessageWriter.WriteState(staging, state));
-    }
-
-    private void DetachCharacter(Character? character)
-    {
-        if (character is null)
-        {
-            return;
-        }
-
-        character.LeaveRoom();
-        _world.RemoveCharacter(character);
     }
 
     private static void ClearAndReturn(char[] buffer, int length)

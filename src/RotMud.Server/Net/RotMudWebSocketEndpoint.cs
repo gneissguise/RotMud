@@ -130,6 +130,7 @@ public static class RotMudWebSocketEndpoint
                 try
                 {
                     loop.RemoveConnection(channel);
+                    registry.UnbindCharacter(session);
                     DetachCharacter(world, session.Character);
                 }
                 finally
@@ -162,6 +163,26 @@ public static class RotMudWebSocketEndpoint
 
         character.LeaveRoom();
         world.RemoveCharacter(character);
+        ReleaseCarried(world, character.Carrying);
+    }
+
+    /// <summary>
+    /// Drops the objects a departing character carried from the world's object list.
+    /// </summary>
+    /// <remarks>
+    /// The next login rebuilds them from the saved document, so keeping these instances
+    /// around would only grow the list on every reconnect.
+    /// </remarks>
+    private static void ReleaseCarried(MudWorld world, GameObject? item)
+    {
+        while (item is not null)
+        {
+            GameObject? next = item.NextContent;
+            ReleaseCarried(world, item.Contains);
+            item.Detach();
+            world.RemoveGameObject(item);
+            item = next;
+        }
     }
 
     private static async Task DrainSendAsync(Task sendTask, CancellationTokenSource lifetime)

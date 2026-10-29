@@ -62,4 +62,7 @@ public static class WebSocketCloseCode
 
     /// <summary>Origin header rejected by the allowlist.</summary>
     public const int OriginRejected = 4003;
+
+    /// <summary>Session replaced: the same character connected from elsewhere.</summary>
+    public const int Replaced = 4004;
 }

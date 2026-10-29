@@ -1,8 +1,8 @@
 # Operations Runbook
 
-**Status:** operator guide with planned configuration. The scaffold serves only
-`GET /` today; the WebSocket endpoint, persistence, REPL, and game loop arrive
-in Phases 2 to 8.
+**Status:** operator guide. The scaffold now serves the WebSocket endpoint, the
+game loop, and SQLite character persistence; the REPL and the browser client
+arrive in Phases 7 and 8.
 
 ## 1. Build and run
 
@@ -50,10 +50,13 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Areas:ListPath` | `ROT1_4Src/area/area.lst` | Area load order |
 | `RotMud:AreasDirectory` | `ROT1_4Src/area` | Area file directory |
 | `RotMud:StartRoomVnum` | `3001` | Room a new character enters |
-| `RotMud:AllowAnyLogin` | `false`, `true` in Development | Accept any login with a transient character |
-| `RotMud:Database:Path` | `rotmud.db` | SQLite file |
-| `RotMud:Database:BusyTimeoutMs` | `5000` | SQLite busy timeout |
-| `RotMud:Autosave:PulseInterval` | `240` | Autosave every N pulses |
+| `RotMud:AllowAnyLogin` | `false`, `true` in Development | Accept any login with a transient character; when off, logins use Argon2id and the character store |
+| `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
+| `RotMud:BoardsDirectory` | `data/boards` | Note board files, the bug and typo reports, and the `dump` report, which lands as `mem.txt` |
+
+Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
+every live player on the tick and the save worker writes them. `save` and `quit`
+remain the immediate triggers; there is no configurable interval yet.
 | `RotMud:Repl:Enabled` | `true` in Development | Loopback REPL |
 | `RotMud:Repl:Port` | `4040` | REPL port |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
@@ -68,6 +71,7 @@ area root are not secrets; the password pepper, if one is ever added, is.
 
 1. Read configuration and validate paths.
 2. Open SQLite, apply `PRAGMA journal_mode = WAL`, and run migrations.
+3. Load the six note boards from the boards directory. A missing directory is not an error; it is the first run.
 3. Load `area.lst` in order. Abort on a malformed area, with the file and line.
 4. Compile every `#MOBPROGS` block. A single failed program disables that
    trigger, not the server.
@@ -134,6 +138,12 @@ Restore:
 Do not copy a live database by copying the three files individually. Use the
 backup API or a checkpoint plus a stopped server.
 
+The boards are a separate store: one text file per board in the boards
+directory, rewritten whole on every post and removal, plus `bugs.txt` and
+`typos.txt` for the two report rows. Back them up with the database, because the
+two halves answer different questions: a character document records what a player
+has read, and the board files record what was posted.
+
 ## 9. Incident procedures
 
 | Symptom | Action |
@@ -156,6 +166,29 @@ See [the security model](../architecture/security.md) and
 - REPL on loopback only.
 - WSS in production, origin allowlist on the WebSocket.
 - No secrets in logs or the JSON character document.
+
+## 11. Licence obligations
+
+RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The
+upstream licences are not MIT and they bind every running instance; the full
+texts and a mapping of each duty are in `THIRD-PARTY-NOTICES.md`.
+
+Checks to run before opening a public instance:
+
+- Log in and confirm the banner still names the DikuMud authors and states that
+  the game is based on RoT 1.4 and ROM 2.4. `LicensingComplianceTests` covers
+  the banner text, but the live build is what players see.
+- Confirm `credits` prints the DikuMud credits from `help.are`, and that
+  `help merc`, `help rom`, and `help rot` all resolve at a normal player level.
+- Confirm `ROT1_4Src/` is unmodified in the deployed tree, so the original
+  copyright notices and licence files ship with the build.
+- Confirm the game takes no payment and is reachable from the public internet,
+  per the RoT terms.
+- Notify the DikuMud creators and the ROM author before opening. This is a
+  human duty and cannot be automated.
+
+Never stub out `credits`, edit the four licence help entries, or trim the banner
+credits, including when rebranding the game.
 
 ## Related
 

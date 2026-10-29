@@ -1,7 +1,9 @@
 # Security Model
 
-**Status:** design contract. The transport, login flow, persistence, and REPL
-land in Phases 3 to 8. Constants are from `ROT1_4Src/src/merc.h`.
+**Status:** implemented core with open items. The transport, login flow, and
+SQLite persistence exist; the REPL lands in Phase 7. Constants are from
+`ROT1_4Src/src/merc.h`, and the password and token rules in section 4 are live
+code in `RotMud.Server/Security`.
 
 ## 1. Boundaries
 

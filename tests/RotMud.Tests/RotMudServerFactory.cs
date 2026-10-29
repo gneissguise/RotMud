@@ -14,6 +14,8 @@ namespace RotMud.Tests;
 /// </summary>
 public sealed class RotMudServerFactory : WebApplicationFactory<Program>
 {
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"rotmud-probe-{Guid.NewGuid():N}.db");
+
     /// <inheritdoc/>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -24,7 +26,32 @@ public sealed class RotMudServerFactory : WebApplicationFactory<Program>
             {
                 ["RotMud:AreasEnabled"] = "false",
                 ["RotMud:AllowAnyLogin"] = "true",
+                // A probe must never write a database into the repository.
+                ["RotMud:DatabasePath"] = _databasePath,
             });
         });
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+
+        if (!disposing)
+        {
+            return;
+        }
+
+        foreach (string path in new[] { _databasePath, _databasePath + "-wal", _databasePath + "-shm" })
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+                // A leftover probe file is harmless.
+            }
+        }
     }
 }

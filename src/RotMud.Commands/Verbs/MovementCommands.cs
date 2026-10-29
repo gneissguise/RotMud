@@ -1,0 +1,284 @@
+using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Verbs;
+
+/// <summary>
+/// The movement verbs and the <c>move_char</c> body from <c>act_move.c:61</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Covered: the door-range guard, the evil-aligned underground slot preference,
+/// unreachable exits, closed doors with the pass-door exemption, charmed
+/// characters refusing to leave their master, private rooms, the guild-room
+/// refusal, the air and boat checks, sector-based movement cost with the flying,
+/// haste, and slow modifiers, exhaustion, and the arrival look.
+/// </para>
+/// <para>
+/// Deferred: exit and entry MobProg triggers, portal objects as exits, the track
+/// ring buffer, follower recursion, and the sneak and invisibility gating of the
+/// leave message.
+/// </para>
+/// </remarks>
+public static class MovementCommands
+{
+    /// <summary><c>ITEM_BOAT</c> from the item type table in <c>AreaLookups</c>.</summary>
+    private const int BoatItemType = 22;
+
+    /// <summary>Runs <c>north</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_north</c>.</param>
+    public static void North(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.North, quiet: false);
+
+    /// <summary>Runs <c>east</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_east</c>.</param>
+    public static void East(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.East, quiet: false);
+
+    /// <summary>Runs <c>south</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_south</c>.</param>
+    public static void South(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.South, quiet: false);
+
+    /// <summary>Runs <c>west</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_west</c>.</param>
+    public static void West(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.West, quiet: false);
+
+    /// <summary>Runs <c>up</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_up</c>.</param>
+    public static void Up(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.Up, quiet: false);
+
+    /// <summary>Runs <c>down</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, matching <c>do_down</c>.</param>
+    public static void Down(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Move(context, Directions.Down, quiet: false);
+
+    /// <summary>
+    /// Moves a character through one exit, mirroring <c>move_char</c>.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="door">Direction index from 0 to 11.</param>
+    /// <param name="quiet">Suppresses refusals and the arrival look, as followers do.</param>
+    public static void Move(in CommandContext context, int door, bool quiet)
+    {
+        Character character = context.Character;
+
+        if (door is < 0 or > 11 || character.InRoom is not Room from)
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
+            }
+
+            return;
+        }
+
+        int outlet = door;
+        if (character.Alignment < 0 && door < 6 && from.Exits[door + 6] is not null)
+        {
+            outlet = door + 6;
+        }
+
+        Exit? exit = from.Exits[outlet];
+
+        if (exit is null)
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
+            }
+
+            return;
+        }
+
+        Room? destination = exit.ToRoom;
+
+        if (destination is null || !Visibility.CanSeeRoom(character, destination))
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
+            }
+
+            return;
+        }
+
+        bool passDoor = (character.AffectedBy & AffectedBy.PassDoor) != 0
+            && (exit.Flags & ExitFlags.NoPass) == 0;
+
+        if ((exit.Flags & ExitFlags.Closed) != 0 && !passDoor)
+        {
+            if (!quiet)
+            {
+                SendToCharacter.Write(context, "The ");
+                SendToCharacter.Write(context, exit.Prototype.Keywords);
+                SendToCharacter.WriteLine(context, " is closed.");
+            }
+
+            return;
+        }
+
+        if ((character.AffectedBy & AffectedBy.Charm) != 0
+            && character.Master is not null
+            && ReferenceEquals(from, character.Master.InRoom))
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "What?  And leave your beloved master?");
+            }
+
+            return;
+        }
+
+        if (Visibility.RoomIsPrivate(character, destination))
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "That room is private right now.");
+            }
+
+            return;
+        }
+
+        if (!character.IsNpc && !CheckPlayerRestrictions(context, character, from, destination, quiet))
+        {
+            return;
+        }
+
+        if ((character.AffectedBy & AffectedBy.Sneak) == 0)
+        {
+            WriteDeparture(context, Directions.Name(outlet));
+        }
+
+        character.RecordTrack(from.Vnum, destination.Vnum, (character.AffectedBy & AffectedBy.Flying) != 0);
+
+        character.LeaveRoom();
+        destination.AddCharacter(character);
+        Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+
+        if (!quiet)
+        {
+            SendToCharacter.WriteBreak(context);
+            LookCommand.Execute(context, "auto");
+        }
+    }
+
+    /// <summary>
+    /// Sends the <c>$n leaves $T.</c> line from <c>move_char</c>, built in a stack
+    /// buffer so the phrase costs no allocation.
+    /// </summary>
+    private static void WriteDeparture(in CommandContext context, string direction)
+    {
+        Span<char> phrase = stackalloc char[32];
+        int written = 0;
+
+        "$n leaves ".AsSpan().CopyTo(phrase);
+        written += 10;
+
+        direction.AsSpan().CopyTo(phrase[written..]);
+        written += direction.Length;
+
+        phrase[written++] = '.';
+
+        Act.Write(context, phrase[..written], ActTarget.ToRoom);
+    }
+
+    /// <summary>
+    /// The player-only half of <c>move_char</c>: guild rooms, air, water, cost,
+    /// and exhaustion. Returns <see langword="false"/> when the move is refused.
+    /// </summary>
+    private static bool CheckPlayerRestrictions(
+        in CommandContext context,
+        Character character,
+        Room from,
+        Room destination,
+        bool quiet)
+    {
+        if (ClassTable.IsForeignGuildRoom(character.Class, destination.Vnum)
+            && !ClassTable.IsGuildRoom(character.Class, destination.Vnum))
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "You aren't allowed in there.");
+            }
+
+            return false;
+        }
+
+        if (from.Prototype.SectorType == Sectors.Air || destination.Prototype.SectorType == Sectors.Air)
+        {
+            if ((character.AffectedBy & AffectedBy.Flying) == 0 && !Visibility.IsImmortal(character))
+            {
+                if (!quiet)
+                {
+                    SendToCharacter.WriteLine(context, "You can't fly.");
+                }
+
+                return false;
+            }
+        }
+
+        bool onWater = from.Prototype.SectorType == Sectors.WaterNoSwim
+            || destination.Prototype.SectorType == Sectors.WaterNoSwim;
+
+        if (onWater && (character.AffectedBy & AffectedBy.Flying) == 0
+            && !Visibility.IsImmortal(character) && !HasBoat(character))
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "You need a boat to go there.");
+            }
+
+            return false;
+        }
+
+        int cost = (Sectors.MovementLoss(from.Prototype.SectorType)
+            + Sectors.MovementLoss(destination.Prototype.SectorType)) / 2;
+
+        if ((character.AffectedBy & (AffectedBy.Flying | AffectedBy.Haste)) != 0)
+        {
+            cost /= 2;
+        }
+
+        if ((character.AffectedBy & AffectedBy.Slow) != 0)
+        {
+            cost *= 2;
+        }
+
+        if (character.Vitals.Move < cost)
+        {
+            if (!quiet)
+            {
+                SendToCharacter.WriteLine(context, "You are too exhausted.");
+            }
+
+            return false;
+        }
+
+        character.Vitals.Move -= (short)cost;
+        return true;
+    }
+
+    private static bool HasBoat(Character character)
+    {
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Prototype.ItemType == BoatItemType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

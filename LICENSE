@@ -1,3 +1,18 @@
+RotMud is a C# reimplementation of RoT 1.4 (Rivers of Time), which is itself a
+derivative of ROM 2.4 beta, Merc Diku Mud, and DikuMud. The MIT terms below
+cover the original C# code in this repository. They do not apply to the ported
+behaviour, and they do not relicense any upstream material: that material stays
+under the DikuMud, Merc, ROM, and RoT terms, which are reproduced verbatim in
+THIRD-PARTY-NOTICES.md and which bind every distribution and every running
+instance of this software.
+
+If you redistribute this repository, keep ROT1_4Src/ and THIRD-PARTY-NOTICES.md
+with it. In particular the upstream terms forbid selling the code or running
+the game for profit, require the original authors to appear in the login
+sequence, require a working `credits` command and the `diku`, `merc`, `rom`,
+and `rot` help entries, and require that the licence texts travel with the
+source.
+
 MIT License
 
 Copyright (c) 2026 Justin Greisiger Frost <justinfrost@duck.com>

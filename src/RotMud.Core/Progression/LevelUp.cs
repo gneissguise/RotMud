@@ -1,0 +1,134 @@
+using RotMud.Core.Domain;
+
+namespace RotMud.Core.Progression;
+
+/// <summary>The gains one level produces, for the gain message.</summary>
+/// <param name="HitPoints">Maximum hit points gained.</param>
+/// <param name="Mana">Maximum mana gained.</param>
+/// <param name="Movement">Maximum movement points gained.</param>
+/// <param name="Practice">Practices granted, from the <c>wis_app</c> table.</param>
+public readonly record struct LevelGain(int HitPoints, int Mana, int Movement, int Practice);
+
+/// <summary>
+/// The vital half of <c>advance_level</c> from <c>ROT1_4Src/src/update.c:73</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The formula is ported exactly, including the order of the multipliers: the raw
+/// roll gains the constitution bonus, then both are taken through <c>* 9 / 10</c>
+/// (integer truncation) and <c>* 7 / 4</c> for vitals, or <c>* 2</c> for movement,
+/// and finally floored at 4 hp, 4 mana, and 12 movement.
+/// </para>
+/// <para>
+/// Use <see cref="Apply"/> when the character should actually change, and
+/// <see cref="Compute"/> when a caller only needs the numbers, for example to show
+/// a preview or to test the arithmetic without a character. <see cref="Apply"/> also
+/// grants the <c>wis_app</c> practices and the single training session that
+/// <c>advance_level</c> adds.
+/// </para>
+/// <para>
+/// The title is the caller's job, because only the caller knows whether the level was
+/// raised or lowered: every caller sets it through
+/// <see cref="CharacterCreation.TitleFor"/> after calling <see cref="Apply"/>, which is
+/// what <c>advance_level</c> does. Deferred: the <c>last_level</c> timestamp and the
+/// separate permanent pools, which the port does not track.
+/// </para>
+/// </remarks>
+public static class LevelUp
+{
+    private const int MinimumHitPoints = 4;
+    private const int MinimumMana = 4;
+    private const int MinimumMovement = 12;
+
+    // con_app from const.c:2834. The first column is the hit-point bonus, the second
+    // is unused here (it is the carry weight percentage).
+    private static readonly int[] ConstitutionBonus =
+    [
+        -4, -3, -2, -2, -1, -1, -1, 0, 0, 0,
+        0, 0, 0, 0, 0, 1, 2, 2, 3, 3,
+        4, 4, 5, 6, 7, 8,
+    ];
+
+    /// <summary>Applies one level's vital gain to a character.</summary>
+    /// <param name="character">Character gaining a level.</param>
+    /// <param name="random">Gameplay generator, seeded in tests.</param>
+    /// <returns>The gain, for the level message.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="random"/> is null.</exception>
+    public static LevelGain Apply(Character character, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+
+        LevelGain gain = Compute(character, random);
+        ref Vitals vitals = ref character.Vitals;
+
+        vitals.MaxHit = Clamp(vitals.MaxHit + gain.HitPoints);
+        vitals.MaxMana = Clamp(vitals.MaxMana + gain.Mana);
+        vitals.MaxMove = Clamp(vitals.MaxMove + gain.Movement);
+
+        character.Practice += gain.Practice;
+        character.Train += 1;
+
+        return gain;
+    }
+
+    /// <summary>Computes one level's vital gain without touching the character.</summary>
+    /// <param name="character">Character to evaluate.</param>
+    /// <param name="random">Gameplay generator, seeded in tests.</param>
+    /// <returns>The gain the level would add.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="random"/> is null.</exception>
+    public static LevelGain Compute(Character character, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+
+        int constitution = character.GetCurrentStat(Stats.Constitution);
+        int intelligence = character.GetCurrentStat(Stats.Intelligence);
+        int wisdom = character.GetCurrentStat(Stats.Wisdom);
+        int dexterity = character.GetCurrentStat(Stats.Dexterity);
+
+        int hitPoints = ConstitutionBonusAt(constitution)
+            + random.Next(ClassTable.HitPointMinimum(character.Class), ClassTable.HitPointMaximum(character.Class) + 1);
+
+        int mana = random.Next(4, ((4 * intelligence) + wisdom) / 2 + 1);
+
+        if (!ClassTable.GainsMana(character.Class))
+        {
+            mana /= 3;
+        }
+
+        int movement = random.Next(1, ((constitution + dexterity) / 5) + 1);
+
+        hitPoints = hitPoints * 9 / 10;
+        hitPoints = hitPoints * 7 / 4;
+        mana = mana * 9 / 10;
+        mana = mana * 7 / 4;
+        movement = movement * 9 / 10;
+        movement *= 2;
+
+        return new LevelGain(
+            Math.Max(MinimumHitPoints, hitPoints),
+            Math.Max(MinimumMana, mana),
+            Math.Max(MinimumMovement, movement),
+            PracticesPerLevel(character));
+    }
+
+    /// <summary>Practices a level of this wisdom would grant, from <c>wis_app</c>.</summary>
+    /// <param name="character">Character to evaluate.</param>
+    /// <returns>The practice count, which <see cref="Apply"/> adds to the character.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static int PracticesPerLevel(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        return AttributeTables.PracticeGain(character.GetCurrentStat(Stats.Wisdom));
+    }
+
+    private static int ConstitutionBonusAt(int constitution) =>
+        (uint)constitution < ConstitutionBonus.Length ? ConstitutionBonus[constitution] : 0;
+
+    private static short Clamp(int value) =>
+        (short)Math.Clamp(value, Vitals.MinValue, Vitals.MaxValue);
+}

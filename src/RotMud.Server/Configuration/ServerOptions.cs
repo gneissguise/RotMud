@@ -23,10 +23,22 @@ public sealed class ServerOptions
     public string[] AllowedOrigins { get; set; } = [];
 
     /// <summary>
-    /// Accepts every login with a transient character. Development only; Phase 6
-    /// replaces it with Argon2id plus the character repository.
+    /// Accepts every login with a transient character. Development only: when it
+    /// is off, logins go through Argon2id and the character repository.
     /// </summary>
     public bool AllowAnyLogin { get; set; }
+
+    /// <summary>
+    /// Path to the SQLite file holding character documents. Relative paths resolve
+    /// against the repository root.
+    /// </summary>
+    public string DatabasePath { get; set; } = "data/rotmud.db";
+
+    /// <summary>
+    /// Directory holding the note board files and the bug and typo reports.
+    /// Relative paths resolve against the repository root.
+    /// </summary>
+    public string BoardsDirectory { get; set; } = "data/boards";
 
     /// <summary>Room a newly attached character starts in.</summary>
     public int StartRoomVnum { get; set; } = 3001;

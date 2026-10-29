@@ -1,0 +1,194 @@
+using RotMud.Core.Domain;
+using RotMud.Core.Progression;
+using RotMud.Core.Serialization;
+
+namespace RotMud.Server.Net;
+
+/// <summary>
+/// The half of <c>nanny</c> that puts a character into the world and keeps only one
+/// connection per character: <c>check_playing</c>, the takeover question, and the
+/// attach path.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from <c>ROT1_4Src/src/comm.c:1966</c> (<c>nanny</c>), its <c>check_playing</c>
+/// helper, and the <c>CON_BREAK_CONNECT</c> state. Everything here runs on the pulse
+/// thread, because attaching a character touches the world and the session index.
+/// </para>
+/// <para>
+/// The creation states live in <c>LoginFlow.Creation.cs</c> and the password states in
+/// <c>LoginFlow.cs</c>; this file owns what happens after a document has been verified.
+/// </para>
+/// </remarks>
+public sealed partial class LoginFlow
+{
+    private const string PleaseAnswerMessage = "Please type Y or N? ";
+
+    /// <summary>
+    /// Attaches a loaded document and drops the session into play.
+    /// </summary>
+    /// <param name="session">Session entering the world.</param>
+    /// <param name="save">Document to attach.</param>
+    private void EnterWorld(DescriptorData session, CharacterSaveData save)
+    {
+        bool isNew = session.IsNewCharacter;
+        session.IsNewCharacter = false;
+
+        Character character = Attach(save, isNew ? NewbieEquipment.SchoolRoomVnum : 0);
+        session.Character = character;
+        session.PendingSave = null;
+        session.TrySetState(ConnectionState.Playing);
+        SendState(session);
+        _sessions.BindCharacter(session);
+
+        _writer.WriteLine(session, "Welcome, " + character.Name + ".");
+
+        if (isNew)
+        {
+            // nanny hands out the pack and the maps, then points a raw recruit at the
+            // newbie help entry before the first prompt.
+            NewbieEquipment.GiveStartingEquipment(_world, character);
+            _executor.Execute(session, "help newbie info");
+        }
+
+        _executor.Execute(session, "look auto");
+        session.PromptPending = true;
+    }
+
+    /// <summary>The <c>check_playing</c> test: is this character attached elsewhere?</summary>
+    /// <param name="session">Connecting session.</param>
+    /// <param name="name">Name the session just authenticated as.</param>
+    /// <returns>Whether another open session already holds the character.</returns>
+    private bool IsAlreadyPlaying(DescriptorData session, string name) =>
+        _sessions.TryGetPlayingByCharacterName(name, out DescriptorData existing)
+        && !ReferenceEquals(existing, session);
+
+    /// <summary>
+    /// Asks whether to take the character over, holding the verified document on the
+    /// session until the player answers.
+    /// </summary>
+    /// <param name="session">Connecting session.</param>
+    /// <param name="save">Verified document.</param>
+    private void AskToTakeOver(DescriptorData session, CharacterSaveData save)
+    {
+        session.PendingSave = save;
+        session.TrySetState(ConnectionState.BreakConnect);
+        SendState(session);
+        _writer.WriteLine(session, AlreadyPlayingMessage);
+        _writer.WriteText(session, TakeOverPrompt);
+    }
+
+    /// <summary>
+    /// Answers <c>CON_BREAK_CONNECT</c>.
+    /// </summary>
+    /// <param name="session">Connecting session.</param>
+    /// <param name="line">Answer line.</param>
+    private void HandleBreakConnect(DescriptorData session, ReadOnlySpan<char> line)
+    {
+        ReadOnlySpan<char> answer = line.Trim();
+
+        if (answer.IsEmpty)
+        {
+            _writer.WriteText(session, PleaseAnswerMessage);
+            return;
+        }
+
+        switch (answer[0])
+        {
+            case 'y' or 'Y':
+                TakeOver(session);
+                break;
+
+            case 'n' or 'N':
+                // nanny drops the loaded character and prompts for a name again, with no
+                // failure notice.
+                ReturnToNamePrompt(session);
+                break;
+
+            default:
+                _writer.WriteText(session, PleaseAnswerMessage);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Displaces the session that already holds the character, then attaches it here.
+    /// </summary>
+    /// <param name="session">Connecting session that answered yes.</param>
+    /// <remarks>
+    /// The old character is detached here rather than by the old socket's teardown, which
+    /// the transport posts as a pulse action. Waiting would leave two character objects
+    /// with the same name in the world for a pulse, and the old teardown would then remove
+    /// the new one.
+    /// </remarks>
+    private void TakeOver(DescriptorData session)
+    {
+        if (session.PendingSave is not CharacterSaveData save)
+        {
+            ReturnToNamePrompt(session, _options.FailureMessage);
+            return;
+        }
+
+        if (_sessions.TryGetPlayingByCharacterName(save.Name, out DescriptorData existing)
+            && !ReferenceEquals(existing, session))
+        {
+            if (existing.Character is Character character)
+            {
+                character.LeaveRoom();
+                _world.RemoveCharacter(character);
+            }
+
+            _sessions.UnbindCharacter(existing);
+            existing.Character = null;
+            existing.RequestClose(WebSocketCloseCode.Replaced);
+        }
+
+        EnterWorld(session, save);
+    }
+
+    /// <summary>
+    /// Turns a stored document into a live character, on the pulse thread.
+    /// </summary>
+    /// <param name="save">Document from the authenticator.</param>
+    /// <param name="preferredVnum">
+    /// Room to use when the document carries none, or 0 to use the configured start room.
+    /// A new character is placed in the school room this way.
+    /// </param>
+    /// <returns>The attached character.</returns>
+    /// <remarks>
+    /// Identity is minted here rather than in the authenticator, because the id counter
+    /// belongs to the world. A document with no room, or one pointing at a vnum this world
+    /// does not have, falls back to the preferred room, then the configured start room,
+    /// and finally the first room, so a redeployed world cannot strand a player outside
+    /// every area.
+    /// </remarks>
+    private Character Attach(CharacterSaveData save, int preferredVnum = 0)
+    {
+        Character character = new(_world.NewCharacterId(), save.Name);
+
+        // The world-aware overload rebuilds the carried objects as well as the character.
+        save.ApplyTo(character, _world);
+
+        Room? room = _world.GetRoom(ResolveRoomVnum(save, preferredVnum));
+
+        if (room is null && _world.Rooms.Count > 0)
+        {
+            room = _world.Rooms[0];
+        }
+
+        _world.AddCharacter(character);
+        room?.AddCharacter(character);
+
+        return character;
+    }
+
+    private int ResolveRoomVnum(CharacterSaveData save, int preferredVnum)
+    {
+        if (save.RoomVnum != 0)
+        {
+            return save.RoomVnum;
+        }
+
+        return preferredVnum != 0 ? preferredVnum : _options.StartRoomVnum;
+    }
+}

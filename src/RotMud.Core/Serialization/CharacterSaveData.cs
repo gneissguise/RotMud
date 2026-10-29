@@ -1,0 +1,635 @@
+using System.Text.Json.Serialization;
+using RotMud.Core.Ansi;
+using RotMud.Core.Dice;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.Core.Money;
+
+namespace RotMud.Core.Serialization;
+
+/// <summary>
+/// The persisted half of a character: every field <c>save_char_obj</c> writes,
+/// flattened for one JSON document.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The document is stored in a single column and read back with one index seek,
+/// so it trades normal form for hydration speed. Room references travel as vnums
+/// rather than identities, and transient runtime links (<see cref="Character.Fighting"/>,
+/// <see cref="Character.NextInRoom"/>, the prototype pointer, the action queue)
+/// have no representation at all.
+/// </para>
+/// <para>
+/// Deliberately absent, matching <c>save_char_obj</c> and this engine's state:
+/// the stun counter is a combat-round value that a restart must not restore,
+/// carried objects are not persisted until the object system lands, and clan,
+/// playtime, and last-opponent tracking have no domain fields yet.
+/// </para>
+/// <para>
+/// The JSON context is source generated, so the serializer never reflects over
+/// the type and never allocates metadata at runtime.
+/// </para>
+/// </remarks>
+public sealed record CharacterSaveData
+{
+    /// <summary>Current schema version of the document body.</summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>Document version, so a later change can migrate old rows.</summary>
+    public int Version { get; init; } = CurrentVersion;
+
+    /// <summary>Keyword name, matching <c>char_data.name</c>.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>Lowercased name used as the login key.</summary>
+    public string NameNormalized { get; init; } = "";
+
+    /// <summary>Short description.</summary>
+    public string ShortDescription { get; init; } = "";
+
+    /// <summary>Long description.</summary>
+    public string LongDescription { get; init; } = "";
+
+    /// <summary>Look description.</summary>
+    public string Description { get; init; } = "";
+
+    /// <summary>Level.</summary>
+    public int Level { get; init; }
+
+    /// <summary>Trust level.</summary>
+    public int Trust { get; init; }
+
+    /// <summary>Sex index.</summary>
+    public int Sex { get; init; }
+
+    /// <summary>Class index.</summary>
+    public int Class { get; init; }
+
+    /// <summary>Race index.</summary>
+    public int Race { get; init; }
+
+    /// <summary>Position at save time.</summary>
+    public int Position { get; init; } = Positions.Standing;
+
+    /// <summary>Position restored after combat.</summary>
+    public int DefaultPosition { get; init; } = Positions.Standing;
+
+    /// <summary>The shared <c>act</c> word.</summary>
+    public ulong Act { get; init; }
+
+    /// <summary>The <c>affected_by</c> vector.</summary>
+    public ulong AffectedBy { get; init; }
+
+    /// <summary>The <c>shielded_by</c> vector.</summary>
+    public ulong ShieldedBy { get; init; }
+
+    /// <summary>The <c>comm</c> word.</summary>
+    public ulong Comm { get; init; }
+
+    /// <summary>The <c>wiznet</c> word.</summary>
+    public ulong Wiznet { get; init; }
+
+    /// <summary>Prompt template.</summary>
+    public string Prompt { get; init; } = "";
+
+    /// <summary>Creation point total, which scales the experience cost of a level.</summary>
+    public int CreationPoints { get; init; }
+
+    /// <summary>Earned title, including the leading space <c>set_title</c> adds.</summary>
+    public string Title { get; init; } = "";
+
+    /// <summary>The ten-column card the <c>who</c> listing prints.</summary>
+    public string WhoDescription { get; init; } = "";
+
+    /// <summary>Unspent practices.</summary>
+    public int Practice { get; init; }
+
+    /// <summary>
+    /// Learned percentage per skill slot, matching <c>pcdata-&gt;learned</c>.
+    /// </summary>
+    /// <remarks>
+    /// Dense and parallel to <c>skill_table</c>, so a slot index means the same thing in
+    /// the document as it does in the table. The array grows with the table, which is why
+    /// it is normalised on load rather than assumed to match.
+    /// </remarks>
+    public int[] Learned { get; init; } = [];
+
+    /// <summary>Unspent training sessions.</summary>
+    public int Train { get; init; }
+
+    /// <summary>
+    /// Groups the character holds, matching <c>pcdata-&gt;group_known</c>.
+    /// </summary>
+    /// <remarks>
+    /// Parallel to <c>group_table</c> and normalised on load, for the same reason as
+    /// <see cref="Learned"/>.
+    /// </remarks>
+    public bool[] KnownGroups { get; init; } = [];
+
+    /// <summary>
+    /// Epoch stamp of the newest note read on each board, matching the
+    /// <c>pcdata-&gt;last_note</c> family.
+    /// </summary>
+    /// <remarks>
+    /// Dense by board kind, so a board someone never opened reads zero and every
+    /// note on it counts as unread.
+    /// </remarks>
+    public long[] NoteReadStamps { get; init; } = [];
+
+    /// <summary>Prompt prefix.</summary>
+    public string Prefix { get; init; } = "";
+
+    /// <summary>
+    /// Defined aliases, in creation order, matching <c>pcdata-&gt;alias</c> and
+    /// <c>pcdata-&gt;alias_sub</c>.
+    /// </summary>
+    public List<AliasSaveData> Aliases { get; init; } = [];
+
+    /// <summary>Names screened out of channels, matching <c>pcdata-&gt;forget</c>.</summary>
+    public List<string> Forgotten { get; init; } = [];
+
+    /// <summary>Stored colour selection.</summary>
+    public byte Color { get; init; }
+
+    /// <summary>
+    /// Per-channel colour overrides, in <c>AnsiChannel</c> order, where 0 keeps the channel's own
+    /// colour. Empty or short arrays leave the rest at their defaults.
+    /// </summary>
+    public byte[] ChannelColours { get; init; } = [];
+
+    /// <summary>Experience points.</summary>
+    public long Experience { get; init; }
+
+    /// <summary>Alignment.</summary>
+    public int Alignment { get; init; }
+
+    /// <summary>Accuracy modifier.</summary>
+    public int HitRoll { get; init; }
+
+    /// <summary>Clan index, matching <c>char_data.clan</c>.</summary>
+    public int Clan { get; init; }
+
+    /// <summary>Clan this character leads, matching <c>char_data.clead</c>.</summary>
+    public int Clead { get; init; }
+
+    /// <summary>Quest points earned.</summary>
+    public int QuestPoints { get; init; }
+
+    /// <summary>Clan this character has been invited to, matching <c>char_data.invited</c>.</summary>
+    public int Invited { get; init; }
+
+    /// <summary>Damage modifier.</summary>
+    public int DamRoll { get; init; }
+
+    /// <summary>Damage dice count.</summary>
+    public int DamageCount { get; init; }
+
+    /// <summary>Damage dice sides.</summary>
+    public int DamageSides { get; init; }
+
+    /// <summary>Damage dice bonus.</summary>
+    public int DamageBonus { get; init; }
+
+    /// <summary>Attack type index.</summary>
+    public int DamageType { get; init; }
+
+    /// <summary>Four armour class slots.</summary>
+    public int[] ArmorClass { get; init; } = [];
+
+    /// <summary>The five <c>perm_stat</c> attributes, in <see cref="Stats"/> order.</summary>
+    public int[] PermStats { get; init; } = [];
+
+    /// <summary>The five <c>mod_stat</c> deltas, in <see cref="Stats"/> order.</summary>
+    public int[] ModStats { get; init; } = [];
+
+    /// <summary>Offensive flags.</summary>
+    public ulong Offense { get; init; }
+
+    /// <summary>Immunity flags.</summary>
+    public ulong Immunity { get; init; }
+
+    /// <summary>Resistance flags.</summary>
+    public ulong Resistance { get; init; }
+
+    /// <summary>Vulnerability flags.</summary>
+    public ulong Vulnerability { get; init; }
+
+    /// <summary>Body form flags.</summary>
+    public ulong Form { get; init; }
+
+    /// <summary>Body part flags.</summary>
+    public ulong Parts { get; init; }
+
+    /// <summary>Size index.</summary>
+    public int Size { get; init; }
+
+    /// <summary>Material name.</summary>
+    public string Material { get; init; } = "none";
+
+    /// <summary>Group index.</summary>
+    public int Group { get; init; }
+
+    /// <summary>Staff invisibility level.</summary>
+    public int InvisLevel { get; init; }
+
+    /// <summary>Staff incognito level.</summary>
+    public int IncogLevel { get; init; }
+
+    /// <summary>Current hit points.</summary>
+    public short Hit { get; init; }
+
+    /// <summary>Maximum hit points.</summary>
+    public short MaxHit { get; init; }
+
+    /// <summary>Current mana.</summary>
+    public short Mana { get; init; }
+
+    /// <summary>Maximum mana.</summary>
+    public short MaxMana { get; init; }
+
+    /// <summary>Current movement points.</summary>
+    public short Move { get; init; }
+
+    /// <summary>Maximum movement points.</summary>
+    public short MaxMove { get; init; }
+
+    /// <summary>Platinum carried.</summary>
+    public long Platinum { get; init; }
+
+    /// <summary>Gold carried.</summary>
+    public long Gold { get; init; }
+
+    /// <summary>Silver carried.</summary>
+    public long Silver { get; init; }
+
+    /// <summary>
+    /// Carried objects, worn ones included, with containers nested.
+    /// </summary>
+    /// <remarks>
+    /// Captured from the character's carrying chain on the pulse thread and rebuilt against
+    /// the world's prototype index on the next login. An object whose vnum the world no
+    /// longer loads is dropped, which is the same outcome as a deleted area file.
+    /// </remarks>
+    public List<ItemSaveData> Items { get; init; } = [];
+
+    /// <summary>Room the character stood in, or 0 when nowhere.</summary>
+    public int RoomVnum { get; init; }
+
+    /// <summary>ISO 8601 UTC timestamp of the save.</summary>
+    public DateTimeOffset SavedAt { get; init; }
+
+    /// <summary>Builds the document from a live character.</summary>
+    /// <param name="character">Character to capture.</param>
+    /// <param name="savedAt">Timestamp to record, normally the injected clock's now.</param>
+    /// <returns>The persisted projection.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static CharacterSaveData FromCharacter(Character character, DateTimeOffset savedAt)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        return new CharacterSaveData
+        {
+            Name = character.Name,
+            NameNormalized = NormalizeName(character.Name),
+            ShortDescription = character.ShortDescription,
+            LongDescription = character.LongDescription,
+            Description = character.Description,
+            Level = character.Level,
+            Trust = character.Trust,
+            Sex = character.Sex,
+            Class = character.Class,
+            Race = character.Race,
+            Position = character.Position,
+            DefaultPosition = character.DefaultPosition,
+            Act = (ulong)character.Act,
+            AffectedBy = (ulong)character.AffectedBy,
+            ShieldedBy = (ulong)character.ShieldedBy,
+            Comm = (ulong)character.Comm,
+            Wiznet = (ulong)character.Wiznet,
+            Prompt = character.Prompt,
+            CreationPoints = character.CreationPoints,
+            Title = character.Title,
+            WhoDescription = character.WhoDescription,
+            Practice = character.Practice,
+            Train = character.Train,
+            Prefix = character.Prefix,
+            Aliases = CaptureAliases(character),
+            Forgotten = [.. character.Forgotten],
+            Color = character.Color,
+            ChannelColours = CaptureChannelColours(character),
+            Experience = character.Experience,
+            Alignment = character.Alignment,
+            HitRoll = character.HitRoll,
+            DamRoll = character.DamRoll,
+            Clan = character.Clan,
+            Clead = character.Clead,
+            Invited = character.Invited,
+            QuestPoints = character.QuestPoints,
+            DamageCount = character.Damage.Count,
+            DamageSides = character.Damage.Sides,
+            DamageBonus = character.Damage.Bonus,
+            DamageType = character.DamageType,
+            ArmorClass = [.. character.ArmorClass],
+            PermStats = [.. character.PermStats],
+            ModStats = [.. character.ModStats],
+            Offense = (ulong)character.Offense,
+            Immunity = (ulong)character.Immunity,
+            Resistance = (ulong)character.Resistance,
+            Vulnerability = (ulong)character.Vulnerability,
+            Form = (ulong)character.Form,
+            Parts = (ulong)character.Parts,
+            Size = character.Size,
+            Material = character.Material,
+            Group = character.Group,
+            InvisLevel = character.InvisLevel,
+            IncogLevel = character.IncogLevel,
+            Hit = character.Vitals.Hit,
+            MaxHit = character.Vitals.MaxHit,
+            Mana = character.Vitals.Mana,
+            MaxMana = character.Vitals.MaxMana,
+            Move = character.Vitals.Move,
+            MaxMove = character.Vitals.MaxMove,
+            Platinum = character.Currency.Platinum,
+            Gold = character.Currency.Gold,
+            Silver = character.Currency.Silver,
+            Learned = character.Learned,
+            KnownGroups = character.KnownGroups,
+            NoteReadStamps = character.NoteReadStamps,
+            Items = CaptureItems(character),
+            RoomVnum = character.InRoom?.Vnum ?? 0,
+            SavedAt = savedAt,
+        };
+    }
+
+    private static byte[] CaptureChannelColours(Character character)
+    {
+        byte[] overrides = new byte[AnsiChannelPalette.Count];
+
+        for (int index = 0; index < overrides.Length; index++)
+        {
+            overrides[index] = character.ChannelColours[(AnsiChannel)index];
+        }
+
+        return overrides;
+    }
+
+    private static List<AliasSaveData> CaptureAliases(Character character)
+    {
+        List<AliasSaveData> aliases = [];
+
+        foreach (CommandAlias alias in character.Aliases)
+        {
+            aliases.Add(new AliasSaveData { Name = alias.Name, Substitution = alias.Substitution });
+        }
+
+        return aliases;
+    }
+
+    private static List<ItemSaveData> CaptureItems(Character character)
+    {
+        List<ItemSaveData> items = [];
+
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            items.Add(CaptureItem(item));
+        }
+
+        return items;
+    }
+
+    private static ItemSaveData CaptureItem(GameObject item)
+    {
+        List<ItemSaveData> contents = [];
+
+        for (GameObject? nested = item.Contains; nested is not null; nested = nested.NextContent)
+        {
+            contents.Add(CaptureItem(nested));
+        }
+
+        return new ItemSaveData
+        {
+            Vnum = item.Vnum,
+            Level = item.Level,
+            WearLoc = item.WearLoc,
+            Timer = item.Timer,
+            Enchanted = item.Enchanted,
+            Value = [.. item.Value],
+            Contents = contents,
+        };
+    }
+
+    /// <summary>
+    /// Copies the document back onto a character.
+    /// </summary>
+    /// <param name="character">Character to hydrate.</param>
+    /// <remarks>
+    /// Identity, the prototype pointer, and every runtime link are left alone, so
+    /// the caller keeps whatever object it already created. The stun counter is
+    /// reset, because a restart is not a combat round.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public void ApplyTo(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        character.Name = Name;
+        character.ShortDescription = ShortDescription;
+        character.LongDescription = LongDescription;
+        character.Description = Description;
+        character.Level = Level;
+        character.Trust = Trust;
+        character.Sex = Sex;
+        character.Class = Class;
+        character.Race = Race;
+        character.Position = Position;
+        character.DefaultPosition = DefaultPosition;
+        character.Act = (ActFlags)Act;
+        character.AffectedBy = (AffectedBy)AffectedBy;
+        character.ShieldedBy = (ShieldFlags)ShieldedBy;
+        character.Comm = (CommFlags)Comm;
+        character.Wiznet = (WiznetFlags)Wiznet;
+        character.Prompt = Prompt;
+        character.CreationPoints = CreationPoints;
+        character.Title = Title;
+        character.WhoDescription = WhoDescription;
+        character.Practice = Practice;
+        character.Train = Train;
+        ApplyLearned(character);
+        character.LoadKnownGroups(KnownGroups);
+        character.LoadNoteReadStamps(NoteReadStamps);
+        character.Prefix = Prefix;
+        character.Aliases.Clear();
+
+        foreach (AliasSaveData alias in Aliases)
+        {
+            if (character.Aliases.Count >= PlayerLimits.MaxAliases)
+            {
+                break;
+            }
+
+            character.Aliases.Add(new CommandAlias(alias.Name, alias.Substitution));
+        }
+
+        character.Forgotten.Clear();
+
+        foreach (string name in Forgotten)
+        {
+            if (character.Forgotten.Count >= PlayerLimits.MaxForget)
+            {
+                break;
+            }
+
+            character.Forgotten.Add(name);
+        }
+
+        character.Color = Color;
+
+        for (int index = 0; index < AnsiChannelPalette.Count && index < ChannelColours.Length; index++)
+        {
+            byte selection = ChannelColours[index];
+
+            character.ChannelColours[(AnsiChannel)index] = selection <= 16 ? selection : (byte)0;
+        }
+        character.Experience = Experience;
+        character.Alignment = Alignment;
+        character.HitRoll = HitRoll;
+        character.Clan = Clan;
+        character.Clead = Clead;
+        character.Invited = Invited;
+        character.QuestPoints = QuestPoints;
+        character.DamRoll = DamRoll;
+        character.Damage = new DiceRoll(DamageCount, DamageSides, DamageBonus);
+        character.DamageType = DamageType;
+        character.ArmorClass = ArmorClass.Length == MobileData.ArmorClassCount
+            ? [.. ArmorClass]
+            : new int[MobileData.ArmorClassCount];
+        character.PermStats = NormalizeStats(PermStats, Stats.Default);
+        character.ModStats = NormalizeStats(ModStats, 0);
+        character.Offense = (OffenseFlags)Offense;
+        character.Immunity = (ImmunityFlags)Immunity;
+        character.Resistance = (ResistanceFlags)Resistance;
+        character.Vulnerability = (VulnerabilityFlags)Vulnerability;
+        character.Form = (FormFlags)Form;
+        character.Parts = (PartFlags)Parts;
+        character.Size = Size;
+        character.Material = Material;
+        character.Group = Group;
+        character.InvisLevel = InvisLevel;
+        character.IncogLevel = IncogLevel;
+
+        ref Vitals vitals = ref character.Vitals;
+        vitals.Hit = Hit;
+        vitals.MaxHit = MaxHit;
+        vitals.Mana = Mana;
+        vitals.MaxMana = MaxMana;
+        vitals.Move = Move;
+        vitals.MaxMove = MaxMove;
+        vitals.Stun = 0;
+        vitals.Clamp();
+
+        character.Currency = new Currency(Platinum, Gold, Silver);
+    }
+
+    /// <summary>
+    /// Copies the document onto a character and rebuilds the carried objects.
+    /// </summary>
+    /// <param name="character">Character to hydrate.</param>
+    /// <param name="world">World supplying the object prototypes and the object list.</param>
+    /// <remarks>
+    /// This is the login path. <see cref="ApplyTo(Character)"/> alone leaves the character
+    /// empty-handed, which is what most tests want; a live session needs the objects, and
+    /// only the world can turn a vnum back into an instance.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public void ApplyTo(Character character, MudWorld world)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(world);
+
+        ApplyTo(character);
+
+        foreach (ItemSaveData item in Items)
+        {
+            if (RestoreItem(world, item) is GameObject restored)
+            {
+                character.AddCarried(restored);
+            }
+        }
+    }
+
+    private static GameObject? RestoreItem(MudWorld world, ItemSaveData saved)
+    {
+        if (world.GetObjectPrototype(saved.Vnum) is not ObjectData prototype)
+        {
+            // The area file that defined the object is gone. Dropping the item keeps the
+            // character playable rather than failing the login.
+            return null;
+        }
+
+        GameObject item = GameObject.FromPrototype(prototype);
+        world.AddGameObject(item);
+
+        item.Level = saved.Level;
+        item.Timer = saved.Timer;
+        item.Enchanted = saved.Enchanted;
+        item.WearLoc = WearSlots.IsValid(saved.WearLoc) ? saved.WearLoc : WearSlots.None;
+
+        if (saved.Value.Length > 0)
+        {
+            int count = Math.Min(saved.Value.Length, item.Value.Length);
+            saved.Value.AsSpan(0, count).CopyTo(item.Value);
+        }
+
+        foreach (ItemSaveData nested in saved.Contents)
+        {
+            if (RestoreItem(world, nested) is GameObject content)
+            {
+                item.AddContent(content);
+            }
+        }
+
+        return item;
+    }
+
+    /// <summary>
+    /// Copies the learned percentages onto a character, which sizes its array to the
+    /// current skill table.
+    /// </summary>
+    /// <param name="character">Character being hydrated.</param>
+    private void ApplyLearned(Character character) => character.LoadLearned(Learned);
+
+    /// <summary>
+    /// Normalises a name into the login key: trimmed, then lowercased with the
+    /// invariant culture.
+    /// </summary>
+    /// <param name="name">Name as typed or stored.</param>
+    /// <returns>The normalised key.</returns>
+    public static string NormalizeName(string name) =>
+        name.Trim().ToLowerInvariant();
+
+    /// <summary>Copies a stat array, filling in a default when the length is wrong.</summary>
+    /// <param name="stats">Stored array, possibly empty from an older document.</param>
+    /// <param name="fallback">Value to use for every slot when the length is wrong.</param>
+    /// <returns>An array of exactly <see cref="Stats.Count"/> values.</returns>
+    private static int[] NormalizeStats(int[] stats, int fallback)
+    {
+        if (stats.Length == Stats.Count)
+        {
+            return [.. stats];
+        }
+
+        int[] normalized = new int[Stats.Count];
+        Array.Fill(normalized, fallback);
+        return normalized;
+    }
+}
+
+/// <summary>Source-generated serializer context for the save document.</summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+    WriteIndented = false)]
+[JsonSerializable(typeof(CharacterSaveData))]
+public sealed partial class CharacterSaveJsonContext : JsonSerializerContext
+{
+}

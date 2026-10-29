@@ -52,11 +52,21 @@ public sealed class Area
     /// <summary>Special procedure bindings loaded for this area, keyed by mobile vnum.</summary>
     public Dictionary<int, string> Specials { get; init; } = [];
 
+    /// <summary>Help entries loaded for this area, in file order.</summary>
+    public List<HelpData> Helps { get; init; } = [];
+
+    /// <summary>Social records loaded for this area, in file order.</summary>
+    public List<SocialData> Socials { get; init; } = [];
+
     /// <summary>
     /// Area age in area ticks, from <c>area_data.age</c>. <c>area_update</c>
     /// increments it and repops when it reaches 15 or 31.
     /// </summary>
-    public int Age { get; set; }
+    /// <remarks>
+    /// A freshly loaded area starts at 15, because <c>load_area</c> does the same: the first
+    /// <c>area_update</c> after boot then repopulates the whole world before anyone connects.
+    /// </remarks>
+    public int Age { get; set; } = 15;
 
     /// <summary>Characters currently inside the area, from <c>area_data.nplayer</c>.</summary>
     public int PlayerCount { get; set; }

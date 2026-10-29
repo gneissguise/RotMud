@@ -1,4 +1,4 @@
-using RotMud.Core.Domain;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Server.Net;
 
@@ -30,7 +30,7 @@ public readonly struct LoginRequest
 /// <summary>How an authentication attempt ended.</summary>
 public enum LoginOutcome
 {
-    /// <summary>Credentials accepted and the character is ready.</summary>
+    /// <summary>Credentials accepted and the character document is ready.</summary>
     Success = 0,
 
     /// <summary>Credentials rejected. The caller shows the generic failure message.</summary>
@@ -38,47 +38,69 @@ public enum LoginOutcome
 
     /// <summary>The check is still running and will complete on another thread.</summary>
     Pending = 2,
+
+    /// <summary>The name is unused, so the login flow starts character creation.</summary>
+    NewCharacter = 3,
 }
 
 /// <summary>Result of an authentication attempt.</summary>
 public readonly struct LoginResult
 {
-    private LoginResult(LoginOutcome outcome, Character? character)
+    private LoginResult(LoginOutcome outcome, CharacterSaveData? save, string name)
     {
         Outcome = outcome;
-        Character = character;
+        Save = save;
+        Name = name;
     }
 
     /// <summary>Outcome of the attempt.</summary>
     public LoginOutcome Outcome { get; }
 
-    /// <summary>The authenticated character, for <see cref="LoginOutcome.Success"/> only.</summary>
-    public Character? Character { get; }
+    /// <summary>
+    /// The character document to attach, for <see cref="LoginOutcome.Success"/>
+    /// only.
+    /// </summary>
+    /// <remarks>
+    /// An authenticator returns data rather than a live <c>Character</c> because
+    /// identity and world membership belong to the pulse thread: the login flow
+    /// mints the id, applies the document, and places the character in a room
+    /// once the credentials are settled.
+    /// </remarks>
+    public CharacterSaveData? Save { get; }
+
+    /// <summary>Name to create, for <see cref="LoginOutcome.NewCharacter"/> only.</summary>
+    public string Name { get; }
 
     /// <summary>Credentials accepted.</summary>
-    /// <param name="character">Character that becomes the session's character.</param>
+    /// <param name="save">Document describing the character to attach.</param>
     /// <returns>A success result.</returns>
-    public static LoginResult Success(Character character) => new(LoginOutcome.Success, character);
+    public static LoginResult Success(CharacterSaveData save) => new(LoginOutcome.Success, save, "");
+
+    /// <summary>The name is free, so creation starts.</summary>
+    /// <param name="name">Name the player typed.</param>
+    /// <returns>A new-character result.</returns>
+    public static LoginResult NewCharacter(string name) => new(LoginOutcome.NewCharacter, null, name);
 
     /// <summary>Credentials rejected.</summary>
     /// <returns>A denial result.</returns>
-    public static LoginResult Rejected() => new(LoginOutcome.Denied, null);
+    public static LoginResult Rejected() => new(LoginOutcome.Denied, null, "");
 
     /// <summary>The check continues off the pulse loop.</summary>
     /// <returns>A pending result.</returns>
-    public static LoginResult Deferred() => new(LoginOutcome.Pending, null);
+    public static LoginResult Deferred() => new(LoginOutcome.Pending, null, "");
 }
 
 /// <summary>
 /// Verifies a name and password before the login flow attaches a character.
 /// </summary>
 /// <remarks>
-/// Phase 6 supplies the real implementation, backed by Argon2id and the
-/// character repository. Phase 3 ships <see cref="DevelopmentAuthenticator"/>.
+/// <see cref="PersistentAuthenticator"/> is the production implementation,
+/// backed by Argon2id and the character repository.
+/// <see cref="DevelopmentAuthenticator"/> exists for probes and development.
 /// Implementations must not block the pulse loop: return
-/// <see cref="LoginResult.PendingResult"/> and complete later when the work is
-/// expensive, then post the final result through
-/// <c>MudWorld.EnqueueAction</c> so it lands on the loop thread.
+/// <see cref="LoginResult.Deferred"/> and complete later when the work is
+/// expensive; <see cref="LoginFlow"/> waits for the task and posts the final
+/// result through <c>MudWorld.EnqueueAction</c> so it lands on the loop thread.
 /// </remarks>
 public interface ILoginAuthenticator
 {

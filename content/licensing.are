@@ -1,0 +1,67 @@
+#HELPS
+
+-1 ROT ROT14 ROT1.4~
+RoT 1.4 is copyright 1996, 1997 by Russ Walsh.
+
+RoT is a derivative of ROM 2.4 beta, which is copyright 1993, 1994 by Russ
+Taylor, and of Merc Diku Mud and Diku Mud before it. RoT adds clans, quests,
+forges, weddings, and many other systems on top of the ROM base.
+
+The RoT licence requires that every operating version of the code show a notice
+that it is based on RoT 1.4, copyright 1996-1997 Russ Walsh, and that a RoT help
+entry be readable by every player. It also requires that the game stay reachable
+from the internet, that no part of the code be sold, and that full credits for
+RoT, ROM, Merc, and Diku remain visible. The complete terms are in
+doc/rot.license in the source distribution.
+
+~
+
+-1 ROM ROM24 ROM2.4~
+ROM 2.4 beta is copyright 1993, 1994 by Russ Taylor.
+
+ROM is a derivative of Merc Diku Mud, which is copyright 1992, 1993 by Michael
+Chastain, Michael Quan, and Mitchell Tse, and of Diku Mud before it. The ROM
+release reworked the mobile, object, and room formats, added races, and rewrote
+much of the Merc combat and magic code.
+
+The ROM licence requires that every operating version of the code show a notice
+that it is based on ROM 2.4 beta, copyright 1993-1994 Russ Taylor, and that a
+ROM help entry be readable by every player. It also reserves the names ROM and
+Rivers of Mud, so a game built on this code must not use them. The complete
+terms are in doc/rom.license in the source distribution.
+
+~
+
+-1 MERC MERC21 MERC2.1~
+Merc Diku Mud is copyright 1992, 1993 by Michael Chastain, Michael Quan, and
+Mitchell Tse.
+
+Merc is a derivative of Diku Mud and contains substantial enhancements to it,
+including the original combat, magic, and area systems that ROM and RoT built
+on.
+
+The Merc licence adds two terms to the Diku terms: copyright notices must remain
+in the original source, and the 'help merc' entry must report the Merc help text
+as shipped. Merc Release 2.1 is dated Sunday 01 August 1993 and was written by
+Furey, Hatchet, and Kahn.
+
+The summary of the Diku terms, as Merc states them, is:
+
+  -- No resale or operation for profit.
+  -- Original author's names must appear in login sequence.
+  -- The 'credits' command must report original authors.
+  -- You must notify the Diku creators that you are operating a Diku mud.
+
+The Merc terms are:
+
+  -- Copyrights must remain in original source.
+  -- 'Help merc' must report our help text, as shipped.
+
+The complete terms are in doc/license.txt in the source distribution, and the
+Diku terms they depend on are in doc/license.doc.
+
+~
+
+0 $~
+
+#$

@@ -139,6 +139,27 @@ public sealed class PromptWriter
         session.PromptPending = false;
     }
 
+    /// <summary>Commits staged text without appending a prompt.</summary>
+    /// <param name="session">Connection to commit.</param>
+    /// <remarks>
+    /// Used when a connection is closing, for example after <c>quit</c>, so the
+    /// farewell is delivered without a trailing prompt the client would never get
+    /// to use.
+    /// </remarks>
+    public void Commit(DescriptorData session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Staging.WrittenCount == 0)
+        {
+            return;
+        }
+
+        CommitText(session);
+        session.CommandSinceLastOutput = false;
+        session.PromptPending = false;
+    }
+
     /// <summary>Resolves the colour state for a recipient.</summary>
     /// <param name="session">Connection whose character supplies the flags.</param>
     /// <returns>
@@ -164,7 +185,7 @@ public sealed class PromptWriter
         bool colour = ((ulong)character.Act & (ulong)PlayerFlags.Colour) != 0;
         byte foreground = character.Color <= 16 ? character.Color : (byte)0;
 
-        return new AnsiColorState(colour, foreground, null);
+        return new AnsiColorState(colour, foreground, character.ChannelColours);
     }
 
     private static void CommitText(DescriptorData session)

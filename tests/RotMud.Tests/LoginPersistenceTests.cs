@@ -1,0 +1,494 @@
+using System.Net.WebSockets;
+using System.Text;
+using RotMud.Commands.Interp;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.Core.Progression;
+using RotMud.Core.Serialization;
+using RotMud.Server.Net;
+using RotMud.Server.Persistence;
+using RotMud.Server.Security;
+
+namespace RotMud.Tests;
+
+/// <summary>
+/// Drives the production login flow, including character creation, over a real
+/// SQLite file.
+/// </summary>
+public class LoginPersistenceTests
+{
+    private const int WaitAttempts = 400;
+    private const int WaitMilliseconds = 5;
+
+    private sealed class Harness : IDisposable
+    {
+        public Harness(TempDatabase database, params int[] roomVnums)
+        {
+            Database = database;
+            World = new MudWorld();
+            Writer = new PromptWriter();
+            Sessions = new SessionRegistry();
+            Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
+            Repository = database.CreateRepository();
+
+            Area area = new(new AreaHeader
+            {
+                FileName = "test.are",
+                Name = "Test",
+                MinVnum = 1000,
+                MaxVnum = 3999,
+            });
+
+            Area = area;
+
+            foreach (int vnum in roomVnums)
+            {
+                area.Rooms.Add(new RoomData
+                {
+                    Vnum = vnum,
+                    Name = "A room",
+                    Description = "It is plain.",
+                });
+            }
+
+            World.AddArea(area);
+
+            Argon2idPasswordHasher hasher = new();
+
+            Flow = new LoginFlow(
+                World,
+                new PersistentAuthenticator(Repository, hasher, TimeProvider.System),
+                new CharacterRegistrar(Repository),
+                hasher,
+                TimeProvider.System,
+                Writer,
+                new LoginOptions { StartRoomVnum = 3001 },
+                Sessions,
+                new GameCommandExecutor(
+                    World,
+                    new Interpreter(),
+                    new SessionCommandSink(
+                    Sessions,
+                    Writer,
+                    new CharacterSaver(TimeProvider.System),
+                    new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")))));
+        }
+
+        public TempDatabase Database { get; }
+
+        /// <summary>Area the harness loaded, so a test can add object prototypes to it.</summary>
+        public Area Area { get; }
+
+        public MudWorld World { get; }
+
+        public CharacterRepository Repository { get; }
+
+        public PromptWriter Writer { get; }
+
+        public SessionRegistry Sessions { get; }
+
+        public DescriptorData Session { get; }
+
+        public LoginFlow Flow { get; }
+
+        /// <summary>Logs an existing character in: the name, then the password.</summary>
+        /// <param name="name">Name to type.</param>
+        /// <param name="password">Password to type.</param>
+        /// <returns>Everything the writer emitted.</returns>
+        public async Task<string> LoginAsync(string name, string password)
+        {
+            Flow.Begin(Session);
+            Flush();
+
+            return Submit(name) + await SubmitAsync(password);
+        }
+
+        /// <summary>Creates a character through every creation state.</summary>
+        /// <param name="name">Name to claim.</param>
+        /// <param name="password">Password to set and confirm.</param>
+        /// <param name="race">Race word.</param>
+        /// <param name="sex">Sex letter.</param>
+        /// <param name="className">Class word.</param>
+        /// <param name="alignment">Alignment letter.</param>
+        /// <returns>Everything the writer emitted.</returns>
+        public async Task<string> CreateAsync(
+            string name,
+            string password,
+            string race = "human",
+            string sex = "m",
+            string className = "warrior",
+            string alignment = "n")
+        {
+            Flow.Begin(Session);
+            Flush();
+
+            StringBuilder text = new();
+            text.Append(Submit(name));
+            text.Append(await SubmitAsync(password));
+            text.Append(await SubmitAsync(password));
+            text.Append(await SubmitAsync(password));
+            text.Append(Submit(race));
+            text.Append(Submit(sex));
+            text.Append(Submit(className));
+            text.Append(await SubmitAsync(alignment));
+
+            return text.ToString();
+        }
+
+        /// <summary>Sends a line whose handling is synchronous.</summary>
+        /// <param name="line">Line to send.</param>
+        /// <returns>Text emitted.</returns>
+        public string Submit(string line)
+        {
+            Session.CommandSinceLastOutput = true;
+            Flow.Handle(Session, line);
+
+            return Flush();
+        }
+
+        /// <summary>
+        /// Sends a line whose handling finishes on the thread pool, then waits for
+        /// the posted callback and runs it.
+        /// </summary>
+        /// <param name="line">Line to send.</param>
+        /// <returns>Text emitted by both halves.</returns>
+        public async Task<string> SubmitAsync(string line)
+        {
+            Session.CommandSinceLastOutput = true;
+            Flow.Handle(Session, line);
+
+            StringBuilder text = new(Flush());
+
+            for (int attempt = 0; attempt < WaitAttempts && World.PendingActionCount == 0; attempt++)
+            {
+                await Task.Delay(WaitMilliseconds);
+            }
+
+            World.DrainActions();
+            text.Append(Flush());
+
+            return text.ToString();
+        }
+
+        public void Dispose() => Session.Output.Dispose();
+
+        private string Flush()
+        {
+            Writer.Flush(Session);
+            return Drain();
+        }
+
+        private string Drain()
+        {
+            StringBuilder text = new();
+
+            while (Session.Output.TryRead(out OutboundChunk chunk))
+            {
+                if (chunk.MessageType == WebSocketMessageType.Text)
+                {
+                    text.Append(Encoding.UTF8.GetString(chunk.Memory.Span));
+                }
+
+                Session.Output.Release(chunk);
+            }
+
+            return text.ToString();
+        }
+    }
+
+    [Fact]
+    public async Task CreationWalksEveryStateAndRegistersTheCharacter()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        _ = await harness.CreateAsync("Ameroth", "hunter2");
+
+        Assert.NotNull(harness.Session.Character);
+        Assert.Same(harness.Session.Character, harness.World.Characters[0]);
+        Assert.Equal(3001, harness.Session.Character.InRoom?.Vnum);
+        Assert.Equal(ConnectionState.Playing, harness.Session.State);
+
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+
+        Assert.NotNull(stored);
+        Assert.Equal("Ameroth", stored.Name);
+        Assert.Equal(1, stored.Level);
+        Assert.Equal(RaceTable.Lookup("human")!.Index, stored.Race);
+        Assert.Equal(1, stored.Sex);
+        Assert.Equal(3, stored.Class);
+        Assert.Equal(0, stored.Alignment);
+        Assert.Equal(100, stored.MaxHit);
+        Assert.All(stored.ArmorClass, slot => Assert.Equal(100, slot));
+    }
+
+    private static async Task<string> LoginCreate(Harness harness) =>
+        await harness.CreateAsync("Ameroth", "hunter2");
+
+    [Fact]
+    public async Task CreationReportsThePromptsInSourceOrder()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        string output = await harness.CreateAsync("Ameroth", "hunter2");
+
+        Assert.Contains("New character.", output, StringComparison.Ordinal);
+        Assert.Contains("Give me a password for Ameroth:", output, StringComparison.Ordinal);
+        Assert.Contains("Please retype password:", output, StringComparison.Ordinal);
+        Assert.Contains("The following races are available:", output, StringComparison.Ordinal);
+        Assert.Contains("What is your sex (M/F/N)?", output, StringComparison.Ordinal);
+        Assert.Contains("The following classes are available:", output, StringComparison.Ordinal);
+        Assert.Contains("Which alignment (G/N/E)?", output, StringComparison.Ordinal);
+        Assert.Contains("Welcome, Ameroth.", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AShortPasswordIsRefusedAndRetried()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+        harness.Flow.Begin(harness.Session);
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        harness.Submit("Ameroth");
+        await harness.SubmitAsync("hunter2");
+
+        Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
+
+        string refusal = harness.Submit("abc");
+
+        Assert.Contains("Password must be at least five characters long.", refusal, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
+    }
+
+    [Fact]
+    public async Task AMismatchedConfirmationAsksAgain()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+        harness.Flow.Begin(harness.Session);
+        harness.Submit("Ameroth");
+        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("hunter2");
+
+        Assert.Equal(ConnectionState.ConfirmNewPassword, harness.Session.State);
+
+        string mismatch = await harness.SubmitAsync("different");
+
+        Assert.Contains("Passwords don't match.", mismatch, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
+    }
+
+    [Fact]
+    public async Task AnUnknownRaceAndAWrongTierClassAreRefused()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+        harness.Flow.Begin(harness.Session);
+        harness.Submit("Ameroth");
+        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("hunter2");
+
+        Assert.Equal(ConnectionState.GetNewRace, harness.Session.State);
+        Assert.Contains("That is not a valid race.", harness.Submit("wombat"), StringComparison.Ordinal);
+
+        harness.Submit("human");
+        Assert.Equal(ConnectionState.GetNewSex, harness.Session.State);
+        Assert.Contains("That's not a sex.", harness.Submit("x"), StringComparison.Ordinal);
+
+        harness.Submit("m");
+        Assert.Equal(ConnectionState.GetNewClass, harness.Session.State);
+
+        // Only the first seven classes are offered to a new player.
+        Assert.Contains("That's not a first tier class.", harness.Submit("lich"), StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetNewClass, harness.Session.State);
+
+        harness.Submit("mage");
+        Assert.Equal(ConnectionState.GetAlignment, harness.Session.State);
+        Assert.Contains("That's not a valid alignment.", harness.Submit("z"), StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetAlignment, harness.Session.State);
+    }
+
+    [Fact]
+    public async Task CreationAppliesTheRaceAttributes()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        await harness.CreateAsync("Ameroth", "hunter2", race: "elf", sex: "f", className: "thief", alignment: "e");
+
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        PlayerRace elf = RaceTable.Lookup("elf")!;
+
+        Assert.NotNull(stored);
+        Assert.Equal(elf.Index, stored.Race);
+        Assert.Equal(elf.Size, stored.Size);
+        Assert.Equal((ulong)elf.AffectedBy, stored.AffectedBy);
+        Assert.Equal(2, stored.Sex);
+        Assert.Equal(2, stored.Class);
+        Assert.Equal(-750, stored.Alignment);
+
+        // CharacterCreation adds three to the class prime, which for a thief is dexterity.
+        int[] expected = [.. elf.StartingStats];
+        expected[Stats.Dexterity] += 3;
+
+        Assert.Equal(expected, stored.PermStats);
+    }
+
+    [Fact]
+    public async Task CreationFinishesTheCharacterLikeNanny()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        await harness.CreateAsync("Ameroth", "hunter2", race: "human", sex: "m", className: "warrior", alignment: "n");
+
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+
+        Assert.NotNull(stored);
+        Assert.Equal(1, stored.Level);
+        Assert.Equal(CharacterCreation.StartingPractice, stored.Practice);
+        Assert.Equal(CharacterCreation.StartingTrain, stored.Train);
+        Assert.Equal(" the Swordpupil", stored.Title);
+        Assert.Equal(Experience.Cost(harness.Session.Character!), stored.Experience);
+        Assert.Equal(stored.MaxHit, stored.Hit);
+        Assert.Equal(stored.MaxMana, stored.Mana);
+        Assert.Equal(stored.MaxMove, stored.Move);
+    }
+
+    [Fact]
+    public async Task ASecondSessionRestoresTheStoredStateAndRoom()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001, 3050))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            Character character = first.Session.Character!;
+            character.Level = 30;
+            character.Currency = new Core.Money.Currency(3, 0, 0);
+
+            Room elsewhere = first.World.GetRoom(3050)!;
+            character.LeaveRoom();
+            character.MoveToRoom(elsewhere);
+
+            CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
+            Assert.True(await first.Repository.SaveAsync(save));
+        }
+
+        using Harness second = new(database, 3001, 3050);
+        await second.LoginAsync("Ameroth", "hunter2");
+
+        Character restored = second.Session.Character!;
+
+        Assert.Equal(30, restored.Level);
+        Assert.Equal(3L, restored.Currency.Platinum);
+        Assert.Equal(3050, restored.InRoom?.Vnum);
+    }
+
+    [Fact]
+    public async Task ASecondSessionWithAWrongPasswordStaysAtTheNamePrompt()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+        }
+
+        using Harness second = new(database, 3001);
+        string output = await second.LoginAsync("Ameroth", "wrong-password");
+
+        Assert.Null(second.Session.Character);
+        Assert.Equal(ConnectionState.GetName, second.Session.State);
+        Assert.Contains("Wrong name or password.", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AStoredRoomVnumMissingFromTheWorldFallsBackToTheStartRoom()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001, 3050))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            CharacterSaveData save = CharacterSaveData.FromCharacter(first.Session.Character!, DateTimeOffset.UtcNow) with
+            {
+                RoomVnum = 9999,
+            };
+
+            Assert.True(await first.Repository.SaveAsync(save));
+        }
+
+        using Harness second = new(database, 3001);
+        await second.LoginAsync("Ameroth", "hunter2");
+
+        Assert.Equal(3001, second.Session.Character?.InRoom?.Vnum);
+    }
+
+    [Fact]
+    public async Task TheSurvivalPackComesBackAfterARelog()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001))
+        {
+            AddNewbieObjects(first);
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            Character character = first.Session.Character!;
+
+            // nanny hands out the pack when the new character enters play.
+            Assert.NotNull(character.Carrying);
+            Assert.Equal(NewbieEquipment.SurvivalPackVnum, character.Carrying.Vnum);
+
+            CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
+            Assert.True(await first.Repository.SaveAsync(save));
+        }
+
+        using Harness second = new(database, 3001);
+        AddNewbieObjects(second);
+        await second.LoginAsync("Ameroth", "hunter2");
+
+        GameObject? restored = second.Session.Character!.Carrying;
+
+        Assert.NotNull(restored);
+        Assert.Equal(NewbieEquipment.SurvivalPackVnum, restored.Vnum);
+        Assert.True(restored.ContentsCount > 0, "the pack contents are rebuilt from the document");
+    }
+
+    private static void AddNewbieObjects(Harness harness)
+    {
+        foreach (ObjectData prototype in NewbieObjects())
+        {
+            harness.Area.Objects.Add(prototype);
+            harness.World.AddObjectPrototype(prototype);
+        }
+    }
+
+    private static ObjectData[] NewbieObjects() =>
+    [
+        new ObjectData
+        {
+            Vnum = NewbieEquipment.SurvivalPackVnum,
+            Name = "pack survival",
+            ShortDescription = "a survival pack",
+            Description = "",
+            ItemType = ItemTypes.Container,
+            WearFlags = WearFlags.Take,
+        },
+        new ObjectData
+        {
+            Vnum = 1304,
+            Name = "bread loaf",
+            ShortDescription = "a loaf of bread",
+            Description = "",
+            ItemType = ItemTypes.Food,
+            WearFlags = WearFlags.Take,
+        },
+    ];
+}

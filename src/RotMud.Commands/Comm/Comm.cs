@@ -1,0 +1,234 @@
+// Ported from RoT 1.4 (ROT1_4Src/src/act_comm.c).
+// RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+
+using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
+using RotMud.Commands.Verbs;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Comm;
+
+/// <summary>
+/// The shared pieces of the communication verbs: who may hear a channel, what a cornered
+/// player is told, and how far a message travels.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// Every channel in <c>act_comm.c</c> repeats the same five checks in the same order, and the
+/// order is what the player sees: quiet before revocation, revocation before the profanity
+/// screen, the screen before the corner. Keeping them here means a channel cannot drift.
+/// </para>
+/// <para>
+/// Deferred: the forget list, which needs the <c>forget</c> command to fill it; the link-dead
+/// hold, because a character in this port is either connected or absent and the sink already
+/// drops text for the absent; and the snoop proof line in <c>channels</c>.
+/// </para>
+/// </remarks>
+public static class Comm
+{
+    /// <summary>The line a mortal in the corner room gets instead of being heard.</summary>
+    public const string CornerRefusal = "Just keep your nose in the corner like a good little player.";
+
+    /// <summary>How many letters of a channel message a speaker with no level can keep.</summary>
+    private const int MinimumWait = 2;
+
+    /// <summary>Whether a channel message is refused for quiet mode.</summary>
+    /// <param name="context">Command context of the speaker.</param>
+    /// <param name="ch">Speaker.</param>
+    /// <returns>Whether the verb must stop.</returns>
+    public static bool RefuseQuiet(in CommandContext context, Character ch)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if ((ch.Comm & CommFlags.Quiet) == 0)
+        {
+            return false;
+        }
+
+        SendToCharacter.WriteLine(context, "You must turn off quiet mode first.");
+        return true;
+    }
+
+    /// <summary>Whether the gods have taken the speaker's channels away.</summary>
+    /// <param name="context">Command context of the speaker.</param>
+    /// <param name="ch">Speaker.</param>
+    /// <returns>Whether the verb must stop.</returns>
+    public static bool RefuseRevoked(in CommandContext context, Character ch)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if ((ch.Comm & CommFlags.NoChannels) == 0)
+        {
+            return false;
+        }
+
+        SendToCharacter.WriteLine(context, "The gods have revoked your channel priviliges.");
+        return true;
+    }
+
+    /// <summary>Whether a mortal is speaking from the corner room.</summary>
+    /// <param name="context">Command context of the speaker.</param>
+    /// <param name="ch">Speaker.</param>
+    /// <returns>Whether the verb must stop.</returns>
+    public static bool RefuseCorner(in CommandContext context, Character ch)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if (ch.IsImmortal || ch.InRoom?.Prototype.Vnum != RoomVnums.Corner)
+        {
+            return false;
+        }
+
+        SendToCharacter.WriteLine(context, CornerRefusal);
+        return true;
+    }
+
+    /// <summary>Whether a line carries one of the two words the channels screen for.</summary>
+    /// <param name="text">Message being sent.</param>
+    /// <returns><see langword="true"/> when a mortal may not send it.</returns>
+    /// <remarks>
+    /// The source runs sixteen separate <c>str_infix</c>, <c>str_prefix</c>, <c>str_suffix</c>,
+    /// and <c>str_cmp</c> tests to catch the word alone, at either end, or between spaces.
+    /// </remarks>
+    public static bool IsProfane(ReadOnlySpan<char> text)
+    {
+        ReadOnlySpan<char> trimmed = text.Trim();
+
+        return IsProfaneWord(trimmed, "fuck") || IsProfaneWord(trimmed, "shit");
+    }
+
+    /// <summary>The lag a channel message costs, in pulses.</summary>
+    /// <param name="level">Speaker's level.</param>
+    /// <returns>At least two pulses, and fewer as the speaker rises.</returns>
+    public static int ChannelWait(int level) => Math.Max(MinimumWait, 9 - level);
+
+    /// <summary>Applies a channel message's lag, never shortening a longer wait.</summary>
+    /// <param name="ch">Speaker.</param>
+    public static void WaitState(Character ch, int pulses)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        ch.Wait = Math.Max(ch.Wait, pulses);
+    }
+
+    /// <summary>Finds a character anywhere in the world, the <c>get_char_world</c> port.</summary>
+    /// <param name="context">Command context of the searcher.</param>
+    /// <param name="ch">Searcher.</param>
+    /// <param name="argument">Keyword list, optionally led by a number.</param>
+    /// <returns>The character, or null when nothing matches.</returns>
+    /// <remarks>
+    /// A character in the same room wins outright. Beyond that the world list is scanned in
+    /// order, which is why a tell to a name two players share reaches the older character.
+    /// </remarks>
+    public static Character? FindWorld(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if (RoomSearch.FindCharacter(context, ch.InRoom, argument) is Character near)
+        {
+            return near;
+        }
+
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
+        int count = 0;
+
+        foreach (Character other in context.World.Characters)
+        {
+            if (other.InRoom is null
+                || !Visibility.CanSee(ch, other, context.World)
+                || !KeywordResolver.IsName(name, other.Name))
+            {
+                continue;
+            }
+
+            if (++count == number)
+            {
+                return other;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Holds a tell for a recipient who cannot read it yet, the <c>add_buf</c> half of
+    /// <c>do_tell</c>.
+    /// </summary>
+    /// <param name="speaker">Character sending the tell.</param>
+    /// <param name="recipient">Character receiving it.</param>
+    /// <param name="text">What was said.</param>
+    public static void BufferTell(Character speaker, Character recipient, ReadOnlySpan<char> text)
+    {
+        ArgumentNullException.ThrowIfNull(speaker);
+        ArgumentNullException.ThrowIfNull(recipient);
+
+        string line = string.Concat(
+            SendToCharacter.Pers(speaker),
+            " tells you '{U",
+            text,
+            "{x'");
+
+        recipient.BufferedTells.Add(char.ToUpperInvariant(line[0]) + line[1..]);
+    }
+
+    private static bool IsProfaneWord(ReadOnlySpan<char> text, ReadOnlySpan<char> word)
+    {
+        // The word alone, then alone with a full stop or an exclamation mark.
+        if (text.Equals(word, StringComparison.OrdinalIgnoreCase)
+            || EqualsWithTail(text, word, '.')
+            || EqualsWithTail(text, word, '!'))
+        {
+            return true;
+        }
+
+        // At the start of the line.
+        if (text.Length > word.Length
+            && text[word.Length] == ' '
+            && text.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // At the end of the line, with or without punctuation, or between two spaces.
+        int last = text.Length - 1;
+
+        if (last > 0 && (text[last] == '.' || text[last] == '!'))
+        {
+            last--;
+        }
+
+        int start = last + 1 - word.Length;
+
+        if (start >= 0
+            && start + word.Length <= text.Length
+            && text.Slice(start, word.Length).Equals(word, StringComparison.OrdinalIgnoreCase))
+        {
+            if (start > 0 && text[start - 1] == ' ')
+            {
+                return true;
+            }
+        }
+
+        for (int index = 1; index + word.Length + 1 < text.Length; index++)
+        {
+            if (text[index - 1] == ' '
+                && text[index + word.Length] == ' '
+                && text.Slice(index, word.Length).Equals(word, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool EqualsWithTail(ReadOnlySpan<char> text, ReadOnlySpan<char> word, char tail) =>
+        text.Length == word.Length + 1
+        && text[^1] == tail
+        && text[..^1].Equals(word, StringComparison.OrdinalIgnoreCase);
+}

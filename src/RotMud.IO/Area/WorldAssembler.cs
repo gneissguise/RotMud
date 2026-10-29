@@ -45,6 +45,8 @@ public static class WorldAssembler
                 Shops = [.. file.Shops],
                 MobProgs = [.. file.MobProgs],
                 Specials = new Dictionary<int, string>(file.Specials),
+                Helps = [.. file.Helps],
+                Socials = [.. file.Socials],
             };
 
             world.AddArea(area);

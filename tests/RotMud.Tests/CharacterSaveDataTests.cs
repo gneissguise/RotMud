@@ -1,0 +1,212 @@
+using System.Text.Json;
+using RotMud.Core.Dice;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.Core.Money;
+using RotMud.Core.Serialization;
+
+namespace RotMud.Tests;
+
+public class CharacterSaveDataTests
+{
+    private static readonly DateTimeOffset StoredAt = new(2026, 10, 25, 12, 0, 0, TimeSpan.Zero);
+
+    private static Character BuildCharacter()
+    {
+        Character character = new(7, "Ameroth")
+        {
+            ShortDescription = "Ameroth the Swift",
+            LongDescription = "Ameroth stands here.",
+            Description = "A lean figure.",
+            Level = 42,
+            Trust = 0,
+            Sex = 1,
+            Class = 3,
+            Race = 5,
+            Position = Positions.Sitting,
+            DefaultPosition = Positions.Standing,
+            Act = (ActFlags)(ulong)PlayerFlags.Colour,
+            AffectedBy = AffectedBy.DetectInvis,
+            ShieldedBy = ShieldFlags.Sanctuary,
+            Comm = CommFlags.Compact | CommFlags.Prompt,
+            Prompt = "<%h> ",
+            Prefix = ">",
+            Color = 7,
+            Experience = 123456,
+            Alignment = -250,
+            HitRoll = 4,
+            DamRoll = 6,
+            Damage = new DiceRoll(3, 8, 12),
+            DamageType = 3,
+            ArmorClass = [10, 20, 30, 40],
+            Offense = OffenseFlags.Fast,
+            Immunity = ImmunityFlags.Fire,
+            Resistance = ResistanceFlags.Cold,
+            Vulnerability = VulnerabilityFlags.Lightning,
+            Form = FormFlags.Biped,
+            Parts = PartFlags.Head,
+            Size = 2,
+            Material = "flesh",
+            Group = 5,
+            InvisLevel = 0,
+            IncogLevel = 0,
+            Currency = new Currency(2, 35, 90),
+        };
+
+        character.Vitals.Hit = 900;
+        character.Vitals.MaxHit = 1000;
+        character.Vitals.Mana = 300;
+        character.Vitals.MaxMana = 400;
+        character.Vitals.Move = 80;
+        character.Vitals.MaxMove = 120;
+        character.Vitals.Stun = 3;
+
+        return character;
+    }
+
+    [Fact]
+    public void NormalizeName_TrimsAndLowercases()
+    {
+        Assert.Equal("ameroth", CharacterSaveData.NormalizeName("  Ameroth  "));
+        Assert.Equal("ameroth", CharacterSaveData.NormalizeName("AMEROTH"));
+    }
+
+    [Fact]
+    public void FromCharacter_CapturesEveryPersistedField()
+    {
+        Character character = BuildCharacter();
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(character, StoredAt);
+
+        Assert.Equal(CharacterSaveData.CurrentVersion, save.Version);
+        Assert.Equal("Ameroth", save.Name);
+        Assert.Equal("ameroth", save.NameNormalized);
+        Assert.Equal(42, save.Level);
+        Assert.Equal(1, save.Sex);
+        Assert.Equal(Positions.Sitting, save.Position);
+        Assert.Equal((ulong)AffectedBy.DetectInvis, save.AffectedBy);
+        Assert.Equal((ulong)ShieldFlags.Sanctuary, save.ShieldedBy);
+        Assert.Equal(3, save.DamageCount);
+        Assert.Equal(8, save.DamageSides);
+        Assert.Equal(12, save.DamageBonus);
+        Assert.Equal(2L, save.Platinum);
+        Assert.Equal(35L, save.Gold);
+        Assert.Equal(90L, save.Silver);
+        Assert.Equal(900, save.Hit);
+        Assert.Equal(0, save.RoomVnum);
+        Assert.Equal(StoredAt, save.SavedAt);
+    }
+
+    [Fact]
+    public void ApplyTo_RestoresTheDocumentOntoACharacter()
+    {
+        Character original = BuildCharacter();
+        CharacterSaveData save = CharacterSaveData.FromCharacter(original, StoredAt);
+        Character restored = new(99, "placeholder");
+
+        save.ApplyTo(restored);
+
+        Assert.Equal(original.Name, restored.Name);
+        Assert.Equal(original.ShortDescription, restored.ShortDescription);
+        Assert.Equal(original.Level, restored.Level);
+        Assert.Equal(original.Sex, restored.Sex);
+        Assert.Equal(original.Class, restored.Class);
+        Assert.Equal(original.Race, restored.Race);
+        Assert.Equal(original.Position, restored.Position);
+        Assert.Equal(original.Act, restored.Act);
+        Assert.Equal(original.AffectedBy, restored.AffectedBy);
+        Assert.Equal(original.ShieldedBy, restored.ShieldedBy);
+        Assert.Equal(original.Comm, restored.Comm);
+        Assert.Equal(original.Prompt, restored.Prompt);
+        Assert.Equal(original.Color, restored.Color);
+        Assert.Equal(original.Experience, restored.Experience);
+        Assert.Equal(original.Damage, restored.Damage);
+        Assert.Equal(original.ArmorClass, restored.ArmorClass);
+        Assert.Equal(original.Offense, restored.Offense);
+        Assert.Equal(original.Currency, restored.Currency);
+        Assert.Equal(original.Vitals.MaxHit, restored.Vitals.MaxHit);
+        Assert.Equal(original.Vitals.Hit, restored.Vitals.Hit);
+        Assert.Equal(99, restored.Id);
+    }
+
+    [Fact]
+    public void Learned_RoundTripsThroughTheDocument()
+    {
+        Character original = BuildCharacter();
+        int recall = SkillTable.Lookup("recall");
+        original.SetLearned(recall, 63);
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(original, StoredAt);
+        Character restored = new(99, "placeholder");
+
+        save.ApplyTo(restored);
+
+        Assert.Equal(63, restored.GetLearned(recall));
+        Assert.Equal(SkillTable.Count, restored.Learned.Length);
+    }
+
+    [Fact]
+    public void ApplyTo_WithAShorterLearnedArray_TruncatesRatherThanThrowing()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            Learned = [10, 20, 30],
+        };
+
+        Character restored = new(99, "placeholder");
+        save.ApplyTo(restored);
+
+        Assert.Equal(10, restored.GetLearned(0));
+        Assert.Equal(30, restored.GetLearned(2));
+        Assert.Equal(0, restored.GetLearned(3));
+        Assert.Equal(SkillTable.Count, restored.Learned.Length);
+    }
+
+    [Fact]
+    public void ApplyTo_ResetsTheStunCounter()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt);
+        Character restored = new(1, "Ameroth");
+
+        save.ApplyTo(restored);
+
+        // A restart is not a combat round, so the counter never survives.
+        Assert.Equal(0, restored.Vitals.Stun);
+    }
+
+    [Fact]
+    public void ApplyTo_ReplacesAnArmorClassArrayOfTheWrongLength()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            ArmorClass = [1, 2],
+        };
+
+        Character restored = new(1, "Ameroth");
+        save.ApplyTo(restored);
+
+        Assert.Equal(MobileData.ArmorClassCount, restored.ArmorClass.Length);
+        Assert.All(restored.ArmorClass, slot => Assert.Equal(0, slot));
+    }
+
+    [Fact]
+    public void Json_RoundTripsThroughTheSourceGeneratedContext()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt);
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+
+        // Array properties break record equality, so compare the serialized form and
+        // the arrays themselves.
+        string reencoded = JsonSerializer.Serialize(reloaded, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.Equal(json, reencoded);
+        Assert.Equal(save.ArmorClass, reloaded.ArmorClass);
+        Assert.Equal(save.PermStats, reloaded.PermStats);
+        Assert.All(reloaded.ModStats, value => Assert.Equal(0, value));
+        Assert.Contains("\"nameNormalized\":\"ameroth\"", json, StringComparison.Ordinal);
+    }
+}

@@ -14,6 +14,35 @@ namespace RotMud.Tests;
 public class AreaLoaderTests
 {
     [Fact]
+    public void Load_Helps_KeepsLevelKeywordsAndText()
+    {
+        const string text = """
+            #HELPS
+
+            -1 DIKU~
+            Original game idea, concept, and design.
+            ~
+
+            5 BUILDER~
+            Builder help.
+            ~
+
+            0 $~
+
+            #$
+            """;
+
+        AreaFile area = AreaLoader.Load(text, "helps.are");
+
+        Assert.Equal(2, area.Helps.Count);
+        Assert.Equal(-1, area.Helps[0].Level);
+        Assert.Equal("DIKU", area.Helps[0].Keywords);
+        Assert.Contains("Original game idea", area.Helps[0].Text, StringComparison.Ordinal);
+        Assert.Equal(5, area.Helps[1].Level);
+        Assert.Equal("BUILDER", area.Helps[1].Keywords);
+    }
+
+    [Fact]
     public void Load_Limbo_ParsesHeaderObjectsAndRooms()
     {
         AreaFile area = AreaLoader.Load(CorpusPath("limbo.are"));
@@ -466,23 +495,24 @@ public class AreaLoaderTests
     }
 
     [Fact]
-    public void Load_HelpsAndSocials_AreSkipped()
+    public void Load_Socials_KeepsEveryMessageInSourceOrder()
     {
         const string text =
-            "#HELPS\n" +
-            "-1 test~\n" +
-            "Hello.~\n" +
-            "0 $~\n" +
             "#SOCIALS\n" +
-            "wave\n" +
-            "You wave.\n" +
-            "$n waves.\n" +
-            "You wave at $N.\n" +
-            "$n waves at you.\n" +
-            "$n waves at $N.\n" +
-            "Nobody.\n" +
-            "*WAVE!*\n" +
-            "$n waves at $mself.\n" +
+            "smile 1 0\n" +
+            "You smile happily.\n" +
+            "$n smiles happily.\n" +
+            "You smile at $M.\n" +
+            "$n beams a smile at $N.\n" +
+            "$n smiles at you.\n" +
+            "There's no one by that name around.\n" +
+            "You smile at yourself.\n" +
+            "$n smiles at $mself.\n" +
+            "kiss 0 0\n" +
+            "Isn't there someone you want to kiss?\n" +
+            "$\n" +
+            "You kiss $M.\n" +
+            "#\n" +
             "#0\n" +
             "#AREADATA\n" +
             "Name Help~\n" +
@@ -501,6 +531,48 @@ public class AreaLoaderTests
 
         Assert.Equal("Help", area.Header.Name);
         Assert.Single(area.Rooms);
+        Assert.Equal(2, area.Socials.Count);
+
+        SocialData smile = area.Socials[0];
+
+        Assert.Equal("smile", smile.Name);
+        Assert.Equal("You smile happily.", smile.CharNoArg);
+        Assert.Equal("$n smiles happily.", smile.OthersNoArg);
+        Assert.Equal("You smile at $M.", smile.CharFound);
+        Assert.Equal("$n beams a smile at $N.", smile.OthersFound);
+        Assert.Equal("$n smiles at you.", smile.VictFound);
+        Assert.Equal("There's no one by that name around.", smile.CharNotFound);
+        Assert.Equal("You smile at yourself.", smile.CharAuto);
+        Assert.Equal("$n smiles at $mself.", smile.OthersAuto);
+
+        SocialData kiss = area.Socials[1];
+
+        Assert.Equal("kiss", kiss.Name);
+        Assert.Equal("Isn't there someone you want to kiss?", kiss.CharNoArg);
+        Assert.Equal("", kiss.OthersNoArg);
+        Assert.Equal("You kiss $M.", kiss.CharFound);
+
+        // A '#' ends the record early, so the remaining messages stay empty.
+        Assert.Equal("", kiss.OthersFound);
+        Assert.Equal("", kiss.VictFound);
+        Assert.Equal("", kiss.CharNotFound);
+        Assert.Equal("", kiss.CharAuto);
+        Assert.Equal("", kiss.OthersAuto);
+    }
+
+    [Fact]
+    public void Load_SocialFile_ParsesEveryShippedRecord()
+    {
+        AreaFile area = AreaLoader.Load(CorpusPath("social.are"));
+
+        Assert.Equal(244, area.Socials.Count);
+        Assert.All(area.Socials, social => Assert.False(string.IsNullOrWhiteSpace(social.Name)));
+
+        SocialData smile = Assert.Single(area.Socials, social => social.Name == "smile");
+
+        Assert.Equal("You smile happily.", smile.CharNoArg);
+        Assert.Equal("$n beams a smile at $N.", smile.OthersFound);
+        Assert.Equal("$n smiles at $mself.", smile.OthersAuto);
     }
 
     [Fact]

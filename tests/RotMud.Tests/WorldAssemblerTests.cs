@@ -138,6 +138,7 @@ public sealed class WorldAssemblerTests(ITestOutputHelper output)
         Assert.Equal(files.Count, world.Areas.Count);
         Assert.Equal(62, files.Count);
         Assert.True(world.Rooms.Count > 0, "The assembled world had no rooms.");
+        Assert.Equal(244, world.Socials.Count);
 
         int exits = 0;
         int resolved = 0;

@@ -1,0 +1,165 @@
+using RotMud.Core.Domain;
+
+namespace RotMud.Commands.Lookup;
+
+/// <summary>
+/// Object lookup shared by <c>get</c>, <c>drop</c>, <c>wear</c>, and <c>remove</c>: the
+/// <c>get_obj_list</c>, <c>get_obj_carry</c>, <c>get_obj_wear</c>, and <c>get_obj_here</c>
+/// family from <c>handler.c</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// The <c>self</c> keyword is not handled here: it is a character word, and ROT's object
+/// lookups never accept it. Every lookup filters through <see cref="Visibility.CanSeeObject"/>,
+/// which is the <c>can_see_obj</c> gate the C loops apply.
+/// </para>
+/// </remarks>
+public static class ObjectSearch
+{
+    /// <summary>Finds a visible object in a linked list by keyword.</summary>
+    /// <param name="viewer">Character doing the looking.</param>
+    /// <param name="list">Head of the list: a room's contents, a character's carrying, or a container's contents.</param>
+    /// <param name="name">Keyword list typed by the player.</param>
+    /// <returns>The matching object, or null when nothing matches.</returns>
+    public static GameObject? FindInList(Character viewer, GameObject? list, ReadOnlySpan<char> name)
+    {
+        if (name.IsEmpty)
+        {
+            return null;
+        }
+
+        for (GameObject? item = list; item is not null; item = item.NextContent)
+        {
+            if (KeywordResolver.IsName(name, item.Keywords) && Visibility.CanSeeObject(viewer, item))
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds a visible object the character carries, worn or not.</summary>
+    /// <param name="character">Character to search.</param>
+    /// <param name="name">Keyword list.</param>
+    /// <returns>The matching object, or null.</returns>
+    public static GameObject? FindCarried(Character character, ReadOnlySpan<char> name)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        return FindInList(character, character.Carrying, name);
+    }
+
+    /// <summary>Finds a visible object the character wears, the <c>get_obj_wear</c> scan.</summary>
+    /// <param name="character">Character to search.</param>
+    /// <param name="name">Keyword list.</param>
+    /// <returns>The matching worn object, or null.</returns>
+    public static GameObject? FindWorn(Character character, ReadOnlySpan<char> name)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (name.IsEmpty)
+        {
+            return null;
+        }
+
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.WearLoc != WearSlots.None
+                && KeywordResolver.IsName(name, item.Keywords)
+                && Visibility.CanSeeObject(character, item))
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Finds an object in the room, then in the character's hands, the <c>get_obj_here</c>
+    /// order.
+    /// </summary>
+    /// <param name="character">Character to search around.</param>
+    /// <param name="name">Keyword list.</param>
+    /// <returns>The matching object, or null.</returns>
+    public static GameObject? FindHere(Character character, ReadOnlySpan<char> name)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        return FindInList(character, character.InRoom?.Contents, name)
+            ?? FindCarried(character, name);
+    }
+
+    /// <summary>
+    /// Whether a typed word selects everything: <c>all</c>, or <c>all.&lt;keyword&gt;</c>
+    /// with the keyword returned separately.
+    /// </summary>
+    /// <param name="word">Word the player typed.</param>
+    /// <param name="keyword">Keyword after the dot, or empty for plain <c>all</c>.</param>
+    /// <returns>Whether the word is an <c>all</c> form, matching <c>!str_cmp(arg,"all") || !str_prefix("all.",arg)</c>.</returns>
+    public static bool IsAll(ReadOnlySpan<char> word, out ReadOnlySpan<char> keyword)
+    {
+        keyword = default;
+
+        if (word.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!word.StartsWith("all.", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        keyword = word[4..];
+        return true;
+    }
+
+    /// <summary>Whether an object matches an <c>all</c> keyword: a plain <c>all</c> matches everything.</summary>
+    /// <param name="item">Object to test.</param>
+    /// <param name="keyword">Keyword from <see cref="IsAll"/>.</param>
+    /// <returns>Whether the object is selected.</returns>
+    public static bool MatchesAll(GameObject item, ReadOnlySpan<char> keyword)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return keyword.IsEmpty || KeywordResolver.IsName(keyword, item.Keywords);
+    }
+
+    /// <summary>
+    /// Whether a container is shut, the <c>CONT_CLOSED</c> test in the object verbs.
+    /// </summary>
+    /// <param name="container">Object to test.</param>
+    /// <returns>Whether the lid is closed.</returns>
+    public static bool IsClosed(GameObject container)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+
+        return container.Value.Length > 1 && (container.Value[1] & ContainerFlags.Closed) != 0;
+    }
+
+    /// <summary>
+    /// Whether the object may be dropped, the <c>can_drop_obj</c> test: only <c>ITEM_NODROP</c>
+    /// stops it, and immortals ignore that.
+    /// </summary>
+    /// <param name="character">Character letting go.</param>
+    /// <param name="item">Object being dropped.</param>
+    /// <returns>Whether the object can be released.</returns>
+    public static bool CanDrop(Character character, GameObject item)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(item);
+
+        if ((item.ExtraFlags & Core.Flags.ExtraFlags.NoDrop) == 0)
+        {
+            return true;
+        }
+
+        return character.IsImmortal;
+    }
+}

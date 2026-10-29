@@ -372,6 +372,11 @@ ignored. Eight lines follow, each of which may be `$` for no message:
 A line containing `#` ends the record early. A line containing `#0` ends the
 section. Social strings are read to end of line, not to `~`.
 
+`social.are` supplies every record the game ships, 244 of them, and it is the
+only file in `area.lst` with a `#SOCIALS` section. The port keeps them in file
+order in `MudWorld.Socials`, so a prefix match resolves to the first entry, the
+same order the C `social_table` fills in.
+
 ## 12. Object condition letters
 
 | Letter | Condition |

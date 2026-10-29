@@ -1,7 +1,16 @@
 # Persistence and Database Design
 
-**Status:** design contract for Phase 6 (milestones 6.1 to 6.5). The schema
-below is the target; no persistence code exists yet.
+**Status:** implemented (milestones 6.1 to 6.5). The store lives in
+`RotMud.Server/Persistence`, and the document type in
+`RotMud.Core/Serialization`. This page is the contract; the code implements it.
+
+| Piece | Type | Job |
+| --- | --- | --- |
+| `SqliteDatabase` | `RotMud.Server.Persistence` | Connection string, WAL pragmas, schema, `PRAGMA user_version` |
+| `CharacterRepository` | `RotMud.Server.Persistence` | `LoadAsync`, `LoadPasswordHashAsync`, `CreateAsync`, `SaveAsync`, `CountAsync` |
+| `CharacterSaver` | `RotMud.Server.Persistence` | Snapshots a character on the pulse thread into a bounded queue |
+| `CharacterSaveWorker` | `RotMud.Server.Persistence` | Drains the queue and writes, one row at a time, off the loop |
+| `CharacterSaveData` | `RotMud.Core.Serialization` | The JSON document plus its source-generated context |
 
 ## 1. Shape of the store
 
@@ -143,13 +152,52 @@ Rules:
 - **`stun` is a round counter**, not a vital. It is an `int` with no maximum.
 - **Currency is 3-tier.** Platinum, gold, and silver only. `Currency.Normalize`
   runs before save so no field exceeds its base: silver < 100, gold < 100.
-- **Skills are keyed by stable names**, not C `skill_table` indexes. Names
-  survive reordering of the table; indexes do not.
+- **Skills are a dense `learned` array.** `CharacterSaveData.Learned` holds one
+  percentage per `skill_table` slot, in table order, because the generated table
+  is fixed at build time and a slot index is what every skill check needs. A
+  document written by a table of a different length is normalised on load by
+  taking the shorter of the two. The earlier plan to key skills by name was
+  dropped with the generated table: a name lookup would cost a scan on the read
+  path for a case the build already prevents.
+- **Held groups are a parallel `knownGroups` array.** `CharacterSaveData.KnownGroups`
+  holds one flag per `group_table` slot, in table order, for the same reason and
+  with the same normalisation. It is not derived from `learned`: a character can
+  hold a group while one of its members is still at one percent, and `gain`
+  refuses a group that is already held.
+- **The `wiznet` vector and the `who` card travel with the character.** `CharacterSaveData.Wiznet`
+  is the twenty-bit staff preference word the `wiznet` command toggles, and `WhoDescription` is the
+  ten-column card `string <name> who` writes. Both are preferences a player would expect to survive
+  a reconnect, and neither is derivable from anything else in the document.
+- **Board read state is six stamps, not six lists.** `CharacterSaveData.NoteReadStamps`
+  holds the newest posting stamp the character has read on each board, dense by
+  board kind. A note is unread when its own stamp is newer, so nothing per note
+  has to be stored and `catchup` is one assignment. The boards themselves are not
+  in the character document: they are world state, stored as one text file per
+  board under `data/boards`.
+- **Carried objects are persisted as a recursive item tree.** `CharacterSaveData`
+  stores a flat `items` list in carrying order, and each entry nests its own
+  `contents`. An entry keeps the prototype vnum, the per-instance level, the wear
+  slot, the timer, the enchanted flag, and the five `value` slots, because those
+  are the only things that can differ from the prototype. Hydration goes through
+  `ApplyTo(character, world)`: the world turns each vnum back into an instance, and
+  an entry whose vnum is no longer loaded is dropped rather than guessed at.
+  Equipment is not a separate list; a worn object is a carried object whose
+  `wearLoc` is not `WearSlots.None`.
+- **The example above is still aspirational in two places.** It shows named skill
+  keys and an `equipment` object; the implemented document uses the dense
+  `learned` array and the single `items` tree instead.
 - **Affects mirror `AFFECT_DATA`**: type, where, level, duration, modifier,
   location, bitvector.
 - **Containers are recursive.** `contents` may nest. Enforce the legacy
   `MAX_NEST` limit of 100 while saving and refuse deeper graphs with a
   diagnostic.
+- **`schemaVersion` is mandatory.** Unknown versions are refused, not guessed.
+- **Player preferences travel with the character.** `title`, `description`, `prefix`, `color`,
+  `channelColours`, `aliases`, and `forgotten` are the state the preference verbs write. `aliases`
+  is an ordered list of name and substitution pairs, capped at five on load as well as on write,
+  and `forgotten` is the list of names the channel broadcast skips. `channelColours` is a short
+  byte array in palette order, where 0 keeps the channel's own colour; a document with more
+  entries than the palette has slots is trimmed rather than rejected.
 - **`schemaVersion` is mandatory.** Unknown versions are refused, not guessed.
 
 ## 5. Read path

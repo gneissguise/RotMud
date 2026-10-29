@@ -8,11 +8,13 @@ with a high-throughput, zero-allocation .NET engine.
 
 ## Status
 
-Phases 0 to 3 are complete: area ingestion, the core domain model, world
-assembly, the deterministic pulse loop with its per-connection mailbox, and the
-WebSocket transport with the login flow, ANSI output, and prompt writer.
-Command dispatch, scripting, persistence, and the browser client are next; see
-the [roadmap](ROADMAP.md) for the current phase.
+Phases 0 to 4 are complete, and Phase 6 is in place: area ingestion, the core
+domain model, world assembly, the deterministic pulse loop with its
+per-connection mailbox, the WebSocket transport with the login flow, the ordered
+command dispatcher with `look`, `say`, movement, socials, `help`, `quit`, and
+`save`, and SQLite character persistence behind Argon2id credentials. Scripting,
+the REPL, and the browser client are next; see the [roadmap](ROADMAP.md) for the
+current phase.
 
 ## Project documents
 
@@ -21,6 +23,7 @@ the [roadmap](ROADMAP.md) for the current phase.
 - [Changelog](CHANGELOG.md)
 - [Reference documentation](docs/README.md)
 - [License](LICENSE)
+- [Third-party notices](THIRD-PARTY-NOTICES.md)
 
 ## Design principles
 
@@ -92,8 +95,29 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
 - `tests/RotMud.Tests`: xUnit test suite.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
+- `content/`: engine-owned game data that is not part of the read-only reference
+  tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`
+  help entries the upstream licences require.
 - `ROT1_4Src/`: original C source and area files (behavioral ground truth).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+RotMud's own C# code is MIT licensed; see [LICENSE](LICENSE).
+
+The engine is a port of RoT 1.4, which descends from ROM 2.4 beta, Merc Diku
+Mud, and DikuMud. Those upstream terms are not MIT and they bind this
+repository as a whole. They forbid selling the code or operating the game for
+profit, require the original authors to appear in the login sequence, require a
+`credits` command and the `diku`, `merc`, `rom`, and `rot` help entries, forbid
+naming the game ROM or Rivers of Mud, and require the licence texts to travel
+with the source. The full terms, and where each obligation is met, are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); the originals live in
+`ROT1_4Src/doc/`.
+
+If you run a public instance, four duties cannot be handled in code:
+
+- Keep the `diku`, `merc`, `rom`, and `rot` help entries unedited, and do not
+  strip the credit lines from the login banner.
+- Do not charge money for access, and do not sell the code.
+- Keep the game reachable from the public internet, per the RoT terms.
+- Notify the DikuMud creators and the ROM author before opening the game.

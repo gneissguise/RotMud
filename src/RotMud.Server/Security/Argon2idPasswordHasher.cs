@@ -1,0 +1,255 @@
+using System.Buffers;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Konscious.Security.Cryptography;
+
+namespace RotMud.Server.Security;
+
+/// <summary>
+/// Hashes and verifies player passwords.
+/// </summary>
+/// <remarks>
+/// Passwords are <see cref="ReadOnlySpan{T}"/> so a caller can hand over a pooled
+/// buffer, and the implementation never turns one into a <see cref="string"/>.
+/// </remarks>
+public interface IPasswordHasher
+{
+    /// <summary>Derives a PHC string for one password.</summary>
+    /// <param name="password">Plaintext, valid only for the call.</param>
+    /// <returns>An Argon2id PHC string, safe to store.</returns>
+    string Hash(ReadOnlySpan<char> password);
+
+    /// <summary>Checks a password against a stored PHC string.</summary>
+    /// <param name="password">Plaintext, valid only for the call.</param>
+    /// <param name="phcString">Stored hash.</param>
+    /// <returns><see langword="true"/> when the password matches.</returns>
+    /// <remarks>
+    /// An unparsable or foreign hash returns <see langword="false"/> instead of
+    /// throwing, so a corrupt row cannot crash a login.
+    /// </remarks>
+    bool Verify(ReadOnlySpan<char> password, ReadOnlySpan<char> phcString);
+}
+
+/// <summary>
+/// Argon2id password hashing, the only hashing scheme this engine accepts.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Parameters meet the project floor: 64 MiB of memory, three iterations, two
+/// lanes, and a 16-byte salt from <see cref="RandomNumberGenerator"/>. The stored
+/// form is a PHC string, <c>$argon2id$v=19$m=65536,t=3,p=2$salt$hash</c>, so the
+/// parameters travel with the hash and can be raised later without invalidating
+/// existing credentials.
+/// </para>
+/// <para>
+/// Comparison goes through <see cref="CryptographicOperations.FixedTimeEquals"/>,
+/// and the derived bytes are cleared before they leave scope. A wrong length is
+/// rejected without comparing.
+/// </para>
+/// </remarks>
+public sealed class Argon2idPasswordHasher : IPasswordHasher
+{
+    /// <summary>Bytes of salt written for a new hash.</summary>
+    public const int SaltLength = 16;
+
+    /// <summary>Bytes of derived key.</summary>
+    public const int HashLength = 32;
+
+    /// <summary>Memory cost in kibibytes.</summary>
+    public const int MemorySizeKibibytes = 64 * 1024;
+
+    /// <summary>Iteration count.</summary>
+    public const int Iterations = 3;
+
+    /// <summary>Lane count.</summary>
+    public const int Parallelism = 2;
+
+    private const string Algorithm = "argon2id";
+
+    /// <inheritdoc/>
+    /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
+    public string Hash(ReadOnlySpan<char> password)
+    {
+        // Argon2 rejects a zero-length password, and a password policy that lets
+        // one through is a bug worth surfacing rather than hashing.
+        if (password.IsEmpty)
+        {
+            throw new ArgumentException("A password must not be empty.", nameof(password));
+        }
+
+        byte[] salt = RandomNumberGenerator.GetBytes(SaltLength);
+
+        return Hash(password, salt, MemorySizeKibibytes, Iterations, Parallelism);
+    }
+
+    /// <inheritdoc/>
+    public bool Verify(ReadOnlySpan<char> password, ReadOnlySpan<char> phcString)
+    {
+        if (password.IsEmpty || phcString.IsEmpty || !TryParse(phcString, out PhcHash parsed))
+        {
+            return false;
+        }
+
+        byte[] candidate = Derive(password, parsed.Salt, parsed.MemoryKibibytes, parsed.Iterations, parsed.Parallelism);
+
+        try
+        {
+            return candidate.Length == parsed.Hash.Length
+                && CryptographicOperations.FixedTimeEquals(candidate, parsed.Hash);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(candidate);
+        }
+    }
+
+    private static string Hash(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
+    {
+        byte[] derived = Derive(password, salt, memoryKibibytes, iterations, parallelism);
+
+        try
+        {
+            // Prefix, three decimal parameters, two base64 fields, three '$'.
+            Span<char> span = new char[128 + (salt.Length + derived.Length) * 2];
+            int written = 0;
+
+            written += Write(span[written..], "$argon2id$v=19$m=");
+            memoryKibibytes.TryFormat(span[written..], out int memoryWritten, provider: CultureInfo.InvariantCulture);
+            written += memoryWritten;
+
+            written += Write(span[written..], ",t=");
+            iterations.TryFormat(span[written..], out int iterationsWritten, provider: CultureInfo.InvariantCulture);
+            written += iterationsWritten;
+
+            written += Write(span[written..], ",p=");
+            parallelism.TryFormat(span[written..], out int parallelismWritten, provider: CultureInfo.InvariantCulture);
+            written += parallelismWritten;
+
+            span[written++] = '$';
+            Convert.TryToBase64Chars(salt, span[written..], out int saltWritten);
+            written += saltWritten;
+
+            span[written++] = '$';
+            Convert.TryToBase64Chars(derived, span[written..], out int hashWritten);
+            written += hashWritten;
+
+            return new string(span[..written]);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(derived);
+        }
+    }
+
+    private static int Write(Span<char> destination, string text)
+    {
+        text.AsSpan().CopyTo(destination);
+        return text.Length;
+    }
+
+    private static byte[] Derive(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
+    {
+        // Argon2 takes bytes, and the bytes are wiped as soon as the key is
+        // derived, so the plaintext outlives the call in no form.
+        byte[] utf8 = new byte[Encoding.UTF8.GetByteCount(password)];
+
+        try
+        {
+            Encoding.UTF8.GetBytes(password, utf8);
+
+            using Argon2id argon = new(utf8)
+            {
+                Salt = salt,
+                MemorySize = memoryKibibytes,
+                Iterations = iterations,
+                DegreeOfParallelism = parallelism,
+            };
+
+            return argon.GetBytes(HashLength);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(utf8);
+        }
+    }
+
+    private static bool TryParse(ReadOnlySpan<char> phcString, out PhcHash parsed)
+    {
+        parsed = default;
+
+        // $argon2id$v=19$m=65536,t=3,p=2$<salt>$<hash>
+        const string Header = "$argon2id$v=19$";
+
+        if (!phcString.StartsWith(Header, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> rest = phcString[Header.Length..];
+
+        int parametersEnd = rest.IndexOf('$');
+        if (parametersEnd < 0)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> parameters = rest[..parametersEnd];
+        rest = rest[(parametersEnd + 1)..];
+
+        int saltEnd = rest.IndexOf('$');
+        if (saltEnd < 0)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> saltText = rest[..saltEnd];
+        ReadOnlySpan<char> hashText = rest[(saltEnd + 1)..];
+
+        if (!TryReadParameter(parameters, "m=", out int memory)
+            || !TryReadParameter(parameters, "t=", out int iterations)
+            || !TryReadParameter(parameters, "p=", out int parallelism)
+            || memory <= 0
+            || iterations <= 0
+            || parallelism <= 0)
+        {
+            return false;
+        }
+
+        byte[] salt = new byte[SaltLength];
+        byte[] hash = new byte[HashLength];
+
+        if (!Convert.TryFromBase64Chars(saltText, salt, out int saltLength)
+            || !Convert.TryFromBase64Chars(hashText, hash, out int hashLength))
+        {
+            return false;
+        }
+
+        parsed = new PhcHash(salt[..saltLength], hash[..hashLength], memory, iterations, parallelism);
+        return true;
+    }
+
+    private static bool TryReadParameter(ReadOnlySpan<char> parameters, string prefix, out int value)
+    {
+        value = 0;
+
+        int start = parameters.IndexOf(prefix, StringComparison.Ordinal);
+
+        if (start < 0)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> tail = parameters[(start + prefix.Length)..];
+        int end = tail.IndexOf(',');
+
+        if (end >= 0)
+        {
+            tail = tail[..end];
+        }
+
+        return int.TryParse(tail, System.Globalization.NumberStyles.None, CultureInfo.InvariantCulture, out value);
+    }
+
+    private readonly record struct PhcHash(byte[] Salt, byte[] Hash, int MemoryKibibytes, int Iterations, int Parallelism);
+}

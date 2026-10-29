@@ -1,0 +1,94 @@
+// Ported from RoT 1.4 (ROT1_4Src/src/act_obj.c).
+// RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+
+using RotMud.Commands.Interp;
+using RotMud.Core.Combat;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Lookup;
+
+/// <summary>
+/// The <c>can_loot</c> port from <c>act_obj.c:74</c>: who may open a player's corpse.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// A corpse remembers the name of the player whose body it was and, for a clan kill, the name
+/// of the killer. Both are text rather than references because either player may be offline
+/// when the body is searched, and the rules are about the names on the body rather than about
+/// who is connected.
+/// </para>
+/// <para>
+/// The order of the exemptions is the source's: an immortal may always loot, a body with no
+/// owner is free, then the owner, then the killer, then the owner's own loot flag, then the
+/// owner's group.
+/// </para>
+/// </remarks>
+public static class LootRights
+{
+    /// <summary>Whether a character may take from a container or corpse.</summary>
+    /// <param name="ch">Character reaching in.</param>
+    /// <param name="item">Corpse or container being searched.</param>
+    /// <param name="world">World used to find the owner and killer by name.</param>
+    /// <returns>Whether the take is allowed.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public static bool CanLoot(Character ch, GameObject item, MudWorld world)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(world);
+
+        if (ch.IsImmortal)
+        {
+            return true;
+        }
+
+        if (item.Owner.Length == 0)
+        {
+            return true;
+        }
+
+        Character? owner = FindByName(world, item.Owner);
+        Character? killer = item.Killer.Length == 0 ? null : FindByName(world, item.Killer);
+
+        if (owner is null)
+        {
+            return true;
+        }
+
+        if (string.Equals(ch.Name, owner.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (killer is not null
+            && string.Equals(ch.Name, killer.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!owner.IsNpc && ((ulong)owner.Act & (ulong)PlayerFlags.CanLoot) != 0)
+        {
+            return true;
+        }
+
+        return CombatMath.IsSameGroup(ch, owner);
+    }
+
+    private static Character? FindByName(MudWorld world, string name)
+    {
+        foreach (Character character in world.Characters)
+        {
+            if (string.Equals(character.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return character;
+            }
+        }
+
+        return null;
+    }
+}

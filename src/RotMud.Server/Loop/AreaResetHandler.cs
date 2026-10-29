@@ -1,0 +1,70 @@
+using RotMud.Core.Domain;
+using RotMud.Core.Resets;
+
+namespace RotMud.Server.Loop;
+
+/// <summary>
+/// Ages every area once per <c>PULSE_AREA</c> and repopulates the ones that are due, the
+/// <c>area_update</c> port.
+/// </summary>
+/// <remarks>
+/// <para>
+/// This is what puts mobiles and objects into the world for the first time: the world loads
+/// prototypes, and a reset turns them into instances. Everything runs on the pulse thread,
+/// so a reset never races a command.
+/// </para>
+/// <para>
+/// The scheduler fires every phase on the first pulse and a loaded area starts at age 15, so
+/// the first execution after boot is the one that populates the world. Its size is logged
+/// once, because that number is the quickest way to see whether the corpus resets loaded.
+/// </para>
+/// <para>
+/// Gameplay randomness is injected, like dice and level gains, so a test can drive the age
+/// ladder without hunting for a seed. Production registers <see cref="Random.Shared"/>.
+/// </para>
+/// </remarks>
+public sealed class AreaResetHandler : IPulseHandler
+{
+    private readonly MudWorld _world;
+    private readonly ILogger<AreaResetHandler> _logger;
+    private readonly Random _random;
+    private bool _reported;
+
+    /// <summary>Creates the handler.</summary>
+    /// <param name="world">World whose areas are updated.</param>
+    /// <param name="logger">Logger for the one-off population line.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public AreaResetHandler(MudWorld world, ILogger<AreaResetHandler> logger, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(random);
+
+        _world = world;
+        _logger = logger;
+        _random = random;
+    }
+
+    /// <inheritdoc />
+    public PulsePhase Phase => PulsePhase.Area;
+
+    /// <inheritdoc />
+    public void Execute()
+    {
+        int resets = AreaUpdate.Tick(_world, _random);
+
+        if (_reported || resets == 0)
+        {
+            return;
+        }
+
+        _reported = true;
+
+        _logger.LogInformation(
+            "Reset {Areas} areas: {Mobiles} mobiles and {Objects} objects are alive.",
+            resets,
+            _world.Characters.Count,
+            _world.GameObjects.Count);
+    }
+}

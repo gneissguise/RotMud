@@ -84,6 +84,9 @@ public static class AreaLoader
         private const int SizeMedium = 2;
         private const int DoorCount = DoorData.DirectionCount;
 
+        // load_socials reads one name then eight message lines per record.
+        private const int SocialFieldCount = 8;
+
         // load_resets applies door resets only to the six standard directions.
         private const int ResetDoorCount = 6;
 
@@ -98,6 +101,8 @@ public static class AreaLoader
         private readonly List<MobProgData> _mobProgs = [];
         private readonly Dictionary<int, MobProgData> _mobProgsByVnum = [];
         private readonly Dictionary<int, string> _specials = [];
+        private readonly List<HelpData> _helps = [];
+        private readonly List<SocialData> _socials = [];
         private readonly List<(int RoomVnum, ResetData Reset)> _pendingResets = [];
         private readonly List<(int RoomVnum, int Door, int LockState)> _pendingDoorResets = [];
         private readonly List<OrphanReset> _orphanResets = [];
@@ -178,11 +183,11 @@ public static class AreaLoader
                 }
                 else if (section.Equals("HELPS", StringComparison.OrdinalIgnoreCase))
                 {
-                    SkipHelps(ref lexer);
+                    LoadHelps(ref lexer);
                 }
                 else if (section.Equals("SOCIALS", StringComparison.OrdinalIgnoreCase))
                 {
-                    SkipSocials(ref lexer);
+                    LoadSocials(ref lexer);
                 }
                 else
                 {
@@ -207,6 +212,8 @@ public static class AreaLoader
                 Shops = _shops,
                 MobProgs = _mobProgs,
                 Specials = _specials,
+                Helps = _helps,
+                Socials = _socials,
                 OrphanResets = _orphanResets,
                 OrphanDoorResets = _orphanDoorResets,
             };
@@ -1303,42 +1310,79 @@ public static class AreaLoader
             }
         }
 
-        private void SkipHelps(ref AreaSpanLexer lexer)
+        private void LoadHelps(ref AreaSpanLexer lexer)
         {
             while (true)
             {
-                _ = lexer.ReadNumber();
-                ReadOnlySpan<char> keyword = lexer.ReadTildeString();
-                if (!keyword.IsEmpty && keyword[0] == '$')
+                int level = lexer.ReadNumber();
+                string keywords = lexer.ReadTildeString().ToString();
+
+                if (keywords.Length > 0 && keywords[0] == '$')
                 {
                     break;
                 }
 
-                _ = lexer.ReadTildeString();
+                string text = lexer.ReadTildeString().ToString();
+                _helps.Add(new HelpData { Level = level, Keywords = keywords, Text = text });
             }
         }
 
-        private void SkipSocials(ref AreaSpanLexer lexer)
+        private void LoadSocials(ref AreaSpanLexer lexer)
         {
             while (true)
             {
                 ReadOnlySpan<char> name = lexer.ReadWordSpan();
+
                 if (name.SequenceEqual("#0"))
                 {
                     break;
                 }
 
+                // Anything after the name on its line is discarded, matching the
+                // fread_to_eol in load_socials.
                 lexer.ReadToEol();
 
-                for (int line = 0; line < 8; line++)
+                string[] messages = new string[SocialFieldCount];
+                bool truncated = false;
+
+                for (int field = 0; field < SocialFieldCount; field++)
                 {
-                    if (lexer.ReadLineSpan().SequenceEqual("#"))
+                    messages[field] = "";
+
+                    if (truncated)
                     {
-                        break;
+                        continue;
+                    }
+
+                    ReadOnlySpan<char> line = lexer.ReadLineSpan().TrimEnd();
+
+                    if (line.SequenceEqual("#"))
+                    {
+                        truncated = true;
+                        continue;
+                    }
+
+                    if (!line.IsEmpty && !line.SequenceEqual("$"))
+                    {
+                        messages[field] = line.ToString();
                     }
                 }
+
+                _socials.Add(new SocialData
+                {
+                    Name = name.ToString(),
+                    CharNoArg = messages[0],
+                    OthersNoArg = messages[1],
+                    CharFound = messages[2],
+                    OthersFound = messages[3],
+                    VictFound = messages[4],
+                    CharNotFound = messages[5],
+                    CharAuto = messages[6],
+                    OthersAuto = messages[7],
+                });
             }
         }
+
 
         private void AttachResets()
         {

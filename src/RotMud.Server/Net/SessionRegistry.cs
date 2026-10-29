@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using RotMud.Core.Domain;
 
 namespace RotMud.Server.Net;
 
@@ -21,6 +22,7 @@ namespace RotMud.Server.Net;
 public sealed class SessionRegistry
 {
     private readonly ConcurrentDictionary<ConnectionChannel, DescriptorData> _sessions = new();
+    private readonly ConcurrentDictionary<long, DescriptorData> _sessionsByCharacter = new();
     private long _lastId;
 
     /// <summary>Number of registered sessions.</summary>
@@ -52,4 +54,87 @@ public sealed class SessionRegistry
     /// <returns>Whether a session was removed.</returns>
     public bool Remove(ConnectionChannel channel, out DescriptorData? session) =>
         _sessions.Remove(channel, out session);
+
+    /// <summary>
+    /// Indexes a session by its character so commands can address a recipient.
+    /// Call on the pulse thread once the character is attached.
+    /// </summary>
+    /// <param name="session">Session with a character.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="session"/> is null.</exception>
+    public void BindCharacter(DescriptorData session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Character is Character character)
+        {
+            _sessionsByCharacter[character.Id] = session;
+        }
+    }
+
+    /// <summary>Drops the character index for a session. Pulse thread only.</summary>
+    /// <param name="session">Session being torn down.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="session"/> is null.</exception>
+    public void UnbindCharacter(DescriptorData session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (session.Character is Character character)
+        {
+            _sessionsByCharacter.TryRemove(character.Id, out _);
+        }
+    }
+
+    /// <summary>Looks up the session that owns a character.</summary>
+    /// <param name="characterId">Runtime character id.</param>
+    /// <param name="session">The session, or null when the character has no connection.</param>
+    /// <returns>Whether a session was found.</returns>
+    public bool TryGetByCharacter(long characterId, out DescriptorData session) =>
+        _sessionsByCharacter.TryGetValue(characterId, out session!);
+
+    /// <summary>
+    /// Finds the live session already driving a character with the given name. This is
+    /// the <c>check_playing</c> scan in <c>comm.c</c>, which compares names rather than
+    /// ids because the connecting session has not minted a character yet.
+    /// </summary>
+    /// <param name="name">Character name to look for.</param>
+    /// <param name="session">The session in play, or null when the name is free.</param>
+    /// <returns>Whether a session was found.</returns>
+    /// <remarks>
+    /// The index only holds characters that are in play, so the login states that
+    /// <c>check_playing</c> has to skip cannot appear here. A session whose socket has
+    /// already asked to close is skipped, because its character is about to be released.
+    /// </remarks>
+    public bool TryGetPlayingByCharacterName(ReadOnlySpan<char> name, out DescriptorData session)
+    {
+        foreach (DescriptorData candidate in _sessionsByCharacter.Values)
+        {
+            if (!candidate.IsClosed
+                && candidate.Character is Character character
+                && character.Name.AsSpan().Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                session = candidate;
+                return true;
+            }
+        }
+
+        session = null!;
+        return false;
+    }
+
+    /// <summary>
+    /// Copies the registered sessions so the pulse can sweep them without holding
+    /// a live view that the socket threads are mutating.
+    /// </summary>
+    /// <returns>The sessions registered at the moment of the call.</returns>
+    public IReadOnlyList<DescriptorData> Snapshot()
+    {
+        List<DescriptorData> snapshot = new(_sessions.Count);
+
+        foreach (DescriptorData session in _sessions.Values)
+        {
+            snapshot.Add(session);
+        }
+
+        return snapshot;
+    }
 }

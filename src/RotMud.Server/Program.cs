@@ -1,8 +1,11 @@
+using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
 using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
+using RotMud.Server.Persistence;
+using RotMud.Server.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -14,15 +17,34 @@ options.AllowedOrigins = builder.Configuration
 builder.Services.AddSingleton(options);
 
 builder.Services.AddSingleton<SessionRegistry>();
+builder.Services.AddSingleton<IConnectionDirectory, SessionDirectory>();
 builder.Services.AddSingleton<PromptWriter>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton(sp => BuildWorld(options, builder.Environment, sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton(new LoginOptions { StartRoomVnum = options.StartRoomVnum });
+builder.Services.AddSingleton(sp => BuildDatabase(options, builder.Environment, sp.GetRequiredService<ILoggerFactory>()));
+builder.Services.AddSingleton<CharacterRepository>();
+builder.Services.AddSingleton<CharacterSaver>();
+builder.Services.AddSingleton(sp => new BoardSaver(
+    Resolve(options.BoardsDirectory, LocateRepositoryRoot(builder.Environment.ContentRootPath))));
+builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
+builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
+builder.Services.AddHostedService<CharacterSaveWorker>();
+builder.Services.AddHostedService<BoardSaveWorker>();
+builder.Services.AddSingleton<IPulseHandler, AutosaveHandler>();
 builder.Services.AddSingleton<ILoginAuthenticator>(sp => options.AllowAnyLogin
     ? ActivatorUtilities.CreateInstance<DevelopmentAuthenticator>(sp)
-    : new RejectingAuthenticator());
+    : ActivatorUtilities.CreateInstance<PersistentAuthenticator>(sp));
 builder.Services.AddSingleton<LoginFlow>();
-builder.Services.AddSingleton<ICommandExecutor, PlaceholderCommandExecutor>();
+builder.Services.AddSingleton<Interpreter>();
+builder.Services.AddSingleton<ICommandSink, SessionCommandSink>();
+builder.Services.AddSingleton<ICommandExecutor, GameCommandExecutor>();
+builder.Services.AddSingleton<IPulseHandler, SessionHeartbeatHandler>();
+builder.Services.AddSingleton<IPulseHandler, AreaResetHandler>();
+builder.Services.AddSingleton<IPulseHandler, CombatHandler>();
+builder.Services.AddSingleton<IPulseHandler, TickHandler>();
+builder.Services.AddSingleton<IPulseHandler, MobileUpdateHandler>();
 builder.Services.AddSingleton<DescriptorRouter>();
 
 builder.Services.AddSingleton(sp =>
@@ -34,7 +56,7 @@ builder.Services.AddSingleton(sp =>
 
     return new GameLoop(
         sp.GetRequiredService<MudWorld>(),
-        handlers: null,
+        handlers: sp.GetServices<IPulseHandler>(),
         dispatcher: router.Dispatch,
         flush: channel =>
         {
@@ -53,21 +75,22 @@ WebApplication app = builder.Build();
 if (options.AllowAnyLogin && !app.Environment.IsDevelopment())
 {
     app.Logger.LogWarning(
-        "RotMud:AllowAnyLogin is enabled outside Development; every login is accepted with a transient character.");
+        "RotMud:AllowAnyLogin is enabled outside Development; every login is accepted with a transient character that is never saved.");
 }
 
-app.UseWebSockets();
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebConstants.PingInterval });
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapRotMudWebSocket();
 
-app.MapGet("/healthz", (MudWorld world, SessionRegistry sessions) => Results.Json(new
+app.MapGet("/healthz", async (MudWorld world, SessionRegistry sessions, CharacterRepository characters) => Results.Json(new
 {
     status = "ok",
     areas = world.Areas.Count,
     rooms = world.Rooms.Count,
     characters = world.Characters.Count,
     connections = sessions.Count,
+    storedCharacters = await characters.CountAsync(),
 }));
 
 app.Run();
@@ -78,7 +101,7 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
     {
         loggers.CreateLogger("RotMud.IO.Area").LogWarning(
             "RotMud:AreasEnabled is off; starting with an empty world.");
-        return new MudWorld();
+        return new MudWorld { BootTime = TimeProvider.System.GetLocalNow() };
     }
 
     string root = LocateRepositoryRoot(environment.ContentRootPath);
@@ -90,17 +113,62 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
         : AreaCorpusLoader.LoadDirectory(directory);
 
     MudWorld world = WorldAssembler.Assemble(files);
+    world.BootTime = TimeProvider.System.GetLocalNow();
+
+    // The merc, rom, and rot help entries are licence material rather than game
+    // content, so they live beside the engine instead of inside the read-only
+    // ROT1_4Src corpus. help.are already supplies the diku entry that credits
+    // resolves.
+    const string LicensingHelpPath = "content/licensing.are";
+    string licensingPath = Resolve(LicensingHelpPath, root);
+
+    if (File.Exists(licensingPath))
+    {
+        foreach (HelpData help in AreaLoader.Load(licensingPath).Helps)
+        {
+            world.AddHelp(help);
+        }
+    }
+    else
+    {
+        loggers.CreateLogger("RotMud.IO.Area").LogWarning(
+            "Licence help file {Path} is missing; the merc, rom, and rot help entries required by the licence will not be available.",
+            licensingPath);
+    }
+
+    string boards = Resolve(options.BoardsDirectory, root);
+    int notes = NoteRepository.Load(world.Boards, boards);
 
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
-        "Loaded {Areas} areas, {Rooms} rooms, {Diagnostics} diagnostics.",
+        "Loaded {Notes} notes from {Path}.", notes, boards);
+
+    loggers.CreateLogger("RotMud.IO.Area").LogInformation(
+        "Loaded {Areas} areas, {Rooms} rooms, {HelpEntries} help entries, {Socials} socials, {Diagnostics} diagnostics.",
         world.Areas.Count,
         world.Rooms.Count,
+        world.Helps.Count,
+        world.Socials.Count,
         world.Diagnostics.Count);
 
     return world;
 }
 
 static string Resolve(string path, string root) => Path.IsPathRooted(path) ? path : Path.Combine(root, path);
+
+static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
+{
+    string root = LocateRepositoryRoot(environment.ContentRootPath);
+    SqliteDatabase database = new(Resolve(options.DatabasePath, root));
+
+    database.Initialize();
+
+    loggers.CreateLogger("RotMud.Server.Persistence").LogInformation(
+        "Character store ready at {Path} (schema {Version}).",
+        database.DatabasePath,
+        SqliteDatabase.SchemaVersion);
+
+    return database;
+}
 
 static string LocateRepositoryRoot(string contentRoot)
 {

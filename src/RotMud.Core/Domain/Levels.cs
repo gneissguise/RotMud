@@ -11,4 +11,19 @@ public static class Levels
 
     /// <summary>First immortal level, which gates immortal-only output.</summary>
     public const int Immortal = 102;
+
+    /// <summary><c>KNIGHT</c>: the trust a portal lets through a closed gate.</summary>
+    public const int Knight = MaxLevel - 7;
+
+    /// <summary><c>IMPLEMENTOR</c>: the top of the trust ladder.</summary>
+    public const int Implementor = MaxLevel;
+
+    /// <summary><c>MAX_CLASS</c>: number of playable classes.</summary>
+    public const int MaxClass = 14;
+
+    /// <summary>
+    /// <c>MAX_CLASS / 2</c>: the class value that unlocks a command whose
+    /// <c>tier</c> is not 1 (<c>interp.c:534</c>).
+    /// </summary>
+    public const int TierClassMinimum = MaxClass / 2;
 }

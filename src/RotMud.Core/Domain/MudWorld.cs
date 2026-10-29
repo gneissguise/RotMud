@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using RotMud.Core.Domain.Notes;
 
 namespace RotMud.Core.Domain;
 
@@ -38,6 +39,11 @@ public sealed class MudWorld
     private readonly List<Room> _rooms = [];
     private readonly List<Character> _characters = [];
     private readonly List<GameObject> _gameObjects = [];
+    private readonly Dictionary<int, int> _mobileCounts = [];
+    private readonly Dictionary<int, int> _objectCounts = [];
+    private readonly Dictionary<int, ShopData> _shopsByKeeper = [];
+    private readonly List<HelpData> _helps = [];
+    private readonly List<SocialData> _socials = [];
     private readonly List<string> _diagnostics = [];
     private long _lastCharacterId;
 
@@ -53,8 +59,107 @@ public sealed class MudWorld
     /// <summary>Instanced objects in creation order.</summary>
     public IReadOnlyList<GameObject> GameObjects => _gameObjects;
 
+    /// <summary>How many mobile prototypes are loaded, the <c>top_mob_index</c> count.</summary>
+    public int MobilePrototypeCount => _mobilesByVnum.Count;
+
+    /// <summary>How many object prototypes are loaded, the <c>top_obj_index</c> count.</summary>
+    public int ObjectPrototypeCount => _objectsByVnum.Count;
+
+    /// <summary>How many shopkeepers are loaded, the <c>top_shop</c> count.</summary>
+    public int ShopCount => _shopsByKeeper.Count;
+
+    /// <summary>
+    /// Help entries in load order. <c>help</c> scans these by keyword, and
+    /// <c>credits</c> resolves the <c>diku</c> entry, which is a licence
+    /// obligation rather than a convenience.
+    /// </summary>
+    public IReadOnlyList<HelpData> Helps => _helps;
+
+    /// <summary>Adds a help entry.</summary>
+    /// <param name="help">Entry to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="help"/> is null.</exception>
+    public void AddHelp(HelpData help)
+    {
+        ArgumentNullException.ThrowIfNull(help);
+
+        _helps.Add(help);
+    }
+
+    /// <summary>Social records in load order, the social fallback table.</summary>
+    public IReadOnlyList<SocialData> Socials => _socials;
+
+    /// <summary>Adds a social record.</summary>
+    /// <param name="social">Record to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="social"/> is null.</exception>
+    public void AddSocial(SocialData social)
+    {
+        ArgumentNullException.ThrowIfNull(social);
+
+        _socials.Add(social);
+    }
+
     /// <summary>Load problems that were tolerated, one line each.</summary>
     public IReadOnlyList<string> Diagnostics => _diagnostics;
+
+    /// <summary>
+    /// Outdoor light phase, matching <c>weather_info.sunlight</c>. The clock phase writes it,
+    /// and darkness, area resets, and the login greeting read it.
+    /// </summary>
+    public Sunlight Sunlight
+    {
+        get => Weather.Sunlight;
+        set => Weather.Sunlight = value;
+    }
+
+    /// <summary>The game clock, the <c>time_info</c> the tick advances one hour at a time.</summary>
+    public WorldTime Time { get; } = new();
+
+    /// <summary>Pressure, sky, and sun phase, the <c>weather_info</c> the tick walks.</summary>
+    public Weather Weather { get; } = new();
+
+    /// <summary>
+    /// Clock the display commands read for their wall-clock lines, such as the system time
+    /// <c>time</c> reports. Nothing in the simulation may read it.
+    /// </summary>
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    /// <summary>
+    /// When the server started, the <c>str_boot_time</c> that <c>time</c> reports. The default
+    /// is the Unix epoch, which is what a test world without a server reports.
+    /// </summary>
+    public DateTimeOffset BootTime { get; set; } = DateTimeOffset.UnixEpoch;
+
+    /// <summary>
+    /// Whether a global quest is running, the <c>global_quest</c> flag the <c>quest</c> command
+    /// sets and clears.
+    /// </summary>
+    public bool GlobalQuest { get; set; }
+
+    /// <summary>
+    /// Highest simultaneous player count seen since startup, the
+    /// <c>max_on</c> figure the <c>who</c> list reports.
+    /// </summary>
+    /// <remarks>
+    /// ROT resets this when the host clock passes noon, which <c>do_who</c> reads with
+    /// <c>localtime</c> rather than from <c>time_info</c>. The port keeps the peak until a
+    /// restart instead of reading the wall clock for it.
+    /// </remarks>
+    public int PeakPlayers { get; set; }
+
+    /// <summary>
+    /// The six note boards, matching the source's six note list globals.
+    /// </summary>
+    public NoteBook Boards { get; } = new();
+
+    /// <summary>
+    /// Whether every command is written to the server log, the <c>fLogAll</c> switch that
+    /// <c>log all</c> toggles.
+    /// </summary>
+    /// <remarks>
+    /// The interpreter reads it for every line, which is why it lives on the world rather than
+    /// on a staff character: it is one global in the source too.
+    /// </remarks>
+    public bool LogAllCommands { get; set; }
 
     /// <summary>Records a tolerated load problem.</summary>
     /// <param name="message">One-line description.</param>
@@ -113,7 +218,31 @@ public sealed class MudWorld
                     $"Duplicate object vnum {prototype.Vnum} in area '{area.Name}'. The first definition wins.");
             }
         }
+
+        foreach (ShopData shop in area.Shops)
+        {
+            if (!_shopsByKeeper.TryAdd(shop.Keeper, shop))
+            {
+                AddDiagnostic(
+                    $"Duplicate shop for keeper {shop.Keeper} in area '{area.Name}'. The first definition wins.");
+            }
+        }
+
+        _helps.AddRange(area.Helps);
+        _socials.AddRange(area.Socials);
     }
+
+    /// <summary>
+    /// Looks up the shop a mobile keeps, the <c>pIndexData-&gt;pShop</c> lookup.
+    /// </summary>
+    /// <param name="keeperVnum">Mobile prototype vnum.</param>
+    /// <returns>The shop settings, or null when that mobile keeps no shop.</returns>
+    /// <remarks>
+    /// The source hangs the table off the mobile prototype, so anything that can name a
+    /// prototype can ask whether it trades. Indexing by vnum here keeps the prototypes
+    /// immutable and still answers in one lookup.
+    /// </remarks>
+    public ShopData? GetShop(int keeperVnum) => _shopsByKeeper.GetValueOrDefault(keeperVnum);
 
     /// <summary>Looks up a room by vnum.</summary>
     /// <param name="vnum">Room vnum.</param>
@@ -146,6 +275,20 @@ public sealed class MudWorld
     /// <param name="vnum">Object vnum.</param>
     /// <returns>The prototype, or null when the vnum is unknown.</returns>
     public ObjectData? GetObjectPrototype(int vnum) => _objectsByVnum.GetValueOrDefault(vnum);
+
+    /// <summary>
+    /// Registers one object prototype outside an area load, which is how a world assembled
+    /// incrementally or a test fixture adds an object.
+    /// </summary>
+    /// <param name="prototype">Prototype to index.</param>
+    /// <returns><see langword="false"/> when the vnum is already taken; the first wins.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="prototype"/> is null.</exception>
+    public bool AddObjectPrototype(ObjectData prototype)
+    {
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        return _objectsByVnum.TryAdd(prototype.Vnum, prototype);
+    }
 
     /// <summary>
     /// Finds the area whose declared vnum range contains <paramref name="vnum"/>.
@@ -207,6 +350,11 @@ public sealed class MudWorld
         ArgumentNullException.ThrowIfNull(character);
 
         _characters.Add(character);
+
+        if (character.Prototype is MobileData prototype)
+        {
+            CountUp(_mobileCounts, prototype.Vnum);
+        }
     }
 
     /// <summary>Removes a live character from the world list.</summary>
@@ -217,7 +365,17 @@ public sealed class MudWorld
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        return _characters.Remove(character);
+        if (!_characters.Remove(character))
+        {
+            return false;
+        }
+
+        if (character.Prototype is MobileData prototype)
+        {
+            CountDown(_mobileCounts, prototype.Vnum);
+        }
+
+        return true;
     }
 
     /// <summary>Adds a live object to the world list.</summary>
@@ -228,6 +386,58 @@ public sealed class MudWorld
         ArgumentNullException.ThrowIfNull(item);
 
         _gameObjects.Add(item);
+        CountUp(_objectCounts, item.Vnum);
+    }
+
+    /// <summary>
+    /// Removes an object from the world list, which happens when a character logs out and
+    /// its carried objects are discarded.
+    /// </summary>
+    /// <param name="item">Object to stop tracking.</param>
+    /// <returns>Whether the object was tracked.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public bool RemoveGameObject(GameObject item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (!_gameObjects.Remove(item))
+        {
+            return false;
+        }
+
+        CountDown(_objectCounts, item.Vnum);
+        return true;
+    }
+
+    /// <summary>
+    /// How many live mobiles a prototype has, the <c>mob_index_data.count</c> the reset
+    /// engine limits against.
+    /// </summary>
+    /// <param name="vnum">Mobile vnum.</param>
+    /// <returns>The instance count, or 0 when none are alive.</returns>
+    public int CountMobiles(int vnum) => _mobileCounts.GetValueOrDefault(vnum);
+
+    /// <summary>
+    /// How many live objects a prototype has, the <c>obj_index_data.count</c> the reset
+    /// engine limits against.
+    /// </summary>
+    /// <param name="vnum">Object vnum.</param>
+    /// <returns>The instance count, or 0 when none exist.</returns>
+    public int CountObjects(int vnum) => _objectCounts.GetValueOrDefault(vnum);
+
+    private static void CountUp(Dictionary<int, int> counts, int vnum) =>
+        counts[vnum] = counts.GetValueOrDefault(vnum) + 1;
+
+    private static void CountDown(Dictionary<int, int> counts, int vnum)
+    {
+        if (counts.TryGetValue(vnum, out int count) && count > 1)
+        {
+            counts[vnum] = count - 1;
+        }
+        else
+        {
+            counts.Remove(vnum);
+        }
     }
 
     /// <summary>

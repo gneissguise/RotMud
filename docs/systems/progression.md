@@ -50,11 +50,26 @@ Two tables describe a race:
   multiplier (`class_mult[MAX_CLASS]`, stored as percent times 100), up to five
   bonus skills, starting and maximum stats, and size.
 
+`RaceTable` ports the nineteen playable entries in source order, so the index is
+the value `char_data.race` stores. Each carries its who-name, point cost, size,
+`StartingStats`, `MaxStats`, and the five flag vectors. Still missing: the
+per-class experience multipliers and the bonus skill groups, which wait on the
+experience and skill systems.
+
 Modern mobiles OR the race bits into their own vectors. `#MOBOLD` records copy
 `off`, `imm`, `res`, `vuln`, `form`, and `parts` but not `act`, `aff`, or
 `shd`. See [the area specification](../formats/area-file-spec.md).
 
 ## 4. Experience per level
+
+`Experience.Cost` ports this function, and `Experience.NextLevelThreshold` is
+`Cost * (level + 1)`. `Experience.Grant` is `gain_exp`: it refuses a mobile or a
+character at `LEVEL_HERO`, floors experience at one level's cost, then loops
+levels while the threshold is met, calling `LevelUp.Apply` for each. The race's
+`ClassExperienceMultiplier` column supplies `class_mult`, and
+`Character.CreationPoints` supplies `points`.
+
+The C pseudocode follows.
 
 `exp_per_level` returns the cost of one level:
 
@@ -92,6 +107,40 @@ experience or the level reaches `LEVEL_HERO`. Each level grants gains once.
 
 ## 5. Level gain
 
+`RotMud.Core.Progression.LevelUp` ports steps 3 to 7 as `Compute` and `Apply`.
+`Compute` returns the numbers, `Apply` adds them to the three maxima and leaves
+the current values alone, which is what the C code does, then grants the level's
+`wis_app` practices and its single training session. Both take an injected
+`Random`, so tests seed it. Steps 1, 8, and 9 are deferred: there is no played
+time, no separate permanent pools, and no equipment to recompute. Step 2 is the
+caller's job, and every caller sets the title through
+`CharacterCreation.TitleFor`.
+
+The gain message lives in `LevelUps`, the message half of `gain_exp`. Every caller of
+`Experience.Grant` passes the result to `LevelUps.Announce`, which writes
+`You raise a level!!  ` with no newline followed by
+`Your gain is: H/M hp, H/M m, H/M mv P/P prac.` and then queues one save through the sink.
+`AdvanceCommand` uses the same `LevelUps.GainLine`, because ROT prints that line from
+`advance_level` for both paths.
+
+A batch of two or more levels is replayed one line at a time. `Announce` winds the character's
+maxima and practice count back by the whole batch and then adds each level's gain before
+printing it, so the totals on the right of each slash are that level's, not the last one's.
+The source can only produce this through one enormous `gain_exp` award, since it saves on each
+level and the loop is bounded by the threshold arithmetic.
+
+Deferred with the messages: the wiznet line to the immortals, the `last_level` played-time
+stamp, the separate permanent pools, and the clan armour armour-class recompute, which only
+matters once clan armour scales with the wearer's level.
+
+Attributes come from `Character.GetCurrentStat`, the `get_curr_stat` port:
+`perm_stat + mod_stat`, floored at 3 and capped at the race maximum plus four,
+plus two for the class prime, plus one for humans, never above 25. Mobiles and
+immortals cap at 25. Creation copies `pc_race_table.stats` into `perm_stat`, and
+`CharacterSaveData` stores both vectors.
+
+The original section follows, with the C ordering intact.
+
 `advance_level` performs, in order:
 
 1. Record `last_level` from played time.
@@ -113,12 +162,46 @@ clamped at one level's cost and does not lower the character's level.
 ## 6. Skills and practices
 
 - Skills live in `skill_table` with name, per-class level and rating,
-  spell function, target, minimum position, and slot.
-- `pcdata->learned[skill]` is a percentage. `skill_adept` caps improvement.
-- Practices are spent to improve skills; trains are spent on stats and other
-  trainers.
-- The port keys skills by stable names, not C indexes, because indexes move
-  when the table changes.
+  spell function, target, minimum position, and slot. The port generates all 156
+  rows from `const.c` into `SkillTable.Generated.cs` with
+  `tools/generate_tables.py`, and looks them up by name.
+- `pcdata->learned[skill]` is a percentage. `skill_adept` caps improvement; every
+  class in ROT 1.4 has 75, so `SkillGrants.SkillAdept` is a single constant.
+- Practices are spent to improve skills, at
+  `int_app[INT].learn / rating[class]` per session, with the source's unfloored
+  integer division, so a low-intelligence character practising a hard skill can
+  spend a session for nothing; trains are spent on the five attributes, capped by
+  `get_max_train`, and on the three vital maxima, which each gain ten.
+- A new character knows the `rom basics` group, its class base group, and recall
+  at fifty percent, which is what `nanny` grants before it offers the
+  customization branch. `SkillGrants` is the `group_add` and `gn_add` port, and
+  it recurses through nested groups.
+- The port keys skills by table index at runtime, because the generated table is
+  fixed, and the save document stores the learned array densely. A document
+  written by a different table is normalised on load by length.
+
+### Learning by doing
+
+`check_improve` (`skills.c:916`) is the other way a percentage moves, and the only way past
+the practice ceiling of 75. Every use of a skill calls it with a multiplier that says how much
+that use is worth learning from: one for the combat skills, two for dirt and berserk, five for
+a weapon hit and a second attack, six for the later attacks, the defences, and enhanced
+damage, and four for a haggled price.
+
+Three guards return before any roll, which keeps a combat round's roll sequence unchanged for
+a character who cannot learn from the use: a mobile, a skill the character has not learned at
+all, a skill above their class level, and a class rating of zero. A skill already at 100 also
+returns.
+
+The gate is `10 * int_app[INT].learn / (multiplier * rating * 4) + level` against one roll in
+a thousand, so high intelligence and a low multiplier both help. A success that passes the
+gate then has a `100 - learned` chance, floored at 5 and capped at 95, to add one point and
+send `You have become better at <skill>!`. A failure has a `learned / 2` chance, floored at 5
+and capped at 30, to add one to three points and send `You learn from your mistakes, and your
+<skill> skill improves.`. Either way the character earns twice the skill rating in experience.
+
+Practising a skill to 75 and then using it is therefore the intended road to 100, and a
+character who never uses a skill never passes 75.
 
 ## 7. Invariants
 
@@ -130,15 +213,43 @@ clamped at one level's cost and does not lower the character's level.
 - Keep max hit, mana, and move at or below 32,767.
 - Level changes happen on the pulse loop; saves triggered by level gain are
   queued to the writer.
+- Every caller of `Experience.Grant` hands the result to `LevelUps.Announce`. The grant cannot
+  print and the source always announces, so a caller that drops the result levels a character
+  in silence.
 
 ## 8. Tests
 
-- `exp_per_level` at points 0, 39, 40, 50, 100, and a high value.
+- `exp_per_level` at points 0, 39, 40, 50, 65, and a high value.
 - Race multiplier applied once, not twice.
 - `gain_exp` at the hero boundary and one point below it.
+- `ExperienceTests` covers the cost steps, the multiplier, the level loop, the
+  floor, the hero cap, and the mobile refusal.
 - `advance_level` minimum gains for low stats and low hit-point classes.
+- `TitleTable` carries all 111 levels for each of the fourteen classes, flattened
+  to `level * 2 + sex`. `CharacterCreation.Finish` applies the new-character
+  bonuses from `nanny` (three points on the class prime, one level of experience,
+  full vitals, 25 practices, 23 training sessions, and the level-one title), and
+  `Experience.Grant` refreshes the title on each level. Creation also grants the
+  starting skill groups, so `practice` and `train` have something to spend.
+- `get_curr_stat` clamping: race ceiling, prime bonus, human bonus, the floor of
+  3, and the mobile and immortal ceiling.
+- `TitleTableTests` covers a title for every class and level, the source typos,
+  and the `set_title` spacing; `ScoreCommandTests` covers every sheet line.
+- The port has `CharacterStatsTests` and `LevelUpTests`; the two experience
+  cases still need `exp_per_level`.
 - Permanent maxima increase by exactly the same amount as current maxima.
 - Skill lookup by name survives table reordering.
+- `SkillImproveTests` covers the four guards, a failed gate, a success's one point, a
+  failure's one to three, the two chance ceilings, the experience award, the message going to
+  the character who improved rather than to the caller's context, and a `bash` that lands in a
+  real round raising the skill.
+- `LevelUpsTests` covers the raise and gain line pair on one line, the two-level replay with
+  its running totals, the single queued save, the format itself, and a skill improvement that
+  crosses a threshold and prints the line.
+- `SkillCommandTests` covers the table lookups, the creation grants, the practice
+  list, the trainer refusals, the adept ceiling, the training menu, the attribute
+  ceiling, and the vital increases. `AdvanceCommandTests` covers every refusal,
+  the raise path, and the demotion path.
 
 ## Related
 

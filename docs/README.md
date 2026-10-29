@@ -76,7 +76,9 @@ disagree, either the code or the document must be corrected in the same change.
 ## Persistence
 
 - [Schema and cryptography](persistence/schema.md): SQLite WAL, the JSON
-  character document, legacy pfile migration, and Argon2id parameters.
+  character document, and Argon2id parameters.
+- [Save path](persistence/save-path.md): how a save travels from the pulse loop
+  to disk, what is stored, and where the port deviates from ROT.
 
 ## Operations and development
 
@@ -93,6 +95,13 @@ disagree, either the code or the document must be corrected in the same change.
 ## Glossary
 
 - [Glossary](GLOSSARY.md): project vocabulary.
+
+## Legal
+
+- [Third-party notices](../THIRD-PARTY-NOTICES.md): the DikuMud, Merc, ROM, and
+  RoT licence texts, the attribution chain, and where each obligation is met.
+- [Project licence](../LICENSE): MIT for the original C#, with the upstream
+  scope spelled out.
 
 ## Source map
 

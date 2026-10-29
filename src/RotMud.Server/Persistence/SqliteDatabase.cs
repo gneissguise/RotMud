@@ -1,0 +1,122 @@
+using Microsoft.Data.Sqlite;
+
+namespace RotMud.Server.Persistence;
+
+/// <summary>
+/// Owns the SQLite file: the connection string, the per-connection pragmas, and
+/// the schema.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The layout follows <c>docs/persistence/schema.md</c>: a small relational shell
+/// for identity and cross-player queries, plus one JSON document per character.
+/// The pragmas are the WAL set from that document, applied on every open so a
+/// connection can never inherit a different durability posture.
+/// </para>
+/// <para>
+/// Nothing here is called from the pulse thread. <see cref="Initialize"/> runs
+/// once during boot, and every query is issued from a background task by
+/// <see cref="CharacterRepository"/>.
+/// </para>
+/// </remarks>
+public sealed class SqliteDatabase
+{
+    /// <summary>Schema version recorded in <c>PRAGMA user_version</c>.</summary>
+    public const int SchemaVersion = 1;
+
+    private readonly string _connectionString;
+
+    /// <summary>Creates the database handle for one file.</summary>
+    /// <param name="databasePath">Path to the SQLite file. Its directory is created when missing.</param>
+    /// <exception cref="ArgumentException"><paramref name="databasePath"/> is blank.</exception>
+    public SqliteDatabase(string databasePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+
+        DatabasePath = Path.GetFullPath(databasePath);
+
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = DatabasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Cache = SqliteCacheMode.Shared,
+            Pooling = true,
+        }.ToString();
+    }
+
+    /// <summary>Absolute path of the database file.</summary>
+    public string DatabasePath { get; }
+
+    /// <summary>Opens one configured connection.</summary>
+    /// <returns>An open connection. The caller owns it.</returns>
+    public SqliteConnection Open()
+    {
+        SqliteConnection connection = new(_connectionString);
+        connection.Open();
+        ApplyConnectionPragmas(connection);
+        return connection;
+    }
+
+    /// <summary>
+    /// Creates the directory, switches the file to WAL, and creates the schema.
+    /// Runs once at boot, before the pulse loop starts.
+    /// </summary>
+    public void Initialize()
+    {
+        string? directory = Path.GetDirectoryName(DatabasePath);
+
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        using SqliteConnection connection = Open();
+
+        using (SqliteCommand journal = connection.CreateCommand())
+        {
+            // journal_mode is a property of the file, not the connection, so it is
+            // set once here rather than on every open.
+            journal.CommandText = "PRAGMA journal_mode = WAL;";
+            journal.ExecuteScalar();
+        }
+
+        using SqliteCommand schema = connection.CreateCommand();
+        schema.CommandText = SchemaScript.Replace("{{version}}", SchemaVersion.ToString(), StringComparison.Ordinal);
+        schema.ExecuteNonQuery();
+    }
+
+    private static void ApplyConnectionPragmas(SqliteConnection connection)
+    {
+        using SqliteCommand pragmas = connection.CreateCommand();
+
+        pragmas.CommandText =
+            "PRAGMA synchronous = NORMAL;"
+            + "PRAGMA foreign_keys = ON;"
+            + "PRAGMA busy_timeout = 5000;"
+            + "PRAGMA temp_store = MEMORY;";
+
+        pragmas.ExecuteNonQuery();
+    }
+
+    private const string SchemaScript =
+        """
+        CREATE TABLE IF NOT EXISTS characters (
+            id              INTEGER PRIMARY KEY,
+            name_normalized TEXT    NOT NULL,
+            account_id      INTEGER,
+            level           INTEGER NOT NULL DEFAULT 0,
+            clan_id         INTEGER,
+            password_hash   TEXT    NOT NULL,
+            updated_at      TEXT    NOT NULL,
+            data            TEXT    NOT NULL,
+            CHECK (length(name_normalized) BETWEEN 1 AND 32),
+            CHECK (level BETWEEN 0 AND 110)
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_characters_name   ON characters (name_normalized);
+        CREATE INDEX        IF NOT EXISTS ix_characters_level  ON characters (level);
+        CREATE INDEX        IF NOT EXISTS ix_characters_clan   ON characters (clan_id);
+
+        PRAGMA user_version = {{version}};
+        """;
+}

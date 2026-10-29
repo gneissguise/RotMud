@@ -43,6 +43,113 @@ This document uses the abbreviations after this point.
 Position values: dead 0, mortal 1, incap 2, stunned 3, sleeping 4, resting 5,
 sitting 6, fighting 7, standing 8.
 
+### The position verbs
+
+`stand`, `rest`, `sit`, `sleep`, and `wake` are the only ways a character's position moves
+outside combat and `update_pos`. Each takes an optional piece of furniture, and the piece must
+be an `ITEM_FURNITURE` carrying a bit for that verb and preposition, so a bed that accepts
+`sleep in` need not accept `sit on`:
+
+| Verb | Bits that accept the piece | Capacity field |
+| --- | --- | --- |
+| `stand` | `STAND_AT`, `STAND_ON`, `STAND_IN` | `value[0]` |
+| `rest` | `REST_AT`, `REST_ON`, `REST_IN` | `value[0]` |
+| `sit` | `SIT_AT`, `SIT_ON`, `SIT_IN` | `value[0]` |
+| `sleep` | `SLEEP_AT`, `SLEEP_ON`, `SLEEP_IN` | `value[0]` |
+
+The occupied piece is remembered in `Character.On`, which is what `hit_gain` and `mana_gain`
+read to divide their gain by the furniture's rate in `value[3]` and `value[4]`. `CountUsers`
+counts the characters in the room whose `On` is that object, so a bench with a capacity of one
+takes one body and refuses the second unless that body is already on it.
+
+`stand` from sleeping clears `On` and re-describes the room, because a sleeper has not seen it
+yet. `sleep` is the only one of the five that never looks. `wake` with no argument is `stand`,
+and `wake <someone>` stands them up through the same routine, which is why the two share a body.
+A character held by the `sleep` spell answers `You can't wake up!` and stays where they are.
+
+Two source quirks survive the port: one `stand` branch tells the room the character stands
+`on` what the character was told they stand `in`, and one `sit` branch tells the room `at`
+where the actor reads `on`.
+
+### Doors
+
+`open`, `close`, `lock`, and `unlock` take either a direction or a door keyword, plus an object
+name. The object half covers a portal (`ITEM_PORTAL`, `EX_*` bits in `value[1]`, key in
+`value[4]`) and a container or pit (`CONT_*` bits in `value[1]`, key in `value[2]`). The exit
+half reads `Exit.Flags` and `Exit.Key`, where a negative key is how ROT spells "this door has no
+lock", so `lock` on such a door answers `It can't be locked.` rather than asking for a key nought.
+
+A door has two sides. Opening or closing one also moves the matching exit in the destination
+room, but only when that exit points back, and the far room is told `The $d opens.` or
+`The $d closes.` Locking and unlocking move the far side too and say nothing there, which is the
+source's own asymmetry.
+
+`find_door` resolves the argument: a direction word names its slot outright, with an
+evil-aligned character preferring the underground slot six places later when one exists, and
+anything else is a keyword search over the six standard slots. A slot that exists but is not a
+door answers `You can't do that.`, and an argument that matches neither an object nor a door
+answers `I see no <word> here.`
+
+### Containers, food, and drink
+
+`put` is the only way into a container. It runs the four pouch rules first (cubic zirconium only
+in the silk pouch, every other gem only in the leather pouch, and each pouch refusing anything
+else), then the quest flag, then a container that carries a weight discount, then two fit checks:
+the object's total weight plus the container's true weight against `value[0] * 10`, and the
+object alone against `value[3] * 10`. A pit that cannot be picked up stamps what it holds with a
+timer of 100 to 200 pulses so a donation pit cleans itself out.
+
+`eat` and `drink` are the only verbs outside the tick that move the condition counters, which is
+what makes hunger and thirst playable rather than merely modelled:
+
+| Verb | `COND_FULL` | `COND_HUNGER` | `COND_THIRST` | `COND_DRUNK` |
+| --- | --- | --- | --- | --- |
+| `eat` | `+ value[0]` | `+ value[1]` | unchanged | unchanged |
+| `drink` | `+ amount * full / 4` | `+ amount * food / 2` | `+ amount * thirst / 10` | `+ amount * proof / 36` |
+
+A drink's `amount` is the liquid's swallow size, capped by what the container holds, and tripled
+for a fountain. A fountain is never emptied by drinking; a fountain of blood is, because the
+drink destroys it. Drinking above ten points of drunkenness fails outright, eating above forty
+points of fullness is refused, and either can poison the character through `value[3]`.
+
+`fill` tops a carried container up in one step, and `pour` moves only as much as the destination
+can still take. Both read the same liquid table, so a container of ale poured into a flask of
+water is refused rather than mixed.
+
+`pick` is the one door verb with a skill behind it, and it is the only place in the port where a
+refusal still costs the wait, because the source sets the lag before it looks at anything:
+
+1. Charge `skill_table[gsn_pick_lock].beats`, which is twelve pulses.
+2. Refuse while an awake mobile stands in the room whose level is more than five above the
+   picker's.
+3. Roll the learned percentage; a roll above it answers `You failed.` and trains the skill down
+   a step.
+4. Run the portal, container, or exit half.
+
+An immortal skips the closed, no-lock, and pickproof gates on a door, so a builder can open what
+a player cannot pick. A portal has no "already unlocked" check at all, which means picking an
+unlocked gate still reports success.
+
+### Reading the room
+
+`exits`, `scan`, `look`, and the auto-exit flag all share one walk of the six exit slots, and all
+of them apply the evil-aligned preference for the underground slot six places later:
+
+| Verb | What it reports |
+| --- | --- |
+| `exits` | Each open door with its destination, and the room number for an immortal |
+| `exits auto` | The single `[Exits: north east]` line `look` appends for the flag |
+| `scan` | Every character up to three rooms away, by depth and direction |
+| `look <direction>` | The exit's own description |
+
+A closed door is not an exit for `exits`, but it is for `look`. A portal object named for a
+direction counts as an exit when the room has none, which is how a builder fakes a door.
+
+`scan` has three depths, and each has its own sentence: `right here.`, `nearby to the north.`,
+`not far north.`, and `far to the north.` Above the first depth the scanner normally sees
+`Something is moving`, and only the farsight affect names the character.
+
+
 ## 3. The stun counter
 
 Lifecycle:
@@ -103,11 +210,405 @@ Assist rules, in `check_assist`, are ordered: NPC assist-player flags, player
 alignment, and same-vnum flags. The last group has a 50 percent chance to
 engage and picks a random member of the victim's group.
 
-## 5. Regeneration
+### What the port implements
 
-`char_update` runs on the tick phase (every 240 pulses, 60 s). Regeneration is
-applied only when `Position >= POS_STUNNED` (that is, not mortal, incap, or
-dead).
+`RotMud.Commands.Combat.Fight` owns the engine, and `CombatHandler` runs it on the
+violence phase. The command layer hosts it because almost every step speaks, and
+the arithmetic it does not need a voice for lives in `CombatMath`, `KillReward`,
+and `AttackTable` in the domain.
+
+| Step | Where | Notes |
+| --- | --- | --- |
+| `kill`, `murder`, `murde` | `KillCommand`, `MurderCommand` | The safe-room, service, pet, kill-steal, and charm refusals, the murder gate, and the lag of one round |
+| `flee` | `FleeCommand` calling `Fight.Flee` | Six attempts, daze as a failure chance, the exp loss, and the Thoth penalty for a fight the fleer started |
+| `wimpy`, `consider` | `WimpyCommand`, `ConsiderCommand` | The threshold is a fifth of the maximum by default; the estimate bands seven outcomes |
+| `multi_hit`, `mob_hit` | `Fight` | Dual wield, haste, the second to fifth attack ladder with the slow divisors, and the one-in-nine skill pick a free mobile makes after it |
+| `one_hit` | `Fight` | thac0 interpolation, armour slot by damage class, the five bit attack roll, weapon dice times weapon skill, enhanced damage, position multipliers |
+| `damage` | `Fight` | The 1,200 cap, both compression steps, sanctuary and protection, parry and dodge and shield block, immunity, the hit point ladder, wimp-out, and death |
+| `raw_kill` | `Fight` | A mobile leaves the world; a player returns to their clan's death room with vitals at one and armour reset |
+| `group_gain`, `xp_compute` | `Fight`, `KillReward` | Experience, the alignment shift, and the misaligned-object zap |
+
+### The eleven skills
+
+`bash`, `dirt`, `trip`, `kick`, `disarm`, `backstab`, `circle`, `berserk`, `gouge`,
+`feed`, and `rescue` are methods on `Fight` alongside the rounds they belong to,
+because a skill is a refusal chain followed by one percentage roll and then a
+`damage` call. The refusals run in the source's order: the level or offense-flag
+gate, the target, the position, the safe-room and kill-steal rules, the charmed
+refusal, the stun counter, and for some verb the sight check or the victim's
+condition. Each verb then builds its chance from a different mix of size, weight,
+strength, dexterity, speed, level, terrain, and the three weapon skills, and the
+source's subtraction rules decide whether a dodge, a grip, or a flying victim
+spoils it.
+
+Three of them sit apart from the rest. `gouge` is the blind twin of `dirt` with
+none of the terrain, landing a zero duration hit-roll affect of four. `feed`
+bites for negative energy between a third and two thirds of the two levels
+combined, on a third of the skill, or on any victim who is asleep once the skill
+is worth two percent. `rescue` does not add a blow at all: it releases both sides
+of the victim's bout and puts the rescuer into the attacker's place, which is what
+makes the next swing land on the rescuer instead.
+
+`mob_hit` finishes a round with one pick out of nine once the mobile has no lag
+left, and the offense flags and act bits decide whether the pick becomes a verb.
+A missed rung of the multi-attack ladder does not skip that pick: the source
+nests the ladder and then falls through, which is why a mobile that cannot even
+double attack still kicks.
+
+The attack roll deserves one note. `one_hit` draws five bits and rejects anything
+at or above twenty, so the roll is 0 to 19. A zero always misses and a nineteen
+always hits; that is what makes a scripted test generator able to force either
+outcome without touching thac0 or armour.
+
+### Deferred in combat
+
+- The weight drop `affect_modify` performs when a strength affect changes under a wielded
+  weapon.
+- The food-to-trash conversion of a body part cut from something inedible, which needs a
+  per-instance item type.
+- The acid and poison effects, which nothing calls yet: the poison proc applies its affect
+  directly, as the source does.
+- MobProg triggers on a fight, on a kill, and on death; and wiznet.
+
+### Death, the body, and the money
+
+A death resolves in four steps, and the order matters because each one reads state the
+next depends on.
+
+1. `death_cry` picks a line from a body table. A mobile with a body rolls the full table
+   and a player rolls it only past level nineteen; everyone else hears the plain cry. The
+   table often names a part, which then lands on the floor as an object with a timer, and
+   a second roll may leave a pool of blood. Neighbouring rooms hear a muffled version. A part
+   cut from a poisonous body is poisoned, so eating it hurts.
+2. `make_corpse` builds the body. A mobile with `ACT_NO_BODY` leaves nothing, or drops its
+   belongings where it fell when it also has `ACT_NB_DROP`. Otherwise everything carried
+   moves in, with potions and scrolls given a decay timer, and a mobile's whole purse goes
+   with it while a player's is halved and only on a clan kill. The corpse takes its name
+   from the body, which is why an object carries per-instance keywords, text, and weight.
+   Two carried objects never reach the body: stock carrying `ITEM_INVENTORY` is destroyed
+   rather than buried, and an object in the float slot falls to the floor instead, where one
+   that also carries `ITEM_ROT_DEATH` evaporates and scatters its contents.
+3. `raw_kill` removes the body itself: a mobile leaves the world, so the reset counters see
+   one fewer instance, and a player returns to their clan's death room.
+4. The auto-loot tail runs for a player who killed a mobile: auto-loot empties the body,
+   auto-gold takes only the coins and only when auto-loot is off, and auto-sacrifice burns
+   the body unless auto-loot left something in it. The four flags behind it are set with
+   `autoloot`, `autogold`, `autosac`, and `autosplit`, and `autolist` shows them.
+
+Money is an object as well as a number. `MoneyFactory` turns a purse into the right one of
+seven coins or piles, choosing a single coin of one metal where it reads better, and the
+three value slots are silver, gold, and platinum in that order. Picking coins up banks them
+and destroys the object; dropping or giving coins builds a new one.
+
+A player corpse remembers its owner's name and, for a clan kill, the killer's name. Both
+are text rather than references because either player may be offline, and `can_loot` grants
+access to the owner, the killer, an immortal, anyone sharing the owner's group, and anyone
+at all while the owner still has `PLR_CANLOOT` set.
+
+## 5. Affects and spells
+
+An affect is one spell or item effect sitting on a character. It does two things at
+once: it sets a flag bit on a vector (`affected_by`, `imm_flags`, `res_flags`,
+`vuln_flags`, or `shielded_by`), and it adds a modifier to one field. Both are
+applied when the affect arrives and undone when it leaves, which is why the rest
+of the engine reads `HitRoll`, `DamRoll`, the armour array, and `ModStats` without
+ever scanning the affect list. `AffectEngine` owns those transitions and nothing
+else may mutate `Character.Affects`.
+
+The pieces are:
+
+| Operation | Source | Behaviour |
+| --- | --- | --- |
+| `Add` | `affect_to_char` | Prepends a copy, then applies the bit and the modifier |
+| `Remove` | `affect_remove` | Unapplies, unlinks, then re-checks the bit against the affects that remain |
+| `Join` | `affect_join` | Averages the level with the old affect, adds duration and modifier, replaces it |
+| `Strip` | `affect_strip` | Removes every affect of one spell |
+| `Find` | `affect_find` | First affect of a spell, which is what a saving throw or a cure looks for |
+| `Check` | `affect_check` | Re-sets a bit another affect still carries |
+
+The durations tick on the tick phase. A positive duration counts down, a negative one
+never expires, and reaching zero sends the spell's `msg_off` line once and then removes
+the affect. One in five ticks also drops the affect's level by one, so a spell weakens
+with age.
+
+What the tick does to a body is one chain, not three independent checks. Plague wins over
+poison, and the slow death of the incapacitated is only reached when neither is running:
+
+| Branch | Effect |
+| --- | --- |
+| plague | A line to the victim and the room, then the room is offered the strain: everyone within the room saves at two levels below the carrier or catches it on a one in sixteen roll. The strain weakens by one level each hour, so a plague burns out. The victim loses one mana and one movement per point of damage, capped at their level. |
+| poison | The victim shivers and takes `level / 10 + 1` poison damage, unless they are also slowed. |
+| incap | A coin flip costs a hit point. |
+| mortal | A hit point, every hour. |
+
+Casting resolves in this order: the spell name, the caster's class level and learned
+percentage, the minimum position, the mana cost, the target, the safe-target refusal,
+the mana check, the incantation, the lag, and the concentration roll. Failing the roll
+costs half the mana and no effect. A class without mana gains casts at three quarters of
+its level, which only ever matters for a switched immortal because every non-mana class
+has a spell level of 102 or higher in the table. A classmate hears the spell's real name
+and everyone else hears the syllable substitution, which is the whole of ROT's language
+system.
+
+An object affect is stored rather than applied: `TO_OBJECT` sets an extra flag on the object,
+a `TO_WEAPON` affect reaches the weapon flags in `value[4]`, and the modifier is felt only
+while the object is worn. `bless`, `curse`, `fireproof`, and `remove curse` all take an object
+target, and bless and curse each try to dispel the other's aura first. `poison`, `invis`, and
+`detect poison` take one too: the first two store an affect, the third reads the food or
+drink flag back.
+
+The status cohort is ported and uniform: refuse when the target already carries the bit or
+the affect, otherwise store the affect and say so to the target, with `Ok.` to a caster who is
+somebody else. The cures (`cure blindness`, `cure disease`, `cure poison`) instead run a dispel
+check rather than storing anything, so one failed save leaves the ailment alone.
+`detect evil`, `detect good`, `detect hidden`, `detect invis`, and `detect magic` all last one
+hour a level; `infravision` lasts two; `fly` lasts three more than the level; `giant strength`
+and `haste` add one point of their attribute plus one at levels eighteen, twenty five, and
+thirty two; `haste` halves its duration when cast on the caster and dispels a slow spell
+instead of hasting; `refresh` restores movement; `invis` and `mass invis` set the invisible
+shield bit; and `protection evil` and `protection good` exclude each other.
+
+### The offensive family
+
+Fourteen routines share one shape: build the damage, give the victim one saving throw against
+the damage class, halve what survives it, then hand the result to `damage_old`. The differences
+between them are all in the build:
+
+| Spell | Damage |
+| --- | --- |
+| `acid blast` | `level d 12` |
+| `lightning bolt` | a level ladder, silent below seventeen and rising a point every level to sixty four |
+| `colour spray` | a level ladder between half and twice its damage rung |
+| `flamestrike` | `(6 + level / 2) d 8` |
+| `cause light` | `1d8 + level / 3` |
+| `cause serious` | `2d8 + level / 2` |
+| `cause critical` | `3d8 + level - 6` |
+| `harm` | the victim's hit points less a d4, floored at twenty and capped at a hundred; a save halves it and caps it at fifty |
+| `dispel evil` / `dispel good` | `level d 4`, or the victim's own hit points when those are the smaller of the two |
+| `earthquake` | `level + 2d8` |
+| `chain lightning` | `level d 6` a hop, one third on a save, losing four levels a hop |
+
+Three of them do more than damage. `colour spray` casts blindness at half the cast level on a
+victim who fails the save, so the same roll that doubles the damage also takes its sight.
+`harm` reads the victim's own hit points, which makes it the one spell that is deadlier the
+healthier its target is. `dispel evil` and `dispel good` turn on a caster of that alignment
+instead of the target, protect the opposite alignment outright, and find a neutral victim not
+worth the mana.
+
+`earthquake` and `chain lightning` are the two spells that reach past one target, and both ask
+`Fight.IsSafeSpell` about every occupant rather than about the named victim: the caster is
+always spared, a pet or charmed monster is spared, and so is anyone a player may not touch
+under the clan, tier, and level rules. `earthquake` gives a flying victim nothing at all while
+still rattling everyone else in the area, and `chain lightning` grounds out through the caster
+when it finds nothing left to arc to.
+
+The two dispels share one ladder of thirty affects. `dispel magic` makes a single saving throw
+first and does nothing at all if it fails, then walks the ladder, then tries the sanctuary
+shield; `cancellation` casts two levels stronger, skips the saving throw, and refuses a target
+the caster is not already allowed to affect. Each rung is a `check_dispel`, which means a
+defeated rung still wears the affect down a level, so a persistent caster always wins in the
+end.
+
+### The weapon procs
+
+A weapon's `value[4]` bits decide what it does beyond its dice, and the whole block runs at the
+end of `one_hit`, gated on the attacker still fighting the same victim:
+
+| Proc | Effect |
+| --- | --- |
+| poison | `saves_spell(level / 2)` or the victim is poisoned at `level * 3 / 4` for `level / 2`; a weapon carrying its own venom affect spends two levels and an hour of it per hit and announces when it runs out |
+| vampiric | `1` to `level / 5 + 1` extra damage quietly, one point of alignment, and half the damage back to the attacker with no ceiling |
+| flaming | `1` to `level / 4 + 1` extra damage and a fire effect |
+| frost | `1` to `level / 6 + 2` extra damage and a cold effect |
+| shocking | `1` to `level / 5 + 2` extra damage and a shock effect |
+
+The three elemental procs hand off to `effects.c`, which does the rest. A cold sinks into the
+victim's strength on a failed save, a fire blinds them with smoke, and a shock leaves them dazed
+for at least twelve pulses. Each then offers every object the victim carries to the object form,
+where a roll built from the effect's level, its damage, the object's own level, and its type
+decides whether the thing survives: potions shatter, scrolls and potions burn, wands and staffs
+overload, and a burning container spills what it held into the room. Acid and poison are not
+ported, because nothing calls them yet.
+
+### The elemental shields
+
+`ice shield`, `fire shield`, and `shock shield` are one routine with three colours, and they set
+a `ShieldFlags` bit rather than an `AFF_*` one, which puts them in `shielded_by` beside sanctuary
+and the two protections. That matters because the reflection at the end of `one_hit` reads them
+directly: when a blow lands on a shielded character, the attacker takes damage in return.
+
+| Shield | Returns | Class |
+| --- | --- | --- |
+| ice | `5` to `15` | cold |
+| fire | `10` to `20` | fire |
+| shock | `15` to `25` | lightning |
+
+Each fires on its own, so a character wearing two bites back twice, and none of them fires when
+the attacker already carries the same shield, which is what keeps two shielded fighters from
+trading the same damage forever. The damage goes through `damage_old` with the shield's own skill
+slot, as the source's `skill_lookup` does, which also means a defender can parry or dodge a
+reflected bite.
+
+All three refuse a monster outright with `You failed.`, and they last `level / 6` hours. The gate
+that made a shield melt away when the caster's class learned the spell above the hero level is
+commented out in the source and stays out here.
+
+### The clerical tail
+
+Nineteen routines that make things, hand out small boons, or smite. Five of them create an object
+from a limbo prototype, which is why they arrive together: `continual light` drops a light ball
+or makes a carried object glow, `create food` drops a mushroom whose food and drink values come
+from the cast level, `create spring` drops a fountain that lasts as many ticks as the level,
+`create rose` puts a flower in the caster's hands, and `create water` fills a drink container,
+twice as fast in the rain.
+
+The rest are one sentence each. `control weather` nudges the barometer by `level / 3` dice of four
+and lets the weather tick carry the change; `know alignment` picks one of seven lines from the
+victim's alignment; `mass healing` casts the real heal and refresh on every occupant of the
+caster's own kind, which is what keeps it off the monsters; `restore mana` gives back fifty one;
+`ventriloquate` makes a named bystander appear to say something, and a saving throw decides who
+sees through it; `quest pill` grants a quest point, which is now a saved counter; `farsight` and
+`protection voodoo` are an affect and a shield bit.
+
+Four of them hurt. `ray of truth` scales its damage by the square of the victim's alignment
+shifted by 350, so it is harmless against the good and murderous against the black-hearted, and
+it turns on an evil caster. `demonfire` burns and curses, and turns on any caster who is not
+evil. `holy word` fills the caster's own faith with frenzy and blessing, strikes the opposite
+faith with a curse and `level` dice of six, strikes everybody else with a weaker curse if the
+caster is neutral, and costs the caster half their hit points and all their movement either way.
+`energy drain` takes experience, half the victim's mana, and half their movement, and hands the
+caster the hit points it rolled. `recharge` is the only spell that refills a wand or staff, and
+the only one whose failure destroys the item.
+
+### The travel spells
+
+Seven routines move a character rather than change them, and they are the first in the port that
+look for somebody anywhere in the world instead of in the room. Their target kind is
+`TAR_IGNORE`, so no victim is resolved for them; they read the name the player typed from
+`SpellContext.Argument`, which `cast` fills with everything after the spell's name.
+
+| Spell | Effect |
+| --- | --- |
+| `pass door` | `AFF_PASS_DOOR` for `number_fuzzy(level / 4)`; movement already lets a phased character through a closed door, though never a no-pass one |
+| `word of recall` | the temple for an alignment of zero or above, the dark temple below it; halves the caster's movement and refuses a no-recall room or a cursed caster |
+| `teleport` | a room drawn at random, refused by a no-recall room, a summon immunity, a caster in a fight, or the victim's save at `level - 5` |
+| `summon` | pulls the named character to the caster, and refuses safe, private, solitary, or no-recall rooms at either end, an aggressive or shopkeeping monster, a player who has refused summons, a character already fighting, and a clan that may not be dragged into another's war |
+| `portal` | a one-way gate into the target's room for `2 + level / 25` ticks, paid for with a warp stone in the caster's hand |
+| `nexus` | two gates pointing at each other for `1 + level / 10` ticks, so the pair is a way home as well as a way there |
+| `locate object` | every object in the world, offered two percentage rolls, reporting the outermost container it sits in |
+
+The gates are objects rather than effects. A portal carries its contract in its values:
+`value[0]` is the charge count, `value[1]` its `EX_*` door bits, `value[2]` its `GATE_*` flags, and
+`value[3]` the vnum it leads to. `enter` reads them, refuses a closed gate to anybody below knight
+trust, a curse or a no-recall room to anybody below that trust, and a room that is private or
+that the traveller cannot see; it then moves the traveller, brings the charmed followers through
+after them, spends a charge, and lets a spent gate fade where it stands.
+
+Deferred in travel: the `do_stand` a sleeping charmed follower gets before following, and the
+follow chain through a gate that moves with the traveller.
+
+### The affect tail
+
+Ten routines rewrite a character's numbers or their position rather than their hit points. Eight
+of them are one affect and two lines, and only two carry machinery of their own.
+
+| Spell | Effect |
+| --- | --- |
+| `calm` | the whole room: no fight, hit roll and damage roll `-5` (players) or `-2` (mobiles) for `level / 4` |
+| `sleep` | `AFF_SLEEP` for `4 + level`, position to sleeping; the save is made at `level - 4` and a victim three levels above the caster is immune |
+| `slow` | dexterity `-1 - (level >= 18) - (level >= 25) - (level >= 32)` for `level / 2`; against a hasted victim it dispels the haste instead |
+| `weaken` | strength `-level / 5` for `level / 2` |
+| `stone skin` | armour class `-40` for `level`, no bitvector |
+| `charm person` | `AFF_CHARM` for `number_fuzzy(level / 4)`, the victim made a follower; refused in a `ROOM_LAW` room |
+| `faerie fire` | armour class `+2 * level` for `level`; the one offensive affect with no saving throw |
+| `frenzy` | hit roll and damage roll `+level / 6` and armour class `+10 * (level / 12)` for `level / 3`; the god only grants it to the caster's own alignment |
+| `change sex` | the sex shifted by a draw, for `2 * level` |
+| `heat metal` | the victim's metal belongings burn, `level + 2` to save against entirely |
+
+Calm is the only spell whose difficulty is measured from the room rather than from a target. It
+adds up the level of everybody fighting, half for a player, and rolls that against
+`4 * level - highest level + 2 * fighters`; an immortal's calm always works. It then walks the
+room and abandons the whole spell the first time it meets an occupant that is undead, immune to
+magic, already calm, berserk, or frenzied, which means a single immune bystander protects
+everybody.
+
+Heat metal walks the victim's carried objects. Each one is offered a roll of `1` to `2 * level`
+against its own level and its own saving throw; a weapon that is already flaming is skipped, and
+`ITEM_NONMETAL` and `ITEM_BURN_PROOF` stop the burn outright. A worn piece the victim can still
+pull off is thrown to the floor for a third of a roll against its level, and one that stays on
+hurts a great deal more. If nothing burned, the caster is told the spell had no effect.
+
+### The two enchantments
+
+`enchant armor` and `enchant weapon` are the only two spells that rewrite an object's
+permanent affects, and both are one roll against a failure percentage built from what the
+piece already carries:
+
+| Term | Armour | Weapon |
+| --- | --- | --- |
+| Base | 25 | 25 |
+| Per existing bonus | `5 * bonus^2` on armour class | `2 * bonus^2` on hit roll and on damage roll |
+| Per other affect | 20 | 25 |
+| Cast level | `- level` | `- 3 * level / 2` |
+| Blessed | -15 | -15 |
+| Glowing | -5 | -5 |
+| Clamped to | 5 to 85 | 5 to 95 |
+
+One percentage roll then decides everything. Under a fifth of the failure the piece is
+destroyed; under a third it is stripped of every affect and every extra flag, and marked
+enchanted so the prototype's list never comes back; at or under the whole of it nothing
+happens; above it the piece is enchanted, and above `90 - level / 5` (the armour) or
+`100 - level / 5` (the weapon) the enchantment is exceptional and the piece glows too.
+
+A successful enchantment grants one point of armour class, or one point of both hit roll and
+damage roll on a weapon, and two of each on an exceptional roll. A weapon roll past four makes
+the weapon hum. The object's level rises by one, and never past the hero level.
+
+The first time a piece is enchanted its prototype affects are copied onto the object and the
+object is marked enchanted, which is the flag `equip_char` already reads: from then on the
+object's own list is the whole truth, so a further enchantment cannot double the prototype's
+bonuses.
+
+Deferred: `empower`, which binds a spell into its own object; `conjure`, `floating disc`,
+`animate`, and `resurrect`, which all create a pet; `transport`, whose routine in the source is
+an empty `return` behind a target kind the port does not resolve; and the breath weapons.
+
+### Identify
+
+`identify` is the one spell in `magic.c` that makes no roll: every line it writes is a fact
+read off the object. It prints the name, type, extra flags, weight in tenths of a pound, value,
+and level, then one block chosen by item type:
+
+| Item type | What the block reports |
+| --- | --- |
+| Scroll, potion, pill | The cast level and up to four spell names |
+| Wand, staff | The charge count, the cast level, and the spell |
+| Drink container | The colour and name of the liquid in `value[2]` |
+| Container, pit | Capacity, maximum weight, `CONT_*` flags, and the weight multiplier unless it is 100 |
+| Weapon | Type, damage as dice or as a range, and `WEAPON_*` flags |
+| Armor | The four armour classes, pierce, bash, slash, and magic |
+
+The clan owner and the class that may use it follow, then two apply loops. The prototype's
+list is skipped when the object is enchanted, because an enchantment has already copied that
+list onto the object and printing both would double every number. The instance's list prints
+the remaining hours, or nothing when the affect is permanent.
+
+Two asymmetries in the source are kept. The prototype loop has no `TO_WEAPON` case, so a weapon
+apply written into an area file prints as `Unknown bit 5: <vector>`; the instance loop does have
+one and prints the flags. And the weapon type words come from the spell's own `switch`, which
+says `spear/staff` and `mace/club` where the `weapon_table` column the rest of the port uses
+says `spear` and `mace`.
+
+The names it needs live in `ObjectNames` (`item_type_name`, and the `liq_table` name and colour
+columns) and `FlagNames` (extra, weapon, container, affect, immunity, resistance, vulnerability,
+and shield bits).
+
+## 6. Regeneration
+
+Regeneration belongs to `char_update` on the tick phase (every 240 pulses, 60 s) and
+applies only when `Position >= POS_STUNNED` (that is, not mortal, incap, or dead).
+It is implemented in `Regeneration` for the formulas and `CharUpdate` for the
+tick that drives them.
 
 PC hit gain, before modifiers:
 
@@ -139,12 +640,208 @@ furniture, condition, poison, plague, and haste modifiers.
 
 NPC gains are simpler: `5 + level` for hit and mana, `level` for movement, with
 multipliers for sleeping, resting, and fighting. `AFF_REGENERATION` doubles NPC
-hit gain.
+hit gain. Mobiles have no conditions, so hunger and thirst never apply to them.
+
+Regeneration itself does not train anything: `char_update` in the source calls no improvement
+hook, so a fast healing roll grants the extra hit points and nothing more. The improvement that
+does exist is described under "Learning by doing" below.
 
 After regeneration, `char_update` calls `update_pos` for characters at
 `POS_STUNNED`, so a character who regenerates above zero stands up.
 
-## 6. Currency
+### Conditions and the light timer
+
+Four counters in `pcdata->condition` drift each tick, and a new character starts
+at 48 for full, thirst, and hunger and 0 for drink:
+
+| Condition | Change per tick | Announcement |
+| --- | --- | --- |
+| drunk | -1 | `You are sober.` on reaching 0 from a non-zero value |
+| full | -2, or -4 above medium size | none |
+| thirst | -1 | `You are thirsty.` on reaching 0 |
+| hunger | -1, or -2 above medium size | `You are hungry.` on reaching 0 |
+
+Counters clamp between 0 and 48, and a counter of -1 is frozen for that
+character. The hunger and thirst lines repeat every tick while the counter sits
+at zero, matching the source. Mobiles and immortals are skipped.
+
+The same tick burns one hour off a lit `ITEM_LIGHT` in the light slot: the charge
+in `value[2]` falls, `a torch flickers.` is sent while five or fewer remain, and
+at zero the room's light count falls, the object is extracted, and the holder and
+the room are told the light went out.
+
+
+### Travel cost
+
+Walking charges movement points from `movement_loss[]` in `const.c`, indexed by
+sector type and clamped at `SECT_MAX - 1`:
+
+| Sector | Cost | Sector | Cost |
+| --- | --- | --- | --- |
+| inside | 1 | water (swim) | 4 |
+| city | 2 | water (no swim) | 6 |
+| field | 2 | unused | 1 |
+| forest | 3 | air | 6 |
+| hills | 4 | desert | 10 |
+| mountain | 6 | | |
+
+The cost for one step is `(loss[from] + loss[to]) / 2`. Flying or haste halves
+it, slow doubles it, and a character whose movement points are below the cost
+sees `You are too exhausted.` and stays put. Only players pay; mobiles move for
+free.
+
+## 7. Equipment
+
+### Wearing an object
+
+`equip_char` does three things in order, and `unequip_char` undoes each of them exactly.
+
+1. The armour contribution is subtracted from the four armour slots. Only `ITEM_ARMOR`
+   contributes, and the slot decides the multiplier: a body covering counts triple, a head,
+   about-cloak, or face covering double, and everything else face value, all read out of the
+   object's own `value[AC_PIERCE]` through `value[AC_EXOTIC]`.
+2. The wear slot is taken.
+3. Every affect the object carries is applied to the wearer, through the same
+   `affect_modify` the spells use, so a ring of strength raises the attribute and a cursed
+   sword lowers the saving throw. An enchanted object skips its prototype's list, because the
+   instance list is then the whole truth.
+
+Two lists exist for a reason. The prototype's affects are shared by every copy of an object,
+so a sword from a reset is affected the same way as any other. The instance list is where a
+spell writes, so blessing one sword in a stack does not bless the others.
+
+Removal re-checks the flag bits with `affect_check`, which is what keeps a bit alive when a
+second source still provides it, and a lit light adjusts the room's light count on the way in
+and out.
+
+### Item decay
+
+`obj_update` runs on the same tick as `char_update`, after it. Each object ages twice.
+
+An affect on the object counts its duration down, and one tick in five also drops its level,
+which is how a curse cast by a low caster weakens before it goes. At duration zero the skill's
+`msg_obj` line is sent once per run of the same spell, so `blessed` tells the holder
+`a long sword's holy aura fades.` and the room as well when the object floats. A negative
+duration never expires.
+
+The decay timer comes next, and only objects with a positive timer are touched at all, which
+is why reset stock never rots. When the count reaches zero the object says its last line:
+
+| Item type | Line |
+| --- | --- |
+| fountain | `$p dries up.` |
+| corpse (player or mobile) | `$p decays into dust.` |
+| food | `$p decomposes.` |
+| potion | `$p has evaporated from disuse.` |
+| portal | `$p fades out of existence.` |
+| floating container or pit | `$p flickers and vanishes, spilling its contents on the floor.` |
+| floating container or pit, empty | `$p flickers and vanishes.` |
+| anything else, containers included | `$p crumbles into dust.` |
+
+The line goes to whoever holds the object, and to the room as well when it is floating. A
+shopkeeper is the exception: the keeper says nothing and banks a fifth of the object's cost in
+silver, which is how shop stock disappears without the customer watching it crumble.
+
+Two cases leave something behind. A player's corpse and a floating container spill their
+contents, into the container that held the dead object if there was one, otherwise into the
+holder's room if it was floating or the holder's pack if it was worn, otherwise into the room
+it lay in, and only then into nothing. Everything else takes its contents with it, recursively,
+which is the second loop in `extract_obj`.
+
+## 8. Communication
+
+Five checks decide whether a channel message goes out, and they run in this order, because
+that is the order the player experiences:
+
+1. Quiet mode refuses the speaker: `You must turn off quiet mode first.`
+2. A revoked channel refuses the speaker: `The gods have revoked your channel priviliges.`
+3. A mortal sending one of the two screened words is refused.
+4. A mortal in the corner room is refused, whatever they say.
+5. Speaking a channel clears the speaker's own off bit, so talking turns it back on.
+
+An empty argument toggles the listener bit instead and still costs the channel's lag,
+`max(2, 9 - level)` pulses. A shout is the exception: it costs a combat round and its toggle
+is free.
+
+Delivery is a walk of the world list. Every row skips mobiles, skips the speaker, and skips
+anyone carrying that channel's `COMM_NO*` bit or `COMM_QUIET`. A tell is the only message with
+a private address, so it alone can be held: an away or fighting recipient stores the line in
+`Character.BufferedTells` and `replay` drains it, which is what `afk` counts.
+
+The ranges are the reason the three spoken verbs stay apart:
+
+| Verb | Reaches | Lag | Refusals |
+| --- | --- | --- | --- |
+| `emote` | the room | none | emotions off |
+| `yell` | the area | none | shouts off, corner |
+| `shout` | the world | one combat round | shouts off, corner |
+
+A tell also sets the recipient's reply address, which is the only thing `reply` reads.
+
+### Groups and followers
+
+Following and grouping are two different links, and the source keeps them apart:
+
+| Link | Field | Set by | Meaning |
+| --- | --- | --- | --- |
+| follow | `Character.Master` | `follow`, `charm person` | this character obeys that one |
+| group | `Character.Leader` | `group` | this character shares that one's rewards |
+
+A group is a star. Every member points at the leader and the leader points at itself or at
+nothing, so `is_same_group` resolves both sides and compares the two. That single rule is what
+the kill reward, `gtell`, `mass invis`, coin splitting, and the loot rights in `get` already
+read.
+
+Following is what makes a mobile obedient: `order` only reaches a follower that is charmed and
+only from its own master, and it re-runs the line as that follower, so the follower's own
+permissions decide whether anything happens. A charmed follower that stops following loses the
+charm, which is why `stop_follower` strips the affect rather than only clearing the link.
+
+Three events break the web, and all three go through `Followers`:
+
+- `follow` on a new master stops the old follow first.
+- `nofollow` sets `PLR_NOFOLLOW` and releases everyone attached, so the flag protects the
+  player from the next asker and the release takes effect at once.
+- Death, in `raw_kill`, releases the dying character's own master, its followers, and its
+  group, whose members each become their own leader rather than being dissolved.
+
+### Clans
+
+A clan is an index into `clan_table`, held on the character as `Character.Clan`. Row 0 is the
+clanless entry, row 1 is `loner` (the only independent clan a player can be put in), row 2 is
+`example`, rows 3 to 13 are placeholders, and row 14 is `rot` itself. A row carries the death
+room, the hall entrance, the pit vnum, and two flags: `independent`, which excludes a character
+from the clan channels, and `pkill`, which decides whether the clan may fight other players.
+
+Three fields describe a character's place in a clan, and they are set independently:
+
+| Field | Set by | Meaning |
+| --- | --- | --- |
+| `Character.Clan` | `guild`, `member`, a login document | the clan they belong to |
+| `Character.Clead` | `clead`, and `member` for the leader | the clan they lead |
+| `Character.Invited` | `member`, an invitation from a leader | the clan awaiting their answer |
+
+`is_clan` is a zero test on the first, `is_clead` a zero test on the second, so a character can
+lead a clan they are not in and nothing in the source prevents it.
+
+Two channels hang off the clan table. `clan` is the `{F` channel and reaches the members of the
+speaker's own clan; it is the only channel with no lag and no profanity screen. `cgossip` is the
+`{E` channel and reaches every clan at once plus the immortals, and it does screen the two words
+the public channels screen. Both refuse a clanless mortal, and both are toggled by an empty
+argument, which sets `COMM_NOCLAN` or `COMM_NOCGOSSIP` and silences the listener.
+
+Equipping also reads the clan. An object whose prototype carries a clan index can only be worn
+by a member of that clan, and one carrying a class index only by that class; an immortal passes
+both, and a mobile has neither to compare. A piece the wearer may not use is zapped off and
+dropped rather than equipped, which is the source's `equip_char` behaviour.
+
+The runtime roster of `clans.c` does not exist in practice. `load_clanlist`, `save_clanlist`,
+and `update_clanlist` all skip a clan whose extended name reads `Unused`, and every row of
+`clan_table` carries exactly that, so no roster is ever loaded, no `<clan>.cln` file is ever
+written, and `do_clanlist` prints its frame with no clan rows, no member counts, and no leader
+names. The port keeps no roster either, and `clan list` prints the frame.
+
+## 9. Currency
 
 Three tiers, no copper:
 
@@ -166,13 +863,41 @@ carry_weight = object_weight
 MobProgs see money as `gold + silver * 100`. Shop and trainer costs are
 deducted through the currency helpers, never by editing fields directly.
 
-## 7. Entity graph
+### Shops
+
+A shop is a row in the area's `#SHOPS` block, keyed by the keeper's mobile vnum, and the world
+indexes those rows so any mobile can be asked whether it trades. Price is a chain of
+multipliers and nothing else:
+
+```
+buy   price = item cost * profit_buy / 100
+sell  price = item cost * profit_sell / 100, only if the item's type is one the shop buys
+```
+
+A shop that already stocks a matching item pays three quarters for another, or half for one it
+has an unlimited line of. A wand or staff is finally scaled by the charges it has left. The
+bucket loop is why a shop's offer falls twice when a player sells the same sword twice.
+
+`buy` and `list` read the keeper's own inventory: a line marked `ITEM_INVENTORY` is unlimited
+and is cloned on purchase, and anything else leaves the shelf. `sell` puts the item into that
+inventory, merging it with an identical twin, and gives it a decay timer of 50 to 100 ticks so
+unsold stock eventually rots. A keeper who cannot afford the offer says so rather than paying
+what they do not have.
+
+`buy` also gates on level: above 19 for a class below the tier boundary, above 27 for one at or
+above it, and only when the item is above the buyer's own level. The count has to be written
+`buy 3*sword`, because `mult_argument` only carries a count on the asterisk form.
+
+A shopkeeper is protected from attack in `is_safe` before any other mobile rule applies.
+
+## 10. Entity graph
 
 The world is a cyclic object graph, not a tree:
 
 - `Character.Fighting` and `Victim.Fighting` point at each other.
 - `Character.InRoom` and `Room.People` point at each other.
-- `Character.Leader` and `Follower.Leader` form a two-way chain.
+- `Character.Master` points at the character being followed, and `Character.Leader` at the
+  group leader, which is why both sides of a party have to be walked as a whole.
 - `Object.CarriedBy` or `Object.InRoom` and the owner's content list point at
   each other.
 - `Affect` lists hang off characters and objects.
@@ -181,7 +906,42 @@ C# collects these cycles. The port does not need manual reference clearing, but
 it must never expose the graph to two threads at once. Every mutation happens
 on the pulse loop; readers outside the loop receive immutable snapshots.
 
-## 8. Time and area resets
+## 11. Time and area resets
+
+### The clock and the weather
+
+`weather_update` runs first in the tick, so one real minute is one game hour. It advances
+`WorldTime` and then walks the weather:
+
+| Hour | Sun phase | Line |
+| --- | --- | --- |
+| 5 | daylight | `The day has begun.` |
+| 6 | dawn | `The sun rises in the east.` |
+| 19 | dusk | `The sun slowly disappears in the west.` |
+| 20 | night | `The night has begun.` |
+
+The sun phase is what `room_is_dark` reads, so an outdoor room becomes dark at dusk on its
+own. A day is 24 hours, a month is 35 days, and a year is 17 months, which is a little under
+four real hours from the first month of year zero to the next.
+
+The barometer is a bounded random walk. Each hour it takes a step of `diff * dice(1, 4)` plus
+and minus two `dice(2, 6)` rolls, clipped to plus or minus twelve, and the pressure is clipped
+to 960 through 1040. `diff` is minus two above 1015 in the first nine months and above 985 in
+the last eight, so the second half of the year is stormier. The sky follows thresholds:
+cloudless clouds over below 1010 on a one in four chance per hour and always below 990, cloud
+turns to rain below 990 on a chance and always below 970, rain turns to lightning below 970,
+and everything clears again above 1030 or 1010 depending on the state.
+
+Every line goes to awake players standing outdoors. A sleeping character, a character under a
+roof (`ROOM_INDOORS`), and a mobile hear nothing, which is the source's `IS_OUTSIDE` and
+`IS_AWAKE` pair.
+
+The port starts at six in the morning on the first day of the first year rather than seeding
+from the host clock, so a restart never changes the world's date or its sun phase. `time` and
+`weather` report the clock and the sky, and a shopkeeper's opening and closing hours are read
+off it.
+
+### Area resets
 
 `area_update` runs on the area phase (480 pulses, 120 s). Each area has an
 `age` counter:
@@ -196,7 +956,400 @@ on the pulse loop; readers outside the loop receive immutable snapshots.
 At 120 s per area pulse, `age >= 15` is 30 minutes and `age >= 31` is 62
 minutes.
 
-## 9. Invariants
+### Applying the reset block
+
+`AreaReset.ResetRoom` walks `room.Prototype.Resets` and keeps three pieces of
+state the source keeps: `last` (the object most recently created), `lastMob`
+(the mobile most recently created), and `level` (that mobile's level).
+
+| Letter | Meaning | Notes |
+| --- | --- | --- |
+| `M` | Spawn a mobile | Global and per-room instance limits; a dark room gives the mobile infrared; a pet shop gives it `ACT_PET`; level is clamped one below hero |
+| `O` | Spawn an object | Skipped while the area has a player or the room already holds that prototype; level is `min(fuzzy(level), 100)` and cost is zeroed |
+| `P` | Fill a container | The container is found by scanning the world for the prototype; the flag limit of `-1` means 999 and any value above 50 means 6 |
+| `G` | Give to the last mobile | Needs `last` and `lastMob`; the object lands in the mobile's inventory |
+| `E` | Equip the last mobile | Same conditions, then `Wear` puts the object in the reset's wear slot |
+| `D` | Set a door state | Parsed and applied when doors become mutable; currently a no-op |
+| `R` | Shuffle up to four doors | Random permutation of the first `arg2` exits |
+
+Exit flags are restored from `Prototype.ExitInfo` after the letters run, in both
+directions, so a door closed by gameplay opens again on reset.
+
+### Room darkness
+
+`RoomIsDark` mirrors `room_is_dark`: a lit room is never dark, the dark flag wins
+next, indoor and city rooms are never dark, and otherwise the sun decides.
+
+### Mobile movement
+
+`mobile_update` runs on the mobile phase (16 pulses, 4 s). A mobile is active
+when it is a non-player, is in a room, is not charmed, is standing, and either
+its area is empty or the mobile carries `ACT_UPDATE_ALWAYS`. The source then
+applies three rules in order:
+
+1. A scavenger takes the highest-cost takable object in the room once in 64
+   attempts.
+2. `ACT_SENTINEL` mobiles never wander.
+3. The wander check fails seven times in eight; on success a five-bit roll picks
+   door 0 to 31, and anything past the sixth door is discarded. The exit must be
+   open and its destination must not carry `ROOM_NO_MOB`, and `ACT_STAY_AREA` and
+   `ACT_OUTDOORS` and `ACT_INDOORS` constrain the destination further.
+
+The move itself goes through the command layer's `MovementCommands.Move`, the
+same `move_char` port a player uses, so the room echoes match.
+
+## 12. Stealth and theft
+
+Three bits and two affect rows describe whether anybody can see a character. They are kept in
+step by hand, which is why the verbs that clear them touch all of them at once.
+
+| State | Lives in | Cleared by |
+| --- | --- | --- |
+| Hidden | `AffectedBy.Hide` | `hide` (before it rolls), `visible` |
+| Sneaking | `AffectedBy.Sneak` plus a `sneak` affect | `sneak` (before it rolls), `visible`, the affect tick |
+| Invisible | `ShieldFlags.Invisible` plus an `invis` or `mass invis` affect | `visible`, the affect tick on the shield bit |
+
+`hide` and `sneak` both strip their own state first and then roll the learned percentage, so a
+second attempt is not a top-up: a character who fails loses what the last attempt won. `sneak`
+goes through `AffectEngine`, so the tick that expires affects takes it away too; `hide` is a bit
+with no affect row behind it, so nothing but `hide` itself, `visible`, or a fight clears it.
+
+`steal` is the only verb that reads somebody else's purse. Its refusals run in this order, and
+each one is a separate early return in `act_obj.c`:
+
+1. No `what` or `whom`: `Steal what from whom?`
+2. The mark is not in the room: `They aren't here.`
+3. The mark is the actor: `That's pointless.`
+4. `Fight.IsSafe`, which covers the safe room, the shopkeeper, the pet, and the level spread.
+5. The mark is a mobile that is already fighting: `Kill stealing is not permitted.` twice.
+
+The lag from the `steal` skill is charged after those, so a refused attempt is free and a rolled
+one is not. The percentage takes `+10` when the mark is awake and `-50` when it is asleep, and
+the attempt fails outright for a player in no clan, whatever the roll says. That clause is a
+ROT 1.4 rule rather than a port accident: the source refuses a clanless thief so that a mark
+cannot be farmed by somebody with nothing to lose.
+
+A failed attempt writes `Oops.` to the thief, `$n tried to steal from $N.` to the room, and
+`$n tried to steal from you.` to the mark, then has the mark yell one of four coloured insults
+and, when the mark is a mobile, swing back through the combat round at whatever position the
+thief is in. The `wiznet` line the source sends on a player-to-player theft waits for the
+immortal channel.
+
+### Reading a command line
+
+A line is rewritten before it is interpreted, and the rewrite happens once:
+
+1. A character with a prefix gets it prepended, unless the line starts with `prefix`.
+2. A player with aliases gets the first word replaced by its substitution, unless the line
+   starts with `alias`, `una`, or `prefix`.
+3. The rewritten line is trimmed, `AFF_HIDE` is cleared, and the command table is scanned.
+
+Neither step recurses, so an alias that expands to another alias stops after one replacement.
+The prefix is also written after every prompt, which is why one string serves both jobs: a player
+who sets `tell thoth` is reminded what they were doing and saves the typing.
+
+`forget` is the other half of a line: it keeps up to five names, and the channel broadcast
+delivers nothing from a speaker a recipient has forgotten. The source spells that check out in
+each of `do_ooc`, `do_gossip`, `do_qgossip`, `do_grats`, `do_quote`, and `do_ask`; the port puts
+it in the one shared channel loop.
+
+### Colour
+
+Three things decide what a player sees. `PLR_COLOUR` turns the brace transform on at all. The
+stored `Color` selection is applied after every reset, so a player can pick a terminal colour
+without a colour code in every string. The twenty-two per-channel overrides then win over a
+channel token's built-in colour, with zero meaning "use the channel's own colour". The overrides
+live on the character rather than in the writer, because the writer runs per message and a
+palette rebuilt per message would be twenty-two bytes of garbage each time.
+
+### Emotes
+
+An emote is a line one player writes and everybody in the room reads slightly differently. Two
+courtesies apply, and both live in the per-observer rewrite:
+
+- A name in the text becomes `you` for the person it names.
+- A name followed by `'` becomes `your`, and a name followed by `s` swallows the `s`, so a plural
+  reads as one.
+
+`pmote` expands the line through `act`, which is what turns `$n` into the speaker's name for
+each reader; `smote` sends it verbatim, which is why it insists the speaker's own name appears.
+Neither reaches a mobile, because the source skips every occupant without a descriptor and a
+mobile in this engine has none.
+
+`pose` is the other kind of emote: a fixed line from `pose_table`, chosen by a band no higher
+than the character's level so a low-level character cannot show off a high-level pose, and a
+class slot that folds the second half of the class list onto the first.
+
+### Tracking
+
+Every step a character takes is written into a twenty-entry ring on the character, replacing
+the oldest entry. Movement writes it on the way out of a room; a recall writes the room it left
+with a zero destination, because a recall is not a step through an exit. That zero is load
+bearing: `track` walks the ring for an entry whose source room is the tracker's room, matches
+the destination against each exit, and reports a direction. An entry with no matching exit is
+the source's `$N seems to have vanished here.`, which is what a recall leaves behind and what
+makes a recall untraceable.
+
+The search is two passes: every player in the world first, then mobiles in the same area only,
+because a mobile is worth reporting from inside its own area. Both passes cost movement. A
+failed roll costs half a step and reports no tracks, so a hunt is never free.
+
+`peek` is the other awareness skill and is deliberately loud: a victim who can see the peeker
+is told `$n peers intently at you.` before the roll resolves. The roll only decides whether the
+inventory is listed.
+
+### Recall
+
+`recall` picks a destination in this order: a clan hall, unless the clan's hall is the altar;
+the evil temple for an evil-aligned character, the ordinary temple otherwise. A character with
+no destination, a room flagged `ROOM_NORECALL`, or the curse affect at or below hero level is
+refused. Recalling out of a fight costs experience and, for a player who was the aggressor
+against another player, a quarter of their hit points. The pet recall is a recursive call with
+the pet as the actor, which is how a pet inherits its master's hall and temple.
+
+### Off-hand weapons
+
+`second` wields a second weapon in `WEAR_WIELD_SECONDARY`. The refusals, in source order: the
+object is not carried, it is not a weapon with the wield flag, a shield is worn, an item is
+held, the level is past the class ceiling, no primary weapon is wielded, either weapon is
+two-handed, the off-hand is heavier than the primary, or the character cannot carry the extra
+weight. A successful wield prints a confidence line drawn from the product of the weapon skill
+and dual wield, halved.
+
+`envenom` covers food, drink, and edged weapons. Food takes a poison marker and cannot be
+blessed or fireproof; a weapon takes a `TO_WEAPON` affect carrying `WEAPON_POISON` and must not
+be blunt, already special, or already envenomed.
+
+### The command table dumps
+
+`commands` and `wizhelp` are one walk over the ordered table with two gates, and both read the
+`show` column that every row carries:
+
+- `commands` keeps a row whose level is under hero, at or under the reader's trust, marked shown,
+  and either first tier or available to a classed or heroic character.
+- `wizhelp` keeps a row marked shown and at or under the reader's trust, when it is either
+  immortal-only or second tier.
+
+Names print twelve wide, six to a row. Because a row's `show` column is what decides presence,
+`recall` appears in `commands` while its `/` alias does not, and the immortal rows stay out of
+the mortal dump no matter how the reader's trust compares.
+
+`areas` is a different shape: it halves the loaded area list and prints index `i` beside index
+`i + half`, so reading order runs down each column. The half is a floor division, which means an
+odd count silently drops the final area, and every brace in the assembled row becomes a bracket,
+so a credit string carrying colour tokens prints them literally.
+
+### Staff travel
+
+`at` and `goto` share a location search: a room vnum, then a visible character anywhere in the
+world, then a visible object anywhere in the world. `at` runs a level 104 row, so a builder who
+is not an immortal can still try a line against a room they are not in; it moves the character,
+dispatches the rest of the line through the interpreter, and moves them home only when the
+character is still in the world, because `at <room> quit` removes them. `goto` is immortal only,
+stops any fight on the way out, refuses a private room that already has more than one occupant,
+and prints the arrival line to the room it lands in before looking.
+
+Both print the plain swirling mist lines. The customised pair comes from `poofin` and `poofout`,
+which are not ported, so the port leaves the hook where the source has it.
+
+### Service counters
+
+`heal`, `repent`, and `curse` are the paid services, and all three run the same path with
+different tables:
+
+1. Find the shopkeeper in the room by its act flag: `ACT_IS_HEALER` for the healer,
+   `ACT_IS_PRIEST` for Thoth's priest, `ACT_IS_SATAN` for Belan's.
+2. With no argument, have the shopkeeper recite the price list. With an argument, match its
+   first word against the command's own table, first match wins.
+3. Refuse when the purse cannot cover the price, charge `PULSE_VIOLENCE` of lag, take the coins,
+   have the shopkeeper utter the words, and then hand the spell to the shopkeeper at the
+   shopkeeper's level. The priest's power does the healing, not the buyer's.
+4. A spell service is refused to the wrong alignment. The `align` word is exempt from that test,
+   because it is not a prayer: it moves alignment by two hundred in the priest's direction, caps
+   at the thousand mark, and drags the buyer's pet along.
+
+Two asymmetries in the source are kept on purpose. `curse` compares the price against gold and
+silver only, so a purse of platinum buys nothing from Belan even though `heal` and `repent` count
+it. And the voodoo service always takes the cheap branch, charging a fifth and reporting that no
+doll names the buyer, because nothing in this world is a voodoo doll.
+
+`compare` is the other side of the same shopkeeper logic: it scores armour as the sum of its
+three value slots and a weapon as its damage, and with one argument it compares against the
+first worn object of the same type that shares a wear flag other than `ITEM_TAKE`. That flag test
+is what stops a sword being compared against a hat.
+
+### Training and the group table
+
+Three currencies buy knowledge, and they are not interchangeable without a trainer:
+
+- A practice buys a percentage of a skill the character already knows, through `practice`.
+- A training session buys a vital, through `train`.
+- A training session also buys a whole group or a single skill, through `gain`.
+
+`gain` needs a mobile carrying `ACT_GAIN` in the room. Its four fixed words move value between the
+currencies: `convert` spends six practices for a session, `study` spends a session for six
+practices, and `points` spends two sessions to buy one creation point back and then recomputes
+the experience total from the cheaper level cost. Everything else is a group name first and a
+skill name second, in that order, because a name can be both.
+
+The price of a group is its `rating` column for the character's class, and zero or negative means
+the class cannot buy it at all. That column is fourteen entries wide, one per class, and it lives
+in the generated table beside the member list. A skill is priced the same way from the skill
+table's own `rating` column, and a spell cannot be bought singly at all: `gain` answers that the
+whole group is needed, which is why the listing skips every spell row.
+
+Holding a group is tracked separately from knowing its skills. `group_known` is its own ledger on
+the character, because a group can be held while one of its member skills is still at one
+percent, and buying the same group twice is refused on the ledger rather than on the skills.
+Creation and training both write that ledger, so the two paths cannot disagree.
+
+`groups` and `class` are three views of the same table over the same ledger: what the character
+holds, the whole table, and one group's members. `class` prices each member by the level the
+character's class learns it, so a member the class never learns is simply absent.
+
+### The boards
+
+Six boards share one routine: `note`, `idea`, `penalty`, `news`, `changes`, and `weddings`. Each
+is an ordered list on the world, appended to on post and numbered from the head, which is what the
+source's linked lists did.
+
+Read state is one stamp per board, not a flag per note. A note is unread when its posting stamp is
+newer than the reader's stamp for that board, so `catchup` is a single assignment and the store
+never has to remember who read what. The six stamps travel in the character document. A note also
+counts as read when the reader wrote it, and it is invisible entirely when it is not addressed to
+them:
+
+- `all` in the recipient list addresses everybody.
+- `immortal` addresses anyone at immortal trust or above.
+- A clan name addresses that clan's members.
+- An exact name match addresses that player.
+
+A draft in progress lives on the character and is not saved, so an unfinished note is lost on
+logout, exactly as the source leaves it.
+
+Writing is gated: `news` needs knight trust, `changes` needs creator trust, `weddings` needs the
+`wedpost` flag or immortality, and the `penalty` row is immortal at the table. `bug` and `typo` are
+not boards at all: they append a timestamped line to a report file.
+
+The store keeps the source's record format, one file per board named as `merc.h` names them
+(`notes.not`, `ideas.not`, `penal.not`, `news.not`, `chang.not`, `wedds.not`), with `Sender`,
+`Date`, `Stamp`, `To`, `Subject`, and `Text` fields and tilde terminated strings. Commands run on
+the pulse loop, so a post or a removal snapshots the boards and queues the write; a background
+worker performs it. The queued item carries the snapshot, so the file matches what the command saw
+rather than whatever the loop has done since.
+
+The ten day expiry sweep is not ported. The source runs it from `count` when the host clock passes
+noon, and `count` does not yet do any noon housekeeping.
+
+### The connection directory
+
+Every staff verb that reaches across sessions needs the same answer: who is connected, and with
+what? The transport already keeps a registry of descriptors, but the command layer cannot see it and
+should not learn what a socket is. `IConnectionDirectory` is that seam. It exposes one method,
+`Snapshot()`, returning `SessionInfo` records of an id, the character once the descriptor is past
+login, the state number, and the host. The interface lives in `RotMud.Commands/Interp` and the
+implementation, `SessionDirectory`, in `RotMud.Server/Net`, over the registry the server already
+had.
+
+`CommandContext.Connections` carries it and is optional. A handler that needs the view refuses
+politely when it is absent, which is the REPL and unit-test case; `GameCommandExecutor` supplies the
+real one, and `CommandContext.For` propagates it so a nested dispatch keeps the same picture. Two
+session semantics matter once more than one verb starts reading the directory:
+
+- A descriptor that is connected but still in the login state is a session. It counts toward the on
+  total and prints `(none)` where a name would go, exactly as the source's name field is empty.
+- The listing hides what the reader could not see in game: mobiles never appear, and neither does
+  anybody above the reader's level or invisible to them, so an immortal's listing is not a
+  privilege escalation.
+
+The directory has grown past that first snapshot. Besides `sockets`, it now answers `snoop` (is
+there a session to read, and can the watcher be pointed at it), `switch` and `return` (move a
+connection between bodies), and `mstat` (which host is behind this character). `disconnect`,
+`wizlock`, and the cross-session cases of `teleport` are the remaining callers, and none of them
+are blocked on missing mechanics any more.
+
+### The wiznet channel
+
+`wiznet` is one preference vector and one broadcast. The vector is `Character.Wiznet`, saved with the
+character, and its twenty options come from `wiznet_table` in `WiznetTable`: a word, a bit, and the
+trust floor that may toggle it. A bare `wiznet` flips the `on` bit, `status` prints what is set,
+`show` prints what the reader's trust reaches, and any other word flips one option.
+
+`WiznetBroadcast` is the helper every staff command announces through, and it applies the source's
+eligibility test in one place: a playing player who is a hero or has a class at or above half the
+class count, who holds `WIZ_ON`, whose vector holds the requested bit and not the skip bit, whose
+trust reaches the floor, and who is not the speaker. The line is expanded per reader with the
+speaker in the `$N` slot, because the source passes the speaker as `act`'s second party and every
+wiznet string names them that way.
+
+Trust floors matter twice over: they decide who may toggle an option and, through the caller's
+`min_level`, who receives the line. Most calls pass the speaker's own trust, so a line is whispered
+to equals and above rather than down the ladder, and `WIZ_SECURE` exists to keep the sensitive ones
+away from a reader who asked for everything else.
+
+The five echoes are a smaller thing with the same shape: pick an audience, then send an optional
+bracket and the line as typed. The bracket appears only for a reader at or above the speaker's
+level, which is how a staff member can see where an echo came from while the players cannot.
+
+### The log and snoop block
+
+`interpret` writes each accepted line twice before dispatching it: to the server log when the
+character carries `PLR_LOG`, when the global log-all switch is on, or when the row is `LOG_ALWAYS`
+and the speaker is not the implementor; and to whoever holds the snoop, as typed. `StaffLog` is that
+block, and it runs after the table scan, so a line that misses the table is still logged and
+snooped, which is what the source's terminating row policy produces.
+
+Both writes go through the sink rather than the world, because both need a descriptor: `LogCommand`
+hands the line to the server log and `SnoopLine` copies it to the reader's connection. That keeps
+the command and interpreter layers free of transport types, and it lets a test assert on a snoop
+without a socket.
+
+Two details are worth knowing because they surprise:
+
+- A `LOG_NEVER` row blanks the line before either consumer sees it, so a password typed at a command
+  prompt reaches neither the log nor a snooper.
+- The secret announcement rebuilds the line into a `wiznet` message, which runs it through the `$`
+  expansion a second time. A typed `$` therefore expands in the announcement, exactly as it does in
+  the C server, and that is kept rather than fixed.
+
+### Switching bodies
+
+`switch` moves a connection into a mobile; `return` moves it back. The descriptors belong to the
+transport, so the swap is asked of the connection directory and the commands keep only the
+refusals and the announcement. What the model adds is `Character.Original`: the body records the
+player puppeting it, which is what `mwhere` prints as `(in the body of ...)`, what `switch` tests to
+refuse a second body, and what `TrustResolver` reads before anything else.
+
+That last point is the one that matters. The source reads `desc->original` at the top of `get_trust`,
+so a switched body answers with its puppeteer's trust. Without it, `return` (immortal at the table)
+is unreachable from inside the body it is meant to leave, and every gated verb a staff member tries
+from a puppet refuses.
+
+`switch` copies the prompt and the comm word into the body, and `return` frees the prompt again; the
+comm word is left behind on the mobile because that is what the C does.
+
+### The staff dumps
+
+`stat` is a dispatcher with a fallback: `room`, `obj`, `char`, and `mob` choose a dump, and a bare
+word is tried as an object, then a character, then a room. Each dump prints one field per line,
+which is what a builder reads on a narrow terminal, and the flag vectors go through the `FlagNames`
+family so `act`, `comm`, `off`, `form`, `parts`, `wear`, and `room` all name their bits the way the
+source names them.
+
+`memory` reports the loaded table counts. Four of the source's counters have no managed meaning, so
+they are replaced rather than faked: the affect total is the live count on characters and objects
+instead of an allocator high-water mark, and the string, permit, and block counters are one managed
+heap figure. `dump` reports the same numbers to `mem.txt` through the queued report channel and says
+nothing on screen, because the pulse loop may not write to the disk; the C writes `mem.dmp`
+synchronously and the port cannot.
+
+`mwhere` and `owhere` are the two world searches, and both look where the character is standing
+before sweeping the world, with the `2.keyword` form picking the second match. `mwhere` with no
+argument lists the players on, which is a descriptor scan in the source and therefore shows a
+switched body as its puppeteer; an ordinary mobile has no connection and never appears.
+
+
+## 13. Invariants
 
 - Do not widen vitals beyond the 16-bit cap. Clamp at 32,767.
 - Do not add a stun maximum or a stun prompt token.

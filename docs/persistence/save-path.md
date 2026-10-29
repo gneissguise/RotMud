@@ -1,0 +1,116 @@
+# Persistence: character documents
+
+**Status:** implemented (Phase 6, milestones 6.1 to 6.5).
+
+Two pages cover this area: [`schema.md`](schema.md) for the database contract,
+and this page for how a character actually travels from the pulse loop to disk.
+
+## 1. The write path
+
+```text
+save / quit (pulse thread)
+    -> ICommandSink.SaveCharacter(character)
+        -> CharacterSaver.Save(character)          snapshots to CharacterSaveData
+            -> bounded Channel<CharacterSaveData>   capacity 512, drop-oldest
+                -> CharacterSaveWorker              background service
+                    -> CharacterRepository.SaveAsync
+                        -> UPDATE characters ...
+
+PULSE_TICK (every 240 pulses, 60 s)
+    -> AutosaveHandler.Execute() -> CharacterSaver.Save(each player)
+```
+
+Three rules make this safe:
+
+1. **Snapshot on the loop, write off it.** A character's fields are only coherent
+   on the pulse thread, so `CharacterSaver.Save` reads them there and produces an
+   immutable document. Everything after that point touches no live object.
+2. **One writer.** SQLite in WAL mode allows a single writer, so writes are
+   serialised twice: by the queue/worker pair and by a semaphore inside the
+   repository. Contention becomes ordering, not `SQLITE_BUSY` retries.
+3. **Drop the oldest snapshot.** Two pending saves of one character differ only
+   in age. Dropping the older one keeps the row converging on the newest state
+   and bounds memory during a save storm.
+
+A failed write is logged and the worker continues. Losing one snapshot is
+recoverable at the next save; stopping the worker would silently end persistence
+for everyone.
+
+## 2. The read path
+
+`PersistentAuthenticator` runs the whole attempt on the thread pool, because
+Argon2id at the project floor costs tens of milliseconds:
+
+1. Normalise the name (`trim`, invariant lowercase).
+2. Read `password_hash`. A missing name returns `NewCharacter` so the creation
+   sequence can run; nothing is written yet.
+3. Otherwise verify the password with Argon2id and `LoadAsync` the document.
+4. Return the document; `LoginFlow` mints the runtime id, applies the document
+   onto a fresh `Character`, and places it in the saved room.
+
+The room falls back to `RotMud:StartRoomVnum` and then to the first room in the
+world, so a document pointing at a vnum that no longer exists cannot strand a
+player outside every area.
+
+## 2a. The creation path
+
+An unused name runs the `nanny` states from `CON_GET_NEW_PASSWORD` to
+`CON_GET_ALIGNMENT`:
+
+| State | Input | Notes |
+| --- | --- | --- |
+| `GetNewPassword` | password | At least five characters, matching the C `strlen` check |
+| `ConfirmNewPassword` | the same password again | Mismatch returns to the previous state |
+| `GetNewRace` | race word | Nineteen playable races from `race_table`, prefix matched |
+| `GetNewSex` | `M`, `F`, or `N` | Maps to sex 1, 2, or 0 |
+| `GetNewClass` | class word | Only the first seven classes, since a new player has no tier |
+| `GetAlignment` | `G`, `N`, or `E` | 750, 0, or -750 |
+
+Each password entry is hashed and verified on the thread pool, so the plaintext
+lives only as long as the line that produced it and the descriptor keeps only
+the PHC string. `CharacterRegistrar` commits the finished document and the
+credential in one `INSERT`, and a duplicate name is a rejection rather than an
+overwrite. The finished character then walks the normal attach path.
+
+Deferred: the customization branch (`CON_DEFAULT_CHOICE` through
+`CON_PICK_WEAPON`) and the group, skill, and starting-object handouts, because
+the engine has no skill, group, or object system yet. Race attribute scores are
+also absent until attributes exist.
+
+## 3. What is stored
+
+`CharacterSaveData` carries the fields `save_char_obj` writes: identity, the four
+description strings, level and trust, class, race, sex, position and default
+position, the `act`/`affected_by`/`shielded_by`/`comm` vectors, prompt and
+prefix, colour, experience, alignment, hit/dam roll, damage dice and attack type,
+armour class, the offence/immunity/resistance/vulnerability/form/parts vectors,
+size, material, group, staff invisibility and incognito, the six vitals, the
+three currency tiers, the room vnum, and a UTC timestamp.
+
+Deliberately absent:
+
+- **The stun counter.** It is a combat-round value; a restart is not a round, so
+  `ApplyTo` sets it to zero.
+- **Carried objects and equipment.** The object system is not implemented yet, so
+  there is nothing coherent to serialise. This is the first thing to add when
+  inventory lands.
+- **Clan, playtime, and last-opponent tracking.** There are no domain fields for
+  them yet.
+
+## 4. Deviations from ROT
+
+| ROT | RotMud | Why |
+| --- | --- | --- |
+| `fread_player`/`fwrite_player` flat text file per player | One JSON document in a relational row | Single index seek, no recursive parse |
+| `save_char_obj` on a timer plus `do_save`/`do_quit` | Same triggers, asynchronous write, plus a `PULSE_TICK` autosave | Disk latency never reaches the pulse loop |
+| Customization, group, and weapon menus after alignment | Finished character goes straight to play | No skill, group, or object system yet |
+| `crypt()` password hashes in the player file | Argon2id PHC strings in the relational shell | 1990s hashes are unsalted and broken; old hashes are never imported |
+
+## 5. Operating notes
+
+- The file is `RotMud:DatabasePath`, `data/rotmud.db` by default, resolved
+  against the repository root. `*.db`, `*.db-wal`, and `*.db-shm` are gitignored.
+- Back up by copying the database after a clean shutdown, or use
+  `sqlite3 data/rotmud.db ".backup backup.db"` while running.
+- `/healthz` reports `storedCharacters` next to `characters`, which is the number
+  of live characters. A gap between them is expected and healthy.

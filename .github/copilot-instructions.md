@@ -141,3 +141,17 @@ These are the C-side contracts the port must honor. Where the C source and an ea
 - **`affected_by` gaps:** bits `B`, `H`, `N`, and `O` are unused; there is no `AFF_SANCTUARY`.
 - **Keyword matching:** `is_name` matches space-delimited keyword lists with prefix semantics.
 - **Constants (`merc.h`):** `MAX_LEVEL = 110`, `LEVEL_HERO = 101`, `LEVEL_IMMORTAL = 102`, `MAX_CLASS = 14`; `POS_DEAD = 0` through `POS_STANDING = 8`.
+
+---
+
+## 13. Licensing Contract (Do Not Regress)
+
+RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The MIT licence in `LICENSE` covers only the original C# code; the upstream terms bind the whole repository and every running instance. Read `THIRD-PARTY-NOTICES.md` before touching anything in this list.
+- **`ROT1_4Src/` is read-only ground truth.** Never edit it, and never regenerate or reformat it, so the original copyright notices and licence files keep shipping with the build.
+- **Never stub out or retitle `credits`.** `do_credits` is defined as `help diku` (`act_info.c:2975`), and the DikuMud licence requires that command to report the original authors, their addresses, and a notice that they created DikuMud.
+- **Never edit the `diku`, `merc`, `rom`, or `rot` help entries.** `diku` comes from `ROT1_4Src/area/help.are`; the other three come from `content/licensing.are`. All four must stay readable at player level (`-1`).
+- **Never trim `LoginOptions.Banner`.** It carries the DikuMud author names and the RoT and ROM "based on" notices, which all three upstream licences require on the login sequence.
+- **No profit, no charging for the code or the game, and the game must stay publicly reachable** (Diku and RoT terms). These are operator duties, documented in the README and runbook.
+- **Do not name the game ROM or Rivers of Mud** (ROM terms). `RotMud` is correct.
+- **New ports carry an attribution header.** A file that ports C behaviour starts with the source path and copyright line, per `CONTRIBUTING.md` section 8.
+- **`LicensingComplianceTests` is not optional.** If it fails, the compliance work broke; fix the code, not the test.

@@ -1,0 +1,215 @@
+// Ported from RoT 1.4 (ROT1_4Src/src/act_comm.c).
+// RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+
+using RotMud.Commands.Interp;
+using RotMud.Commands.Verbs;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Comm;
+
+/// <summary>
+/// The verbs that report or change how much a character hears: <c>channels</c>, <c>deaf</c>,
+/// <c>quiet</c>, <c>afk</c>, and <c>replay</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// Deferred from <c>channels</c>: the scroll line, because the port has no pager yet, and the
+/// snoop-proof line, because snooping is not ported.
+/// </para>
+/// </remarks>
+public static class CommSettingCommands
+{
+    /// <summary>Runs <c>channels</c>, the status listing.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Channels(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        SendToCharacter.WriteLine(context, "   channel     status");
+        SendToCharacter.WriteLine(context, "---------------------");
+
+        ChannelStatus(context, ch, "gossip         ", CommFlags.NoGossip, off: false);
+        ChannelStatus(context, ch, "clan gossip    ", CommFlags.NoCGossip, off: false);
+        ChannelStatus(context, ch, "quest gossip   ", CommFlags.NoCGossip, off: false);
+        ChannelStatus(context, ch, "ooc            ", CommFlags.NoOoc, off: false);
+        ChannelStatus(context, ch, "music          ", CommFlags.NoMusic, off: false);
+        ChannelStatus(context, ch, "Q/A            ", CommFlags.NoAsk, off: false);
+        ChannelStatus(context, ch, "Quote          ", CommFlags.NoQuote, off: false);
+        ChannelStatus(context, ch, "grats          ", CommFlags.NoGrats, off: false);
+
+        if (ch.IsImmortal)
+        {
+            ChannelStatus(context, ch, "god channel    ", CommFlags.NoWiz, off: false);
+        }
+
+        ChannelStatus(context, ch, "shouts         ", CommFlags.ShoutsOff, off: false);
+        ChannelStatus(context, ch, "tells          ", CommFlags.Deaf, off: false);
+
+        // Quiet mode reads the opposite way: the bit being set means it is on.
+        ChannelStatus(context, ch, "quiet mode     ", CommFlags.Quiet, off: true);
+
+        if ((ch.Comm & CommFlags.Afk) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You are AFK.");
+        }
+
+        if ((ch.Comm & CommFlags.Store) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You store tells during fights.");
+        }
+
+        if (!string.IsNullOrEmpty(ch.Prompt))
+        {
+            SendToCharacter.Write(context, "Your current prompt is: ");
+            SendToCharacter.WriteLine(context, ch.Prompt);
+        }
+
+        if ((ch.Comm & CommFlags.NoShout) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You cannot shout.");
+        }
+
+        if ((ch.Comm & CommFlags.NoTell) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You cannot use tell.");
+        }
+
+        if ((ch.Comm & CommFlags.NoChannels) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You cannot use channels.");
+        }
+
+        if ((ch.Comm & CommFlags.NoEmote) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You cannot show emotions.");
+        }
+    }
+
+    /// <summary>Runs <c>deaf</c>, which turns the private channel off entirely.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Deaf(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if ((ch.Comm & CommFlags.Deaf) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You can now hear tells again.");
+            ch.Comm &= ~CommFlags.Deaf;
+        }
+        else
+        {
+            SendToCharacter.WriteLine(context, "From now on, you won't hear tells.");
+            ch.Comm |= CommFlags.Deaf;
+        }
+    }
+
+    /// <summary>Runs <c>quiet</c>, which leaves only says and emotes.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Quiet(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if ((ch.Comm & CommFlags.Quiet) != 0)
+        {
+            SendToCharacter.WriteLine(context, "Quiet mode removed.");
+            ch.Comm &= ~CommFlags.Quiet;
+        }
+        else
+        {
+            SendToCharacter.WriteLine(context, "From now on, you will only hear says and emotes.");
+            ch.Comm |= CommFlags.Quiet;
+        }
+    }
+
+    /// <summary>Runs <c>afk</c>, reporting how many tells are waiting.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Afk(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if ((ch.Comm & CommFlags.Afk) == 0)
+        {
+            SendToCharacter.WriteLine(context, "You are now in AFK mode.");
+            ch.Comm |= CommFlags.Afk;
+            return;
+        }
+
+        ch.Comm &= ~CommFlags.Afk;
+
+        if (ch.Tells == 0)
+        {
+            SendToCharacter.WriteLine(context, "AFK mode removed.  You have no tells waiting.");
+            return;
+        }
+
+        SendToCharacter.Write(context, "AFK mode removed.  You have {R");
+        SendToCharacter.Write(context, ch.Tells.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        SendToCharacter.WriteLine(context, "{x tells waiting.");
+        SendToCharacter.WriteLine(context, "Type 'replay' to see tells.");
+    }
+
+    /// <summary>Runs <c>replay</c>, draining the held tells.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored.</param>
+    public static void Replay(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            SendToCharacter.WriteLine(context, "You can't replay.");
+            return;
+        }
+
+        if (ch.BufferedTells.Count == 0)
+        {
+            SendToCharacter.WriteLine(context, "You have no tells to replay.");
+            return;
+        }
+
+        foreach (string line in ch.BufferedTells)
+        {
+            SendToCharacter.WriteLine(context, line);
+        }
+
+        ch.BufferedTells.Clear();
+    }
+
+    /// <summary>Writes one <c>channels</c> row.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Character reading the list.</param>
+    /// <param name="label">Left column, padded to line up.</param>
+    /// <param name="flag">Bit the row reports.</param>
+    /// <param name="off">Whether a set bit means the row reads ON.</param>
+    private static void ChannelStatus(
+        in CommandContext context,
+        Character ch,
+        string label,
+        CommFlags flag,
+        bool off)
+    {
+        bool set = (ch.Comm & flag) != 0;
+
+        SendToCharacter.Write(context, label);
+        SendToCharacter.WriteLine(context, set == off ? "ON" : "OFF");
+    }
+}

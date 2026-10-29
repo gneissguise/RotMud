@@ -1,0 +1,537 @@
+using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
+using RotMud.Commands.Verbs;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Tests;
+
+public class ObjectCommandTests
+{
+    private static ObjectData Prototype(
+        int vnum,
+        string name,
+        string shortDescription,
+        int itemType = ItemTypes.Clothing,
+        WearFlags wear = WearFlags.Take,
+        int weight = 1,
+        ExtraFlags extra = ExtraFlags.None,
+        int level = 1) =>
+        new()
+        {
+            Vnum = vnum,
+            Name = name,
+            ShortDescription = shortDescription,
+            Description = "",
+            ItemType = itemType,
+            WearFlags = wear,
+            Weight = weight,
+            Level = level,
+            ExtraFlags = extra,
+        };
+
+    private static MudWorld CreateWorld(params ObjectData[] objects)
+    {
+        MudWorld world = new();
+        Area area = new(new AreaHeader
+        {
+            FileName = "test.are",
+            Name = "Test",
+            MinVnum = 1000,
+            MaxVnum = 3999,
+        })
+        {
+            Rooms = [CommandFixtures.CreateRoomData(3001)],
+            Objects = [.. objects],
+        };
+
+        world.AddArea(area);
+        return world;
+    }
+
+    private static ObjectData Sword() =>
+        Prototype(3100, "sword long", "a long sword", ItemTypes.Weapon, WearFlags.Take | WearFlags.Wield);
+
+    private static ObjectData Vest() =>
+        Prototype(3101, "vest leather", "a leather vest", ItemTypes.Clothing, WearFlags.Take | WearFlags.WearBody);
+
+    private static ObjectData Pack() =>
+        Prototype(3102, "pack backpack", "a backpack", ItemTypes.Container, WearFlags.Take);
+
+    private static ObjectData Bread() =>
+        Prototype(3103, "bread loaf", "a loaf of bread", ItemTypes.Food);
+
+    /// <summary>One ready world with a sword on the floor and a vest and pack carried.</summary>
+    private sealed record Fixture(
+        MudWorld World,
+        Character Actor,
+        RecordingSink Sink,
+        GameObject Vest,
+        GameObject Pack)
+    {
+        public void Run(string line) =>
+            new Interpreter().Execute(new CommandContext(Actor, World, Sink), line);
+    }
+
+    private static Fixture Setup(bool withRoomSword = true)
+    {
+        MudWorld world = CreateWorld(Sword(), Vest(), Pack(), Bread());
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.Race = RaceTable.Lookup("human")!.Index;
+        actor.Class = 3;
+        actor.PermStats = [13, 13, 13, 13, 13];
+
+        if (withRoomSword)
+        {
+            room.AddObject(Spawn(world, world.GetObjectPrototype(3100)!));
+        }
+
+        GameObject pack = Spawn(world, world.GetObjectPrototype(3102)!);
+        GameObject vest = Spawn(world, world.GetObjectPrototype(3101)!);
+        actor.AddCarried(vest);
+        actor.AddCarried(pack);
+
+        return new Fixture(world, actor, new RecordingSink(), vest, pack);
+    }
+
+    private static GameObject Spawn(MudWorld world, ObjectData prototype)
+    {
+        GameObject item = GameObject.FromPrototype(prototype);
+        world.AddGameObject(item);
+        return item;
+    }
+
+    [Fact]
+    public void Get_FromTheRoom_MovesTheObjectToTheCarryingList()
+    {
+        Fixture f = Setup();
+
+        f.Run("get sword");
+
+        Assert.Equal(3100, f.Actor.Carrying!.Vnum);
+        Assert.Null(f.Actor.InRoom!.Contents);
+        Assert.Contains("You get a long sword.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_WithoutAMatch_SaysWhatItCannotSee()
+    {
+        Fixture f = Setup();
+
+        f.Run("get axe");
+
+        Assert.Contains("I see no axe here.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_WithNoArgument_AsksWhatToGet()
+    {
+        Fixture f = Setup();
+
+        f.Run("get");
+
+        Assert.Contains("Get what?", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_FromAContainer_TakesOnlyThatObject()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get bread pack");
+
+        Assert.Equal(0, f.Pack.ContentsCount);
+        Assert.Equal(3103, f.Actor.Carrying!.Vnum);
+        Assert.Contains("You get a loaf of bread from a backpack.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_AcceptsTheFromKeyword()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get bread from pack");
+
+        Assert.Equal(0, f.Pack.ContentsCount);
+    }
+
+    [Fact]
+    public void Get_FromAClosedContainer_Refuses()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.Value[1] = ContainerFlags.Closed;
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get bread pack");
+
+        Assert.Contains("is closed.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+        Assert.Equal(1, f.Pack.ContentsCount);
+    }
+
+    [Fact]
+    public void Get_FromSomethingThatIsNotAContainer_Refuses()
+    {
+        Fixture f = Setup();
+
+        f.Run("get bread vest");
+
+        Assert.Contains("That's not a container.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GetAll_TakesEveryVisibleObjectAndReportsWhenThereIsNothing()
+    {
+        Fixture f = Setup();
+
+        f.Run("get all");
+
+        Assert.Null(f.Actor.InRoom!.Contents);
+
+        f.Run("get all");
+
+        Assert.Contains("I see nothing here.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_AnUndroppableObject_IsTakenButCannotBeDropped()
+    {
+        MudWorld world = CreateWorld(Prototype(3110, "stone", "a heavy stone", extra: ExtraFlags.NoDrop));
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        room.AddObject(Spawn(world, world.GetObjectPrototype(3110)!));
+        RecordingSink sink = new();
+
+        GetCommand.Execute(new CommandContext(actor, world, sink), "stone");
+        DropCommand.Execute(new CommandContext(actor, world, sink), "stone");
+
+        Assert.Contains("You can't let go of it.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.Equal(3110, actor.Carrying!.Vnum);
+        Assert.Null(actor.InRoom!.Contents);
+    }
+
+    [Fact]
+    public void Drop_MovesTheObjectToTheRoomAndUnequipsIt()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        f.Run("drop vest");
+
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+        Assert.Same(f.Vest, f.Actor.InRoom!.Contents);
+        Assert.Contains("You drop a leather vest.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Drop_AllLeavesWornObjectsAlone()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        f.Run("drop all");
+
+        // Only the unworn pack goes; the worn vest stays where it is.
+        Assert.Same(f.Vest, f.Actor.Carrying);
+        Assert.NotNull(f.Actor.Carrying);
+        Assert.Null(f.Actor.Carrying.NextContent);
+        Assert.Same(f.Pack, f.Actor.InRoom!.Contents);
+        Assert.Contains("You drop a backpack.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Drop_WithoutTheItem_Refuses()
+    {
+        Fixture f = Setup();
+
+        f.Run("drop axe");
+
+        Assert.Contains("You do not have that item.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_PutsAClothingItemInItsBodySlot()
+    {
+        Fixture f = Setup();
+
+        f.Run("wear vest");
+
+        Assert.Equal(WearSlots.Body, f.Vest.WearLoc);
+        Assert.Contains("You wear a leather vest on your torso.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_ReplacesWhatIsAlreadyInTheSlot()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        GameObject second = Spawn(f.World, f.World.GetObjectPrototype(3101)!);
+        f.Actor.AddCarried(second);
+
+        f.Run("wear vest");
+
+        // The lookup finds the newly carried one first, so it lands in the slot the first
+        // vest vacates.
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+        Assert.Equal(WearSlots.Body, second.WearLoc);
+        Assert.Contains("You stop using a leather vest.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_WithNoArgument_AsksWhatToWear()
+    {
+        Fixture f = Setup();
+
+        f.Run("wear");
+
+        Assert.Contains("Wear, wield, or hold what?", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_SomethingUnwearable_Refuses()
+    {
+        MudWorld world = CreateWorld(Bread());
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.AddCarried(Spawn(world, world.GetObjectPrototype(3103)!));
+        RecordingSink sink = new();
+
+        WearCommand.Execute(new CommandContext(actor, world, sink), "bread");
+
+        Assert.Contains("You can't wear, wield, or hold that.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wield_PutsAWeaponInTheWieldSlot()
+    {
+        Fixture f = Setup();
+
+        f.Run("get sword");
+        f.Run("wield sword");
+
+        Assert.Equal(WearSlots.Wield, f.Actor.Carrying!.WearLoc);
+        Assert.Contains("You wield a long sword.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wield_TooHeavyForStrength_Refuses()
+    {
+        MudWorld world = CreateWorld(
+            Prototype(3111, "axe huge", "a huge axe", ItemTypes.Weapon, WearFlags.Take | WearFlags.Wield, weight: 400));
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.PermStats = [3, 13, 13, 13, 13];
+        actor.AddCarried(Spawn(world, world.GetObjectPrototype(3111)!));
+        RecordingSink sink = new();
+
+        WearCommand.Execute(new CommandContext(actor, world, sink), "axe");
+
+        Assert.Contains("It is too heavy for you to wield.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.Equal(WearSlots.None, actor.Carrying!.WearLoc);
+    }
+
+    [Fact]
+    public void Remove_TakesTheObjectOutOfItsSlot()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        f.Run("remove vest");
+
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+        Assert.Contains("You stop using a leather vest.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remove_SomethingNotWorn_Refuses()
+    {
+        Fixture f = Setup(withRoomSword: false);
+
+        f.Run("remove vest");
+
+        Assert.Contains("You do not have that item.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remove_ANoRemoveObject_Refuses()
+    {
+        MudWorld world = CreateWorld(
+            Prototype(
+                3112,
+                "collar iron",
+                "an iron collar",
+                itemType: ItemTypes.Clothing,
+                wear: WearFlags.Take | WearFlags.WearNeck,
+                extra: ExtraFlags.NoRemove));
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        GameObject collar = Spawn(world, world.GetObjectPrototype(3112)!);
+        actor.AddCarried(collar);
+        actor.Wear(collar, WearSlots.NeckFirst);
+        RecordingSink sink = new();
+
+        RemoveCommand.Execute(new CommandContext(actor, world, sink), "collar");
+
+        Assert.Equal(WearSlots.NeckFirst, collar.WearLoc);
+        Assert.Contains("You can't remove an iron collar.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remove_AllClearsEverySlot()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+        f.Actor.Wear(f.Pack, WearSlots.About);
+
+        f.Run("remove all");
+
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+        Assert.Equal(WearSlots.None, f.Pack.WearLoc);
+    }
+
+    [Fact]
+    public void Equipment_ListsSlotsInDisplayOrder()
+    {
+        Fixture f = Setup();
+
+        f.Run("get sword");
+        f.Run("wield sword");
+        f.Run("wear vest");
+        f.Run("equipment");
+
+        string text = f.Sink.TextFor(f.Actor);
+
+        Assert.Contains("You are using:", text, StringComparison.Ordinal);
+        Assert.Contains("worn on torso", text, StringComparison.Ordinal);
+        Assert.Contains("primary wield", text, StringComparison.Ordinal);
+        Assert.True(
+            text.IndexOf("worn on torso", StringComparison.Ordinal)
+            < text.IndexOf("primary wield", StringComparison.Ordinal),
+            "where_order lists the torso slot before the wield slot");
+    }
+
+    [Fact]
+    public void Equipment_WithNothingWorn_SaysNothing()
+    {
+        Fixture f = Setup();
+
+        f.Run("equipment");
+
+        Assert.Equal("You are using:\nNothing.\n", f.Sink.TextFor(f.Actor));
+    }
+
+    [Fact]
+    public void LookIn_ShowsAContainersContents()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("look in pack");
+
+        string text = f.Sink.TextFor(f.Actor);
+
+        Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("You are carrying:", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookIn_AClosedOrNonContainer_Refuses()
+    {
+        Fixture f = Setup(withRoomSword: false);
+
+        f.Run("look in vest");
+        Assert.Contains("That's not a container.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+
+        f.Pack.Value[1] = ContainerFlags.Closed;
+        f.Run("look in pack");
+        Assert.Contains("is closed.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+
+        f.Run("look in crate");
+        Assert.Contains("You do not see that here.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ObjectSearch_MatchesAllForms()
+    {
+        Assert.True(ObjectSearch.IsAll("all", out ReadOnlySpan<char> plain));
+        Assert.True(plain.IsEmpty);
+
+        Assert.True(ObjectSearch.IsAll("ALL.sword", out ReadOnlySpan<char> keyword));
+        Assert.Equal("sword", keyword.ToString());
+
+        Assert.False(ObjectSearch.IsAll("alloy", out _));
+    }
+
+    [Fact]
+    public void CarryCapacity_FollowsTheSourceFormulas()
+    {
+        MudWorld world = CreateWorld();
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room, level: 10);
+        actor.PermStats = [13, 13, 13, 13, 13];
+
+        // can_carry_n = MAX_WEAR + 2 * dex + level; can_carry_w = str_app.carry * 10 + level * 25.
+        Assert.Equal(WearSlots.Count + (2 * 13) + 10, actor.CarryCapacityNumber);
+        Assert.Equal((AttributeTables.CarryCapacity(13) * 10) + (10 * 25), actor.CarryCapacityWeight);
+    }
+
+    [Fact]
+    public void CarriedObjects_RoundTripThroughTheSaveDocument()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+        f.Pack.Level = 5;
+
+        RotMud.Core.Serialization.CharacterSaveData save =
+            RotMud.Core.Serialization.CharacterSaveData.FromCharacter(f.Actor, DateTimeOffset.UnixEpoch);
+
+        Character restored = new(f.World.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, f.World);
+
+        Assert.Equal(2, save.Items.Count);
+
+        GameObject? restoredPack = null;
+        GameObject? restoredVest = null;
+
+        for (GameObject? item = restored.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == 3102)
+            {
+                restoredPack = item;
+            }
+            else if (item.Vnum == 3101)
+            {
+                restoredVest = item;
+            }
+        }
+
+        Assert.NotNull(restoredPack);
+        Assert.NotNull(restoredVest);
+        Assert.Equal(5, restoredPack.Level);
+        Assert.Equal(1, restoredPack.ContentsCount);
+        Assert.Equal(3103, restoredPack.Contains!.Vnum);
+        Assert.Equal(WearSlots.Body, restoredVest.WearLoc);
+    }
+
+    [Fact]
+    public void CarriedObjects_WithAGonePrototype_AreDroppedNotThrown()
+    {
+        MudWorld world = CreateWorld(Sword());
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.AddCarried(Spawn(world, world.GetObjectPrototype(3100)!));
+
+        RotMud.Core.Serialization.CharacterSaveData save =
+            RotMud.Core.Serialization.CharacterSaveData.FromCharacter(actor, DateTimeOffset.UnixEpoch);
+
+        MudWorld empty = CreateWorld();
+        Character restored = new(empty.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, empty);
+
+        Assert.Null(restored.Carrying);
+    }
+}

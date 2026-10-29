@@ -1,7 +1,11 @@
 using System.Net.WebSockets;
 using System.Text;
+using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Server.Net;
+using RotMud.Server.Persistence;
+using RotMud.Server.Security;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Tests;
 
@@ -36,13 +40,38 @@ public class LoginFlowTests
         {
             World = new MudWorld();
             Writer = new PromptWriter();
+            Sessions = new SessionRegistry();
             Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
-            Flow = new LoginFlow(World, authenticator, Writer, new LoginOptions { StartRoomVnum = 3001 });
+            Flow = new LoginFlow(
+                World,
+                authenticator,
+                new RejectingRegistrar(),
+                new Argon2idPasswordHasher(),
+                TimeProvider.System,
+                Writer,
+                new LoginOptions { StartRoomVnum = 3001 },
+                Sessions,
+                new GameCommandExecutor(World, new Interpreter(), new SessionCommandSink(
+                    Sessions,
+                    Writer,
+                    new CharacterSaver(TimeProvider.System),
+                    new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")))));
+        }
+
+        private sealed class RejectingRegistrar : ICharacterRegistrar
+        {
+            public ValueTask<LoginResult> RegisterAsync(
+                CharacterSaveData save,
+                string passwordHash,
+                CancellationToken cancellationToken) =>
+                ValueTask.FromResult(LoginResult.Rejected());
         }
 
         public MudWorld World { get; }
 
         public PromptWriter Writer { get; }
+
+        public SessionRegistry Sessions { get; }
 
         public DescriptorData Session { get; }
 
@@ -168,14 +197,16 @@ public class LoginFlowTests
         Assert.Null(harness.Session.Character);
         Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
 
-        Character character = new(99, "Probe");
-        authenticator.Complete(LoginResult.Success(character));
+        CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Probe"), DateTimeOffset.UnixEpoch);
+        authenticator.Complete(LoginResult.Success(save));
 
         await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
         harness.World.DrainActions();
 
-        Assert.Same(character, harness.Session.Character);
+        Assert.NotNull(harness.Session.Character);
+        Assert.Equal("Probe", harness.Session.Character.Name);
         Assert.Equal(ConnectionState.Playing, harness.Session.State);
+        Assert.Single(harness.World.Characters);
     }
 
     [Fact]
@@ -189,8 +220,8 @@ public class LoginFlowTests
 
         harness.Session.RequestClose(WebSocketCloseCode.GoingAway);
 
-        Character character = new(99, "Probe");
-        authenticator.Complete(LoginResult.Success(character));
+        CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Probe"), DateTimeOffset.UnixEpoch);
+        authenticator.Complete(LoginResult.Success(save));
 
         await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
         harness.World.DrainActions();

@@ -29,6 +29,13 @@ public sealed class GameObject
 
         Prototype = prototype;
         Value = (int[])prototype.Value.Clone();
+        Level = prototype.Level;
+        Cost = prototype.Cost;
+        Weight = prototype.Weight;
+        ExtraFlags = prototype.ExtraFlags;
+        Keywords = prototype.Name;
+        ShortDescription = prototype.ShortDescription;
+        Description = prototype.Description;
         WearLoc = WearNone;
     }
 
@@ -38,11 +45,68 @@ public sealed class GameObject
     /// <summary>Object vnum.</summary>
     public int Vnum => Prototype.Vnum;
 
-    /// <summary>Short description shown in room and inventory lists.</summary>
-    public string ShortDescription => Prototype.ShortDescription;
+    /// <summary>
+    /// Keyword list used for target matching, matching <c>obj-&gt;name</c>.
+    /// </summary>
+    /// <remarks>
+    /// Per instance because a corpse and a severed head are renamed after the character
+    /// they came from, which is what makes <c>get head</c> work on the right body.
+    /// </remarks>
+    public string Keywords { get; set; }
+
+    /// <summary>Short description shown in room and inventory lists, matching <c>obj-&gt;short_descr</c>.</summary>
+    public string ShortDescription { get; set; }
+
+    /// <summary>Long description shown when the room is described, matching <c>obj-&gt;description</c>.</summary>
+    public string Description { get; set; }
+
+    /// <summary>Weight in pounds, matching <c>obj-&gt;weight</c>. A pile of coins weighs what it holds.</summary>
+    public int Weight { get; set; }
+
+    /// <summary>
+    /// Extra flags of this instance, matching <c>obj-&gt;extra_flags</c>.
+    /// </summary>
+    /// <remarks>
+    /// Starts as a copy of the prototype's bits, so clearing one, as the death path does for
+    /// <see cref="ExtraFlags.RotDeath"/> and <see cref="ExtraFlags.VisDeath"/>, never changes
+    /// the prototype.
+    /// </remarks>
+    public ExtraFlags ExtraFlags { get; set; }
+
+    /// <summary>
+    /// Name of the player who owned this object when it became a corpse, or an empty string.
+    /// </summary>
+    /// <remarks>
+    /// The loot rules compare this against a character's name, which is why it is stored as
+    /// text rather than as a reference: the owner may not be online when the corpse is
+    /// looted.
+    /// </remarks>
+    public string Owner { get; set; } = "";
+
+    /// <summary>Name of the player who made the kill, used by the loot rules.</summary>
+    public string Killer { get; set; } = "";
 
     /// <summary>Instance copy of the prototype's five value slots.</summary>
     public int[] Value { get; }
+
+    /// <summary>
+    /// Level of this instance, matching <c>obj-&gt;level</c>.
+    /// </summary>
+    /// <remarks>
+    /// Starts at the prototype's level, and a script or a grant can raise it, which is what
+    /// <c>do_pack</c> does when it hands out level-5 supplies. Item type and the wear slots
+    /// live on the prototype; this is the only per-instance number a wear check reads.
+    /// </remarks>
+    public int Level { get; set; }
+
+    /// <summary>
+    /// Value of this instance in silver, matching <c>obj-&gt;cost</c>.
+    /// </summary>
+    /// <remarks>
+    /// A reset drops it to zero so a spawned object is worth nothing until a shop prices
+    /// it, and the scavenger mobile judges its loot by this number.
+    /// </remarks>
+    public int Cost { get; set; }
 
     /// <summary>Remaining timer for decaying or forced objects, or 0.</summary>
     public int Timer { get; set; }
@@ -52,6 +116,17 @@ public sealed class GameObject
 
     /// <summary>Whether the object has been enchanted.</summary>
     public bool Enchanted { get; set; }
+
+    /// <summary>
+    /// Affects laid on this instance by a spell, matching <c>obj-&gt;affected</c>.
+    /// </summary>
+    /// <remarks>
+    /// A prototype's <see cref="ObjectData.Affects"/> are shared by every copy of the
+    /// object; these belong to one sword. A bless or a curse lands here, which is why
+    /// <see cref="Enchanted"/> exists as the switch that stops the prototype's list being
+    /// applied twice on an object that has been enchanted.
+    /// </remarks>
+    public List<Affect> Affects { get; } = [];
 
     /// <summary>Head of the contained object list, linked through <see cref="NextContent"/>.</summary>
     public GameObject? Contains { get; set; }
@@ -74,9 +149,133 @@ public sealed class GameObject
     /// <summary>Whether the object can be picked up, from <c>ITEM_TAKE</c>.</summary>
     public bool IsTakeable => (Prototype.WearFlags & WearFlags.Take) != 0;
 
+    /// <summary>How many objects sit directly inside this one as a container.</summary>
+    /// <remarks>
+    /// A count of the immediate contents only, which is the number <c>inventory</c> shows
+    /// beside a container. Nested contents are not included.
+    /// </remarks>
+    public int ContentsCount
+    {
+        get
+        {
+            int count = 0;
+
+            for (GameObject? item = Contains; item is not null; item = item.NextContent)
+            {
+                count++;
+            }
+
+            return count;
+        }
+    }
+
     /// <summary>Instances an object from its prototype.</summary>
     /// <param name="prototype">Object prototype to copy.</param>
     public static GameObject FromPrototype(ObjectData prototype) => new(prototype);
+
+    /// <summary>
+    /// How many characters are occupying this object as furniture, the
+    /// <c>count_users</c> port (<c>handler.c:104</c>).
+    /// </summary>    /// <returns>The number of characters in the room whose <see cref="Character.On"/> is this object.</returns>
+    /// <remarks>
+    /// Only characters in the object's own room are counted, and an object that is not on a
+    /// floor counts nobody, which is the C guard: a chair carried in a pack has no occupants.
+    /// </remarks>
+    public int CountUsers()
+    {
+        if (InRoom is not Room room)
+        {
+            return 0;
+        }
+
+        int count = 0;
+
+        for (Character? occupant = room.People; occupant is not null; occupant = occupant.NextInRoom)
+        {
+            if (ReferenceEquals(occupant.On, this))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Weight of this object including its contents, the <c>get_obj_weight</c> port.
+    /// </summary>
+    /// <remarks>
+    /// A container's contents count at its <c>value[4]</c> percentage, which is how ROT
+    /// models a weight-reducing pack; anything else counts contents in full.
+    /// </remarks>
+    public int TotalWeight
+    {
+        get
+        {
+            int weight = Weight;
+            int multiplier = Prototype.ItemType == ItemTypes.Container && Value.Length > 4 ? Value[4] : 100;
+
+            for (GameObject? item = Contains; item is not null; item = item.NextContent)
+            {
+                weight += item.TotalWeight * multiplier / 100;
+            }
+
+            return weight;
+        }
+    }
+
+    /// <summary>
+    /// Weight of this object including everything it holds at full weight, the
+    /// <c>get_true_weight</c> port (<c>handler.c:2668</c>).
+    /// </summary>
+    /// <remarks>
+    /// This differs from <see cref="TotalWeight"/> in one place: a container's own weight
+    /// multiplier is not applied to what it holds, so a weight-reducing pack still reports how
+    /// heavy its contents really are. The <c>put</c> and <c>get</c> fit checks need that number
+    /// rather than the discounted one.
+    /// </remarks>
+    public int TrueWeight
+    {
+        get
+        {
+            int weight = Weight;
+
+            for (GameObject? item = Contains; item is not null; item = item.NextContent)
+            {
+                weight += item.TotalWeight;
+            }
+
+            return weight;
+        }
+    }
+
+    /// <summary>
+    /// How many inventory slots this object occupies, the <c>get_obj_number</c> port.
+    /// </summary>
+    /// <remarks>
+    /// Containers, money, gems, jewellery, and pits cost nothing themselves, so a pack and
+    /// its contents only count the items that are not containers.
+    /// </remarks>
+    public int TotalNumber
+    {
+        get
+        {
+            int number = Prototype.ItemType is ItemTypes.Container
+                or ItemTypes.Money
+                or ItemTypes.Gem
+                or ItemTypes.Jewelry
+                or ItemTypes.Pit
+                ? 0
+                : 1;
+
+            for (GameObject? item = Contains; item is not null; item = item.NextContent)
+            {
+                number += item.TotalNumber;
+            }
+
+            return number;
+        }
+    }
 
     /// <summary>Unlinks the object from whatever contains it.</summary>
     public void Detach()

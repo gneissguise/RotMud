@@ -41,6 +41,13 @@ public sealed class Room
     /// <summary>Mutable room flags, seeded from the prototype.</summary>
     public RoomFlags Flags { get; set; }
 
+    /// <summary>
+    /// Runtime light count, matching <c>room_index_data.light</c>. Anything above
+    /// zero keeps the room lit regardless of sector and time of day. Nothing
+    /// writes it until the lighting and weather phase.
+    /// </summary>
+    public int Light { get; set; }
+
     /// <summary>Head of the character list, linked through <see cref="Character.NextInRoom"/>.</summary>
     public Character? People { get; set; }
 
@@ -71,6 +78,14 @@ public sealed class Room
         People = character;
         character.InRoom = this;
         character.Zone = Area;
+
+        // char_to_room counts players per area and wakes the area up; area_update reads
+        // both numbers to decide when a reset is safe.
+        if (!character.IsNpc && Area is not null)
+        {
+            Area.PlayerCount++;
+            Area.IsEmpty = false;
+        }
     }
 
     /// <summary>Removes a character from the room list, mirroring <c>char_from_room</c>.</summary>
@@ -106,6 +121,11 @@ public sealed class Room
         character.WasInRoom = this;
         character.NextInRoom = null;
         character.InRoom = null;
+
+        if (!character.IsNpc && Area is not null && Area.PlayerCount > 0)
+        {
+            Area.PlayerCount--;
+        }
     }
 
     /// <summary>Adds an object at the head of the room list, mirroring <c>obj_to_room</c>.</summary>

@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\RotMud.Commands\RotMud.Commands.csproj" />
     <ProjectReference Include="..\..\src\RotMud.Core\RotMud.Core.csproj" />
     <ProjectReference Include="..\..\src\RotMud.IO\RotMud.IO.csproj" />
   </ItemGroup>

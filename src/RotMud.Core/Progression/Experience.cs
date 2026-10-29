@@ -1,0 +1,147 @@
+using RotMud.Core.Domain;
+
+namespace RotMud.Core.Progression;
+
+/// <summary>The outcome of granting experience.</summary>
+/// <param name="Gained">Levels gained by the grant, in order.</param>
+/// <param name="Experience">Experience after the grant and the floor.</param>
+public readonly record struct ExperienceGrant(IReadOnlyList<LevelGain> Gained, long Experience)
+{
+    /// <summary>Whether any level was gained.</summary>
+    public bool LeveledUp => Gained.Count > 0;
+}
+
+/// <summary>
+/// Experience costs and grants, the <c>exp_per_level</c> and <c>gain_exp</c> port
+/// from <c>ROT1_4Src/src/skills.c:539</c> and <c>update.c:257</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <see cref="Cost"/> is integer arithmetic in the source's exact order: a flat
+/// thousand for a character with fewer than forty creation points, then an
+/// escalating series of five-hundred-point steps, then the race and class
+/// multiplier applied last. Nothing here uses floating point, so a cost is
+/// reproducible on every platform.
+/// </para>
+/// <para>
+/// <see cref="Grant"/> floors experience at one level's cost, refuses to advance a
+/// mobile or a character already at <see cref="Levels.Hero"/>, and loops levels
+/// while the threshold is met. Each level calls
+/// <see cref="LevelUp.Apply"/>, so the vital gains, the injected generator, and the
+/// floors stay in one place.
+/// </para>
+/// <para>
+/// <see cref="Grant"/> deliberately does not speak. The raise line, the gain line, and the
+/// save that follows a level belong to the command layer, so every caller hands the returned
+/// <see cref="ExperienceGrant"/> to <c>LevelUps.Announce</c>, which lives in
+/// <c>RotMud.Commands.Progression</c> beside the message it writes. A caller that drops the
+/// result levels the character in silence.
+/// </para>
+/// <para>
+/// Deferred here: the wiznet line to the immortals and the <c>last_level</c> played-time
+/// stamp, neither of which the port tracks.
+/// </para>
+/// </remarks>
+public static class Experience
+{
+    private const long BaseCost = 1000;
+    private const long InitialIncrement = 500;
+    private const int FreePoints = 40;
+    private const int PointsPerStep = 10;
+
+    /// <summary>Cost of one level for a character, the <c>exp_per_level</c> port.</summary>
+    /// <param name="character">Character to evaluate.</param>
+    /// <returns>Experience needed per level, multiplied by the race's class factor.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static long Cost(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        PlayerRace? race = RaceTable.At(character.Race);
+        int multiplier = Multiplier(race, character.Class);
+
+        if (character.IsNpc)
+        {
+            return BaseCost;
+        }
+
+        int points = character.CreationPoints;
+
+        if (points < FreePoints)
+        {
+            return BaseCost * multiplier / 100;
+        }
+
+        long experience = BaseCost;
+        long increment = InitialIncrement;
+        points -= FreePoints;
+
+        while (points > 9)
+        {
+            experience += increment;
+            points -= PointsPerStep;
+
+            if (points > 9)
+            {
+                experience += increment;
+                increment *= 2;
+                points -= PointsPerStep;
+            }
+        }
+
+        experience += (long)points * increment / 10;
+
+        return experience * multiplier / 100;
+    }
+
+    /// <summary>Experience needed to reach the next level, the <c>gain_exp</c> threshold.</summary>
+    /// <param name="character">Character to evaluate.</param>
+    /// <returns><see cref="Cost"/> multiplied by the next level number.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static long NextLevelThreshold(Character character) =>
+        Cost(character) * (character.Level + 1);
+
+    /// <summary>Grants experience, raising levels while the threshold is met.</summary>
+    /// <param name="character">Character receiving the experience.</param>
+    /// <param name="gain">Experience to add; a negative value drains experience.</param>
+    /// <param name="random">Gameplay generator passed to each level's vital roll.</param>
+    /// <returns>The levels gained and the resulting experience.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public static ExperienceGrant Grant(Character character, long gain, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+
+        if (character.IsNpc || character.Level >= Levels.Hero)
+        {
+            return new ExperienceGrant([], character.Experience);
+        }
+
+        long cost = Cost(character);
+
+        // The floor stops a death or a drain from taking a character below the start
+        // of their current level.
+        character.Experience = Math.Max(cost, character.Experience + gain);
+
+        List<LevelGain> gained = [];
+
+        while (character.Level < Levels.Hero && character.Experience >= cost * (character.Level + 1))
+        {
+            character.Level++;
+            character.Title = CharacterCreation.TitleFor(character);
+            gained.Add(LevelUp.Apply(character, random));
+        }
+
+        return new ExperienceGrant(gained, character.Experience);
+    }
+
+    private static int Multiplier(PlayerRace? race, int classIndex)
+    {
+        if (race is null || (uint)classIndex >= race.ClassExperienceMultiplier.Length)
+        {
+            return 100;
+        }
+
+        return race.ClassExperienceMultiplier[classIndex];
+    }
+}

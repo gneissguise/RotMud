@@ -1,9 +1,8 @@
 # WebSocket Protocol
 
 **Status:** implemented contract for milestones 3.1 to 3.6. The `/ws` endpoint,
-control messages, login flow, outbound writer, and origin allowlist are live; the
-browser client follows in 8.2 to 8.4. Heartbeat timers are named in
-`WebConstants` but not yet scheduled.
+control messages, login flow, outbound writer, origin allowlist, and heartbeat
+are live; the browser client follows in 8.2 to 8.4.
 
 The transport replaces Telnet with WebSocket over Kestrel. The browser client
 renders with xterm.js. There is no Telnet negotiation, no IAC byte stream, and
@@ -150,8 +149,15 @@ States come from `ROT1_4Src/src/merc.h`. The port keeps the same order.
 | `CON_BREAK_CONNECT` | 15 | `Y` or `N` | Link-dead takeover |
 | `CON_PLAYING` | 0 | Commands | Normal game loop |
 
-A wrong password and a nonexistent name must produce the same delay and the
-same message. Do not leak whether an account exists.
+A wrong password and a nonexistent password naming an existing account must
+produce the same delay and the same message. An unused name starts creation
+instead, which does reveal that the name is free, exactly as `nanny` does.
+
+The port reaches `CON_GET_ALIGNMENT` and then enters play. `CON_CONFIRM_NEW_NAME`
+(no separate confirmation of the typed name), `CON_DEFAULT_CHOICE`,
+`CON_GEN_GROUPS`, `CON_PICK_WEAPON`, `CON_READ_IMOTD`, `CON_READ_MOTD`, and
+`CON_BREAK_CONNECT` remain declared but unreached; they arrive with the
+customization branch and the message of the day.
 
 ## 7. Errors and close codes
 
@@ -166,9 +172,23 @@ same message. Do not leak whether an account exists.
 | 4001 | Protocol violation (an unsupported protocol version in `client.hello`) |
 | 4002 | Slow consumer (outbound backlog exceeded) |
 | 4003 | Origin rejected |
+| 4004 | Session replaced: the same character connected from elsewhere |
 
 Codes in the 4000 range are application-defined. The client should show a
-short message and offer reconnect for 1001, 1011, 4000, and 4002.
+short message and offer reconnect for 1001, 1011, 4000, and 4002. Code 4004 means
+the player answered the takeover question on a second connection, so the client
+should say so rather than treat it as a failure.
+
+### The takeover question
+
+Logging in a name that is already in play sets the descriptor to
+`CON_BREAK_CONNECT` (wire name `break-connect`) and asks
+`That character is already playing.` followed by
+`Do you wish to connect anyway (Y/N)?` on the same line, with no trailing space,
+matching `check_playing` in `comm.c`. `Y` detaches the other connection's
+character on the pulse thread, attaches the character to this connection, and
+closes the displaced socket with 4004. `N` discards the loaded document and
+returns to the name prompt. Any other answer repeats the question.
 
 ## 8. Heartbeat and liveness
 
@@ -177,6 +197,18 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002.
 - A connection with no input and no pong for 90 seconds is closed with 4000.
 - Link-dead player characters remain in the world until the normal link-dead
   rules expire, exactly as in the C server.
+
+`SessionHeartbeatHandler` runs on the `PulsePhase.Violence` phase, which is every
+12 pulses (3 s). It sends the control frame every tenth run, so the interval is
+30 s, and it compares `DescriptorData.LastClientActivity` against the 90 s
+deadline on every run, so a dead connection is closed within 3 s of passing it.
+Any inbound frame counts as activity, which is why a `client.pong` needs no
+special case.
+
+Kestrel also sends WebSocket protocol pings on `WebConstants.PingInterval`, set
+through `WebSocketOptions.KeepAliveInterval`. Those are invisible to the
+application but keep NAT mappings warm and detect dead peers below the
+application layer.
 
 ## 9. Backpressure
 

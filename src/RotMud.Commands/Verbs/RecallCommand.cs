@@ -1,0 +1,180 @@
+// Ported from RoT 1.4 (ROT1_4Src/src/act_move.c).
+// RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
+
+using RotMud.Commands.Combat;
+using RotMud.Commands.Comm;
+using RotMud.Commands.Interp;
+using RotMud.Commands.Progression;
+using RotMud.Core.Combat;
+using RotMud.Core.Dice;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+
+namespace RotMud.Commands.Verbs;
+
+/// <summary>
+/// The <c>do_recall</c> port from <c>act_move.c:1708</c>: the prayer that takes a character
+/// home.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
+/// <c>THIRD-PARTY-NOTICES.md</c>.
+/// </para>
+/// <para>
+/// Three destinations, in this order of precedence: a clan hall for a clanned character whose
+/// hall is not the altar, the evil temple for an evil character, and the ordinary temple for
+/// everybody else. The prayer is public, so the room sees the character leave whether or not it
+/// works.
+/// </para>
+/// <para>
+/// Recalling out of a fight costs experience and, for a player who was the aggressor against
+/// another player, a quarter of their hit points: the source's lightning bolt from Thoth. The
+/// skill roll only decides whether the escape works at all.
+/// </para>
+/// </remarks>
+public static class RecallCommand
+{
+    /// <summary>Experience lost for recalling out of a fight with a live connection.</summary>
+    public const int LinkedExperienceLoss = 25;
+
+    /// <summary>Experience lost when a linkless character recalls out of a fight.</summary>
+    public const int UnlinkedExperienceLoss = 50;
+
+    /// <summary>Skill percentage under which a recall out of combat fails.</summary>
+    public const int FailurePercent = 80;
+
+    /// <summary>Improvement chance for a failed attempt.</summary>
+    private const int FailureImprovement = 6;
+
+    /// <summary>Improvement chance for a successful attempt.</summary>
+    private const int SuccessImprovement = 4;
+
+    /// <summary><c>gsn_recall</c>.</summary>
+    private static readonly int GsnRecall = SkillTable.Lookup("recall");
+
+    /// <summary>Runs <c>recall</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored, as in the source.</param>
+    public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        _ = argument;
+
+        Character ch = context.Character;
+
+        if (ch.IsNpc && (ch.Act & ActFlags.Pet) == 0)
+        {
+            SendToCharacter.WriteLine(context, "Only players can recall.");
+            return;
+        }
+
+        Act.Write(context, "$n prays for transportation!", ActTarget.ToRoom);
+
+        Room? location = Destination(context, ch);
+
+        if (location is null)
+        {
+            SendToCharacter.WriteLine(context, "You are completely lost.");
+            return;
+        }
+
+        if (ReferenceEquals(ch.InRoom, location))
+        {
+            return;
+        }
+
+        bool barred = ch.InRoom is Room current
+            && ((current.Flags & RoomFlags.NoRecall) != 0 || (ch.AffectedBy & AffectedBy.Curse) != 0);
+
+        if (barred && ch.Level <= Levels.Hero)
+        {
+            Act.Write(context, "$G has forsaken you.", ActTarget.ToChar);
+            return;
+        }
+
+        if (ch.Fighting is Character victim)
+        {
+            int skill = CombatMath.SkillPercent(ch, GsnRecall);
+
+            if (Roll.Percent(context.Generator) < (FailurePercent * skill / 100))
+            {
+                SkillImprove.Check(context, ch, GsnRecall, false, FailureImprovement);
+                RotMud.Commands.Comm.Comm.WaitState(ch, 4);
+                SendToCharacter.WriteLine(context, "You failed!.");
+                return;
+            }
+
+            int loss = LinkedExperienceLoss;
+
+            ch.Experience -= loss;
+            SkillImprove.Check(context, ch, GsnRecall, true, SuccessImprovement);
+
+            SendToCharacter.Write(context, "You recall from combat!  You lose ");
+            SendToCharacter.Write(context, VerbText.Number(loss));
+            SendToCharacter.WriteLine(context, " exps.");
+
+            if (!ch.IsNpc && !victim.IsNpc && ch.Attacker)
+            {
+                SendToCharacter.WriteLine(
+                    context,
+                    "The {RWrath of Thoth {YZAPS{x your butt on the way out!");
+                Act.Write(
+                    context,
+                    "$n is {Yzapped{x in the butt by a lightning bolt from above!",
+                    ActTarget.ToRoom);
+
+                ch.Vitals.Hit = (short)Math.Max(0, ch.Vitals.Hit - (ch.Vitals.Hit / 4));
+            }
+
+            new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
+        }
+
+        ch.Vitals.Move = (short)(ch.Vitals.Move * 3 / 4);
+
+        Act.Write(context, "$n disappears.", ActTarget.ToRoom);
+
+        if (ch.InRoom is Room origin)
+        {
+            // A recall is not a step through an exit, so the trail records no destination: the
+            // source stores a bare zero there, which is what makes `track` report a vanished
+            // trail instead of a direction.
+            ch.RecordTrack(origin.Vnum, 0, flying: false);
+        }
+
+        ch.LeaveRoom();
+        location.AddCharacter(ch);
+        Act.Write(context, "$n appears in the room.", ActTarget.ToRoom);
+        LookCommand.Execute(context, "auto");
+
+        if (ch.Pet is Character pet)
+        {
+            // The source calls itself with the pet as the actor, so the pet prays, moves, and
+            // looks through exactly the same code.
+            Execute(context.For(pet), []);
+        }
+    }
+
+    private static Room? Destination(in CommandContext context, Character ch)
+    {
+        int fallen = ch.Alignment < 0 ? RoomVnums.TempleEvil : RoomVnums.Temple;
+
+        // A pet inherits its master's hall, which is the one extra destination the source adds.
+        int clan = ch.IsNpc ? ch.Master?.Clan ?? 0 : ch.Clan;
+        int twitOwner = ch.IsNpc ? ch.Master?.Level ?? 0 : ch.Level;
+
+        bool twit = ch.IsNpc
+            ? ch.Master is Character master && (master.Act & (ActFlags)PlayerFlags.Twit) != 0
+            : (ch.Act & (ActFlags)PlayerFlags.Twit) != 0;
+
+        if (clan > 0
+            && !twit
+            && ClanTable.At(clan).Hall != RoomVnums.Altar
+            && context.World.GetRoom(ClanTable.At(clan).Hall) is Room hall)
+        {
+            return hall;
+        }
+
+        return context.World.GetRoom(fallen);
+    }
+
+}
