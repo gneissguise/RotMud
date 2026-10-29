@@ -54,7 +54,8 @@ public class LoginTakeoverTests
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,
-                new BanStore(Path.Combine(Path.GetTempPath(), "rotmud-bans-test.txt")));
+                new BanStore(new SqliteDatabase(
+                    Path.Combine(Path.GetTempPath(), "rotmud-bans-test.db"))));
         }
 
         public MudWorld World { get; }

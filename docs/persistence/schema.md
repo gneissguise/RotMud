@@ -87,6 +87,36 @@ Index rationale:
 Do not add indexes on JSON fields. If a field becomes a query target, promote it
 to a column and keep it in sync in the same transaction.
 
+### The ban list
+
+Bans live in the same file, in a table of their own, rather than in the
+`ban.txt` the source used. One store, one backup procedure, and one set of WAL
+settings is worth more than file-format compatibility for a list this small.
+
+```sql
+CREATE TABLE bans (
+    id     INTEGER PRIMARY KEY,
+    name   TEXT    NOT NULL,
+    level  INTEGER NOT NULL DEFAULT 0,
+    flags  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE UNIQUE INDEX ux_bans_name ON bans (name COLLATE NOCASE);
+```
+
+- `flags` is the six-bit `BAN_*` vector, stored as an integer because it never
+grows past six bits.
+- `level` is the trust of whoever set the record, which is the ceiling for
+changing or lifting it.
+- Only a record carrying `BAN_PERMANENT` is written, so a temporary ban
+disappears on restart. That filter is the only difference between `ban` and
+`permban`.
+- The table is rewritten from the newest snapshot inside one transaction, so a
+write lost to a crash self-corrects on the next change.
+- `BanStore` reads the table once at boot into an in-memory snapshot. The login
+path reads that snapshot and never queries the table.
+- This table raised `PRAGMA user_version` to 2.
+
 ## 4. JSON document: `CharacterSaveData`
 
 The document is versioned. `schemaVersion` is the first field and drives

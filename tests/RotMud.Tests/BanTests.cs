@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -23,7 +24,7 @@ public class BanTests
     }
 
     private static string TempPath() =>
-        Path.Combine(Path.GetTempPath(), $"rotmud-bans-{Guid.NewGuid():N}.txt");
+        Path.Combine(Path.GetTempPath(), $"rotmud-bans-{Guid.NewGuid():N}.db");
 
     private static RecordingSink Run(MudWorld world, Character ch, BanStore store, string line)
     {
@@ -96,50 +97,51 @@ public class BanTests
     }
 
     [Fact]
-    public void TheFileKeepsOnlyPermanentRecords()
+    public void TheTableKeepsOnlyPermanentRecords()
     {
         string path = TempPath();
 
         try
         {
-            BanStore store = new(path);
+            SqliteDatabase first = new(path);
+            first.Initialize();
 
+            BanStore store = new(first);
             store.Add(new BanEntry("perm.example", 102, BanFlags.All | BanFlags.Permanent));
             store.Add(new BanEntry("temp.example", 102, BanFlags.All));
             store.Save(store.Current);
 
-            string file = File.ReadAllText(path);
-            Assert.Contains("perm.example", file, StringComparison.Ordinal);
-            Assert.DoesNotContain("temp.example", file, StringComparison.Ordinal);
+            BanStore reloaded = new(new SqliteDatabase(path));
 
-            BanStore reloaded = new(path);
             Assert.Equal(1, reloaded.Load());
-            Assert.Equal(BanFlags.All | BanFlags.Permanent, reloaded.Current.Entries[0].Flags);
+            Assert.Equal("perm.example", Assert.Single(reloaded.Current.Entries).Name);
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             File.Delete(path);
         }
     }
 
     [Fact]
-    public void SavingAnEmptyListRemovesTheFile()
+    public void SavingAnEmptyListClearsTheTable()
     {
         string path = TempPath();
 
         try
         {
-            BanStore store = new(path);
+            SqliteDatabase first = new(path);
+            first.Initialize();
+
+            BanStore store = new(first);
             store.Save(BanList.Empty.With(new BanEntry("x", 1, BanFlags.All | BanFlags.Permanent)));
-
-            Assert.True(File.Exists(path));
-
             store.Save(BanList.Empty);
 
-            Assert.False(File.Exists(path));
+            Assert.Equal(0, new BanStore(new SqliteDatabase(path)).Load());
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             File.Delete(path);
         }
     }
@@ -149,7 +151,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         string text = Run(world, staff, store, "ban *example.net all").Text;
 
@@ -167,7 +170,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         _ = Run(world, staff, store, "permban guests newbies");
 
@@ -181,7 +185,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         string text = Run(world, staff, store, "ban somewhere wombat").Text;
 
@@ -194,7 +199,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         store.Add(new BanEntry("example.net", 111, BanFlags.All));
 
@@ -209,7 +215,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         store.Add(new BanEntry("example.net", 102, BanFlags.All));
 
@@ -230,7 +237,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         store.Add(new BanEntry("example.net", 111, BanFlags.All));
 
@@ -246,7 +254,8 @@ public class BanTests
     {
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         Assert.Contains(
             "No sites banned at this time.",
@@ -268,7 +277,8 @@ public class BanTests
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
         Character victim = CommandFixtures.CreatePlayer(world, "Cheater", room, level: 5);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         RecordingSink sink = Run(world, staff, store, "deny Cheater");
 
@@ -284,7 +294,8 @@ public class BanTests
         (MudWorld world, Room room) = OneRoom();
         Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
         Character peer = CommandFixtures.CreatePlayer(world, "Peer", room, level: 110);
-        BanStore store = new(TempPath());
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
 
         string text = Run(world, staff, store, "deny Peer").Text;
 

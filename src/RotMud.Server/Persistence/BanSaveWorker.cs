@@ -50,13 +50,11 @@ public sealed class BanSaveWorker : BackgroundService
         {
             _store.Save(list);
         }
-        catch (IOException error)
+        catch (Exception error)
         {
-            _logger.LogError(error, "Writing the ban file failed; the next change will retry.");
-        }
-        catch (UnauthorizedAccessException error)
-        {
-            _logger.LogError(error, "The ban file was refused by the file system.");
+            // Any failure is recoverable: the snapshot in memory is still the truth, and the
+            // next change rewrites the whole table.
+            _logger.LogError(error, "Storing the ban list failed; the next change will retry.");
         }
     }
 }

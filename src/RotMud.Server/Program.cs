@@ -29,8 +29,7 @@ builder.Services.AddSingleton<CharacterSaver>();
 builder.Services.AddSingleton<CharacterDeleter>();
 builder.Services.AddSingleton<IServerControl, ServerControl>();
 builder.Services.AddSingleton<BanStore>(sp => BuildBans(
-    options,
-    builder.Environment,
+    sp.GetRequiredService<SqliteDatabase>(),
     sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>());
 builder.Services.AddSingleton(sp => new BoardSaver(
@@ -179,15 +178,13 @@ static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment e
     return database;
 }
 
-static BanStore BuildBans(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
+static BanStore BuildBans(SqliteDatabase database, ILoggerFactory loggers)
 {
-    string root = LocateRepositoryRoot(environment.ContentRootPath);
-    BanStore store = new(Resolve(options.BanFilePath, root));
+    BanStore store = new(database);
     int count = store.Load();
 
     loggers.CreateLogger("RotMud.Server.Persistence").LogInformation(
-        "Ban list ready at {Path} ({Records} records).",
-        store.Current,
+        "Ban list ready with {Records} records.",
         count);
 
     return store;

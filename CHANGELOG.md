@@ -478,6 +478,10 @@ higher than the character's level, from the whole 238 line `pose_table`.
 
 ### Changed
 
+- The ban list is stored in the `bans` table of the character database instead of `ban.txt`. The
+  in-memory snapshot and the queued write are unchanged, only the medium is, and the schema is now
+  at version 2. A server upgrading across this keeps its characters but must re-enter its bans,
+  because nothing imports the old file.
 - `global.json` now pins the `10.0.100` SDK floor with `rollForward: latestFeature` instead of
   exact `10.0.400`, so a machine without that feature band can still build. The version was
   bumped at HEAD to `10.0.400`, which no machine here has, so every `dotnet build` failed

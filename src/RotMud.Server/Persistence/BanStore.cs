@@ -1,12 +1,12 @@
-using System.Globalization;
 using System.Threading.Channels;
+using Microsoft.Data.Sqlite;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 
 namespace RotMud.Server.Persistence;
 
 /// <summary>
-/// Holds the ban list and writes it to <c>ban.txt</c>.
+/// Holds the ban list and stores it in the <c>bans</c> table.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -14,33 +14,32 @@ namespace RotMud.Server.Persistence;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Reading is a snapshot field, so the login path can ask a question without a lock. Writing
-/// follows the boards: only a permanent record reaches the file, the file is removed when no
-/// permanent record is left, and the write itself is queued so a staff command never blocks
-/// the pulse loop on the disk.
+/// Reading is a snapshot field, so the login path can ask a question without a lock and
+/// without a query. Writing keeps the source's filter: only a permanent record is stored, so a
+/// temporary ban disappears on restart, which is the only thing separating <c>ban</c> from
+/// <c>permban</c>. The write itself is queued and performed by <see cref="BanSaveWorker"/>, so
+/// no staff command blocks the pulse loop on the disk.
 /// </para>
 /// <para>
-/// A temporary ban therefore disappears on restart, which is exactly what the source does: the
-/// distinction between <c>ban</c> and <c>permban</c> is this filter and nothing else.
+/// The source kept this list in <c>ban.txt</c>. The port keeps it beside the characters, in the
+/// same file and under the same WAL settings, because a second hand-maintained format is one
+/// more thing an operator can get wrong on a live server.
 /// </para>
 /// </remarks>
 public sealed class BanStore : IBanControl
 {
-    /// <summary>File name the source uses, <c>BAN_FILE</c> in <c>merc.h</c>.</summary>
-    public const string FileName = "ban.txt";
-
     private readonly Channel<BanList> _queue;
-    private readonly string _path;
+    private readonly SqliteDatabase _database;
     private volatile BanList _current = BanList.Empty;
 
     /// <summary>Creates the store.</summary>
-    /// <param name="path">Absolute path of the ban file.</param>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty.</exception>
-    public BanStore(string path)
+    /// <param name="database">Database that owns the <c>bans</c> table.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
+    public BanStore(SqliteDatabase database)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(database);
 
-        _path = path;
+        _database = database;
         _queue = Channel.CreateBounded<BanList>(new BoundedChannelOptions(16)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
@@ -55,13 +54,30 @@ public sealed class BanStore : IBanControl
     /// <summary>The snapshot the login path reads.</summary>
     public BanList Current => _current;
 
-    /// <summary>Reads the file once, at boot, before any connection is accepted.</summary>
+    /// <summary>Reads the table once, at boot, before any connection is accepted.</summary>
     /// <returns>The number of records loaded.</returns>
     public int Load()
     {
-        _current = File.Exists(_path) ? Parse(File.ReadAllLines(_path)) : BanList.Empty;
+        using SqliteConnection connection = _database.Open();
+        using SqliteCommand command = connection.CreateCommand();
 
-        return _current.Entries.Count;
+        command.CommandText = "SELECT name, level, flags FROM bans ORDER BY id DESC;";
+
+        BanList list = BanList.Empty;
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            list = list.With(new BanEntry(
+                reader.GetString(0),
+                reader.GetInt32(1),
+                (BanFlags)(ulong)reader.GetInt64(2)));
+        }
+
+        _current = list;
+
+        return list.Entries.Count;
     }
 
     /// <inheritdoc />
@@ -96,148 +112,53 @@ public sealed class BanStore : IBanControl
     public IAsyncEnumerable<BanList> ReadAllAsync(CancellationToken cancellationToken) =>
         _queue.Reader.ReadAllAsync(cancellationToken);
 
-    /// <summary>Writes a snapshot to disk. Background worker only.</summary>
+    /// <summary>Writes a snapshot to the table. Background worker only.</summary>
     /// <param name="list">Snapshot to write.</param>
-    /// <returns>Whether a file was written, which is false when nothing permanent is left.</returns>
+    /// <returns>Whether any permanent record was stored.</returns>
+    /// <remarks>
+    /// The table is rewritten inside one transaction from the newest snapshot, which has the
+    /// same net effect the file had: the newest change wins, a write lost to a crash
+    /// self-corrects on the next change, and the permanent filter is the only thing that
+    /// decides what survives a restart.
+    /// </remarks>
     public bool Save(BanList list)
     {
         ArgumentNullException.ThrowIfNull(list);
 
-        List<string> lines = [];
+        using SqliteConnection connection = _database.Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+
+        using (SqliteCommand clear = connection.CreateCommand())
+        {
+            clear.Transaction = transaction;
+            clear.CommandText = "DELETE FROM bans;";
+            clear.ExecuteNonQuery();
+        }
+
+        bool stored = false;
 
         foreach (BanEntry entry in list.Entries)
         {
-            if (entry.IsPermanent)
-            {
-                lines.Add(string.Format(
-                    CultureInfo.InvariantCulture,
-                    "{0,-20} {1,-2} {2}",
-                    entry.Name,
-                    entry.Level,
-                    FormatFlags(entry.Flags)));
-            }
-        }
-
-        if (lines.Count == 0)
-        {
-            if (File.Exists(_path))
-            {
-                File.Delete(_path);
-            }
-
-            return false;
-        }
-
-        File.WriteAllLines(_path, lines);
-        return true;
-    }
-
-    /// <summary>Parses the file the source writes.</summary>
-    /// <param name="lines">File contents.</param>
-    /// <returns>The snapshot.</returns>
-    /// <remarks>
-    /// Each line is a name, a level, and the flag letters, which is what
-    /// <c>fread_word</c>, <c>fread_number</c>, and <c>fread_flag</c> read in that order.
-    /// A malformed line is skipped rather than aborting the boot, because one bad line must
-    /// not leave the server unbootable.
-    /// </remarks>
-    public static BanList Parse(IEnumerable<string> lines)
-    {
-        ArgumentNullException.ThrowIfNull(lines);
-
-        BanList list = BanList.Empty;
-
-        foreach (string line in lines)
-        {
-            ReadOnlySpan<char> remaining = line.AsSpan().Trim();
-
-            if (remaining.IsEmpty)
+            if (!entry.IsPermanent)
             {
                 continue;
             }
 
-            int nameEnd = remaining.IndexOf(' ');
-            if (nameEnd <= 0)
-            {
-                continue;
-            }
+            using SqliteCommand insert = connection.CreateCommand();
 
-            ReadOnlySpan<char> name = remaining[..nameEnd];
-            remaining = remaining[(nameEnd + 1)..].TrimStart();
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT INTO bans (name, level, flags) VALUES (@name, @level, @flags);";
+            insert.Parameters.AddWithValue("@name", entry.Name);
+            insert.Parameters.AddWithValue("@level", entry.Level);
+            insert.Parameters.AddWithValue("@flags", (long)(ulong)entry.Flags);
+            insert.ExecuteNonQuery();
 
-            int levelEnd = remaining.IndexOf(' ');
-            ReadOnlySpan<char> levelText = levelEnd < 0 ? remaining : remaining[..levelEnd];
-            ReadOnlySpan<char> flagText = levelEnd < 0 ? default : remaining[(levelEnd + 1)..].Trim();
-
-            if (!int.TryParse(levelText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level))
-            {
-                continue;
-            }
-
-            list = list.With(new BanEntry(name.ToString(), level, ParseFlags(flagText)));
+            stored = true;
         }
 
-        return list;
-    }
+        transaction.Commit();
 
-    private static BanFlags ParseFlags(ReadOnlySpan<char> text)
-    {
-        BanFlags flags = BanFlags.None;
-
-        foreach (char letter in text)
-        {
-            flags |= letter switch
-            {
-                'A' or 'a' => BanFlags.Suffix,
-                'B' or 'b' => BanFlags.Prefix,
-                'C' or 'c' => BanFlags.Newbies,
-                'D' or 'd' => BanFlags.All,
-                'E' or 'e' => BanFlags.Permit,
-                'F' or 'f' => BanFlags.Permanent,
-                _ => BanFlags.None,
-            };
-        }
-
-        // A record whose flags failed to parse is still a record; the source would have read
-        // zero and treated it the same way.
-        return flags;
-    }
-
-    private static string FormatFlags(BanFlags flags)
-    {
-        Span<char> text = stackalloc char[6];
-        int length = 0;
-
-        if ((flags & BanFlags.Suffix) != 0)
-        {
-            text[length++] = 'A';
-        }
-
-        if ((flags & BanFlags.Prefix) != 0)
-        {
-            text[length++] = 'B';
-        }
-
-        if ((flags & BanFlags.Newbies) != 0)
-        {
-            text[length++] = 'C';
-        }
-
-        if ((flags & BanFlags.All) != 0)
-        {
-            text[length++] = 'D';
-        }
-
-        if ((flags & BanFlags.Permit) != 0)
-        {
-            text[length++] = 'E';
-        }
-
-        if ((flags & BanFlags.Permanent) != 0)
-        {
-            text[length++] = 'F';
-        }
-
-        return new string(text[..length]);
+        return stored;
     }
 }
+

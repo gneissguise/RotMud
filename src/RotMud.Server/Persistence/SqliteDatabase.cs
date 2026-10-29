@@ -22,7 +22,7 @@ namespace RotMud.Server.Persistence;
 public sealed class SqliteDatabase
 {
     /// <summary>Schema version recorded in <c>PRAGMA user_version</c>.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private readonly string _connectionString;
 
@@ -116,6 +116,16 @@ public sealed class SqliteDatabase
         CREATE UNIQUE INDEX IF NOT EXISTS ux_characters_name   ON characters (name_normalized);
         CREATE INDEX        IF NOT EXISTS ix_characters_level  ON characters (level);
         CREATE INDEX        IF NOT EXISTS ix_characters_clan   ON characters (clan_id);
+
+        CREATE TABLE IF NOT EXISTS bans (
+            id     INTEGER PRIMARY KEY,
+            name   TEXT    NOT NULL,
+            level  INTEGER NOT NULL DEFAULT 0,
+            flags  INTEGER NOT NULL DEFAULT 0,
+            CHECK (length(name) BETWEEN 1 AND 64)
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_bans_name ON bans (name COLLATE NOCASE);
 
         PRAGMA user_version = {{version}};
         """;

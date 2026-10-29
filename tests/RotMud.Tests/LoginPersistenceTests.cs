@@ -72,7 +72,7 @@ public class LoginPersistenceTests
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,
-                new BanStore(Path.Combine(Path.GetTempPath(), "rotmud-bans-test.txt")));
+                new BanStore(database.Database));
         }
 
         public TempDatabase Database { get; }
