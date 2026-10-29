@@ -1,3 +1,5 @@
+using RotMud.Commands.Comm;
+using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
@@ -49,6 +51,13 @@ public sealed partial class LoginFlow
             // newbie help entry before the first prompt.
             NewbieEquipment.GiveStartingEquipment(_world, character);
             _executor.Execute(session, "help newbie info");
+        }
+
+        // nanny announces a mortal arrival before the look, and gives an immortal only
+        // the wiznet line, which this port does not send yet.
+        if (!character.IsImmortal)
+        {
+            Announce.EnteredWorld(new CommandContext(character, _world, _sink));
         }
 
         _executor.Execute(session, "look auto");

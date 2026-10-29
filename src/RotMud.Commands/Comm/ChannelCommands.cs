@@ -18,17 +18,22 @@ namespace RotMud.Commands.Comm;
 /// <param name="SelfFormat">Format for the speaker, using <c>$t</c> for the message.</param>
 /// <param name="OtherFormat">Format for every other listener, using <c>$n</c> and <c>$t</c>.</param>
 /// <param name="Screened">Whether the profanity screen applies.</param>
+/// <param name="QuestOnly">
+/// Whether the channel is limited to characters on a quest and to immortals, the
+/// <c>on_quest</c> test <c>do_qgossip</c> runs on both the speaker and every listener.
+/// </param>
 public sealed record Channel(
     CommFlags OffFlag,
     string OnLine,
     string OffLine,
     string SelfFormat,
     string OtherFormat,
-    bool Screened = true);
+    bool Screened = true,
+    bool QuestOnly = false);
 
 /// <summary>
-/// The six public channels of <c>act_comm.c</c>: <c>gossip</c>, <c>grats</c>, <c>quote</c>,
-/// <c>ask</c>, <c>answer</c>, and <c>music</c>.
+/// The public channels of <c>act_comm.c</c>: <c>gossip</c>, <c>grats</c>, <c>quote</c>,
+/// <c>ask</c>, <c>answer</c>, <c>music</c>, and <c>qgossip</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -48,6 +53,9 @@ public sealed record Channel(
 /// </remarks>
 public static class ChannelCommands
 {
+    /// <summary>The line an off-quest character gets instead of the quest channel.</summary>
+    public const string QuestRefusal = "You are not on a quest!";
+
     /// <summary><c>gossip</c>, the general chatter channel.</summary>
     public static readonly Channel Gossip = new(
         CommFlags.NoGossip,
@@ -96,6 +104,17 @@ public static class ChannelCommands
         "You MUSIC: '{N$t{x'",
         "$n MUSIC: '{N$t{x'");
 
+    /// <summary>
+    /// <c>qgossip</c>, the quest channel, which only questers and immortals hear.
+    /// </summary>
+    public static readonly Channel Quest = new(
+        CommFlags.NoQGossip,
+        "Quest gossip channel is now ON.",
+        "Quest gossip channel is now OFF.",
+        "You qgossip '{l$t{x'",
+        "$n qgossips '{l$t{x'",
+        QuestOnly: true);
+
     /// <summary>Runs <c>gossip</c>.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Message, or empty to toggle.</param>
@@ -132,6 +151,12 @@ public static class ChannelCommands
     public static void MusicChannel(in CommandContext context, ReadOnlySpan<char> argument) =>
         Run(context, Music, argument);
 
+    /// <summary>Runs <c>qgossip</c>, and the <c>-</c> row that repeats it.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Message, or empty to toggle.</param>
+    public static void QuestChannel(in CommandContext context, ReadOnlySpan<char> argument) =>
+        Run(context, Quest, argument);
+
     /// <summary>The shared body of every public channel.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="channel">Channel being spoken.</param>
@@ -143,6 +168,14 @@ public static class ChannelCommands
 
         Character ch = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
+
+        // do_qgossip refuses before the toggle, so an off-quest character cannot even
+        // silence or unsilence the channel.
+        if (channel.QuestOnly && !ch.IsImmortal && !ch.OnQuest)
+        {
+            SendToCharacter.WriteLine(context, QuestRefusal);
+            return;
+        }
 
         if (text.IsEmpty)
         {
@@ -187,6 +220,7 @@ public static class ChannelCommands
             if (other.IsNpc
                 || ReferenceEquals(other, ch)
                 || (other.Comm & (channel.OffFlag | CommFlags.Quiet)) != 0
+                || (channel.QuestOnly && !other.IsImmortal && !other.OnQuest)
                 || other.IsForgotten(ch.Name))
             {
                 continue;

@@ -37,6 +37,12 @@ public class LoginTakeoverTests
             World = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
             Writer = new PromptWriter();
             Sessions = new SessionRegistry();
+            SessionCommandSink sink = new(
+                Sessions,
+                Writer,
+                new CharacterSaver(TimeProvider.System),
+                new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
+
             Flow = new LoginFlow(
                 World,
                 new FixedAuthenticator(result),
@@ -46,14 +52,8 @@ public class LoginTakeoverTests
                 Writer,
                 new LoginOptions { StartRoomVnum = 3001 },
                 Sessions,
-                new GameCommandExecutor(
-                    World,
-                    new Interpreter(),
-                    new SessionCommandSink(
-                    Sessions,
-                    Writer,
-                    new CharacterSaver(TimeProvider.System),
-                    new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")))));
+                new GameCommandExecutor(World, new Interpreter(), sink),
+                sink);
         }
 
         public MudWorld World { get; }

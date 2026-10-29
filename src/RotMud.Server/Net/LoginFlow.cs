@@ -1,4 +1,5 @@
 using System.Buffers;
+using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Security;
@@ -66,6 +67,7 @@ public sealed partial class LoginFlow
     private readonly LoginOptions _options;
     private readonly SessionRegistry _sessions;
     private readonly ICommandExecutor _executor;
+    private readonly ICommandSink _sink;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that actions are posted to.</param>
@@ -77,6 +79,9 @@ public sealed partial class LoginFlow
     /// <param name="options">Login tunables.</param>
     /// <param name="sessions">Session index, bound once the character is attached.</param>
     /// <param name="executor">Command executor used for the arrival look.</param>
+    /// <param name="sink">
+    /// Text sink, used for the arrival announcement that reaches every other player.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public LoginFlow(
         MudWorld world,
@@ -87,7 +92,8 @@ public sealed partial class LoginFlow
         PromptWriter writer,
         LoginOptions options,
         SessionRegistry sessions,
-        ICommandExecutor executor)
+        ICommandExecutor executor,
+        ICommandSink sink)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(authenticator);
@@ -98,6 +104,7 @@ public sealed partial class LoginFlow
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(executor);
+        ArgumentNullException.ThrowIfNull(sink);
 
         _world = world;
         _authenticator = authenticator;
@@ -108,6 +115,7 @@ public sealed partial class LoginFlow
         _options = options;
         _sessions = sessions;
         _executor = executor;
+        _sink = sink;
     }
 
     /// <summary>Greets a freshly accepted connection. Pulse thread only.</summary>

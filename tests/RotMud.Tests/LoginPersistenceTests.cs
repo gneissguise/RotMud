@@ -55,6 +55,12 @@ public class LoginPersistenceTests
 
             Argon2idPasswordHasher hasher = new();
 
+            SessionCommandSink sink = new(
+                Sessions,
+                Writer,
+                new CharacterSaver(TimeProvider.System),
+                new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
+
             Flow = new LoginFlow(
                 World,
                 new PersistentAuthenticator(Repository, hasher, TimeProvider.System),
@@ -64,14 +70,8 @@ public class LoginPersistenceTests
                 Writer,
                 new LoginOptions { StartRoomVnum = 3001 },
                 Sessions,
-                new GameCommandExecutor(
-                    World,
-                    new Interpreter(),
-                    new SessionCommandSink(
-                    Sessions,
-                    Writer,
-                    new CharacterSaver(TimeProvider.System),
-                    new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")))));
+                new GameCommandExecutor(World, new Interpreter(), sink),
+                sink);
         }
 
         public TempDatabase Database { get; }

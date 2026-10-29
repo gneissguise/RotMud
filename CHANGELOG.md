@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The question channel. `qgossip` and its `-` alias reach only characters on a quest and
+  immortals, refuse an off-quest speaker before the toggle, and reuse the shared channel
+  runner through a `QuestOnly` flag.
+- The four punctuation rows that repeat a verb. `.`, `,`, `;`, and `:` now reach `gossip`,
+  `emote`, `gtell`, and `immtalk`, which is why a punctuation alias no longer answers that it
+  is unavailable.
+- The arrival announcement. `Announce` ports `do_announce`'s broadcast half and is called when
+  a mortal enters the world, before `look auto`, reaching every player who has not silenced
+  the info channel.
 - The `tables.c` flag tables. `tools/generate_flag_tables.py` emits all 36 `flag_type`
   arrays (584 entries) from the C source, resolving the named bit constants through
   `merc.h`, and `FlagTables` supplies the lookups the builders' editors need: `IsStat`,
