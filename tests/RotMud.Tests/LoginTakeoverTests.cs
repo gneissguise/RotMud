@@ -53,7 +53,8 @@ public class LoginTakeoverTests
                 new LoginOptions { StartRoomVnum = 3001 },
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
-                sink);
+                sink,
+                new BanStore(Path.Combine(Path.GetTempPath(), "rotmud-bans-test.txt")));
         }
 
         public MudWorld World { get; }

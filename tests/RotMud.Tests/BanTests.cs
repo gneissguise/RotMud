@@ -1,0 +1,294 @@
+using RotMud.Commands.Interp;
+using RotMud.Core.Domain;
+using RotMud.Core.Flags;
+using RotMud.Server.Persistence;
+
+namespace RotMud.Tests;
+
+/// <summary>
+/// The ban list, the file it lives in, and the four access verbs.
+/// </summary>
+public class BanTests
+{
+    private static (MudWorld World, Room Room) OneRoom()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(new RoomData
+        {
+            Vnum = 3001,
+            Name = "A room",
+            Description = "It is plain.",
+        });
+
+        return (world, world.Rooms[0]);
+    }
+
+    private static string TempPath() =>
+        Path.Combine(Path.GetTempPath(), $"rotmud-bans-{Guid.NewGuid():N}.txt");
+
+    private static RecordingSink Run(MudWorld world, Character ch, BanStore store, string line)
+    {
+        RecordingSink sink = new();
+        new Interpreter().Execute(new CommandContext(ch, world, sink, bans: store), line);
+        return sink;
+    }
+
+    [Fact]
+    public void APrefixRecordMatchesTheEndOfAHost()
+    {
+        BanList list = BanList.Empty.With(new BanEntry("example.com", 102, BanFlags.All | BanFlags.Prefix));
+
+        Assert.True(list.Matches("host.example.com", BanFlags.All));
+        Assert.False(list.Matches("evil.net", BanFlags.All));
+    }
+
+    [Fact]
+    public void ASuffixRecordMatchesTheStartOfAHost()
+    {
+        BanList list = BanList.Empty.With(new BanEntry("192.168.", 102, BanFlags.All | BanFlags.Suffix));
+
+        Assert.True(list.Matches("192.168.1.7", BanFlags.All));
+        Assert.False(list.Matches("10.0.1.7", BanFlags.All));
+    }
+
+    [Fact]
+    public void ARecordWithNeitherWildcardMatchesAnywhereInTheHost()
+    {
+        BanList list = BanList.Empty.With(new BanEntry("evil", 102, BanFlags.All));
+
+        Assert.True(list.Matches("host.evil", BanFlags.All));
+        Assert.True(list.Matches("evil", BanFlags.All));
+        Assert.False(list.Matches("good.host", BanFlags.All));
+    }
+
+    [Fact]
+    public void TheWildcardsDoNotNarrowTheMatchBecauseTheSourceTestsEveryRecordAnyway()
+    {
+        // The source's fourth comparison carries no wildcard condition, so `*aol*` matches
+        // any host that contains, starts with, or ends with `aol`, exactly like a bare `aol`.
+        BanList list = BanList.Empty.With(
+            new BanEntry("aol", 102, BanFlags.Prefix | BanFlags.Suffix | BanFlags.All));
+
+        Assert.True(list.Matches("aol.com", BanFlags.All));
+        Assert.True(list.Matches("host.aol", BanFlags.All));
+        Assert.False(list.Matches("xyz", BanFlags.All));
+    }
+
+    [Fact]
+    public void TheKindSelectsWhichRecordsAreConsidered()
+    {
+        BanList list = BanList.Empty.With(new BanEntry("guests", 102, BanFlags.Newbies));
+
+        Assert.True(list.Matches("guests.example", BanFlags.Newbies));
+        Assert.False(list.Matches("guests.example", BanFlags.All));
+        Assert.False(list.Matches("guests.example", BanFlags.Permit));
+    }
+
+    [Fact]
+    public void AddingReplacesARecordWithTheSameNameAndPutsItFirst()
+    {
+        BanList list = BanList.Empty
+            .With(new BanEntry("first", 102, BanFlags.All))
+            .With(new BanEntry("first", 110, BanFlags.Permit));
+
+        Assert.Single(list.Entries);
+        Assert.Equal(110, list.Entries[0].Level);
+        Assert.Equal(BanFlags.Permit, list.Entries[0].Flags);
+    }
+
+    [Fact]
+    public void TheFileKeepsOnlyPermanentRecords()
+    {
+        string path = TempPath();
+
+        try
+        {
+            BanStore store = new(path);
+
+            store.Add(new BanEntry("perm.example", 102, BanFlags.All | BanFlags.Permanent));
+            store.Add(new BanEntry("temp.example", 102, BanFlags.All));
+            store.Save(store.Current);
+
+            string file = File.ReadAllText(path);
+            Assert.Contains("perm.example", file, StringComparison.Ordinal);
+            Assert.DoesNotContain("temp.example", file, StringComparison.Ordinal);
+
+            BanStore reloaded = new(path);
+            Assert.Equal(1, reloaded.Load());
+            Assert.Equal(BanFlags.All | BanFlags.Permanent, reloaded.Current.Entries[0].Flags);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void SavingAnEmptyListRemovesTheFile()
+    {
+        string path = TempPath();
+
+        try
+        {
+            BanStore store = new(path);
+            store.Save(BanList.Empty.With(new BanEntry("x", 1, BanFlags.All | BanFlags.Permanent)));
+
+            Assert.True(File.Exists(path));
+
+            store.Save(BanList.Empty);
+
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void BanRecordsTheSiteWithTheSpeakersTrust()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        string text = Run(world, staff, store, "ban *example.net all").Text;
+
+        Assert.Contains("example.net has been banned.", text, StringComparison.Ordinal);
+
+        BanEntry entry = Assert.Single(store.Entries);
+        Assert.Equal("example.net", entry.Name);
+        Assert.Equal(BanFlags.All | BanFlags.Prefix, entry.Flags);
+        Assert.Equal(TrustResolver.Resolve(staff), entry.Level);
+        Assert.Equal("*example.net", entry.Pattern);
+    }
+
+    [Fact]
+    public void PermBanAddsThePermanentBit()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        _ = Run(world, staff, store, "permban guests newbies");
+
+        BanEntry entry = Assert.Single(store.Entries);
+        Assert.Equal(BanFlags.Newbies | BanFlags.Permanent, entry.Flags);
+        Assert.True(entry.IsPermanent);
+    }
+
+    [Fact]
+    public void AnUnacceptableBanTypeIsRefused()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        string text = Run(world, staff, store, "ban somewhere wombat").Text;
+
+        Assert.Contains("Acceptable ban types are all, newbies, and permit.", text, StringComparison.Ordinal);
+        Assert.Empty(store.Entries);
+    }
+
+    [Fact]
+    public void ABanSetByAHigherPowerCannotBeOverwritten()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        store.Add(new BanEntry("example.net", 111, BanFlags.All));
+
+        string text = Run(world, staff, store, "ban example.net all").Text;
+
+        Assert.Contains("That ban was set by a higher power.", text, StringComparison.Ordinal);
+        Assert.Equal(111, Assert.Single(store.Entries).Level);
+    }
+
+    [Fact]
+    public void AllowLiftsABanAndReportsAnUnknownSite()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        store.Add(new BanEntry("example.net", 102, BanFlags.All));
+
+        Assert.Contains(
+            "Ban on example.net lifted.",
+            Run(world, staff, store, "allow example.net").Text,
+            StringComparison.Ordinal);
+        Assert.Empty(store.Entries);
+
+        Assert.Contains(
+            "Site is not banned.",
+            Run(world, staff, store, "allow example.net").Text,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AllowRefusesABanSetAboveTheSpeakersTrust()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        store.Add(new BanEntry("example.net", 111, BanFlags.All));
+
+        Assert.Contains(
+            "You are not powerful enough to lift that ban.",
+            Run(world, staff, store, "allow example.net").Text,
+            StringComparison.Ordinal);
+        Assert.Single(store.Entries);
+    }
+
+    [Fact]
+    public void BanWithNoArgumentListsTheRecords()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        BanStore store = new(TempPath());
+
+        Assert.Contains(
+            "No sites banned at this time.",
+            Run(world, staff, store, "ban").Text,
+            StringComparison.Ordinal);
+
+        store.Add(new BanEntry("example.net", 102, BanFlags.All | BanFlags.Permanent));
+
+        string text = Run(world, staff, store, "ban").Text;
+
+        Assert.Contains("Banned sites", text, StringComparison.Ordinal);
+        Assert.Contains("example.net", text, StringComparison.Ordinal);
+        Assert.Contains("perm", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DenyFlagsTheVictimAndEndsTheirSession()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        Character victim = CommandFixtures.CreatePlayer(world, "Cheater", room, level: 5);
+        BanStore store = new(TempPath());
+
+        RecordingSink sink = Run(world, staff, store, "deny Cheater");
+
+        Assert.NotEqual(0UL, (ulong)victim.Act & (ulong)PlayerFlags.Deny);
+        Assert.Contains(victim, sink.ClosedSessions);
+        Assert.Contains("You are denied access!", sink.TextFor(victim), StringComparison.Ordinal);
+        Assert.Contains("OK.", sink.TextFor(staff), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DenyRefusesAnEqualOrHigherTrustVictim()
+    {
+        (MudWorld world, Room room) = OneRoom();
+        Character staff = CommandFixtures.CreatePlayer(world, "Builder", room, level: 110);
+        Character peer = CommandFixtures.CreatePlayer(world, "Peer", room, level: 110);
+        BanStore store = new(TempPath());
+
+        string text = Run(world, staff, store, "deny Peer").Text;
+
+        Assert.Contains("You failed.", text, StringComparison.Ordinal);
+        Assert.Equal(0UL, (ulong)peer.Act & (ulong)PlayerFlags.Deny);
+    }
+}

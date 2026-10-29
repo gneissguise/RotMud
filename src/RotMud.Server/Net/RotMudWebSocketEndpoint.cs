@@ -3,8 +3,10 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
+using RotMud.Server.Persistence;
 
 namespace RotMud.Server.Net;
 
@@ -80,6 +82,15 @@ public static class RotMudWebSocketEndpoint
         }
 
         string remote = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        BanStore bans = services.GetRequiredService<BanStore>();
+
+        if (bans.Current.Matches(remote, BanFlags.All))
+        {
+            // check_ban(dnew->host, BAN_ALL) drops the connection before a descriptor exists.
+            await CloseAsync(socket, WebSocketCloseCode.PolicyViolation);
+            return;
+        }
 
         ConnectionChannel channel = new();
         OutboundBuffer output = new();

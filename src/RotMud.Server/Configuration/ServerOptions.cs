@@ -34,6 +34,9 @@ public sealed class ServerOptions
     /// </summary>
     public string DatabasePath { get; set; } = "data/rotmud.db";
 
+    /// <summary>Path of the ban file, the source's <c>ban.txt</c>.</summary>
+    public string BanFilePath { get; set; } = "data/ban.txt";
+
     /// <summary>
     /// Directory holding the note board files and the bug and typo reports.
     /// Relative paths resolve against the repository root.

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The ban family. `ban`, `permban`, `allow`, and `deny` manage a site list that keeps only
+  permanent records in `data/ban.txt`, with the source's placement rules, its trust ladder for
+  changing a record somebody else set, and the `PLR_DENY` teardown for `deny`.
+- The login site check. A `BAN_ALL` site is dropped at accept, a `BAN_PERMIT` site is refused
+  unless the character is permitted, a `BAN_NEWBIES` site cannot start a new character, and a
+  denied character is refused at the name prompt. The deny check had no reader before this.
+- `BanList` and `BanStore` with `BanSaveWorker`: an immutable snapshot the login path reads
+  without a lock, and a queued whole-file write so no verb touches the disk on the pulse loop.
 - The question channel. `qgossip` and its `-` alias reach only characters on a quest and
   immortals, refuse an off-quest speaker before the toggle, and reuse the shared channel
   runner through a `QuestOnly` flag.

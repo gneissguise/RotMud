@@ -28,12 +28,18 @@ builder.Services.AddSingleton<CharacterRepository>();
 builder.Services.AddSingleton<CharacterSaver>();
 builder.Services.AddSingleton<CharacterDeleter>();
 builder.Services.AddSingleton<IServerControl, ServerControl>();
+builder.Services.AddSingleton<BanStore>(sp => BuildBans(
+    options,
+    builder.Environment,
+    sp.GetRequiredService<ILoggerFactory>()));
+builder.Services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>());
 builder.Services.AddSingleton(sp => new BoardSaver(
     Resolve(options.BoardsDirectory, LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddHostedService<CharacterSaveWorker>();
 builder.Services.AddHostedService<CharacterDeleteWorker>();
+builder.Services.AddHostedService<BanSaveWorker>();
 builder.Services.AddHostedService<BoardSaveWorker>();
 builder.Services.AddSingleton<IPulseHandler, AutosaveHandler>();
 builder.Services.AddSingleton<ILoginAuthenticator>(sp => options.AllowAnyLogin
@@ -171,6 +177,20 @@ static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment e
         SqliteDatabase.SchemaVersion);
 
     return database;
+}
+
+static BanStore BuildBans(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
+{
+    string root = LocateRepositoryRoot(environment.ContentRootPath);
+    BanStore store = new(Resolve(options.BanFilePath, root));
+    int count = store.Load();
+
+    loggers.CreateLogger("RotMud.Server.Persistence").LogInformation(
+        "Ban list ready at {Path} ({Records} records).",
+        store.Current,
+        count);
+
+    return store;
 }
 
 static string LocateRepositoryRoot(string contentRoot)

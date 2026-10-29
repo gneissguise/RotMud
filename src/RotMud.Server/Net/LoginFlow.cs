@@ -1,7 +1,9 @@
 using System.Buffers;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
+using RotMud.Server.Persistence;
 using RotMud.Server.Security;
 
 namespace RotMud.Server.Net;
@@ -68,6 +70,7 @@ public sealed partial class LoginFlow
     private readonly SessionRegistry _sessions;
     private readonly ICommandExecutor _executor;
     private readonly ICommandSink _sink;
+    private readonly BanStore _bans;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that actions are posted to.</param>
@@ -82,6 +85,7 @@ public sealed partial class LoginFlow
     /// <param name="sink">
     /// Text sink, used for the arrival announcement that reaches every other player.
     /// </param>
+    /// <param name="bans">Ban list, consulted at the door and again once a name is loaded.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public LoginFlow(
         MudWorld world,
@@ -93,7 +97,8 @@ public sealed partial class LoginFlow
         LoginOptions options,
         SessionRegistry sessions,
         ICommandExecutor executor,
-        ICommandSink sink)
+        ICommandSink sink,
+        BanStore bans)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(authenticator);
@@ -105,6 +110,7 @@ public sealed partial class LoginFlow
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(executor);
         ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(bans);
 
         _world = world;
         _authenticator = authenticator;
@@ -116,6 +122,7 @@ public sealed partial class LoginFlow
         _sessions = sessions;
         _executor = executor;
         _sink = sink;
+        _bans = bans;
     }
 
     /// <summary>Greets a freshly accepted connection. Pulse thread only.</summary>
@@ -306,6 +313,13 @@ public sealed partial class LoginFlow
 
         if (result.Outcome == LoginOutcome.NewCharacter)
         {
+            // nanny refuses a new player from a BAN_NEWBIES site before asking for a password.
+            if (_bans.Current.Matches(session.RemoteAddress, BanFlags.Newbies))
+            {
+                RefuseAndClose(session, "New players are not allowed from your site.");
+                return;
+            }
+
             BeginCreation(session, result.Name);
             return;
         }
@@ -313,6 +327,20 @@ public sealed partial class LoginFlow
         if (result.Outcome != LoginOutcome.Success || result.Save is not CharacterSaveData save)
         {
             ReturnToNamePrompt(session, _options.FailureMessage);
+            return;
+        }
+
+        // The deny flag is tested before the permit ban, in the source's order.
+        if (((PlayerFlags)save.Act & PlayerFlags.Deny) != 0)
+        {
+            RefuseAndClose(session, "You are denied access.");
+            return;
+        }
+
+        if ((save.Act & (ulong)PlayerFlags.Permit) == 0
+            && _bans.Current.Matches(session.RemoteAddress, BanFlags.Permit))
+        {
+            RefuseAndClose(session, "Your site has been banned from this mud.");
             return;
         }
 
@@ -357,6 +385,19 @@ public sealed partial class LoginFlow
 
         _writer.WriteText(session, NamePrompt);
         session.PromptPending = false;
+    }
+
+    /// <summary>
+    /// Writes a refusal and closes the connection, the tail of every access check in
+    /// <c>nanny</c>.
+    /// </summary>
+    /// <param name="session">Session being refused.</param>
+    /// <param name="message">Line the player is told before the socket closes.</param>
+    private void RefuseAndClose(DescriptorData session, string message)
+    {
+        _writer.WriteLine(session, message);
+        _writer.Commit(session);
+        session.RequestClose(WebSocketCloseCode.PolicyViolation);
     }
 
     private void SendState(DescriptorData session)
