@@ -25,13 +25,18 @@ public readonly struct CommandContext
     /// Live connection view, or null when the caller has no transport. Only the staff
     /// commands that walk the descriptor list read it.
     /// </param>
+    /// <param name="serverControl">
+    /// Host control surface, or null when the caller has no process to lock or stop.
+    /// Only the commands that flip <c>wizlock</c>, <c>newlock</c>, or half the server read it.
+    /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
     public CommandContext(
         Character character,
         MudWorld world,
         ICommandSink sink,
         Random? random = null,
-        IConnectionDirectory? connections = null)
+        IConnectionDirectory? connections = null,
+        IServerControl? serverControl = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -42,6 +47,7 @@ public readonly struct CommandContext
         Sink = sink;
         Generator = random ?? System.Random.Shared;
         Connections = connections;
+        ServerControl = serverControl;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -71,6 +77,16 @@ public readonly struct CommandContext
     public IConnectionDirectory? Connections { get; }
 
     /// <summary>
+    /// Host control surface, or null when this context has no process behind it.
+    /// </summary>
+    /// <remarks>
+    /// The two locks and the halt are host concerns, so <c>RotMud.Commands</c> may only
+    /// reach them through this interface. A null value means the command answers that
+    /// it cannot do that here rather than pretending the server was stopped.
+    /// </remarks>
+    public IServerControl? ServerControl { get; }
+
+    /// <summary>
     /// The same world, sink, and generator, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
@@ -79,5 +95,6 @@ public readonly struct CommandContext
     /// A command that speaks for somebody else, a shopkeeper's refusal or a group line to one
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
-    public CommandContext For(Character character) => new(character, World, Sink, Generator, Connections);
+    public CommandContext For(Character character) =>
+        new(character, World, Sink, Generator, Connections, ServerControl);
 }

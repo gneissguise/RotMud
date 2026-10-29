@@ -17,18 +17,21 @@ public sealed class GameCommandExecutor : ICommandExecutor
     private readonly Interpreter _interpreter;
     private readonly ICommandSink _sink;
     private readonly IConnectionDirectory? _connections;
+    private readonly IServerControl? _serverControl;
 
     /// <summary>Creates the executor.</summary>
     /// <param name="world">Live world.</param>
     /// <param name="interpreter">Command interpreter.</param>
     /// <param name="sink">Text sink.</param>
     /// <param name="connections">Live connection view, or null when there is no transport.</param>
+    /// <param name="serverControl">Host control surface, or null when there is no process.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public GameCommandExecutor(
         MudWorld world,
         Interpreter interpreter,
         ICommandSink sink,
-        IConnectionDirectory? connections = null)
+        IConnectionDirectory? connections = null,
+        IServerControl? serverControl = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(interpreter);
@@ -38,6 +41,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
         _interpreter = interpreter;
         _sink = sink;
         _connections = connections;
+        _serverControl = serverControl;
     }
 
     /// <inheritdoc />
@@ -52,7 +56,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
             return;
         }
 
-        CommandContext context = new(character, _world, _sink, random: null, _connections);
+        CommandContext context = new(character, _world, _sink, random: null, _connections, _serverControl);
         _interpreter.Execute(context, command);
     }
 }

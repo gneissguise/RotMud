@@ -166,6 +166,37 @@ public sealed class CharacterRepository
         }
     }
 
+    /// <summary>Removes a character row, the file removal behind <c>delete</c>.</summary>
+    /// <param name="nameNormalized">Login key of the character to remove.</param>
+    /// <param name="cancellationToken">Cancels the statement.</param>
+    /// <returns><see langword="true"/> when a row was removed.</returns>
+    /// <remarks>
+    /// The credential lives on the same row, so removing the row removes the account.
+    /// The statement takes the write lock like any other write, which is what keeps a
+    /// delete from interleaving with a registration of the same name.
+    /// </remarks>
+    public async ValueTask<bool> DeleteAsync(string nameNormalized, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nameNormalized);
+
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await using SqliteConnection connection = _database.Open();
+            await using SqliteCommand command = connection.CreateCommand();
+
+            command.CommandText = "DELETE FROM characters WHERE name_normalized = @name;";
+            command.Parameters.AddWithValue("@name", nameNormalized);
+
+            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
     /// <summary>Counts stored characters, for the health endpoint.</summary>
     /// <param name="cancellationToken">Cancels the query.</param>
     /// <returns>Number of rows.</returns>

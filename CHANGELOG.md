@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The `tables.c` flag tables. `tools/generate_flag_tables.py` emits all 36 `flag_type`
+  arrays (584 entries) from the C source, resolving the named bit constants through
+  `merc.h`, and `FlagTables` supplies the lookups the builders' editors need: `IsStat`,
+  `TryLookup`, `TryParse`, `Format`, and `TryGetBit`.
+- `IServerControl` and its server implementation, the seam a staff command will use to flip
+  `wizlock` or `newlock` and to halt the process, carried on `CommandContext` beside the
+  connection directory.
+- `CharacterRepository.DeleteAsync` with `CharacterDeleter` and `CharacterDeleteWorker`, so
+  removing a stored character runs off the pulse loop.
 - The immortal control and comms block, seventeen commands. `wiznet` with its twenty options and
   trust floors, the five echoes (`echo`, `gecho`, `wecho`, `zecho`, `pecho`), `force`, `snoop`,
   `switch` and `return`, `log`, `stat` with the `rstat`, `ostat`, and `mstat` dumps, `string`,
@@ -452,6 +461,10 @@ higher than the character's level, from the whole 238 line `pose_table`.
 
 ### Changed
 
+- `global.json` now pins the `10.0.100` SDK floor with `rollForward: latestFeature` instead of
+  exact `10.0.400`, so a machine without that feature band can still build. The version was
+  bumped at HEAD to `10.0.400`, which no machine here has, so every `dotnet build` failed
+  before compiling anything.
 - `Fight` gained `IsSafeSpell`, the silent `is_safe_spell` port an area spell asks about every
 occupant of a room. It decides the creatures a spell may not touch without telling anybody
 why, so `earthquake` and `chain lightning` can consult it per victim.

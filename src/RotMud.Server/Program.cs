@@ -26,11 +26,14 @@ builder.Services.AddSingleton(new LoginOptions { StartRoomVnum = options.StartRo
 builder.Services.AddSingleton(sp => BuildDatabase(options, builder.Environment, sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<CharacterRepository>();
 builder.Services.AddSingleton<CharacterSaver>();
+builder.Services.AddSingleton<CharacterDeleter>();
+builder.Services.AddSingleton<IServerControl, ServerControl>();
 builder.Services.AddSingleton(sp => new BoardSaver(
     Resolve(options.BoardsDirectory, LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddHostedService<CharacterSaveWorker>();
+builder.Services.AddHostedService<CharacterDeleteWorker>();
 builder.Services.AddHostedService<BoardSaveWorker>();
 builder.Services.AddSingleton<IPulseHandler, AutosaveHandler>();
 builder.Services.AddSingleton<ILoginAuthenticator>(sp => options.AllowAnyLogin
