@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The lock and process verbs. `wizlock` and `newlock` flip the two host flags that login now
+  enforces at the door, and `reboot`, `reboo`, `shutdown`, and `shutdow` cover the countdown
+  words, the two refusals that demand a full spelling, and the halt itself.
 - The ban family. `ban`, `permban`, `allow`, and `deny` manage a site list that keeps only
   permanent records in `data/ban.txt`, with the source's placement rules, its trust ladder for
   changing a record somebody else set, and the `PLR_DENY` teardown for `deny`.

@@ -30,6 +30,12 @@ public sealed class ServerControl : IServerControl
 
     private int _wizardLock;
     private int _newPlayerLock;
+    private int _rebootCounter = BootRebootCounter;
+
+    /// <summary>
+    /// Countdown a fresh server starts with, the <c>reboot_counter = 1440</c> in <c>db.c</c>.
+    /// </summary>
+    public const int BootRebootCounter = 1440;
 
     /// <summary>Creates the control surface.</summary>
     /// <param name="sessions">Session index, used to reach every connection.</param>
@@ -68,6 +74,12 @@ public sealed class ServerControl : IServerControl
 
     /// <inheritdoc />
     public void SetNewPlayerLock(bool locked) => Volatile.Write(ref _newPlayerLock, locked ? 1 : 0);
+
+    /// <inheritdoc />
+    public int RebootCounter => Volatile.Read(ref _rebootCounter);
+
+    /// <inheritdoc />
+    public void SetRebootCounter(int ticks) => Volatile.Write(ref _rebootCounter, ticks);
 
     /// <inheritdoc />
     public void Halt(ServerHalt halt, ReadOnlySpan<char> message)

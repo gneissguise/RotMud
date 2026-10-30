@@ -71,6 +71,7 @@ public sealed partial class LoginFlow
     private readonly ICommandExecutor _executor;
     private readonly ICommandSink _sink;
     private readonly BanStore _bans;
+    private readonly IServerControl _control;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that actions are posted to.</param>
@@ -86,6 +87,7 @@ public sealed partial class LoginFlow
     /// Text sink, used for the arrival announcement that reaches every other player.
     /// </param>
     /// <param name="bans">Ban list, consulted at the door and again once a name is loaded.</param>
+    /// <param name="control">Host switches, for the <c>wizlock</c> and <c>newlock</c> checks.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public LoginFlow(
         MudWorld world,
@@ -98,7 +100,8 @@ public sealed partial class LoginFlow
         SessionRegistry sessions,
         ICommandExecutor executor,
         ICommandSink sink,
-        BanStore bans)
+        BanStore bans,
+        IServerControl control)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(authenticator);
@@ -111,6 +114,7 @@ public sealed partial class LoginFlow
         ArgumentNullException.ThrowIfNull(executor);
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(bans);
+        ArgumentNullException.ThrowIfNull(control);
 
         _world = world;
         _authenticator = authenticator;
@@ -123,6 +127,7 @@ public sealed partial class LoginFlow
         _executor = executor;
         _sink = sink;
         _bans = bans;
+        _control = control;
     }
 
     /// <summary>Greets a freshly accepted connection. Pulse thread only.</summary>
@@ -313,7 +318,19 @@ public sealed partial class LoginFlow
 
         if (result.Outcome == LoginOutcome.NewCharacter)
         {
-            // nanny refuses a new player from a BAN_NEWBIES site before asking for a password.
+            // nanny tests wizlock first, then newlock, then the site list.
+            if (_control.WizardLock)
+            {
+                RefuseAndClose(session, "The game is wizlocked.");
+                return;
+            }
+
+            if (_control.NewPlayerLock)
+            {
+                RefuseAndClose(session, "The game is newlocked.");
+                return;
+            }
+
             if (_bans.Current.Matches(session.RemoteAddress, BanFlags.Newbies))
             {
                 RefuseAndClose(session, "New players are not allowed from your site.");
@@ -330,7 +347,14 @@ public sealed partial class LoginFlow
             return;
         }
 
-        // The deny flag is tested before the permit ban, in the source's order.
+        // The lock the source checks before the password, then the deny flag, then the
+        // permit ban, which is the order nanny runs them in.
+        if (_control.WizardLock && save.Level < Levels.Immortal)
+        {
+            RefuseAndClose(session, "The game is wizlocked.");
+            return;
+        }
+
         if (((PlayerFlags)save.Act & PlayerFlags.Deny) != 0)
         {
             RefuseAndClose(session, "You are denied access.");

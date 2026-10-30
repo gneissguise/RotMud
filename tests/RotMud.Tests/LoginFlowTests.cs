@@ -60,7 +60,8 @@ public class LoginFlowTests
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,
                 new BanStore(new SqliteDatabase(
-                    Path.Combine(Path.GetTempPath(), "rotmud-bans-test.db"))));
+                    Path.Combine(Path.GetTempPath(), "rotmud-bans-test.db"))),
+                new FakeServerControl());
         }
 
         private sealed class RejectingRegistrar : ICharacterRegistrar

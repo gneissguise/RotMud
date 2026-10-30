@@ -72,7 +72,8 @@ public class LoginPersistenceTests
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,
-                new BanStore(database.Database));
+                new BanStore(database.Database),
+                new FakeServerControl());
         }
 
         public TempDatabase Database { get; }

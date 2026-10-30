@@ -48,6 +48,21 @@ public interface IServerControl
     void SetNewPlayerLock(bool locked);
 
     /// <summary>
+    /// The scheduled reboot countdown in ticks, the source's <c>reboot_counter</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>db.c</c> boots this to 1440 and <c>do_reboot</c> sets or cancels it, but nothing in
+    /// ROT 1.4 ever decrements it, so the schedule never fires. The port keeps the field and
+    /// the four words that read and write it, and records the same gap rather than inventing
+    /// a tick handler the source does not have.
+    /// </remarks>
+    int RebootCounter { get; }
+
+    /// <summary>Sets the reboot countdown, or <c>-1</c> to cancel the schedule.</summary>
+    /// <param name="ticks">Ticks until the reboot, or -1 for inactive.</param>
+    void SetRebootCounter(int ticks);
+
+    /// <summary>
     /// Announces, saves every player, closes every session, then stops the host. This
     /// is the tail of <c>do_shutdown</c> and <c>reboot_rot</c>.
     /// </summary>
