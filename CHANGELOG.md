@@ -510,6 +510,12 @@ keeps the editor from stripping something the game relies on.
 - `FlagTables.TryMatch`, the prefix lookup over every entry that `do_flag` uses, and a
 per-instance `GameObject.WearFlags` so `flag obj wear` reaches the wear, offhand, compare, and
 float checks.
+- The five remaining readers of the ghost level. `scan`, both branches of `where`,
+`look <character>`, `peek`, and the `who` tag now honour `Character.GhostLevel`, so a character
+who steps into the mist cannot be scanned, located, looked at with a notice, peeked at with a
+notice, or tagged by anyone below their level.
+- `Character.TrueSex`, written by `set char sex` and by character creation, and read when an
+`APPLY_SEX` affect is lifted and would otherwise leave the three sexes.
 
 ### Changed
 
@@ -577,6 +583,11 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
+invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
+while a ghost's did not.
+- `look <character>` never told the target they were being looked at. The pair of lines
+`show_char_to_char_1` opens with now lands, gated so a ghost's look goes unannounced.
 - The `[Exits: ...]` line that `look` appends when a player has the auto-exit flag ended without
 its line break, so the first object below it was printed on the same line.
 - The `mob_hit` multi-attack ladder ended the whole round when a rung missed, so a mobile

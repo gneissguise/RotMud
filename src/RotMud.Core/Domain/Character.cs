@@ -63,6 +63,12 @@ public sealed class Character
     /// <summary>Sex, using the numeric table from <c>AreaLookups</c>.</summary>
     public int Sex { get; set; }
 
+    /// <summary>
+    /// The sex the character returns to when an <c>APPLY_SEX</c> affect is lifted, matching
+    /// <c>pcdata-&gt;true_sex</c>. A mobile leaves this at zero, as the source does.
+    /// </summary>
+    public int TrueSex { get; set; }
+
     /// <summary>Class index, from 0 to <c>MAX_CLASS - 1</c>.</summary>
     public int Class { get; set; }
 

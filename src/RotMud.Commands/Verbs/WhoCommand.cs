@@ -84,7 +84,7 @@ public static class WhoCommand
 
             matches++;
 
-            string line = Format(candidate);
+            string line = Format(viewer, candidate);
 
             if (immortal)
             {
@@ -166,14 +166,17 @@ public static class WhoCommand
         return filter.RaceIndex < 0 || candidate.Race == filter.RaceIndex;
     }
 
-    private static string Format(Character candidate)
+    private static string Format(Character viewer, Character candidate)
     {
         string level = LevelBadge(candidate.Level);
         string race = RaceTable.At(candidate.Race)?.WhoName ?? "     ";
         string className = ClassCode(candidate.Class);
 
+        // The ghost tag is the only badge that depends on who is reading: a character hidden in
+        // the mist shows a tag to a reader at or above their own level, and to nobody else.
         string flags =
-            (candidate.IncogLevel >= Levels.Hero ? "(Incog) " : "")
+            (candidate.GhostLevel >= Levels.Hero && viewer.Level >= candidate.Level ? "(Ghost) " : "")
+            + (candidate.IncogLevel >= Levels.Hero ? "(Incog) " : "")
             + (candidate.InvisLevel >= Levels.Hero ? "(Wizi) " : "")
             + ((candidate.Comm & CommFlags.Afk) != 0 ? "[{yAFK{x] " : "")
             + (((ulong)candidate.Act & (ulong)PlayerFlags.Twit) != 0 ? "({RTWIT{x) " : "");

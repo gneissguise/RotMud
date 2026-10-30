@@ -197,6 +197,12 @@ public static class StaffSetCommands
             }
 
             victim.Sex = value;
+
+            if (!victim.IsNpc)
+            {
+                victim.TrueSex = value;
+            }
+
             return;
         }
 

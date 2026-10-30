@@ -472,6 +472,18 @@ public static class LookCommand
             return;
         }
 
+        // The target is told they are being looked at, unless the looker is a ghost they cannot
+        // perceive. The self case above returns first, so the source's "looks at $mself" arm
+        // belongs to the bare look, not here.
+        Character looker = context.Character;
+
+        if (Visibility.CanSee(victim, looker, context.World)
+            && TrustResolver.Resolve(victim) >= looker.GhostLevel)
+        {
+            Act.Write(context.For(victim), "$n looks at you.", ActTarget.ToChar);
+            Act.Write(context, "$n looks at $N.", ActTarget.ToNotVictim, victim);
+        }
+
         if (victim.Description.Length > 0)
         {
             SendToCharacter.Write(context, "{C");

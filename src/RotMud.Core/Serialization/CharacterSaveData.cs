@@ -232,6 +232,9 @@ public sealed record CharacterSaveData
     /// <summary>Builder security level.</summary>
     public int Security { get; init; }
 
+    /// <summary>Sex the character returns to when a sex affect is lifted.</summary>
+    public int TrueSex { get; init; }
+
     /// <summary>Staff invisibility level.</summary>
     public int InvisLevel { get; init; }
 
@@ -348,6 +351,7 @@ public sealed record CharacterSaveData
             Material = character.Material,
             Group = character.Group,
             Security = character.Security,
+            TrueSex = character.TrueSex,
             InvisLevel = character.InvisLevel,
             IncogLevel = character.IncogLevel,
             GhostLevel = character.GhostLevel,
@@ -523,6 +527,7 @@ public sealed record CharacterSaveData
         character.Material = Material;
         character.Group = Group;
         character.Security = Security;
+        character.TrueSex = TrueSex;
         character.InvisLevel = InvisLevel;
         character.IncogLevel = IncogLevel;
         character.GhostLevel = GhostLevel;

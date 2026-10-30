@@ -77,7 +77,7 @@ public static class AwarenessCommands
         }
 
         if (Visibility.CanSee(victim, ch, context.World)
-            && TrustResolver.Resolve(victim) >= ch.InvisLevel)
+            && TrustResolver.Resolve(victim) >= ch.GhostLevel)
         {
             Act.Write(context.For(victim), "$n peers intently at you.", ActTarget.ToChar);
             Act.Write(context, "$n peers intently at $N.", ActTarget.ToNotVictim, victim);

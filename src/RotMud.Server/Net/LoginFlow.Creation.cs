@@ -301,6 +301,7 @@ public sealed partial class LoginFlow
         session.PendingSave = (session.PendingSave ?? NewPlayer.Create(session.PendingName, _clock.GetUtcNow())) with
         {
             Sex = sex,
+            TrueSex = sex,
         };
 
         session.TrySetState(ConnectionState.GetNewClass);

@@ -157,6 +157,24 @@ public class AffectEngineTests
             DefaultPosition = Positions.Standing,
         };
 
+    [Fact]
+    public void Remove_ASexChangeThatLandsOutsideTheThreeSexes_RestoresTheTrueSex()
+    {
+        Character ch = Player();
+        ch.Sex = 1;
+        ch.TrueSex = 1;
+
+        Affect first = AffectEngine.Add(ch, SexChange());
+        AffectEngine.Add(ch, SexChange());
+
+        Assert.Equal(5, ch.Sex);
+
+        Assert.True(AffectEngine.Remove(ch, first));
+
+        // Five less two is three, which is not a sex, so the character returns to their own.
+        Assert.Equal(1, ch.Sex);
+    }
+
     private static Affect Armor(int level) => new()
     {
         Where = AffectWhere.Affects,
@@ -174,5 +192,15 @@ public class AffectEngineTests
         Level = level,
         Duration = level / 6,
         BitVector = (ulong)ShieldFlags.Sanctuary,
+    };
+
+    private static Affect SexChange() => new()
+    {
+        Where = AffectWhere.Affects,
+        Type = SpellSlot("change sex"),
+        Level = 10,
+        Duration = 10,
+        Location = ApplyLocations.Sex,
+        Modifier = 2,
     };
 }

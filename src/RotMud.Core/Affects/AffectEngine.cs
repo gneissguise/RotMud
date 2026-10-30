@@ -379,6 +379,14 @@ public static class AffectEngine
 
             case ApplyLocations.Sex:
                 character.Sex += modifier;
+
+                // Lifting a sex change that lands outside the three sexes returns the character to
+                // their own, which is the guard the source keeps on the removal side only.
+                if (!add && character.Sex is < 0 or > 2)
+                {
+                    character.Sex = character.IsNpc ? 0 : character.TrueSex;
+                }
+
                 break;
 
             case ApplyLocations.Mana:

@@ -211,7 +211,7 @@ public static class RoomInfoCommands
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, ch) || other.InvisLevel > trust)
+            if (ReferenceEquals(other, ch) || other.InvisLevel > trust || other.GhostLevel > trust)
             {
                 continue;
             }

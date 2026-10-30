@@ -65,6 +65,7 @@ public static class CharacterInfoCommands
             return;
         }
 
+        int trust = TrustResolver.Resolve(ch);
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -78,6 +79,7 @@ public static class CharacterInfoCommands
             if (other.InRoom is not Room place
                 || !ReferenceEquals(place.Area, room.Area)
                 || (other.AffectedBy & (AffectedBy.Hide | AffectedBy.Sneak)) != 0
+                || trust < other.GhostLevel
                 || !Visibility.CanSee(ch, other, context.World)
                 || !KeywordResolver.IsName(name, other.Name))
             {
@@ -219,6 +221,7 @@ public static class CharacterInfoCommands
         SendToCharacter.Write(context, "Players near you:\n");
 
         bool found = false;
+        int trust = TrustResolver.Resolve(ch);
 
         foreach (Character other in context.World.Characters)
         {
@@ -227,6 +230,7 @@ public static class CharacterInfoCommands
                 || (place.Flags & RoomFlags.Nowhere) != 0
                 || Visibility.RoomIsPrivate(ch, place)
                 || !ReferenceEquals(place.Area, room.Area)
+                || trust < other.GhostLevel
                 || !Visibility.CanSee(ch, other, context.World))
             {
                 continue;
