@@ -478,6 +478,13 @@ saved with the character.
 Both emotes replace an observer's name with `you`, including the `'s` and plural forms, so an
 emote aimed at somebody reads as aimed at them. `pose` draws a class-flavoured line from a band no
 higher than the character's level, from the whole 238 line `pose_table`.
+- `disconnect`, the staff half of `close_socket`. A name saves the target and closes its session,
+an argument the target does not have gets the source's descriptor line, and a bare number closes a
+raw connection by its session number, which only the highest trust may do and only they are told.
+Two traps come with it: a victim holding `PLR_KEY` closes the speaker instead, silently, and a
+max-level victim is invisible to anyone below that rank.
+- `IConnectionDirectory.Disconnect` and `SessionDirectory` behind it, so a command can drop a
+connection that has not reached a character yet, which `ICommandSink.CloseSession` cannot address.
 
 ### Changed
 

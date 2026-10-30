@@ -489,6 +489,15 @@ public sealed class StaffControlCommandTests
     {
         public HashSet<Character> Connected { get; } = [];
 
+        /// <summary>Session numbers asked to close, in order.</summary>
+        public List<long> Disconnected { get; } = [];
+
+        public bool Disconnect(long sessionId)
+        {
+            Disconnected.Add(sessionId);
+            return true;
+        }
+
         public List<(Character Watcher, Character Target)> SnoopCalls { get; } = [];
 
         public List<Character> ClearedSnoops { get; } = [];

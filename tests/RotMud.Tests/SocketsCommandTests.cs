@@ -184,6 +184,9 @@ public class SocketsCommandTests
     {
         private readonly List<SessionInfo> _sessions = [];
 
+        public bool Disconnect(long sessionId) =>
+            _sessions.Exists(session => session.Id == sessionId);
+
         public void Add(long id, Character? character, int state, string host) =>
             _sessions.Add(new SessionInfo(id, character, state, host));
 

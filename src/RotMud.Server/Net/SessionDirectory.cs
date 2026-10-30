@@ -55,6 +55,24 @@ public sealed class SessionDirectory : IConnectionDirectory
     }
 
     /// <inheritdoc />
+    public bool Disconnect(long sessionId)
+    {
+        foreach (DescriptorData session in _registry.Snapshot())
+        {
+            if (session.Id != sessionId || session.IsClosed)
+            {
+                continue;
+            }
+
+            session.RequestClose(WebSocketCloseCode.Normal);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
     public SnoopResult Snoop(Character watcher, Character target)
     {
         ArgumentNullException.ThrowIfNull(watcher);

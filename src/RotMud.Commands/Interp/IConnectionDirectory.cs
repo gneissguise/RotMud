@@ -72,6 +72,18 @@ public interface IConnectionDirectory
     /// <param name="body">Puppet body being left.</param>
     /// <returns>Whether the swap happened.</returns>
     bool ReturnToBody(Character body);
+
+    /// <summary>
+    /// Closes a connection by its session id, the <c>close_socket</c> a staff member reaches
+    /// with <c>disconnect &lt;number&gt;</c>.
+    /// </summary>
+    /// <param name="sessionId">Connection number from <see cref="Snapshot"/>.</param>
+    /// <returns>Whether a session with that number was found.</returns>
+    /// <remarks>
+    /// This is the only way to drop a connection that has not finished login, because such a
+    /// session has no character for <c>ICommandSink.CloseSession</c> to address.
+    /// </remarks>
+    bool Disconnect(long sessionId);
 }
 
 /// <summary>What <see cref="IConnectionDirectory.Snoop"/> found.</summary>

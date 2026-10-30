@@ -266,7 +266,7 @@ public static class CommandTable
         new("allow", BanCommands.Allow, Positions.Dead, 108, 1, LogAlways, true),
         new("ban", BanCommands.Ban, Positions.Dead, 108, 1, LogAlways, true),
         new("deny", BanCommands.Deny, Positions.Dead, 109, 1, LogAlways, true),
-        new("disconnect", null, Positions.Dead, 107, 1, LogAlways, true),
+        new("disconnect", StaffControlCommands.Disconnect, Positions.Dead, 107, 1, LogAlways, true),
         new("dupe", null, Positions.Dead, 109, 1, LogNormal, true),
         new("finger", null, Positions.Dead, 0, 1, LogNormal, true),
         new("flag", null, Positions.Dead, 108, 1, LogAlways, true),

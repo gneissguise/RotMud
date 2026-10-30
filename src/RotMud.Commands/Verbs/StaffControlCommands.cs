@@ -248,6 +248,73 @@ public static class StaffControlCommands
         SendToCharacter.WriteLine(context, ForceOkLine);
     }
 
+    /// <summary>Runs <c>disconnect</c>: close another connection.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">A connection number, or a character name.</param>
+    public static void Disconnect(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
+
+        if (word.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Disconnect whom?");
+            return;
+        }
+
+        if (context.Connections is not IConnectionDirectory connections)
+        {
+            SendToCharacter.WriteLine(context, SnoopNoDescriptorLine);
+            return;
+        }
+
+        // A number names a connection that may not have reached a character, so only the
+        // highest trust may use it and the source refuses the rest in silence.
+        if (int.TryParse(
+                word,
+                System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out int sessionId))
+        {
+            if (ch.Level < Levels.MaxLevel)
+            {
+                return;
+            }
+
+            if (connections.Disconnect(sessionId))
+            {
+                SendToCharacter.WriteLine(context, "Ok.");
+                return;
+            }
+        }
+
+        if (WorldSearch.FindCharacter(context, word) is not Character victim
+            || (victim.Level > ch.Level && victim.Level == Levels.MaxLevel))
+        {
+            SendToCharacter.WriteLine(context, TheyArentHereLine);
+            return;
+        }
+
+        if (!connections.HasSession(victim))
+        {
+            Act.Write(context, "$N doesn't have a descriptor.", ActTarget.ToChar, victim);
+            return;
+        }
+
+        // PLR_KEY turns the command back on the speaker, which is the source's own trap for a
+        // staff member trying to boot somebody the owners protected.
+        if ((victim.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0 && ch.Level < Levels.MaxLevel)
+        {
+            context.Sink.SaveCharacter(ch);
+            context.Sink.CloseSession(ch);
+            return;
+        }
+
+        context.Sink.SaveCharacter(victim);
+        context.Sink.CloseSession(victim);
+        SendToCharacter.WriteLine(context, "Ok.");
+    }
+
     /// <summary>Runs <c>snoop</c>: read another character's input.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Target name.</param>
