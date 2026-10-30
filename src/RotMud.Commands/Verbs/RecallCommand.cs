@@ -154,7 +154,7 @@ public static class RecallCommand
         }
     }
 
-    private static Room? Destination(in CommandContext context, Character ch)
+    internal static Room? Destination(in CommandContext context, Character ch)
     {
         int fallen = ch.Alignment < 0 ? RoomVnums.TempleEvil : RoomVnums.Temple;
 

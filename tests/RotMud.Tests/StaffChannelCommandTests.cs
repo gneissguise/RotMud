@@ -253,6 +253,27 @@ public sealed class StaffChannelCommandTests
         Assert.Contains("Warn echo what?", f.Run(speaker, "wecho"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void WarnEcho_PacifiesTheWorldAfterTheWarning()
+    {
+        Fixture f = new();
+        Character speaker = f.Staff("Speaker");
+        Character first = f.Player("Novice", f.Room, 1);
+        Character second = f.Player("Brawler", f.Room, 1);
+        Character guard = f.Mobile("guard", "the guard");
+        guard.Act |= ActFlags.Aggressive;
+        first.StartFighting(second);
+        second.StartFighting(first);
+
+        f.Run(speaker, "wecho Alarm");
+
+        // The source ends do_wecho with do_restore "all" and do_allpeace; the second of those
+        // landed with 2.66 and is what stops a brawl breaking out under the warning.
+        Assert.Null(first.Fighting);
+        Assert.Null(second.Fighting);
+        Assert.True((guard.Act & ActFlags.Aggressive) == 0);
+    }
+
     private static int CountOccurrences(string text, string needle)
     {
         int count = 0;

@@ -510,6 +510,16 @@ keeps the editor from stripping something the game relies on.
 - `FlagTables.TryMatch`, the prefix lookup over every entry that `do_flag` uses, and a
 per-instance `GameObject.WearFlags` so `flag obj wear` reaches the wear, offhand, compare, and
 float checks.
+- The punishment ladder. `freeze` stops a player from acting at all, `twit` marks one and
+backfires onto the speaker when the target is their equal or better, `pardon` lifts that mark, and
+`slay` kills a mobile or a weaker player outright while `sla` demands the full spelling. Below
+creator rank `slay` turns the sword around and kills the speaker instead, which is what the source
+does. `wizslap` punts a player to a random room and leaves them weakened, `immkiss` cures and
+refills them in the same room, `recover` pulls a stuck player back to their recall point,
+`violate` walks into a room `goto` refuses, and `corner` transfers a player to the corner.
+- `peace` and `allpeace`, which stop every fight in a room and clear `ACT_AGGRESSIVE` from its
+mobiles, the second for every room the speaker can see a player in. `wecho` runs `allpeace` after
+its three warnings, which was the half of `do_wecho` that had been waiting for the row.
 - The five remaining readers of the ghost level. `scan`, both branches of `where`,
 `look <character>`, `peek`, and the `who` tag now honour `Character.GhostLevel`, so a character
 who steps into the mist cannot be scanned, located, looked at with a notice, peeked at with a

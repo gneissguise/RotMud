@@ -217,8 +217,9 @@ public static class StaffChannelCommands
             WriteEverywhere(context, framed, "global> ", null);
         }
 
-        // The source then runs do_restore "all" and do_allpeace, neither of which is
-        // ported, so the warning is the whole of this verb for now.
+        // The source then runs do_restore "all" and do_allpeace. Peace landed with 2.66; the
+        // restore still waits for the 2.68 row that owns it.
+        StaffPunishmentCommands.AllPeace(context, []);
     }
 
     /// <summary>Runs <c>pecho</c>: one line to one character, echoed back to the speaker.</summary>
