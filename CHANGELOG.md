@@ -485,6 +485,13 @@ Two traps come with it: a victim holding `PLR_KEY` closes the speaker instead, s
 max-level victim is invisible to anyone below that rank.
 - `IConnectionDirectory.Disconnect` and `SessionDirectory` behind it, so a command can drop a
 connection that has not reached a character yet, which `ICommandSink.CloseSession` cannot address.
+- The twelve immortality toggles. `ghost`, `incognito`, and `invis` (which `wizinvis` shares)
+hide an immortal at a trust they may name, and all three drop the pending reply while they are
+hidden. `ghost` also needed `Character.GhostLevel`, now saved and honoured by the room lookup the
+way `handler.c` tests it, so a cloaked immortal cannot be named inside a room. `holylight` and
+`protect` round out the self toggles, and `nochannels`, `noemote`, `noshout`, `notell`,
+`norestore`, and `notitle` are the penalty bits, each with the source's own refusal ladder and its
+`WIZ_PENALTIES` announcement.
 
 ### Changed
 

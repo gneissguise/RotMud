@@ -235,6 +235,9 @@ public sealed record CharacterSaveData
     /// <summary>Staff incognito level.</summary>
     public int IncogLevel { get; init; }
 
+    /// <summary>Staff ghost level.</summary>
+    public int GhostLevel { get; init; }
+
     /// <summary>Current hit points.</summary>
     public short Hit { get; init; }
 
@@ -343,6 +346,7 @@ public sealed record CharacterSaveData
             Group = character.Group,
             InvisLevel = character.InvisLevel,
             IncogLevel = character.IncogLevel,
+            GhostLevel = character.GhostLevel,
             Hit = character.Vitals.Hit,
             MaxHit = character.Vitals.MaxHit,
             Mana = character.Vitals.Mana,
@@ -516,6 +520,7 @@ public sealed record CharacterSaveData
         character.Group = Group;
         character.InvisLevel = InvisLevel;
         character.IncogLevel = IncogLevel;
+        character.GhostLevel = GhostLevel;
 
         ref Vitals vitals = ref character.Vitals;
         vitals.Hit = Hit;

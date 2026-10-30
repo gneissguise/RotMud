@@ -11,7 +11,9 @@ namespace RotMud.Commands.Lookup;
 /// <remarks>
 /// Mirrors the <c>get_char_room</c> loop the C verbs use: the <c>self</c>
 /// keyword resolves to the actor, everyone else is matched by keyword prefix and
-/// only if the actor can see them.
+/// only if the actor can see them. The ghost level is tested before visibility,
+/// as <c>handler.c:2169</c> does, because a ghost is invisible to name lookup
+/// rather than to the eye.
 /// </remarks>
 public static class RoomSearch
 {
@@ -28,6 +30,7 @@ public static class RoomSearch
         }
 
         Character character = context.Character;
+        int trust = TrustResolver.Resolve(character);
 
         if (name.Equals("self", StringComparison.OrdinalIgnoreCase))
         {
@@ -37,6 +40,11 @@ public static class RoomSearch
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
             if (ReferenceEquals(other, character))
+            {
+                continue;
+            }
+
+            if (trust < other.GhostLevel)
             {
                 continue;
             }

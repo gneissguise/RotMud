@@ -251,6 +251,13 @@ public sealed class Character
     /// </summary>
     public int IncogLevel { get; set; }
 
+    /// <summary>
+    /// Staff ghost level, matching <c>ch-&gt;ghost_level</c>. Unlike the other two
+    /// hide levels this one is honoured by name lookup rather than by
+    /// <c>can_see</c>, because that is where the source tests it.
+    /// </summary>
+    public int GhostLevel { get; set; }
+
     /// <summary>Hit, mana, move, and the stun counter.</summary>
     /// <remarks>
     /// Returned by reference so the pulse loop can adjust a vital without copying
