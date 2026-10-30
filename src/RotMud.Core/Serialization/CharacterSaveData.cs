@@ -229,6 +229,9 @@ public sealed record CharacterSaveData
     /// <summary>Group index.</summary>
     public int Group { get; init; }
 
+    /// <summary>Builder security level.</summary>
+    public int Security { get; init; }
+
     /// <summary>Staff invisibility level.</summary>
     public int InvisLevel { get; init; }
 
@@ -344,6 +347,7 @@ public sealed record CharacterSaveData
             Size = character.Size,
             Material = character.Material,
             Group = character.Group,
+            Security = character.Security,
             InvisLevel = character.InvisLevel,
             IncogLevel = character.IncogLevel,
             GhostLevel = character.GhostLevel,
@@ -518,6 +522,7 @@ public sealed record CharacterSaveData
         character.Size = Size;
         character.Material = Material;
         character.Group = Group;
+        character.Security = Security;
         character.InvisLevel = InvisLevel;
         character.IncogLevel = IncogLevel;
         character.GhostLevel = GhostLevel;

@@ -129,7 +129,7 @@ public static class CompareCommand
                 return item.Value[0] + item.Value[1] + item.Value[2];
 
             case ItemTypes.Weapon:
-                if (item.Prototype.Clan != 0)
+                if (item.Clan != 0)
                 {
                     return 4 * (ch.Level / 3);
                 }

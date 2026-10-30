@@ -170,6 +170,38 @@ public static class ClassTable
     public static ReadOnlySpan<char> ShortNameOf(int classIndex) =>
         (uint)classIndex < Count ? ShortNames[classIndex] : default;
 
+    /// <summary>Finds a class by name, the <c>class_lookup</c> of <c>act_wiz.c</c>.</summary>
+    /// <param name="name">Name or prefix typed by the builder.</param>
+    /// <returns>
+    /// The class index, or -1 when nothing matches. <c>paladin</c> resolves to <c>strider</c>,
+    /// which is the alias the source keeps.
+    /// </returns>
+    public static int Lookup(ReadOnlySpan<char> name)
+    {
+        if (name.IsEmpty)
+        {
+            return -1;
+        }
+
+        if (name.StartsWith("paladin", StringComparison.OrdinalIgnoreCase))
+        {
+            return Lookup("strider");
+        }
+
+        for (int index = 0; index < Count; index++)
+        {
+            ReadOnlySpan<char> candidate = Names[index];
+
+            if (char.ToLowerInvariant(candidate[0]) == char.ToLowerInvariant(name[0])
+                && candidate.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>Prime attribute of a class, the <c>attr_prime</c> column.</summary>
     /// <param name="classIndex">Class index from 0 to <see cref="Count"/> - 1.</param>
     /// <returns>An index from <see cref="Stats"/>, or -1 when the class is unknown.</returns>

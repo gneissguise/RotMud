@@ -707,6 +707,12 @@ public sealed class Character
     /// <summary>Group index used by group combat accounting.</summary>
     public int Group { get; set; }
 
+    /// <summary>
+    /// Builder security level, matching <c>pcdata-&gt;security</c>. Caps the
+    /// security a builder may hand out and, later, the areas OLC will open.
+    /// </summary>
+    public int Security { get; set; }
+
     /// <summary>Position restored when the character stops fighting.</summary>
     public int DefaultPosition { get; set; } = Positions.Standing;
 
@@ -845,7 +851,7 @@ public sealed class Character
         }
 
         return IsNpc
-            || ((item.Prototype.Clan == 0 || Clan == item.Prototype.Clan)
+            || ((item.Clan == 0 || Clan == item.Clan)
                 && (item.Prototype.Class == 0 || Class == item.Prototype.Class));
     }
 

@@ -711,7 +711,7 @@ public sealed partial class Fight
 
             if (wield is not null)
             {
-                if (wield!.Prototype.Clan != 0)
+                if (wield!.Clan != 0)
                 {
                     damage = new DiceRoll(ch.Level / 3, 3).Roll(_random) * skill / 100;
                 }

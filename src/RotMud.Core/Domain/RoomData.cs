@@ -21,7 +21,7 @@ public sealed record RoomData
     public RoomFlags Flags { get; init; }
 
     /// <summary>Sector type number.</summary>
-    public int SectorType { get; init; }
+    public int SectorType { get; set; }
 
     /// <summary>Healing rate from an <c>H</c> block, default 100.</summary>
     public int HealRate { get; init; } = 100;

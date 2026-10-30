@@ -275,7 +275,7 @@ public static class CommandTable
         new("protect", StaffToggleCommands.Protect, Positions.Dead, 109, 1, LogAlways, true),
         new("reboo", ServerControlCommands.RebootSpelled, Positions.Dead, 109, 1, LogNormal, false),
         new("reboot", ServerControlCommands.Reboot, Positions.Dead, 109, 1, LogAlways, true),
-        new("set", null, Positions.Dead, 108, 1, LogNormal, true),
+        new("set", StaffSetCommands.Set, Positions.Dead, 108, 1, LogNormal, true),
         new("shutdow", ServerControlCommands.ShutdownSpelled, Positions.Dead, 110, 1, LogNormal, false),
         new("shutdown", ServerControlCommands.Shutdown, Positions.Dead, 110, 1, LogAlways, true),
         new("wedpost", null, Positions.Dead, 110, 1, LogNormal, true),

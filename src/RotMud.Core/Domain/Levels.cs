@@ -15,6 +15,11 @@ public static class Levels
     /// <summary><c>KNIGHT</c>: the trust a portal lets through a closed gate.</summary>
     public const int Knight = MaxLevel - 7;
 
+    /// <summary>
+    /// <c>CREATOR</c>: the rank that may lower an object more than five levels.
+    /// </summary>
+    public const int Creator = MaxLevel - 1;
+
     /// <summary><c>IMPLEMENTOR</c>: the top of the trust ladder.</summary>
     public const int Implementor = MaxLevel;
 

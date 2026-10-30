@@ -33,6 +33,8 @@ public sealed class GameObject
         Cost = prototype.Cost;
         Weight = prototype.Weight;
         ExtraFlags = prototype.ExtraFlags;
+        Clan = prototype.Clan;
+        Class = prototype.Class;
         Keywords = prototype.Name;
         ShortDescription = prototype.ShortDescription;
         Description = prototype.Description;
@@ -110,6 +112,20 @@ public sealed class GameObject
 
     /// <summary>Remaining timer for decaying or forced objects, or 0.</summary>
     public int Timer { get; set; }
+
+    /// <summary>
+    /// Clan that may use the object, matching <c>obj-&gt;clan</c>.
+    /// </summary>
+    /// <remarks>
+    /// Per instance because <c>set obj clan</c> edits the object in hand, the way the source
+    /// writes <c>obj-&gt;clan</c> rather than the prototype it came from.
+    /// </remarks>
+    public int Clan { get; set; }
+
+    /// <summary>
+    /// Guild that may use the object, matching <c>obj-&gt;class</c>.
+    /// </summary>
+    public int Class { get; set; }
 
     /// <summary>Wear slot, or <see cref="WearNone"/> when the object is not worn.</summary>
     public int WearLoc { get; set; }

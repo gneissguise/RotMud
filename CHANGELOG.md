@@ -492,6 +492,15 @@ way `handler.c` tests it, so a cloaked immortal cannot be named inside a room. `
 `protect` round out the self toggles, and `nochannels`, `noemote`, `noshout`, `notell`,
 `norestore`, and `notitle` are the penalty bits, each with the source's own refusal ladder and its
 `WIZ_PENALTIES` announcement.
+- `set`, the builder field editor, over the source's four routines. `set char` writes the five
+permanent stats through `get_max_train`'s race ceiling, the class and race words, the three
+currency tiers, the three vital maxima, the four condition gauges, practice, training, alignment,
+quest points, security, and a mobile's level and group. `set skill` writes one percentage or all
+of them. `set obj` writes the five item values with the per-type clamps, the level with its two
+trust refusals, weight, cost, timer, and the clan and guild words. `set room` writes the sector.
+- `Character.Security` and `CharacterSaveData.Security`, `ClassTable.Lookup` with the `paladin`
+alias, `Levels.Creator`, and per-instance `GameObject.Clan` and `Class` so the clan and guild
+words reach the code that reads them.
 
 ### Changed
 

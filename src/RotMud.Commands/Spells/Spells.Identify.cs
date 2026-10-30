@@ -227,7 +227,7 @@ public static partial class Spells
 
         SendToCharacter.WriteLine(messages, text.ToString());
 
-        if (item.Prototype.Clan != 0)
+        if (item.Clan != 0)
         {
             SendToCharacter.WriteLine(messages, "Damage is variable.");
         }
@@ -285,7 +285,7 @@ public static partial class Spells
     /// <param name="item">Object being examined.</param>
     private static void DescribeArmor(in CommandContext messages, GameObject item)
     {
-        if (item.Prototype.Clan != 0)
+        if (item.Clan != 0)
         {
             SendToCharacter.WriteLine(messages, "Armor class is variable.");
             return;
