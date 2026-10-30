@@ -33,6 +33,7 @@ public sealed class GameObject
         Cost = prototype.Cost;
         Weight = prototype.Weight;
         ExtraFlags = prototype.ExtraFlags;
+        WearFlags = prototype.WearFlags;
         Clan = prototype.Clan;
         Class = prototype.Class;
         Keywords = prototype.Name;
@@ -114,6 +115,15 @@ public sealed class GameObject
     public int Timer { get; set; }
 
     /// <summary>
+    /// Wear slots the object accepts, matching <c>obj-&gt;wear_flags</c>.
+    /// </summary>
+    /// <remarks>
+    /// Per instance because the flag editor writes <c>obj-&gt;wear_flags</c> on the object in
+    /// hand rather than on the prototype it came from.
+    /// </remarks>
+    public WearFlags WearFlags { get; set; }
+
+    /// <summary>
     /// Clan that may use the object, matching <c>obj-&gt;clan</c>.
     /// </summary>
     /// <remarks>
@@ -163,7 +173,7 @@ public sealed class GameObject
     public Room? InRoom { get; set; }
 
     /// <summary>Whether the object can be picked up, from <c>ITEM_TAKE</c>.</summary>
-    public bool IsTakeable => (Prototype.WearFlags & WearFlags.Take) != 0;
+    public bool IsTakeable => (WearFlags & WearFlags.Take) != 0;
 
     /// <summary>How many objects sit directly inside this one as a container.</summary>
     /// <remarks>

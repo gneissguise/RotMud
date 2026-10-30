@@ -112,7 +112,7 @@ public static class WearCommand
             return;
         }
 
-        WearFlags flags = item.Prototype.WearFlags;
+        WearFlags flags = item.WearFlags;
 
         if (item.Prototype.ItemType == ItemTypes.Light)
         {

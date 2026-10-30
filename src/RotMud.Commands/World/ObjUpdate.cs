@@ -345,7 +345,7 @@ public static class ObjUpdate
     /// <returns>The line, which names a spill only when the object floats and holds something.</returns>
     private static string ContainerMessage(GameObject item)
     {
-        if ((item.Prototype.WearFlags & WearFlags.WearFloat) == 0)
+        if ((item.WearFlags & WearFlags.WearFloat) == 0)
         {
             return "$p crumbles into dust.";
         }

@@ -269,7 +269,7 @@ public static class CommandTable
         new("disconnect", StaffControlCommands.Disconnect, Positions.Dead, 107, 1, LogAlways, true),
         new("dupe", null, Positions.Dead, 109, 1, LogNormal, true),
         new("finger", null, Positions.Dead, 0, 1, LogNormal, true),
-        new("flag", null, Positions.Dead, 108, 1, LogAlways, true),
+        new("flag", StaffFlagCommands.Flag, Positions.Dead, 108, 1, LogAlways, true),
         new("freeze", null, Positions.Dead, 106, 1, LogAlways, true),
         new("permban", BanCommands.PermBan, Positions.Dead, 109, 1, LogAlways, true),
         new("protect", StaffToggleCommands.Protect, Positions.Dead, 109, 1, LogAlways, true),

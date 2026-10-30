@@ -71,7 +71,7 @@ public static class OffhandCommands
             return;
         }
 
-        if ((item.Prototype.WearFlags & WearFlags.Wield) == 0)
+        if ((item.WearFlags & WearFlags.Wield) == 0)
         {
             SendToCharacter.WriteLine(context, "You can't second that!");
             return;

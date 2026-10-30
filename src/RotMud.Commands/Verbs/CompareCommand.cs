@@ -163,7 +163,7 @@ public static class CompareCommand
                 continue;
             }
 
-            if ((item.Prototype.WearFlags & worn.Prototype.WearFlags & ~WearFlags.Take) != 0)
+            if ((item.WearFlags & worn.WearFlags & ~WearFlags.Take) != 0)
             {
                 return worn;
             }

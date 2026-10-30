@@ -501,6 +501,15 @@ trust refusals, weight, cost, timer, and the clan and guild words. `set room` wr
 - `Character.Security` and `CharacterSaveData.Security`, `ClassTable.Lookup` with the `paladin`
 alias, `Levels.Creator`, and per-instance `GameObject.Clan` and `Class` so the clan and guild
 words reach the code that reads them.
+- `flag`, the builder's flag editor, over the `flag_type` tables. `flag char`, `flag mob`,
+`flag obj`, and `flag room` reach the eleven character vectors, the three object vectors, and the
+room vector; `+`, `-`, and `=` add, remove, and replace, and no marker toggles each named word.
+A bare field prints the table it would edit, three names to a line, with the settable ones in blue
+and the rest in red. Bits a builder may not set are preserved rather than cleared, which is what
+keeps the editor from stripping something the game relies on.
+- `FlagTables.TryMatch`, the prefix lookup over every entry that `do_flag` uses, and a
+per-instance `GameObject.WearFlags` so `flag obj wear` reaches the wear, offhand, compare, and
+float checks.
 
 ### Changed
 

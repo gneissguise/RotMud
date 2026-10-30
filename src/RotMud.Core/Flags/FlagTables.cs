@@ -313,6 +313,41 @@ public static partial class FlagTables
     }
 
     /// <summary>
+    /// The bit named by one entry, settable or not, matching by prefix, which is the
+    /// <c>flag_lookup</c> the flag editor uses.
+    /// </summary>
+    /// <param name="table">Table to search.</param>
+    /// <param name="word">Word typed by a builder.</param>
+    /// <param name="bit">The bit, or zero when no entry starts with the word.</param>
+    /// <returns><see langword="true"/> when an entry matched.</returns>
+    /// <remarks>
+    /// This is deliberately not <see cref="TryLookup"/>. The editors reach every entry,
+    /// including the ones a builder may not set, because the source's apply loop has to see
+    /// an unsettable bit in order to preserve it.
+    /// </remarks>
+    public static bool TryMatch(FlagTable table, ReadOnlySpan<char> word, out ulong bit)
+    {
+        if (word.IsEmpty)
+        {
+            bit = 0;
+            return false;
+        }
+
+        foreach (FlagEntry entry in Entries(table))
+        {
+            if (char.ToLowerInvariant(entry.Name[0]) == char.ToLowerInvariant(word[0])
+                && entry.Name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+            {
+                bit = entry.Bit;
+                return true;
+            }
+        }
+
+        bit = 0;
+        return false;
+    }
+
+    /// <summary>
     /// The bit named by one exact entry, settable or not, which the editors use to
     /// compare a stored value against a word.
     /// </summary>
