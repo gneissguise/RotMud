@@ -106,11 +106,20 @@ public sealed class BanStore : IBanControl
         return true;
     }
 
-    /// <summary>Reads the queued snapshots until the token is cancelled.</summary>
-    /// <param name="cancellationToken">Stops the read loop.</param>
+    /// <summary>Closes the queue so the worker can finish, the twin of the character queues.</summary>
+    /// <remarks>
+    /// Called once at shutdown by <see cref="BanSaveWorker.StopAsync"/>. A change queued
+    /// afterwards is dropped, because the process is leaving and nothing is left to write it.
+    /// </remarks>
+    public void Complete() => _queue.Writer.TryComplete();
+
+    /// <summary>Reads the queued snapshots until the channel is completed and emptied.</summary>
     /// <returns>An asynchronous sequence of snapshots, oldest first.</returns>
-    public IAsyncEnumerable<BanList> ReadAllAsync(CancellationToken cancellationToken) =>
-        _queue.Reader.ReadAllAsync(cancellationToken);
+    /// <remarks>
+    /// No cancellation token, for the same reason as `CharacterSaver.ReadAllAsync`: a cancelled
+    /// read abandons a change a shutdown has already queued. <see cref="Complete"/> ends the loop.
+    /// </remarks>
+    public IAsyncEnumerable<BanList> ReadAllAsync() => _queue.Reader.ReadAllAsync();
 
     /// <summary>Writes a snapshot to the table. Background worker only.</summary>
     /// <param name="list">Snapshot to write.</param>

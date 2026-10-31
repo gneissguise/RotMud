@@ -36,6 +36,12 @@ builder.Services.AddSingleton(sp => new BoardSaver(
     Resolve(options.BoardsDirectory, LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
+
+// Shutdown drains the persistence queues, so the window has to cover writing every
+// snapshot a halt queued: a bounded queue of 512 rows at local SQLite speed is well
+// inside this, and a hung disk is abandoned rather than blocking the process forever.
+builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(30));
+
 builder.Services.AddHostedService<CharacterSaveWorker>();
 builder.Services.AddHostedService<CharacterDeleteWorker>();
 builder.Services.AddHostedService<BanSaveWorker>();

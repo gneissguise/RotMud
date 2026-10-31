@@ -47,9 +47,8 @@ public class CharacterSaverTests
         saver.Save(player);
 
         List<CharacterSaveData> read = [];
-        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
 
-        await foreach (CharacterSaveData save in saver.ReadAllAsync(cts.Token))
+        await foreach (CharacterSaveData save in saver.ReadAllAsync())
         {
             read.Add(save);
 

@@ -1,6 +1,6 @@
 # Persistence: character documents
 
-**Status:** implemented (Phase 6, milestones 6.1 to 6.5).
+**Status:** implemented (Phase 6, milestones 6.1 to 6.6).
 
 Two pages cover this area: [`schema.md`](schema.md) for the database contract,
 and this page for how a character actually travels from the pulse loop to disk.
@@ -12,7 +12,7 @@ save / quit (pulse thread)
     -> ICommandSink.SaveCharacter(character)
         -> CharacterSaver.Save(character)          snapshots to CharacterSaveData
             -> bounded Channel<CharacterSaveData>   capacity 512, drop-oldest
-                -> CharacterSaveWorker              background service
+                -> CharacterSaveWorker              IHostedService loop
                     -> CharacterRepository.SaveAsync
                         -> UPDATE characters ...
 
@@ -32,9 +32,34 @@ Three rules make this safe:
    in age. Dropping the older one keeps the row converging on the newest state
    and bounds memory during a save storm.
 
-A failed write is logged and the worker continues. Losing one snapshot is
-recoverable at the next save; stopping the worker would silently end persistence
+A failed write is logged and the worker continues. Losing one snapshot mid-session
+is recoverable at the next save; stopping the worker would silently end persistence
 for everyone.
+
+## 1a. Stopping
+
+The one moment that rule does not cover is a stop, because the queue a halt fills
+has no next save. `ServerControl.Halt` snapshots every attached player and then
+calls `StopApplication`, so the drain has to happen after the token is cancelled:
+
+```text
+SIGTERM / shutdown (pulse thread)
+    -> ServerControl.Halt -> CharacterSaver.Save(each player)
+    -> host stop
+        -> CharacterSaveWorker.StopAsync
+            -> CharacterSaver.Complete()          closes the writer
+            -> await the loop                     reads to the end of the queue
+                -> CharacterRepository.SaveAsync  CancellationToken.None
+```
+
+All three persistence queues (`CharacterSaver`, `CharacterDeleter`, and
+`BanStore`) therefore expose `Complete()` and a `ReadAllAsync()` that takes no
+token, and each worker creates its loop with `Task.Run`, keeps the task, and awaits
+it. None of them derives from `BackgroundService`: that base class defers the start
+of `ExecuteAsync` and its `StopAsync` returns on the first of the loop task or the
+stopping token, so a drain built on it can report success without draining.
+`HostOptions.ShutdownTimeout` is 30 seconds, which is room for a full 512 entry
+queue at the project's write cost.
 
 ## 2. The read path
 

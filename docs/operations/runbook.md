@@ -86,10 +86,23 @@ Fail fast on steps 1 to 3. Steps 4 to 9 can report and continue where noted.
 ## 5. Shutdown sequence
 
 1. Stop accepting new WebSocket connections.
-2. Stop the pulse loop after the current pulse completes.
-3. Drain the persistence writer queue with a timeout.
-4. Run `PRAGMA wal_checkpoint(TRUNCATE)`.
-5. Close the database and exit.
+2. `shutdown` snapshots every attached player into the save queue.
+3. Stop the pulse loop after the current pulse completes.
+4. Close the save and delete queues and wait for both worker loops to drain.
+5. Dispose the database connection, which is also the checkpoint: SQLite folds the
+   WAL back into the main file and removes `-wal` and `-shm` as the last connection
+   closes.
+6. Exit.
+
+Step 4 is bounded by `HostOptions.ShutdownTimeout`, which is 30 seconds. If a stop
+takes that long the host logs it and carries on, which is the signal that writes
+are far slower than the project's storage implies. A SIGTERM on an idle world
+exits in about a tenth of a second.
+
+Steps 1 and 3 are the host's own job, and step 2 is `ServerControl.Halt`. Step 4
+is milestone 6.6, so the drain is real rather than a token that abandons the
+queue. A related hole is still open: a client that drops its socket queues no
+snapshot at all, which is milestone 6.7.
 
 Do not kill the process during a write transaction. WAL protects committed
 data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.

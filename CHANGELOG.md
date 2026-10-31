@@ -635,6 +635,11 @@ generator that keeps answering the same value.
   keeps the loaded document on the session while it asks the takeover question,
   and gives a newly created character the survival pack, the maps, and the
   `NEWBIE INFO` help before the first prompt.
+- `CharacterSaveWorker`, `CharacterDeleteWorker`, and `BanSaveWorker` implement `IHostedService`
+  instead of deriving from `BackgroundService`, because the base class's stop is a race rather
+  than a wait: `StopAsync` can return before `ExecuteAsync` ends, and its start is deferred. Each
+  worker now creates its loop with `Task.Run`, keeps the task, and awaits it after closing its
+  queue. `HostOptions.ShutdownTimeout` is 30 seconds so a full queue has room to finish.
 
 ### Fixed
 
@@ -711,6 +716,13 @@ its line break, so the first object below it was printed on the same line.
   so eating it hurts.
 - A looted object kept the wear slot it was worn in, because `make_corpse` left the field set
   the way the source does. It is cleared as the object leaves the body.
+- Stopping the server abandoned the saves it had just queued. `CharacterSaver`,
+  `CharacterDeleter`, and `BanStore` read their queue with the stopping token, so a halt that
+  snapshotted every attached player could exit having written none of them; the worker's remark
+  that a dropped snapshot is recoverable at the next save was true of every moment except that
+  one. All three queues now expose `Complete()` and a token-free `ReadAllAsync()`, and each
+  worker closes the queue and awaits its loop, so a stop writes everything that was already
+  queued.
 
 ## [0.1.0] - 2026-10-25
 

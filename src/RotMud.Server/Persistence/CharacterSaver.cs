@@ -64,9 +64,24 @@ public sealed class CharacterSaver
     /// <summary>Snapshots already waiting to be written.</summary>
     public int PendingCount => _queue.Reader.Count;
 
-    /// <summary>Reads snapshots until the token is cancelled or the channel completes.</summary>
-    /// <param name="cancellationToken">Stops the read loop.</param>
+    /// <summary>
+    /// Closes the queue so the worker can finish and stop accepting snapshots.
+    /// </summary>
+    /// <remarks>
+    /// Called once at shutdown by <see cref="CharacterSaveWorker.StopAsync"/>, after the pulse
+    /// loop has stopped and after <c>ServerControl.Halt</c> has queued its snapshots. A write
+    /// that arrives afterwards is dropped, because the process is leaving and nothing is left to
+    /// drain it.
+    /// </remarks>
+    public void Complete() => _queue.Writer.TryComplete();
+
+    /// <summary>Reads snapshots until the channel is completed and emptied.</summary>
     /// <returns>An asynchronous sequence of documents, oldest first.</returns>
-    public IAsyncEnumerable<CharacterSaveData> ReadAllAsync(CancellationToken cancellationToken) =>
-        _queue.Reader.ReadAllAsync(cancellationToken);
+    /// <remarks>
+    /// There is deliberately no cancellation token. The only consumer is the save worker, and a
+    /// token here is exactly what lost a shutdown's worth of snapshots: cancelling the read
+    /// abandoned whatever the halt had just queued. <see cref="Complete"/> is the way to end the
+    /// loop, and a hung write is bounded by the host's shutdown timeout instead.
+    /// </remarks>
+    public IAsyncEnumerable<CharacterSaveData> ReadAllAsync() => _queue.Reader.ReadAllAsync();
 }

@@ -4,15 +4,23 @@ namespace RotMud.Server.Persistence;
 /// Performs queued character removals off the pulse loop, one at a time.
 /// </summary>
 /// <remarks>
-/// A single writer matches <see cref="CharacterSaveWorker"/>, because the repository
-/// serialises every write behind one semaphore anyway. A failed removal is logged and
-/// the worker carries on: stopping would leave every later delete queued forever.
+/// <para>
+/// A single writer matches <see cref="CharacterSaveWorker"/>, because the repository serialises
+/// every write behind one semaphore anyway. A failed removal is logged and the loop carries on:
+/// stopping would leave every later delete queued forever.
+/// </para>
+/// <para>
+/// <see cref="StopAsync"/> closes the queue and awaits the loop, so a removal a halt has already
+/// queued is still performed. The reasoning behind <see cref="IHostedService"/> over
+/// <see cref="BackgroundService"/> is recorded on the save worker.
+/// </para>
 /// </remarks>
-public sealed class CharacterDeleteWorker : BackgroundService
+public sealed class CharacterDeleteWorker : IHostedService
 {
     private readonly CharacterDeleter _deleter;
     private readonly CharacterRepository _repository;
     private readonly ILogger<CharacterDeleteWorker> _logger;
+    private Task? _loop;
 
     /// <summary>Creates the worker.</summary>
     /// <param name="deleter">Queue of pending removals.</param>
@@ -34,26 +42,45 @@ public sealed class CharacterDeleteWorker : BackgroundService
     }
 
     /// <inheritdoc/>
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        try
+        _loop ??= Task.Run(RunAsync);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        _deleter.Complete();
+
+        if (_loop is not null)
         {
-            await foreach (string name in _deleter.ReadAllAsync(stoppingToken).ConfigureAwait(false))
-            {
-                await DeleteAsync(name, stoppingToken).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Shutdown, not a failure.
+            await _loop.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async Task DeleteAsync(string nameNormalized, CancellationToken cancellationToken)
+    private async Task RunAsync()
     {
         try
         {
-            bool deleted = await _repository.DeleteAsync(nameNormalized, cancellationToken).ConfigureAwait(false);
+            await foreach (string name in _deleter.ReadAllAsync().ConfigureAwait(false))
+            {
+                await DeleteAsync(name).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The character delete loop ended unexpectedly.");
+        }
+    }
+
+    private async Task DeleteAsync(string nameNormalized)
+    {
+        try
+        {
+            bool deleted = await _repository.DeleteAsync(nameNormalized, CancellationToken.None)
+                .ConfigureAwait(false);
 
             if (!deleted)
             {
@@ -62,15 +89,11 @@ public sealed class CharacterDeleteWorker : BackgroundService
                     nameNormalized);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception exception)
         {
             _logger.LogError(
                 exception,
-                "Failed to remove character {Name}; the request was dropped.",
+                "Failed to remove character {Name}; the removal was dropped.",
                 nameNormalized);
         }
     }

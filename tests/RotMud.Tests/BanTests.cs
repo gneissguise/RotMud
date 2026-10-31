@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -144,6 +145,24 @@ public class BanTests
             SqliteConnection.ClearAllPools();
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public async Task StoppingTheWorkerWritesTheBanQueuedJustBeforeTheHalt()
+    {
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
+
+        // Queued with no worker running, which is the state a halt leaves the queue in.
+        store.Save(BanList.Empty.With(new BanEntry("example.net", 102, BanFlags.All | BanFlags.Permanent)));
+
+        BanSaveWorker worker = new(store, NullLogger<BanSaveWorker>.Instance);
+
+        await worker.StartAsync(CancellationToken.None);
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+
+        BanStore reloaded = new(database.Database);
+        Assert.Equal(1, reloaded.Load());
     }
 
     [Fact]

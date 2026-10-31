@@ -50,9 +50,18 @@ public sealed class CharacterDeleter
     /// <summary>Removals still waiting to be performed.</summary>
     public int PendingCount => _queue.Reader.Count;
 
-    /// <summary>Reads names until the token is cancelled.</summary>
-    /// <param name="cancellationToken">Stops the read loop.</param>
+    /// <summary>Closes the queue so the worker can finish, the twin of the save queue's hook.</summary>
+    /// <remarks>
+    /// Called once at shutdown by <see cref="CharacterDeleteWorker.StopAsync"/>. A removal queued
+    /// afterwards is dropped, because nothing is left to perform it.
+    /// </remarks>
+    public void Complete() => _queue.Writer.TryComplete();
+
+    /// <summary>Reads names until the channel is completed and emptied.</summary>
     /// <returns>An asynchronous sequence of normalised names, oldest first.</returns>
-    public IAsyncEnumerable<string> ReadAllAsync(CancellationToken cancellationToken) =>
-        _queue.Reader.ReadAllAsync(cancellationToken);
+    /// <remarks>
+    /// No cancellation token, for the same reason as <see cref="CharacterSaver.ReadAllAsync"/>: a
+    /// cancelled read abandons the removals a shutdown has already queued.
+    /// </remarks>
+    public IAsyncEnumerable<string> ReadAllAsync() => _queue.Reader.ReadAllAsync();
 }
