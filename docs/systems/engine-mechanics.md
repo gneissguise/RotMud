@@ -1070,21 +1070,72 @@ next, indoor and city rooms are never dark, and otherwise the sun decides.
 
 ### Mobile movement
 
-`mobile_update` runs on the mobile phase (16 pulses, 4 s). A mobile is active
-when it is a non-player, is in a room, is not charmed, is standing, and either
-its area is empty or the mobile carries `ACT_UPDATE_ALWAYS`. The source then
-applies three rules in order:
+`mobile_update` runs on the mobile phase (16 pulses, 4 s). The source applies
+five rules in order, and the first two are gates rather than actions:
 
-1. A scavenger takes the highest-cost takable object in the room once in 64
+1. The mobile is examined when it is a non-player, is in a room, is not charmed,
+   and either its area is empty or it carries `ACT_UPDATE_ALWAYS`.
+2. It runs its special procedure, if it has one, and a true answer ends its
+   pulse there. This is the gate that runs before the standing test, so a
+   sleeping dragon still breathes.
+3. A mobile that is not standing is done for the pulse.
+4. A scavenger takes the highest-cost takable object in the room once in 64
    attempts.
-2. `ACT_SENTINEL` mobiles never wander.
-3. The wander check fails seven times in eight; on success a five-bit roll picks
+5. The wander check fails seven times in eight; on success a five-bit roll picks
    door 0 to 31, and anything past the sixth door is discarded. The exit must be
-   open and its destination must not carry `ROOM_NO_MOB`, and `ACT_STAY_AREA` and
-   `ACT_OUTDOORS` and `ACT_INDOORS` constrain the destination further.
+   open and its destination must not carry `ROOM_NO_MOB`, and `ACT_STAY_AREA`,
+   `ACT_OUTDOORS`, and `ACT_INDOORS` constrain the destination further.
 
-The move itself goes through the command layer's `MovementCommands.Move`, the
-same `move_char` port a player uses, so the room echoes match.
+`ACT_SENTINEL` mobiles fail the wander rule at its first test, and the move
+itself goes through the command layer's `MovementCommands.Move`, the same
+`move_char` port a player uses, so the room echoes match.
+
+### Special procedures
+
+A mobile with a procedure behaves like its prototype says rather than like a
+wanderer. The binding comes from the area's `#SPECIALS` block: `WorldAssembler`
+reads every block in the corpus, resolves each name through `SpecFuns.TryLookup`,
+and stamps a `SpecFun` on the prototype. The 62 listed areas name 532 mobiles,
+and every name resolves.
+
+| Procedure | What it does |
+| --- | --- |
+| `spec_breath_any`, `_acid`, `_fire`, `_frost`, `_gas`, `_lightning` | Breathes at whoever is fighting it; the gas breath takes no aim |
+| `spec_cast_adept`, `_cast_clan_adept` | Blesses or heals a passing player, the clan version at half level and for its own clan only |
+| `spec_cast_cleric`, `_cast_mage`, `_cast_undead` | Picks a spell its level allows and casts it at whoever is fighting it |
+| `spec_cast_judge` | Casts `high explosive`, and nothing else |
+| `spec_executioner`, `spec_guard` | Yells at a twitted player and attacks; the guard falls back on the most evil fighter in the room |
+| `spec_fido` | Eats one non-player corpse per pulse, spilling what it held |
+| `spec_janitor` | Picks up one piece of trash |
+| `spec_mayor` | Walks a fixed route, opening and closing the city gate at six and twenty |
+| `spec_poison` | Bites its opponent and casts `poison` |
+| `spec_thief` | Lifts gold and silver from one player in thirty-two |
+| `spec_nasty` | Backstabs a slightly stronger player, then robs and flees the fight |
+| `spec_troll_member`, `spec_ogre_member` | Picks a fight with the other group, unless the watch is in the room |
+| `spec_patrolman` | Breaks up a fight, blowing a whistle that carries across the area |
+| `spec_dog_pee` | Relieves itself on a player |
+| `spec_boaz` | Talks, and only sometimes |
+
+Two of the twenty-five are never assigned by the shipped corpus:
+`spec_boaz` and `spec_cast_clan_adept` wait for the OLC editor.
+
+The procedures live in the command layer because almost all of them act, cast,
+or swing, while the identity lives in `RotMud.Core.Domain` so a prototype stays a
+plain record. The three stateful oddities are recorded rather than tidied:
+
+- **The mayor's walk is shared.** The source keeps the route, the position on it,
+  and the moving flag in `static` variables, so every mayor advances one counter.
+  The port keeps that state on the world, which gives each test a fresh mayor and
+  keeps two servers in one process apart.
+- **`spec_boaz` talks to itself.** Its first roll is a gate dressed as a message
+  assignment: seven rolls in ten abandon the procedure before it says anything.
+- **The adepts' tenth roll returns false.** A roll of nine casts `heal` and then
+  falls out of the switch, so the heal lands and the mobile still gets its wander
+  roll afterwards.
+
+A procedure speaking to the whole room uses `TO_ALL`, which the port gained with
+these: the source's target switch skips recipients only for the four narrower
+targets, so `TO_ALL` reaches everybody, the speaker and their mark included.
 
 ## 12. Stealth and theft
 

@@ -1,4 +1,6 @@
+using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Specials;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Mobiles;
@@ -6,13 +8,20 @@ using RotMud.Core.Mobiles;
 namespace RotMud.Server.Loop;
 
 /// <summary>
-/// Runs <c>mobile_update</c> once per <c>PULSE_MOBILE</c>: scavenging and wandering.
+/// Runs <c>mobile_update</c> once per <c>PULSE_MOBILE</c>: the special procedure, then
+/// scavenging and wandering.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The decisions come from <see cref="MobileUpdate"/> in the domain, but the movement goes
 /// through <see cref="MovementCommands.Move"/>, the same <c>move_char</c> port a player uses,
 /// so a wandering mobile produces the same departure and arrival lines a player does.
+/// </para>
+/// <para>
+/// The order is the source's, and the special procedure sits in the middle of it: a mobile
+/// that answers its procedure with true is done for the pulse, which is what keeps a dragon in
+/// the fight instead of walking out of it, and a mobile that is asleep or sitting reaches its
+/// procedure but never its wander roll.
 /// </para>
 /// <para>
 /// Iteration copies the character list first: a mobile that moves changes rooms but never
@@ -24,6 +33,7 @@ public sealed class MobileUpdateHandler : IPulseHandler
     private readonly MudWorld _world;
     private readonly ICommandSink _sink;
     private readonly Random _random;
+    private readonly Fight _fight;
 
     /// <summary>Creates the handler.</summary>
     /// <param name="world">World whose mobiles are updated.</param>
@@ -39,6 +49,7 @@ public sealed class MobileUpdateHandler : IPulseHandler
         _world = world;
         _sink = sink;
         _random = random;
+        _fight = new Fight(world, sink, random);
     }
 
     /// <inheritdoc />
@@ -53,12 +64,22 @@ public sealed class MobileUpdateHandler : IPulseHandler
 
         foreach (Character mobile in characters)
         {
-            if (!MobileUpdate.IsActive(mobile))
+            if (!MobileUpdate.IsDue(mobile))
             {
                 continue;
             }
 
             CommandContext context = new(mobile, _world, _sink);
+
+            if (SpecProcs.Run(new SpecContext(_world, mobile, _sink, _random, _fight)))
+            {
+                continue;
+            }
+
+            if (!MobileUpdate.IsActive(mobile))
+            {
+                continue;
+            }
 
             if (MobileUpdate.ChooseScavengeTarget(mobile, _random) is GameObject loot)
             {

@@ -355,7 +355,9 @@ keyword string begins with `$`; the text is not read for that record.
 numeric item type.
 
 `#SPECIALS` records are `M <mobile vnum> <procedure name>`; `S` ends the
-section and `*` starts a comment line.
+section and `*` starts a comment line. The name is matched as a prefix against
+the `spec_table` rows, so `spec_breath_` resolves to `spec_breath_any`; the port
+does this once at load time and stamps a `SpecFun` on the mobile prototype.
 
 `#SOCIALS` records begin with a name token; any remaining text on that line is
 ignored. Eight lines follow, each of which may be `$` for no message:

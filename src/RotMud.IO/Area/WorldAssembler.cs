@@ -32,14 +32,16 @@ public static class WorldAssembler
         ArgumentNullException.ThrowIfNull(files);
 
         IReadOnlyDictionary<int, ObjectData> converted = LegacyObjectConverter.Convert(files);
+        Dictionary<int, string> specials = CollectSpecials(files);
 
         MudWorld world = new();
+        List<string> diagnostics = [];
 
         foreach (AreaFile file in files)
         {
             AreaNode area = new(file.Header)
             {
-                Mobiles = [.. file.Mobiles],
+                Mobiles = BindSpecFuns(file, specials, diagnostics),
                 Objects = [.. ConvertObjects(file.Objects, converted)],
                 Rooms = [.. file.Rooms],
                 Shops = [.. file.Shops],
@@ -52,10 +54,80 @@ public static class WorldAssembler
             world.AddArea(area);
         }
 
+        foreach (string diagnostic in diagnostics)
+        {
+            world.AddDiagnostic(diagnostic);
+        }
+
         AttachOrphanResets(files, world);
         ResolveExits(world);
 
         return world;
+    }
+
+    /// <summary>
+    /// Gathers every <c>#SPECIALS</c> binding, the way <c>load_specials</c> reaches a mobile
+    /// index it may not have loaded yet.
+    /// </summary>
+    /// <param name="files">Parsed area files in load order.</param>
+    /// <returns>Mobile vnum to procedure name, later files winning as the source's later load does.</returns>
+    /// <remarks>
+    /// The source sets <c>spec_fun</c> on a prototype that already exists, so an area may
+    /// specialise a mobile first declared in an earlier file. Collecting the whole corpus
+    /// first keeps that reach; a per-file map would drop it.
+    /// </remarks>
+    private static Dictionary<int, string> CollectSpecials(IReadOnlyList<AreaFile> files)
+    {
+        Dictionary<int, string> specials = [];
+
+        foreach (AreaFile file in files)
+        {
+            foreach ((int vnum, string procedure) in file.Specials)
+            {
+                specials[vnum] = procedure;
+            }
+        }
+
+        return specials;
+    }
+
+    /// <summary>
+    /// Attaches the special procedure each of an area's mobiles was given, reporting a name
+    /// the table does not know.
+    /// </summary>
+    /// <param name="file">Area file being assembled.</param>
+    /// <param name="specials">Every binding in the corpus.</param>
+    /// <param name="diagnostics">Collects problems, which the caller records on the world.</param>
+    /// <returns>The prototypes, with <see cref="MobileData.SpecFun"/> set where one was named.</returns>
+    private static List<MobileData> BindSpecFuns(
+        AreaFile file,
+        Dictionary<int, string> specials,
+        List<string> diagnostics)
+    {
+        List<MobileData> mobiles = [];
+
+        foreach (MobileData prototype in file.Mobiles)
+        {
+            if (!specials.TryGetValue(prototype.Vnum, out string? procedure))
+            {
+                mobiles.Add(prototype);
+                continue;
+            }
+
+            if (SpecFuns.TryLookup(procedure, out SpecFun function))
+            {
+                mobiles.Add(prototype with { SpecFun = function });
+            }
+            else
+            {
+                mobiles.Add(prototype);
+                diagnostics.Add(
+                    $"{file.Header.FileName}: mobile {prototype.Vnum} names unknown special " +
+                    $"'{procedure}'.");
+            }
+        }
+
+        return mobiles;
     }
 
     private static IEnumerable<ObjectData> ConvertObjects(

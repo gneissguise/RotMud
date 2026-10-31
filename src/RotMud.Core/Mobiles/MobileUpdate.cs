@@ -19,8 +19,15 @@ namespace RotMud.Core.Mobiles;
 /// included. A method that answers "no door" leaves the mobile where it is.
 /// </para>
 /// <para>
-/// Deferred: special procedures, the shopkeeper's pocket money, charm-following, and the
-/// aggressive scan, which needs the combat loop.
+/// The source's first gate decides whether the mobile is examined at all, and the special
+/// procedure runs on the strength of that gate alone: a sleeping dragon still breathes. The
+/// standing test comes after the procedure, where it guards the scavenge and wander rolls, so
+/// the two are named separately here. The procedure itself belongs to the command layer, which
+/// is why this type offers the gates rather than the call.
+/// </para>
+/// <para>
+/// Deferred: the shopkeeper's pocket money, charm-following, and the aggressive scan, which
+/// needs the combat loop.
 /// </para>
 /// </remarks>
 public static class MobileUpdate
@@ -29,13 +36,14 @@ public static class MobileUpdate
     private const int WanderDoors = 6;
 
     /// <summary>
-    /// Whether this pulse should look at the mobile at all: mobiles only, standing, in a
-    /// room, not charmed, and not in an area that has been marked empty unless it is flagged
-    /// to update anyway.
+    /// Whether this pulse should look at the mobile at all: mobiles only, in a room, not
+    /// charmed, and not in an area that has been marked empty unless it is flagged to update
+    /// anyway. The source's special procedure runs on this gate, so a mobile that fails it is
+    /// the only one that is skipped outright.
     /// </summary>
     /// <param name="mobile">Character to test.</param>
-    /// <returns>Whether the mobile takes a turn this pulse.</returns>
-    public static bool IsActive(Character mobile)
+    /// <returns>Whether the mobile is examined this pulse.</returns>
+    public static bool IsDue(Character mobile)
     {
         ArgumentNullException.ThrowIfNull(mobile);
 
@@ -51,8 +59,17 @@ public static class MobileUpdate
             return false;
         }
 
-        return mobile.Position == Positions.Standing;
+        return true;
     }
+
+    /// <summary>
+    /// Whether the mobile is also standing, the gate the source applies after the special
+    /// procedure and before it scavenges or wanders.
+    /// </summary>
+    /// <param name="mobile">Character to test.</param>
+    /// <returns>Whether the mobile may take a turn.</returns>
+    public static bool IsActive(Character mobile) =>
+        IsDue(mobile) && mobile.Position == Positions.Standing;
 
     /// <summary>
     /// Chooses a door to wander through, the source's wander block.

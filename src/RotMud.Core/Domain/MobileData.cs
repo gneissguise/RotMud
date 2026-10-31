@@ -124,4 +124,15 @@ public sealed record MobileData
     /// format only.
     /// </summary>
     public bool NewFormat { get; init; }
+
+    /// <summary>
+    /// Special procedure bound by the area's <c>#SPECIALS</c> block, the source's
+    /// <c>pIndexData-&gt;spec_fun</c>.
+    /// </summary>
+    /// <remarks>
+    /// The block names the routine and <see cref="SpecFuns.TryLookup"/> resolves it, so a
+    /// prototype carries an identity rather than a delegate and stays a plain record. The
+    /// behaviour lives in the command layer's <c>SpecProcs</c>.
+    /// </remarks>
+    public SpecFun SpecFun { get; init; }
 }

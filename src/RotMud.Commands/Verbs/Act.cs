@@ -20,6 +20,17 @@ public enum ActTarget
 
     /// <summary><c>TO_NOTVICT</c>: every other occupant except the victim.</summary>
     ToNotVictim = 3,
+
+    /// <summary>
+    /// <c>TO_ALL</c>: every occupant, the actor and the victim included.
+    /// </summary>
+    /// <remarks>
+    /// The source's <c>act_new</c> skips recipients by comparing the target against the four
+    /// narrower values, so <c>TO_ALL</c> matches none of the skip tests and reaches the whole
+    /// room. Several special procedures speak this way, talking to themselves and their mark
+    /// in the same breath.
+    /// </remarks>
+    ToAll = 4,
 }
 
 /// <summary>
@@ -94,6 +105,18 @@ public static class Act
                 if (victim is not null && !ReferenceEquals(victim, actor))
                 {
                     WriteFormatted(context, victim, format, actor, victim, obj, victimObject, text);
+                }
+
+                return;
+
+            case ActTarget.ToAll:
+                // The room walk always skips the actor, so TO_ALL writes to them first and
+                // then lets the walk reach everybody else, victim included.
+                WriteFormatted(context, actor, format, actor, victim, obj, victimObject, text);
+
+                if (actor.InRoom is Room own)
+                {
+                    WriteToRoom(context, own, format, ActTarget.ToAll, victim, obj, victimObject, text);
                 }
 
                 return;

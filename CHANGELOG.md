@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The mobile special procedures. A mobile bound by an area's `#SPECIALS` block now
+  behaves like its prototype says: the six breath weapons, the three fighting casters
+  and the two adepts, the judge, the executioner and the guard, the corpse-eating fido,
+  the janitor, the walking mayor, the poisonous bite, the thief, the backstabbing
+  nasty, the troll and the ogre, the patrolman with his whistle, the dog, and
+  `spec_boaz`. All 532 mobiles the shipped areas name are bound.
+- `SpecFun` and `SpecFuns` in the domain, the `spec_table` names and the prefix lookup
+  the area files are resolved through, and `MayorRoute` for the mayor's shared walk.
+- `ActTarget.ToAll`, the `TO_ALL` target six of the procedures speak with.
 - The last sixteen spell routines. `call lightning`, `faerie fog`, and `gate` reach across
   the world; `acid breath`, `fire breath`, `frost breath`, `gas breath`, and
   `lightning breath` cover the aimed hit, the two cones, and the cloud; `general purpose`
@@ -664,6 +673,9 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- The special-procedure count was wrong in two places. The scan that produced it read
+  every `.are` file in the reference directory rather than the 62 that `area.lst`
+  lists, so the corpus names 532 mobiles and not 615. Every one of them resolves.
 - `fire breath` had a `SpellSlots` entry from the start and no mapping in `Spells.Find`, so
   the dispatch refused it while the slot made it look ported. A dispatch diff over the whole
   table (109 declared, 109 dispatched) is what found it, and it is now the check that keeps

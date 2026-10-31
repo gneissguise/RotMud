@@ -533,6 +533,18 @@ object reporting a room, a carrier, and a failed roll, and the four `enter` case
 cases caught a fixture bug worth remembering: a world whose start room shares a vnum with the
 temple makes a recall look like it worked while moving nobody.
 
+The special procedures add `SpecProcTests`, which resolves every name in the table through
+both lookups, assembles the shipped corpus and asserts that all 532 named mobiles bind and
+that no name is unknown, and then drives each family through `SpecProcs.Run`: the dog eating
+a corpse and leaving a player body, the janitor taking one piece of trash, the thief both
+caught and unseen, the backstab-and-rob, the troll and ogre goading each other and backing
+down for the watch, the patrolman choosing the stronger fighter and blowing a whistle across
+the area, the guard and the executioner yelling at a twit, the dragon breathing on its
+opponent and doing nothing when it has none, the breath picker, the judge's single spell, the
+adept's healing word, the clan adept ignoring another clan, the dog relieving itself, and the
+mayor starting and skipping his walk. A scripted value of zero takes the first branch of
+every roll, and the two cases that need a different branch say so.
+
 The shields add `ShieldSpellTests`, which sets each of the three bits through the spell and its
 NPC refusal, then drives a real blow through `Fight.OneHit` with a scripted nineteen: the blow
 lands, the reflection fires, and each shield's damage lands at a fixed point of its range

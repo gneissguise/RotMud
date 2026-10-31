@@ -118,6 +118,17 @@ public sealed class MudWorld
     public Weather Weather { get; } = new();
 
     /// <summary>
+    /// The mayor's walking state, the <c>spec_mayor</c> file-scope statics.
+    /// </summary>
+    /// <remarks>
+    /// The C keeps the route, the position on it, and the moving flag in <c>static</c>
+    /// variables, so every mayor in the world shares one walk. The port keeps that sharing on
+    /// the world rather than in a static field, so a test gets a fresh mayor with a fresh
+    /// world and two servers in one process cannot tread on each other.
+    /// </remarks>
+    public MayorRoute Mayor { get; } = new();
+
+    /// <summary>
     /// Clock the display commands read for their wall-clock lines, such as the system time
     /// <c>time</c> reports. Nothing in the simulation may read it.
     /// </summary>
