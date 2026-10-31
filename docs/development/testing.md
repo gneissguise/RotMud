@@ -575,6 +575,16 @@ the one-in-five object save from firing while still beating a high chance: a pot
 flask shattering, a wand exploding, a burn-proof piece surviving, an unrecognised type left
 alone, and the thirst and hunger counters moving on a character.
 
+The jukebox adds `PlayCommandTests`, which parses the shipped `ROT1_4Src/area/music.txt` and pins
+sixteen songs, the first and last title, and the line count of the first song, then drives the
+parser's own limits (the `#` end marker, twenty songs, a hundred lyric lines) and the book's
+prefix lookup. The verb half covers all four refusals, the queue and its reset line cursor, a
+whole typed phrase matching a title, the fourth queue slot, both listings including the
+`play list word` quirk that filters nothing, and `play loud` on the channel. The handler half
+drives `MusicHandler` through a title, its lyric lines, the queue scrolling forward when a song
+ends, the title-then-bop pair a box emits, the quiet and musicless filters on the channel, a box
+that is not playing, and an empty room that advances the song in silence.
+
 ## 4. Determinism rules
 
 - Never read wall-clock time in a test or in code under test. Inject a clock or

@@ -68,6 +68,7 @@ builder.Services.AddSingleton<IPulseHandler, AreaResetHandler>();
 builder.Services.AddSingleton<IPulseHandler, CombatHandler>();
 builder.Services.AddSingleton<IPulseHandler, TickHandler>();
 builder.Services.AddSingleton<IPulseHandler, MobileUpdateHandler>();
+builder.Services.AddSingleton<IPulseHandler, MusicHandler>();
 builder.Services.AddSingleton<DescriptorRouter>();
 
 builder.Services.AddSingleton(sp =>
@@ -178,12 +179,27 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
         "Loaded {Notes} notes and {Wizards} immortals from {Path}.", notes, wizards, boards);
 
+    // The song file sits beside the area files, which is where the source reads it from.
+    string songsPath = Path.Combine(directory, SongLimits.FileName);
+
+    if (File.Exists(songsPath))
+    {
+        world.Songs = SongFile.Load(songsPath);
+    }
+    else
+    {
+        loggers.CreateLogger("RotMud.IO.Area").LogWarning(
+            "Song file {Path} is missing; the jukebox and the loud channel will report that no songs are available.",
+            songsPath);
+    }
+
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
-        "Loaded {Areas} areas, {Rooms} rooms, {HelpEntries} help entries, {Socials} socials, {Diagnostics} diagnostics.",
+        "Loaded {Areas} areas, {Rooms} rooms, {HelpEntries} help entries, {Socials} socials, {Songs} songs, {Diagnostics} diagnostics.",
         world.Areas.Count,
         world.Rooms.Count,
         world.Helps.Count,
         world.Socials.Count,
+        world.Songs.Count,
         world.Diagnostics.Count);
 
     return world;

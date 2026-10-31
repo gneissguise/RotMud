@@ -233,7 +233,7 @@ public static class CommandTable
         new("groups", TrainingCommands.Groups, Positions.Sleeping, 0, 1, LogNormal, true),
         new("hide", StealthCommands.Hide, Positions.Resting, 0, 1, LogNormal, true),
         new("member", ClanCommands.Member, Positions.Resting, 0, 1, LogNormal, true),
-        new("play", null, Positions.Resting, 0, 1, LogNormal, true),
+        new("play", PlayCommand.Execute, Positions.Resting, 0, 1, LogNormal, true),
         new("qui", UtilityCommands.QuitAbbreviated, Positions.Dead, 0, 1, LogNormal, false),
         new("quit", QuitCommand.Execute, Positions.Dead, 0, 1, LogNormal, true),
         new("recall", RecallCommand.Execute, Positions.Fighting, 0, 1, LogNormal, true),

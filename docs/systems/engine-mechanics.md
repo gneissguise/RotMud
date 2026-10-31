@@ -1137,6 +1137,46 @@ A procedure speaking to the whole room uses `TO_ALL`, which the port gained with
 these: the source's target switch skips recipients only for the four narrower
 targets, so `TO_ALL` reaches everybody, the speaker and their mark included.
 
+### The jukebox
+
+`music.txt` sits beside the area files and is read once at boot. A record is an
+artist to a tilde, a title to a tilde, one lyric line per line of the file, and
+then a line holding a single tilde. A record whose first character is `#` ends the
+file. The source stops at 20 songs and 100 lyric lines a song, and so does the port.
+Blanks are skipped before every token, so a blank line can never become a lyric.
+
+The shipped file holds sixteen songs, and the shipped corpus holds one jukebox,
+object 3200 in Midgaard.
+
+A jukebox carries its state in its five values:
+
+| Slot | Meaning |
+| --- | --- |
+| `value[0]` | How far into the current song the box has got, or -1 before the title |
+| `value[1]` | Song table position of the song playing |
+| `value[2]` to `value[4]` | The three songs queued behind it |
+
+`create_object` arms all five to -1, which is what makes an unplayed box readable
+as idle rather than as playing song zero from line zero.
+
+`play <prefix>` queues a song whose title starts with what was typed, `play list`
+prints the titles two to a row, `play list artist` prints artist and title, and
+`play loud <prefix>` queues on the world channel instead of the box. Three source
+behaviours are deliberate:
+
+- `play list word` filters nothing. `one_argument` consumes the word and only
+  `list artist word` leaves a prefix behind to match.
+- A box announces its artist and title on the pulse after the song is queued, then
+  gives one lyric line every six seconds.
+- A finished song scrolls the queue forward one slot rather than clearing it,
+  which is how the next song starts without anything copying the queue by hand.
+
+`PULSE_MUSIC` is 24 pulses, six seconds. `MusicHandler` runs on that phase: one
+line for the world channel, then one line for each playing box. The channel
+reaches every player without `COMM_NOMUSIC` or `COMM_QUIET`; a room echo about a
+box only reaches occupants who are at least resting, because it goes through
+`act` rather than `act_new`.
+
 ## 12. Stealth and theft
 
 Three bits and two affect rows describe whether anybody can see a character. They are kept in

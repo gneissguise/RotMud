@@ -129,6 +129,26 @@ public sealed class MudWorld
     public MayorRoute Mayor { get; } = new();
 
     /// <summary>
+    /// The loaded song list, the <c>song_table</c> global <c>load_songs</c> fills and <c>play</c>
+    /// reads.
+    /// </summary>
+    /// <remarks>
+    /// Settable because the songs are loaded during boot, after the world exists. A world that
+    /// never loads a song file keeps the empty book, and <c>play</c> then reports that nothing
+    /// is available, which is what the source does with an unreadable <c>music.txt</c>.
+    /// </remarks>
+    public SongBook Songs { get; set; } = SongBook.Empty;
+
+    /// <summary>
+    /// The loud channel's song queue, the <c>channel_songs</c> global.
+    /// </summary>
+    /// <remarks>
+    /// One per world rather than one per process, so a test gets a fresh channel with a fresh
+    /// world and the queue cannot leak between worlds in one process.
+    /// </remarks>
+    public SongChannel Channel { get; } = new();
+
+    /// <summary>
     /// Clock the display commands read for their wall-clock lines, such as the system time
     /// <c>time</c> reports. Nothing in the simulation may read it.
     /// </summary>

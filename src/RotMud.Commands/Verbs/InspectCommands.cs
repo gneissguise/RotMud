@@ -23,12 +23,9 @@ namespace RotMud.Commands.Verbs;
 /// </para>
 /// <para>
 /// `examine` is `look` plus a second look that only some item types earn: a pile of coins says
-/// how many coins it holds, and a container, pit, or corpse also lists what is inside it. The
-/// coin wording is the source's, including the two ways it says "Wow." for a single coin.
-/// </para>
-/// <para>
-/// Deferred: the jukebox branch, which calls `do_play "list"`, because `play` is not ported and
-/// there is nothing to list.
+/// how many coins it holds, a container, pit, or corpse also lists what is inside it, and a
+/// jukebox lists the songs it carries. The coin wording is the source's, including the two ways
+/// it says "Wow." for a single coin.
 /// </para>
 /// </remarks>
 public static class InspectCommands
@@ -62,6 +59,11 @@ public static class InspectCommands
 
         switch (item.Prototype.ItemType)
         {
+            case ItemTypes.Jukebox:
+                // Examining a jukebox is how a player finds out what it carries.
+                PlayCommand.Execute(context, "list");
+                break;
+
             case ItemTypes.Money:
                 DescribeCoins(context, item);
                 break;

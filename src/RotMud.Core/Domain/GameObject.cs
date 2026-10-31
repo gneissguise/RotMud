@@ -29,6 +29,14 @@ public sealed class GameObject
 
         Prototype = prototype;
         Value = (int[])prototype.Value.Clone();
+
+        // create_object gives a jukebox a queue of nothing: all five values start at minus one,
+        // so value[0] says the first song has not started and value[1] says nothing is
+        // playing. Without this a box would read as playing song zero, line zero.
+        if (prototype.ItemType == ItemTypes.Jukebox)
+        {
+            Array.Fill(Value, -1);
+        }
         Level = prototype.Level;
         Cost = prototype.Cost;
         Weight = prototype.Weight;

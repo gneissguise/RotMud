@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The jukebox. `play` asks a jukebox for a song by a prefix of its title, `play list` prints
+  what the box carries, `play list artist` prints it in two columns, and `play loud` queues the
+  song on a channel every listening player hears. `music.txt` is parsed at boot into sixteen
+  songs, a song announces its artist and title and then gives one lyric line every six seconds,
+  and a box holds three songs behind the one playing. Examining a jukebox now lists its songs.
+- `Songs.cs` in the domain: `Song`, `SongBook`, the `SongFile` parser with the source's three
+  limits (20 songs, 100 lines a song, a `#` end marker), and `SongChannel` for the loud queue,
+  with `MudWorld.Songs` and `MudWorld.Channel` holding them for the world.
+- `MusicHandler`, the `PULSE_MUSIC` phase handler that walks the channel and every playing
+  jukebox one line at a time. The phase has been scheduled since 2.5 with nothing behind it.
 - The mobile special procedures. A mobile bound by an area's `#SPECIALS` block now
   behaves like its prototype says: the six breath weapons, the three fighting casters
   and the two adepts, the judge, the executioner and the guard, the corpse-eating fido,
@@ -673,6 +683,9 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- `create_object`'s jukebox reset was missing. The source gives a new jukebox five minus ones,
+  and without that a box reads as playing song zero from line zero, so it refuses every queue as
+  full and never plays. `GameObject` now fills those slots for that item type.
 - The special-procedure count was wrong in two places. The scan that produced it read
   every `.are` file in the reference directory rather than the 62 that `area.lst`
   lists, so the corpus names 532 mobiles and not 615. Every one of them resolves.
