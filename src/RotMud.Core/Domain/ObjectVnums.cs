@@ -43,6 +43,9 @@ public static class ObjectVnums
     /// <summary><c>OBJ_VNUM_PORTAL</c>: the gate a portal or nexus spell raises.</summary>
     public const int Portal = 25;
 
+    /// <summary><c>OBJ_VNUM_QUEST_SIGN</c>: the floating sign <c>sign</c> posts.</summary>
+    public const int QuestSign = 1118;
+
     /// <summary><c>OBJ_VNUM_PIT</c>: the general donation pit.</summary>
     public const int Pit = 3010;
 

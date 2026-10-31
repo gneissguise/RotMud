@@ -148,6 +148,9 @@ public sealed record CharacterSaveData
     /// <summary>Names screened out of channels, matching <c>pcdata-&gt;forget</c>.</summary>
     public List<string> Forgotten { get; init; } = [];
 
+    /// <summary>Alternate characters recorded by <c>dupe</c>, in the order they were added.</summary>
+    public List<string> Dupes { get; init; } = [];
+
     /// <summary>Stored colour selection.</summary>
     public byte Color { get; init; }
 
@@ -324,6 +327,7 @@ public sealed record CharacterSaveData
             Prefix = character.Prefix,
             Aliases = CaptureAliases(character),
             Forgotten = [.. character.Forgotten],
+            Dupes = [.. character.Dupes],
             Color = character.Color,
             ChannelColours = CaptureChannelColours(character),
             Experience = character.Experience,
@@ -492,6 +496,18 @@ public sealed record CharacterSaveData
             }
 
             character.Forgotten.Add(name);
+        }
+
+        character.Dupes.Clear();
+
+        foreach (string name in Dupes)
+        {
+            if (character.Dupes.Count >= PlayerLimits.MaxDupes)
+            {
+                break;
+            }
+
+            character.Dupes.Add(name);
         }
 
         character.Color = Color;

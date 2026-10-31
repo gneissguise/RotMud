@@ -245,8 +245,25 @@ the verb it points at.
   defaults, keeps the saved practice total, and re-raises through `LevelUp.Apply`
   one level at a time, exactly as the source comment describes. The run ends with
   `exp = exp_per_level * UMAX(1, level)`, `trust = 0`, and a save through
-  `ICommandSink.SaveCharacter`. The wizlist update is deferred, because there is
-  no wizlist yet.
+  `ICommandSink.SaveCharacter`. Both directions keep the immortal roster in step
+  through `MudWorld.Wizards.Update`, which is `do_advance`'s own `update_wizlist`
+  call and only fires when the old or the new level is above hero.
+- `StaffRecordCommands` holds the seven record verbs. `trust` parks a value in
+  `Character.Trust`, which only takes effect when the target also carries
+  `COMM_TRUE_TRUST`; `squire` and `knight` raise one player to 102 and 103 behind
+  the `PLR_KEY` bit rather than a trust check; `dupe` lists, adds, and removes up
+  to seven alternate names; `finger` prints either `$N is on right now!` or the
+  stored record's last save time, which ROT writes into `llogoff` on every
+  `save_char_obj`; `wizlist` prints the immortal banner and, at a raw level of
+  110, maintains the roster file; and `randclan` prints its line, because all
+  fifteen rows of `clan_table` have the altar as their entrance and
+  `randomize_entrances` therefore has nothing to shuffle.
+- `NoteCommands.Sign` is the `parse_sign` port from `sign.c`, not a board: the
+  same draft machinery as `note` with the `sign` text type, and `post`, `send`, or
+  `save` drops object 1118 into the room carrying the draft as an extra
+  description keyed `sign`. `look <keyword>` prints that description, because the
+  extra-description half of `do_look` reads the instance list before the
+  prototype's and before the object's own keywords.
 - `PracticeCommand` is the `do_practice` port: the three-column list with the
   learned percentage and `You have N practice sessions left.`, then the awake
   check, the `ACT_PRACTICE` trainer scan, the session check, the

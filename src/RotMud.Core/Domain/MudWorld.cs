@@ -152,6 +152,11 @@ public sealed class MudWorld
     public NoteBook Boards { get; } = new();
 
     /// <summary>
+    /// The immortal roster the <c>wizlist</c> banner prints, the <c>wiz_list</c> global.
+    /// </summary>
+    public WizList Wizards { get; } = new();
+
+    /// <summary>
     /// Whether every command is written to the server log, the <c>fLogAll</c> switch that
     /// <c>log all</c> toggles.
     /// </summary>

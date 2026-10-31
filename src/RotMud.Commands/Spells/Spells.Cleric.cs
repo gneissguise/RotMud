@@ -1083,6 +1083,5 @@ public static partial class Spells
     /// <summary>Capitalizes the first letter of a span into a new string.</summary>
     /// <param name="text">Text to capitalize.</param>
     /// <returns>The capitalized text.</returns>
-    private static string Capitalize(ReadOnlySpan<char> text) =>
-        text.IsEmpty ? "" : string.Concat(char.ToUpperInvariant(text[0]).ToString(), text[1..]);
+    private static string Capitalize(ReadOnlySpan<char> text) => VerbText.Capitalise(text);
 }

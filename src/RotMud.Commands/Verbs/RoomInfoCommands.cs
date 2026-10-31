@@ -393,6 +393,5 @@ public static class RoomInfoCommands
     /// <summary>Upper-cases the first letter of a direction, the <c>capitalize</c> port.</summary>
     /// <param name="word">Lower-case direction word.</param>
     /// <returns>The word with its first letter capitalised.</returns>
-    private static string Capitalise(string word) =>
-        word.Length == 0 ? word : string.Concat(char.ToUpperInvariant(word[0]).ToString(), word[1..]);
+    private static string Capitalise(string word) => VerbText.Capitalise(word);
 }

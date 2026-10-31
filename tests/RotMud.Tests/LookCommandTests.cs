@@ -15,6 +15,19 @@ public class LookCommandTests
         return sink.Text;
     }
 
+    /// <summary>Runs one look and returns only what that line wrote.</summary>
+    /// <param name="world">World to look in.</param>
+    /// <param name="character">Character looking.</param>
+    /// <param name="line">Command line.</param>
+    /// <returns>Text written by the line.</returns>
+    private static string RunLook(MudWorld world, Character character, string line)
+    {
+        RecordingSink sink = new();
+        CommandContext context = new(character, world, sink);
+        new Interpreter().Execute(context, line);
+        return sink.Text;
+    }
+
     private static (MudWorld World, Character Character, Room Room, Room North) Setup(
         RoomFlags flags = RoomFlags.None)
     {
@@ -239,6 +252,80 @@ public class LookCommandTests
             "A dented brass lamp.",
             CommandFixtures.Run(world, character, "look lamp"),
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookAtAnExtraDescriptionPrintsItsText()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+
+        GameObject sign = new(new ObjectData
+        {
+            Vnum = 1118,
+            Name = "sign quest",
+            ShortDescription = "a floating sign",
+            Description = "A sign is floating in the air.\n\r",
+        });
+
+        sign.ExtraDescriptions.Add(new ExtraDescription
+        {
+            Keywords = "sign",
+            Description = "Mind the gap.\n\r",
+        });
+
+        world.AddGameObject(sign);
+        room.AddObject(sign);
+
+        Assert.Equal("Mind the gap.\n\r", RunLook(world, character, "look sign"));
+
+        // The object's own description is still reachable by a keyword it alone matches.
+        Assert.Contains(
+            "A sign is floating in the air.",
+            RunLook(world, character, "look quest"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookAtAPrototypeExtraDescriptionPrintsItsText()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+
+        GameObject wall = new(new ObjectData
+        {
+            Vnum = 3110,
+            Name = "wall stone",
+            ShortDescription = "a stone wall",
+            Description = "The wall is plain.\n\r",
+            ExtraDescriptions =
+            [
+                new ExtraDescription { Keywords = "carving", Description = "Old runes.\n\r" },
+            ],
+        });
+
+        world.AddGameObject(wall);
+        room.AddObject(wall);
+
+        Assert.Equal("Old runes.\n\r", RunLook(world, character, "look carving"));
+    }
+
+    [Fact]
+    public void LookAtARoomExtraDescriptionPrintsItsText()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(new RoomData
+        {
+            Vnum = 3001,
+            Name = "The Test Room",
+            Description = "A plain room.\n\r",
+            ExtraDescriptions =
+            [
+                new ExtraDescription { Keywords = "mural", Description = "Faded paint.\n\r" },
+            ],
+        });
+
+        Room room = world.GetRoom(3001)!;
+        Character character = CommandFixtures.CreatePlayer(world, "Viewer", room);
+
+        Assert.Equal("Faded paint.\n\r", RunLook(world, character, "look mural"));
     }
 
     [Fact]

@@ -61,6 +61,9 @@ public class CharacterSaveDataTests
         character.Vitals.MaxMove = 120;
         character.Vitals.Stun = 3;
 
+        character.Dupes.Add("Shade");
+        character.Dupes.Add("Echo");
+
         return character;
     }
 
@@ -126,6 +129,7 @@ public class CharacterSaveDataTests
         Assert.Equal(original.Currency, restored.Currency);
         Assert.Equal(original.Vitals.MaxHit, restored.Vitals.MaxHit);
         Assert.Equal(original.Vitals.Hit, restored.Vitals.Hit);
+        Assert.Equal(original.Dupes, restored.Dupes);
         Assert.Equal(99, restored.Id);
     }
 

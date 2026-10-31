@@ -4,12 +4,15 @@
 namespace RotMud.Core.Domain.Notes;
 
 /// <summary>
-/// The six boards, matching the <c>NOTE_*</c> constants in <c>merc.h:543</c>.
+/// The six boards, matching the <c>NOTE_*</c> constants in <c>merc.h:543</c>, plus the draft kind
+/// the sign editor shares with them.
 /// </summary>
 /// <remarks>
-/// The source numbers them 0, 1, 2, 3, 4, and 6, with 5 left unused. The gap only
-/// ever reached the C code through array indices that were never used, so the port
-/// numbers them densely and keeps the source's names.
+/// The source numbers the boards 0, 1, 2, 3, 4, and 6, and gives 5 to <c>NOTE_SIGN</c>. The port
+/// numbers the boards densely and appends <see cref="Sign"/> after them, because a board index is
+/// also an index into the <see cref="NoteKinds.Count"/> wide per-character state and the sign is
+/// not a board at all: it is the seventh <c>pnote</c> type, used only so a sign draft and a note
+/// draft cannot be confused with one another.
 /// </remarks>
 public enum NoteKind
 {
@@ -30,6 +33,12 @@ public enum NoteKind
 
     /// <summary><c>NOTE_WEDDINGS</c>: announcements.</summary>
     Weddings = 5,
+
+    /// <summary>
+    /// <c>NOTE_SIGN</c>: the draft type <c>sign.c</c> hands to its own <c>parse_sign</c>. There is
+    /// no board behind it and no file to write, so it sits outside <see cref="NoteKinds.Count"/>.
+    /// </summary>
+    Sign = 6,
 }
 
 /// <summary>Helpers for the board kinds.</summary>
@@ -37,6 +46,21 @@ public static class NoteKinds
 {
     /// <summary>Number of boards, which is the width of the per-character read list.</summary>
     public const int Count = 6;
+
+    /// <summary>
+    /// The six board kinds, in order. <see cref="NoteKind.Sign"/> is deliberately absent: it is a
+    /// draft type with no board, no file, and no listing, so walking this list is the safe way to
+    /// touch every board without indexing past the end of one.
+    /// </summary>
+    public static IReadOnlyList<NoteKind> Boards { get; } =
+    [
+        NoteKind.Note,
+        NoteKind.Idea,
+        NoteKind.Penalty,
+        NoteKind.News,
+        NoteKind.Changes,
+        NoteKind.Weddings,
+    ];
 
     /// <summary>The plural noun a board uses in its lines, the source's <c>list_name</c>.</summary>
     /// <param name="kind">Board.</param>

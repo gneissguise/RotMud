@@ -60,9 +60,10 @@ public sealed class BoardSaver
 
         List<NoteEntry>[] boards = new List<NoteEntry>[NoteKinds.Count];
 
-        foreach (NoteKind kind in Enum.GetValues<NoteKind>())
+        // The boards, not Enum.GetValues: the sign draft kind has no board to write.
+        for (int index = 0; index < NoteKinds.Count; index++)
         {
-            boards[(int)kind] = [.. book.Board(kind).Notes];
+            boards[index] = [.. book.Boards[index].Notes];
         }
 
         _queue.Writer.TryWrite(new SaveBoards(boards));
@@ -78,6 +79,16 @@ public sealed class BoardSaver
         ArgumentNullException.ThrowIfNull(channel);
 
         _queue.Writer.TryWrite(new AppendReport(channel, author, text));
+    }
+
+    /// <summary>Snapshots the immortal roster and queues the write. Pulse thread only.</summary>
+    /// <param name="roster">Roster to snapshot.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="roster"/> is null.</exception>
+    public void SaveWizards(WizList roster)
+    {
+        ArgumentNullException.ThrowIfNull(roster);
+
+        _queue.Writer.TryWrite(new SaveWizList([.. roster.Entries]));
     }
 
     /// <summary>Waits for the next unit of work, which the hosted worker calls.</summary>
@@ -106,14 +117,24 @@ public sealed class BoardSaver
                 NoteRepository.AppendReport(_directory, report.Channel, report.Author, report.Text);
                 break;
 
+            case SaveWizList wizards:
+                WizListRepository.Save(wizards.Entries, _directory);
+                break;
+
             default:
                 break;
         }
     }
 }
 
-/// <summary>One unit of board work.</summary>
+/// <summary>
+/// One unit of queued file work: a board write, a report append, or the wizlist rewrite.
+/// </summary>
 public abstract record BoardWork;
+
+/// <summary>A whole-roster write of the immortal list. The snapshot travels for the worker.</summary>
+/// <param name="Entries">Entries to write, in roster order.</param>
+public sealed record SaveWizList(IReadOnlyList<WizEntry> Entries) : BoardWork;
 
 /// <summary>A whole-board write. The snapshot travels so the worker can see what changed.</summary>
 /// <param name="Boards">Notes per board, in kind order.</param>

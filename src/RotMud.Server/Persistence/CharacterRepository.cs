@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 
 namespace RotMud.Server.Persistence;
@@ -212,6 +213,39 @@ public sealed class CharacterRepository
         return result is long count ? (int)count : 0;
     }
 
+    /// <summary>Reads the two columns <c>finger</c> needs, the <c>load_char_obj</c> half it uses.</summary>
+    /// <param name="nameNormalized">Login key.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The record, or <see langword="null"/> when the name is unknown.</returns>
+    /// <remarks>
+    /// A projection rather than a document load: the source reads the whole player file only
+    /// because the file format forces it, and these two columns answer both questions the verb
+    /// asks.
+    /// </remarks>
+    public async ValueTask<PlayerRecord?> LoadRecordAsync(
+        string nameNormalized,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nameNormalized);
+
+        await using SqliteConnection connection = _database.Open();
+        await using SqliteCommand command = connection.CreateCommand();
+
+        command.CommandText = "SELECT level, updated_at FROM characters WHERE name_normalized = @name LIMIT 1;";
+        command.Parameters.AddWithValue("@name", nameNormalized);
+
+        await using SqliteDataReader reader = await command
+            .ExecuteReaderAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        return new PlayerRecord(reader.GetInt32(0), ParseTimestamp(reader.GetString(1)));
+    }
+
     private static void BindDocument(SqliteCommand command, CharacterSaveData save)
     {
         string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
@@ -226,4 +260,14 @@ public sealed class CharacterRepository
 
     private static string FormatTimestamp(DateTimeOffset savedAt) =>
         savedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset ParseTimestamp(string text) =>
+        DateTimeOffset.TryParseExact(
+            text,
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out DateTimeOffset value)
+            ? value
+            : DateTimeOffset.UnixEpoch;
 }

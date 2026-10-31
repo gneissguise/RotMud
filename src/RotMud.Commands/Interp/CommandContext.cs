@@ -33,6 +33,10 @@ public readonly struct CommandContext
     /// Ban list, or null when the caller has no store behind it. Only the four access verbs
     /// read it.
     /// </param>
+    /// <param name="archive">
+    /// Stored character records, or null when the caller has no store behind it. Only
+    /// <c>finger</c> reads it.
+    /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
     public CommandContext(
         Character character,
@@ -41,7 +45,8 @@ public readonly struct CommandContext
         Random? random = null,
         IConnectionDirectory? connections = null,
         IServerControl? serverControl = null,
-        IBanControl? bans = null)
+        IBanControl? bans = null,
+        ICharacterArchive? archive = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -54,6 +59,7 @@ public readonly struct CommandContext
         Connections = connections;
         ServerControl = serverControl;
         Bans = bans;
+        Archive = archive;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -102,6 +108,16 @@ public readonly struct CommandContext
     public IBanControl? Bans { get; }
 
     /// <summary>
+    /// Stored character records, or null when this context has no store behind it.
+    /// </summary>
+    /// <remarks>
+    /// Reading a stored record is disk work, so the verb that needs one reaches the store
+    /// through this interface and receives its answer through the same seam. A null value means
+    /// the command cannot answer rather than that the player never existed.
+    /// </remarks>
+    public ICharacterArchive? Archive { get; }
+
+    /// <summary>
     /// The same world, sink, and generator, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
@@ -111,5 +127,5 @@ public readonly struct CommandContext
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
     public CommandContext For(Character character) =>
-        new(character, World, Sink, Generator, Connections, ServerControl, Bans);
+        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive);
 }

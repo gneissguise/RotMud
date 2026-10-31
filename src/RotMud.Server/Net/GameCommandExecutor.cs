@@ -19,6 +19,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
     private readonly IConnectionDirectory? _connections;
     private readonly IServerControl? _serverControl;
     private readonly IBanControl? _bans;
+    private readonly ICharacterArchive? _archive;
 
     /// <summary>Creates the executor.</summary>
     /// <param name="world">Live world.</param>
@@ -27,6 +28,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
     /// <param name="connections">Live connection view, or null when there is no transport.</param>
     /// <param name="serverControl">Host control surface, or null when there is no process.</param>
     /// <param name="bans">Ban list, or null when there is no store.</param>
+    /// <param name="archive">Stored character records, or null when there is no store.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public GameCommandExecutor(
         MudWorld world,
@@ -34,7 +36,8 @@ public sealed class GameCommandExecutor : ICommandExecutor
         ICommandSink sink,
         IConnectionDirectory? connections = null,
         IServerControl? serverControl = null,
-        IBanControl? bans = null)
+        IBanControl? bans = null,
+        ICharacterArchive? archive = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(interpreter);
@@ -46,6 +49,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
         _connections = connections;
         _serverControl = serverControl;
         _bans = bans;
+        _archive = archive;
     }
 
     /// <inheritdoc />
@@ -61,7 +65,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
         }
 
         CommandContext context = new(
-            character, _world, _sink, random: null, _connections, _serverControl, _bans);
+            character, _world, _sink, random: null, _connections, _serverControl, _bans, _archive);
         _interpreter.Execute(context, command);
     }
 }

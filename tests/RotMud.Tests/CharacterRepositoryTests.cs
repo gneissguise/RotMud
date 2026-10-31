@@ -45,4 +45,31 @@ public class CharacterRepositoryTests
 
         Assert.Equal(1, deleter.PendingCount);
     }
+
+    [Fact]
+    public async Task LoadRecordReturnsTheLevelAndTheSaveTime()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+        DateTimeOffset savedAt = new(2026, 10, 30, 12, 34, 56, TimeSpan.Zero);
+
+        Assert.True(await repository.CreateAsync(
+            CharacterSaveData.FromCharacter(new Character(1, "Ameroth") { Level = 42 }, savedAt),
+            "argon2-placeholder"));
+
+        PlayerRecord? record = await repository.LoadRecordAsync("ameroth");
+
+        Assert.NotNull(record);
+        Assert.Equal(42, record.Value.Level);
+        Assert.Equal(savedAt, record.Value.LastSaved);
+    }
+
+    [Fact]
+    public async Task LoadRecordReportsNullForAnUnknownName()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+
+        Assert.Null(await repository.LoadRecordAsync("nobody"));
+    }
 }

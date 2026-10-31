@@ -55,6 +55,9 @@ public static class NoteCommands
 
     private const string NoDraftLine = "You have no note in progress.";
 
+    /// <summary>What <c>sign show</c> and <c>sign post</c> say with no draft, from <c>parse_sign</c>.</summary>
+    private const string SignNoDraftLine = "You have no sign in progress.";
+
     private const string WrongBoardLine = "You aren't working on that kind of note.";
 
     private const string DifferentNoteLine = "You already have a different note in progress.";
@@ -121,6 +124,159 @@ public static class NoteCommands
     {
         context.Sink.LogReport("typos", context.Character, argument);
         SendToCharacter.WriteLine(context, "Typo logged.");
+    }
+
+    /// <summary>
+    /// Runs <c>sign</c>: the <c>parse_sign</c> port from <c>sign.c:52</c>, which writes text into
+    /// a floating sign object rather than onto a board.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Verb and its argument.</param>
+    /// <remarks>
+    /// <para>
+    /// A sign is the seventh <c>pnote</c> type, but it has no board, no file, and no reader: the
+    /// verbs are the six a draft needs, and <c>post</c>, <c>send</c>, or <c>save</c> drops
+    /// <c>OBJ_VNUM_QUEST_SIGN</c> into the room with the draft attached as an extra description
+    /// keyed <c>sign</c>. That is why <c>sign</c> is a room-object editor and not a board row.
+    /// </para>
+    /// <para>
+    /// Two source behaviours are kept. A bare <c>sign</c> says nothing at all, because
+    /// <c>parse_sign</c> returns before any message; and <c>-</c> says nothing either, unlike
+    /// its board counterpart, because the removal branch returns without a reply.
+    /// </para>
+    /// </remarks>
+    public static void Sign(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        ReadOnlySpan<char> verb = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
+
+        if (verb.IsEmpty)
+        {
+            return;
+        }
+
+        ReadOnlySpan<char> body = SmashTilde(rest);
+
+        if (verb.SequenceEqual("+"))
+        {
+            AppendLine(context, ch, NoteKind.Sign, body);
+            return;
+        }
+
+        if (verb.SequenceEqual("-"))
+        {
+            DropLine(context, ch, NoteKind.Sign);
+            return;
+        }
+
+        if (Starts(verb, "make"))
+        {
+            if (EnsureDraft(context, ch, NoteKind.Sign) is not DraftNote draft)
+            {
+                return;
+            }
+
+            draft.To = "";
+            draft.Subject = "";
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        if (Starts(verb, "clear"))
+        {
+            // parse_sign clears whatever draft is open, board draft included, and the source
+            // does it without looking at the type first.
+            ch.DraftNote = null;
+            SendToCharacter.WriteLine(context, "Ok.");
+            return;
+        }
+
+        if (Starts(verb, "show"))
+        {
+            ShowSign(context, ch);
+            return;
+        }
+
+        if (Starts(verb, "post") || Starts(verb, "send") || Starts(verb, "save"))
+        {
+            PostSign(context, ch);
+            return;
+        }
+
+        SendToCharacter.WriteLine(context, CannotLine);
+    }
+
+    /// <summary>
+    /// The <c>show</c> half of <c>parse_sign</c>, which prints the text alone: unlike a board
+    /// draft there is no sender, recipient, or subject line to head it with.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Author.</param>
+    private static void ShowSign(in CommandContext context, Character ch)
+    {
+        if (ch.DraftNote is not DraftNote draft)
+        {
+            SendToCharacter.WriteLine(context, SignNoDraftLine);
+            return;
+        }
+
+        if (draft.Kind != NoteKind.Sign)
+        {
+            SendToCharacter.WriteLine(context, WrongBoardLine);
+            return;
+        }
+
+        SendToCharacter.Write(context, draft.Text);
+    }
+
+    /// <summary>
+    /// The <c>post</c> half of <c>parse_sign</c>: put a floating sign carrying the draft text
+    /// into the room.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Author.</param>
+    private static void PostSign(in CommandContext context, Character ch)
+    {
+        if (ch.DraftNote is not DraftNote draft)
+        {
+            SendToCharacter.WriteLine(context, SignNoDraftLine);
+            return;
+        }
+
+        if (draft.Kind != NoteKind.Sign)
+        {
+            SendToCharacter.WriteLine(context, WrongBoardLine);
+            return;
+        }
+
+        if (context.World.GetObjectPrototype(ObjectVnums.QuestSign) is not ObjectData prototype
+            || ch.InRoom is not Room room)
+        {
+            // The source dereferences the missing prototype and takes the process with it.
+            // A staff member in a world whose areas do not define the sign gets a refusal.
+            SendToCharacter.WriteLine(context, CannotLine);
+            return;
+        }
+
+        GameObject sign = GameObject.FromPrototype(prototype);
+        sign.Level = ch.Level;
+        sign.ExtraDescriptions.Add(new ExtraDescription
+        {
+            Keywords = "sign",
+            Description = draft.Text,
+        });
+
+        context.World.AddGameObject(sign);
+        sign.MoveToRoom(room);
+
+        ch.DraftNote = null;
+        SendToCharacter.WriteLine(context, "A sign now floats before you.");
     }
 
     /// <summary>Runs <c>unread</c>: one line per board with something new on it.</summary>

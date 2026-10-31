@@ -15,13 +15,12 @@ namespace RotMud.Commands.Verbs;
 /// <c>auto</c> room description with the immortal room-vnum tag, the automatic
 /// exit line, room contents, and the characters standing in the room, plus
 /// <c>look &lt;direction&gt;</c>, <c>look &lt;character&gt;</c>, and
-/// <c>look &lt;object&gt;</c>.
+/// <c>look &lt;object&gt;</c> including the extra descriptions a keyword selects.
 /// </para>
 /// <para>
-/// Deferred: extra descriptions, the <c>look in &lt;container&gt;</c> item
-/// bodies, the <c>chain</c> portal special case, equipment lists and peek in
-/// <c>show_char_to_char_1</c>, and the status affixes that
-/// <c>show_char_to_char_0</c> prepends.
+/// Deferred: the <c>look in &lt;container&gt;</c> item bodies, the <c>chain</c>
+/// portal special case, equipment lists and peek in <c>show_char_to_char_1</c>,
+/// and the status affixes that <c>show_char_to_char_0</c> prepends.
 /// </para>
 /// </remarks>
 public static class LookCommand
@@ -103,6 +102,11 @@ public static class LookCommand
         }
 
         if (ShowObject(context, room.Contents, name, number, ref count))
+        {
+            return;
+        }
+
+        if (ShowExtraDescription(context, room.Prototype.ExtraDescriptions, name, number, ref count))
         {
             return;
         }
@@ -273,10 +277,6 @@ public static class LookCommand
     }
 
     /// <summary>
-    /// Looks up the requested occurrence of an object by keyword and writes its
-    /// description when it is the one asked for.
-    /// </summary>
-    /// <summary>
     /// The <c>look in &lt;container&gt;</c> branch of <c>do_look</c>: list what a container
     /// holds, refusing a shut lid and anything that is not a container.
     /// </summary>
@@ -328,6 +328,15 @@ public static class LookCommand
                 continue;
             }
 
+            // do_look tests the instance's extra descriptions, then the prototype's, and only
+            // then the object's own keywords. A hit on either description consumes the object,
+            // so its description is never printed for the same word.
+            if (ShowExtraDescription(context, item.ExtraDescriptions, name, number, ref count)
+                || ShowExtraDescription(context, item.Prototype.ExtraDescriptions, name, number, ref count))
+            {
+                return true;
+            }
+
             if (!KeywordResolver.IsName(name, item.Keywords))
             {
                 continue;
@@ -339,6 +348,42 @@ public static class LookCommand
                 SendToCharacter.WriteBreak(context);
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Writes the extra description a keyword selects, the <c>get_extra_descr</c> half of
+    /// <c>do_look</c>.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="extras">Descriptions to search.</param>
+    /// <param name="name">Keyword typed by the player.</param>
+    /// <param name="number">Occurrence asked for.</param>
+    /// <param name="count">Running total of matches.</param>
+    /// <returns>Whether the requested occurrence was printed.</returns>
+    private static bool ShowExtraDescription(
+        in CommandContext context,
+        List<ExtraDescription> extras,
+        ReadOnlySpan<char> name,
+        int number,
+        ref int count)
+    {
+        foreach (ExtraDescription extra in extras)
+        {
+            if (!KeywordResolver.IsName(name, extra.Keywords))
+            {
+                continue;
+            }
+
+            if (++count == number)
+            {
+                SendToCharacter.Write(context, extra.Description);
+                return true;
+            }
+
+            return false;
         }
 
         return false;

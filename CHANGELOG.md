@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The record verbs. `trust` parks a trust level on a character, `squire` and `knight`
+  raise one player to the two fixed immortal levels behind the `PLR_KEY` bit, `dupe`
+  maintains the seven name alternate-account list, `finger` reports when a stored player
+  last saved, `wizlist` prints the immortal banner and maintains its roster, and
+  `randclan` announces the entrance shuffle.
+- `WizList` on the world with `WizListRepository`: the roster is kept in the source's own
+  `name level` format beside the board files, loaded at boot and rewritten off the pulse
+  loop, and an empty roster deletes the file. `wizlist add` and `wizlist delete` are gated
+  on a raw level of 110, which is the source's own gate.
+- `ICharacterArchive` and its server implementation, so a command can ask the store about a
+  character who is not logged in. The reply arrives on a queued pulse action, which keeps
+  the read off the pulse loop and the answer on the thread that owns the world.
+- The sign editor. `sign` writes a floating sign, and `sign post`, `sign send`, or
+  `sign save` drops object 1118 into the room with the text attached as a `sign` extra
+  description. It shares the note draft machinery through a new `NoteKind.Sign`.
+- The extra-description half of `look`. A keyword now selects an object's instance
+  description, then its prototype's, then the room's, and the matches count towards the
+  `look 2.keyword` form, which is what makes a written sign readable.
+- `PlayerLimits.MaxDupes`, `ObjectVnums.QuestSign`, and `GameObject.ExtraDescriptions` for
+  the per-instance description list a sign needs.
 - The lock and process verbs. `wizlock` and `newlock` flip the two host flags that login now
   enforces at the door, and `reboot`, `reboo`, `shutdown`, and `shutdow` cover the countdown
   words, the two refusals that demand a full spelling, and the halt itself.
@@ -593,6 +613,14 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- Adding a seventh `NoteKind` would have broken every walk over the enum, because a board
+  kind doubles as an index into the six entry per-character read list. `NoteKinds.Boards`
+  names the boards and the two persistence paths walk it instead.
+- `randclan` is inert in ROT 1.4: all fifteen rows of `clan_table` have the altar as their
+  entrance, so the portal shuffle can never run. The port keeps the line the verb prints and
+  a test pins the table fact.
+- Objects now carry their own extra descriptions, so a description written in game is not
+  lost behind the prototype's list.
 - `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
 invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
 while a ghost's did not.

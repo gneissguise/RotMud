@@ -39,7 +39,7 @@ public static class NoteRepository
 
         int loaded = 0;
 
-        foreach (NoteKind kind in Enum.GetValues<NoteKind>())
+        foreach (NoteKind kind in NoteKinds.Boards)
         {
             string path = Path.Combine(directory, NoteKinds.FileNameOf(kind));
 
@@ -70,9 +70,10 @@ public static class NoteRepository
 
         List<NoteEntry>[] boards = new List<NoteEntry>[NoteKinds.Count];
 
-        foreach (NoteKind kind in Enum.GetValues<NoteKind>())
+        // The boards, not Enum.GetValues, which also yields the sign draft kind.
+        for (int index = 0; index < NoteKinds.Count; index++)
         {
-            boards[(int)kind] = [.. book.Board(kind).Notes];
+            boards[index] = [.. book.Boards[index].Notes];
         }
 
         Save(boards, directory);
@@ -92,7 +93,7 @@ public static class NoteRepository
 
         Directory.CreateDirectory(directory);
 
-        foreach (NoteKind kind in Enum.GetValues<NoteKind>())
+        foreach (NoteKind kind in NoteKinds.Boards)
         {
             IReadOnlyList<NoteEntry> board = boards[(int)kind];
             string path = Path.Combine(directory, NoteKinds.FileNameOf(kind));

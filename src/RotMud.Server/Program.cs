@@ -47,6 +47,7 @@ builder.Services.AddSingleton<ILoginAuthenticator>(sp => options.AllowAnyLogin
 builder.Services.AddSingleton<LoginFlow>();
 builder.Services.AddSingleton<Interpreter>();
 builder.Services.AddSingleton<ICommandSink, SessionCommandSink>();
+builder.Services.AddSingleton<ICharacterArchive, CharacterArchive>();
 builder.Services.AddSingleton<ICommandExecutor, GameCommandExecutor>();
 builder.Services.AddSingleton<IPulseHandler, SessionHeartbeatHandler>();
 builder.Services.AddSingleton<IPulseHandler, AreaResetHandler>();
@@ -146,9 +147,10 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
 
     string boards = Resolve(options.BoardsDirectory, root);
     int notes = NoteRepository.Load(world.Boards, boards);
+    int wizards = WizListRepository.Load(world.Wizards, boards);
 
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
-        "Loaded {Notes} notes from {Path}.", notes, boards);
+        "Loaded {Notes} notes and {Wizards} immortals from {Path}.", notes, wizards, boards);
 
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
         "Loaded {Areas} areas, {Rooms} rooms, {HelpEntries} help entries, {Socials} socials, {Diagnostics} diagnostics.",

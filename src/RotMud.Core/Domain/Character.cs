@@ -180,6 +180,14 @@ public sealed class Character
     /// </summary>
     public List<string> Forgotten { get; } = [];
 
+    /// <summary>
+    /// Alternate characters a staff member has recorded against this player, matching
+    /// <c>pcdata-&gt;dupes</c>. The source keeps a seven slot array and stops at the first
+    /// hole, so an ordered list of at most <see cref="PlayerLimits.MaxDupes"/> names is the
+    /// same thing without the holes.
+    /// </summary>
+    public List<string> Dupes { get; } = [];
+
     /// <summary>Maximum entries in each tracking ring, matching <c>MAX_TRACK</c>.</summary>
     public const int TrackingLength = 20;
 

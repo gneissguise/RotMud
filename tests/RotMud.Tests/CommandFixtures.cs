@@ -48,6 +48,12 @@ internal sealed class RecordingSink : ICommandSink
     /// <inheritdoc />
     public void SaveBoards(NoteBook book) => BoardSaves++;
 
+    /// <summary>How many times a roster write was queued.</summary>
+    public int WizardSaves { get; private set; }
+
+    /// <inheritdoc />
+    public void SaveWizards(WizList roster) => WizardSaves++;
+
     /// <inheritdoc />
     public void LogReport(ReadOnlySpan<char> channel, Character author, ReadOnlySpan<char> text) =>
         Reports.Add((channel.ToString(), author.Name, text.ToString()));

@@ -143,6 +143,14 @@ public sealed class GameObject
     /// <summary>Whether the object has been enchanted.</summary>
     public bool Enchanted { get; set; }
 
+    /// <summary>Per-instance extra descriptions, the <c>obj-&gt;extra_descr</c> list.</summary>
+    /// <remarks>
+    /// A prototype's extra descriptions live on <see cref="Prototype"/>; this list carries the
+    /// ones an instance picked up while it was in play, which is the only way a sign written
+    /// inside the game can hold text the area file never had.
+    /// </remarks>
+    public List<ExtraDescription> ExtraDescriptions { get; } = [];
+
     /// <summary>
     /// Affects laid on this instance by a spell, matching <c>obj-&gt;affected</c>.
     /// </summary>

@@ -108,6 +108,9 @@ public sealed class SessionCommandSink : ICommandSink
     public void SaveBoards(NoteBook book) => _boards.Save(book);
 
     /// <inheritdoc />
+    public void SaveWizards(WizList roster) => _boards.SaveWizards(roster);
+
+    /// <inheritdoc />
     public void LogReport(ReadOnlySpan<char> channel, Character author, ReadOnlySpan<char> text)
     {
         ArgumentNullException.ThrowIfNull(author);

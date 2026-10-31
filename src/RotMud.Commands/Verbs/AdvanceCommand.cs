@@ -79,6 +79,13 @@ public static class AdvanceCommand
             SendToCharacter.WriteLine(context, victim, "{B**** {WYou've been advanced to level " + VerbText.Number(level) + " {B****{x");
         }
 
+        // do_advance keeps the wizlist in step in both directions, but only when the old or
+        // the new level is above hero, which is the roster's own floor.
+        if (victim.Level > Levels.Hero || level > Levels.Hero)
+        {
+            context.World.Wizards.Update(victim, level);
+        }
+
         for (int step = victim.Level; step < level; step++)
         {
             victim.Level++;

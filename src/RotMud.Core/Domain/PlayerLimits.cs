@@ -19,6 +19,9 @@ public static class PlayerLimits
     /// <summary><c>MAX_FORGET</c>: names one player may screen out of channels.</summary>
     public const int MaxForget = 5;
 
+    /// <summary><c>MAX_DUPES</c>: alternate accounts a staff member may record.</summary>
+    public const int MaxDupes = 7;
+
     /// <summary><c>MAX_INPUT_LENGTH</c>: longest command line, prefix and alias included.</summary>
     public const int MaxInputLength = 256;
 

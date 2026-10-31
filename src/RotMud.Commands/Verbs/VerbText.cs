@@ -48,4 +48,10 @@ public static class VerbText
     /// <returns>The digits, padded with spaces when narrower than the column.</returns>
     public static string PadNumber(int value, int width) =>
         Number(value).PadLeft(width, ' ');
+
+    /// <summary>Upper-cases the first letter of a word, the <c>capitalize</c> port.</summary>
+    /// <param name="text">Text to capitalise.</param>
+    /// <returns>The text with its first character upper-cased, or empty for empty input.</returns>
+    public static string Capitalise(ReadOnlySpan<char> text) =>
+        text.IsEmpty ? "" : string.Concat(char.ToUpperInvariant(text[0]).ToString(), text[1..]);
 }

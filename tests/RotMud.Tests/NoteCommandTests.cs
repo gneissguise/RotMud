@@ -119,9 +119,9 @@ public class NoteCommandTests
     {
         Fixture f = Setup();
 
-        f.Run("note + " + new string('x', NoteCommands.MaximumDraftLength));
+        string refused = f.Run("note + " + new string('x', NoteCommands.MaximumDraftLength));
 
-        Assert.Contains("Note too long.", f.Run("note + more"), StringComparison.Ordinal);
+        Assert.Contains("Note too long.", refused, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -426,6 +426,99 @@ public class NoteCommandTests
         }
     }
 
+    // ---------------------------------------------------------------- signs
+
+    [Fact]
+    public void Sign_AppendsAndShowsTheTextAlone()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+
+        Assert.Equal("Ok.", f.Run("sign + first line").Trim());
+        f.Run("sign + second line");
+
+        Assert.Equal("first line\n\rsecond line\n\r", f.Actor.DraftNote?.Text);
+        Assert.Equal(NoteKind.Sign, f.Actor.DraftNote?.Kind);
+
+        // parse_sign's show prints the body with no sender, subject, or recipient header.
+        Assert.Equal("first line\n\rsecond line\n\r", f.Run("sign show"));
+    }
+
+    [Fact]
+    public void Sign_BareAndDropAreSilent()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+
+        Assert.Equal("", f.Run("sign"));
+
+        f.Run("sign + only line");
+
+        // The removal branch of parse_sign returns without a reply, unlike its board twin.
+        Assert.Equal("", f.Run("sign -"));
+        Assert.Equal("", f.Actor.DraftNote?.Text);
+    }
+
+    [Fact]
+    public void Sign_PostDropsAFloatingSignCarryingTheText()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+        RegisterSign(f.World);
+
+        f.Run("sign + Mind the gap.");
+        f.Run("sign post");
+
+        GameObject? posted = f.Room.Contents;
+
+        Assert.NotNull(posted);
+        Assert.Null(posted.NextContent);
+        Assert.Equal(ObjectVnums.QuestSign, posted.Vnum);
+
+        ExtraDescription extra = Assert.Single(posted.ExtraDescriptions);
+
+        Assert.Equal("sign", extra.Keywords);
+        Assert.Equal("Mind the gap.\n\r", extra.Description);
+        Assert.Null(f.Actor.DraftNote);
+    }
+
+    [Fact]
+    public void Sign_PostWithoutThePrototypeRefuses()
+    {
+        // The source dereferences a null prototype and dies. A world without the sign
+        // gets a refusal instead, and the draft survives so the text is not lost.
+        Fixture f = Setup(level: Levels.Immortal);
+
+        f.Run("sign + kept");
+
+        Assert.Equal("You can't do that.", f.Run("sign post").Trim());
+        Assert.Null(f.Room.Contents);
+        Assert.NotNull(f.Actor.DraftNote);
+    }
+
+    [Fact]
+    public void Sign_RefusesAnotherKindOfDraft()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+
+        f.Run("note + a note line");
+
+        Assert.Contains(
+            "You already have a different note in progress",
+            f.Run("sign + a sign line"),
+            StringComparison.Ordinal);
+
+        // parse_sign's clear is unconditional: it discards whatever draft is open.
+        Assert.Equal("Ok.", f.Run("sign clear").Trim());
+        Assert.Null(f.Actor.DraftNote);
+    }
+
+    [Fact]
+    public void Sign_ShowWithoutADraftNamesTheSign()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+
+        Assert.Equal("You have no sign in progress.", f.Run("sign show").Trim());
+        Assert.Equal("You have no sign in progress.", f.Run("sign post").Trim());
+    }
+
     // -------------------------------------------------------------- reports
 
     [Fact]
@@ -456,6 +549,21 @@ public class NoteCommandTests
         return new Fixture(world, actor, viewer);
     }
 
+    /// <summary>Registers <c>OBJ_VNUM_QUEST_SIGN</c>, which <c>sign post</c> instantiates.</summary>
+    /// <param name="world">World to add the prototype to.</param>
+    private static void RegisterSign(MudWorld world) =>
+        world.AddObjectPrototype(new ObjectData
+        {
+            Vnum = ObjectVnums.QuestSign,
+            Name = "sign quest",
+            ShortDescription = "a floating sign",
+            Description = "A sign is floating in the air.\n\r",
+            ItemType = ItemTypes.Furniture,
+            WearFlags = WearFlags.Take | WearFlags.Hold,
+            Level = 1,
+            Value = new int[ObjectData.ValueCount],
+        });
+
     private sealed class Fixture(MudWorld world, Character actor, Character viewer)
     {
         public MudWorld World { get; } = world;
@@ -463,6 +571,8 @@ public class NoteCommandTests
         public Character Actor { get; } = actor;
 
         public Character Viewer { get; } = viewer;
+
+        public Room Room { get; } = actor.InRoom!;
 
         public RecordingSink Sink { get; } = new();
 
@@ -494,10 +604,15 @@ public class NoteCommandTests
 
         public string RunAs(Character ch, string line)
         {
+            int before = Sink.Writes.Count;
+
             CommandContext context = new(ch, World, Sink, new ScriptedRandom(0));
             new Interpreter().Execute(context, line);
 
-            return Sink.TextFor(ch);
+            return string.Concat(Sink.Writes
+                .Skip(before)
+                .Where(write => ReferenceEquals(write.Target, ch))
+                .Select(write => write.Line ? write.Text + "\n" : write.Text));
         }
     }
 }

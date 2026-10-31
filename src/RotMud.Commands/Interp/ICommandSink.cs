@@ -97,6 +97,17 @@ public interface ICommandSink
     void SnoopLine(Character target, ReadOnlySpan<char> line);
 
     /// <summary>
+    /// Queues a write of the immortal roster, the <c>save_wizlist</c> equivalent.
+    /// </summary>
+    /// <remarks>
+    /// Called on the pulse thread after a roster change. The implementation snapshots the
+    /// roster immediately and rewrites the file on a background worker, for the same reason a
+    /// board save is queued: no disk I/O on the pulse loop.
+    /// </remarks>
+    /// <param name="roster">Roster to snapshot.</param>
+    void SaveWizards(WizList roster);
+
+    /// <summary>
     /// Writes one accepted command line to the server log, the <c>log_string</c> half of the
     /// interpreter's logging block.
     /// </summary>
