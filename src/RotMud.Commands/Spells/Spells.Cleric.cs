@@ -32,9 +32,9 @@ namespace RotMud.Commands.Spells;
 /// <c>TAR_IGNORE</c>.
 /// </para>
 /// <para>
-/// Deferred: <c>identify</c>, which needs the display tables for item types and every flag
-/// vector; <c>empower</c>, which binds a spell into its own object; and <c>animate</c> and
-/// <c>resurrect</c>, which both create a pet.
+/// The tail of the same idea, <c>identify</c>, <c>empower</c>, <c>animate</c>, and
+/// <c>resurrect</c>, lives in <c>Spells.Uncategorized.cs</c>, which is also where the one pet helper
+/// they share with <c>conjure</c> sits.
 /// </para>
 /// </remarks>
 public static partial class Spells

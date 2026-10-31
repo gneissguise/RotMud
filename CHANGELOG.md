@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The last sixteen spell routines. `call lightning`, `faerie fog`, and `gate` reach across
+  the world; `acid breath`, `fire breath`, `frost breath`, `gas breath`, and
+  `lightning breath` cover the aimed hit, the two cones, and the cloud; `general purpose`
+  and `high explosive` are the two flat damage guns; and `animate`, `conjure`,
+  `floating disc`, `resurrect`, and `empower` leave something behind, from a zombie made
+  from a corpse to a spell bound into a potion. Every row of `skill_table` that names a
+  routine now reaches one.
+- `Effects.AcidOnCharacter`, `AcidOnRoom`, `PoisonOnCharacter`, and `PoisonOnRoom`, the two
+  elemental effects the breath weapons needed. Acid etches armour rather than destroying it,
+  and poison sours food and drink where the other four destroy what they catch.
+- `ObjectVnums.Disc`, `Potion`, and `Scroll`, for the three prototypes the new spells build
+  their results from.
 - The record verbs. `trust` parks a trust level on a character, `squire` and `knight`
   raise one player to the two fixed immortal levels behind the `PLR_KEY` bit, `dupe`
   maintains the seven name alternate-account list, `finger` reports when a stored player
@@ -652,6 +664,10 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- `fire breath` had a `SpellSlots` entry from the start and no mapping in `Spells.Find`, so
+  the dispatch refused it while the slot made it look ported. A dispatch diff over the whole
+  table (109 declared, 109 dispatched) is what found it, and it is now the check that keeps
+  the two lists in step.
 - Adding a seventh `NoteKind` would have broken every walk over the enum, because a board
   kind doubles as an index into the six entry per-character read list. `NoteKinds.Boards`
   names the boards and the two persistence paths walk it instead.

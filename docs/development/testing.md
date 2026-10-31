@@ -540,6 +540,20 @@ lands, the reflection fires, and each shield's damage lands at a fixed point of 
 a defender wearing the same shield leaving the attacker untouched and a missed blow reflecting
 nothing.
 
+The last sixteen rows add two classes. `UncategorizedSpellTests` resolves every new slot and then
+pins
+call lightning's two weather refusals and its player-monster line, faerie fog revealing a hidden
+bystander while sparing the caster, staff, and anyone who saves, gate's four refusals and the move
+it makes when they pass, floating disc's capacity, timer, and float slot with the piece it cannot
+displace, empower's five branches including the mana ladder and the potion-versus-scroll choice,
+resurrect's corpse and existing-pet refusals and the zombie it builds from both, conjure spending
+one charge and destroying an exhausted stone, animate's vnum bounds and the name it copies from
+the body part, the two gun spells' ranges, and transport doing nothing at all.
+`BreathSpellTests` covers the five breaths: the aimed hit against the cone's splash, the cloud
+that spares the breather, gas souring the food on the floor, acid etching worn armour and charging
+the wearer a point in each of the four slots, and a cone with no target that says its line and
+stops.
+
 The procs add `WeaponProcTests`, which equips a level forty weapon and drives `OneHit` with one
 scripted value chosen so the attack roll lands and every saving throw the procs make fails. Each
 of the five bits gets a case: the envenomed blade poisoning at once and wearing its own venom

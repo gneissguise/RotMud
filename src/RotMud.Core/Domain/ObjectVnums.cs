@@ -40,6 +40,9 @@ public static class ObjectVnums
     /// <summary><c>OBJ_VNUM_BLOOD</c>.</summary>
     public const int Blood = 18;
 
+    /// <summary><c>OBJ_VNUM_DISC</c>: the floating disc spell's container.</summary>
+    public const int Disc = 23;
+
     /// <summary><c>OBJ_VNUM_PORTAL</c>: the gate a portal or nexus spell raises.</summary>
     public const int Portal = 25;
 
@@ -54,6 +57,12 @@ public static class ObjectVnums
 
     /// <summary><c>OBJ_VNUM_DPOUCH</c>: the leather gem pouch, which takes gems only.</summary>
     public const int GemPouch = 3383;
+
+    /// <summary><c>OBJ_VNUM_POTION</c>: the blank potion <c>empower</c> fills in.</summary>
+    public const int Potion = 3384;
+
+    /// <summary><c>OBJ_VNUM_SCROLL</c>: the blank scroll <c>empower</c> fills in.</summary>
+    public const int Scroll = 3385;
 
     /// <summary><c>OBJ_VNUM_CUBIC</c>: cubic zirconium, the one thing a silk pouch takes.</summary>
     public const int Cubic = 3386;

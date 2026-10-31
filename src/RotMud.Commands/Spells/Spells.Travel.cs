@@ -32,9 +32,8 @@ namespace RotMud.Commands.Spells;
 /// victim.
 /// </para>
 /// <para>
-/// Deferred: <c>transport</c>, whose routine in the source is an empty <c>return</c> behind a
-/// target kind the port does not resolve, and <c>conjure</c> and <c>floating disc</c>, which both
-/// create a pet.
+/// The three rows of the same idea that were left to the last milestone, <c>transport</c>,
+/// <c>conjure</c>, and <c>floating disc</c>, live in <c>Spells.Uncategorized.cs</c>.
 /// </para>
 /// </remarks>
 public static partial class Spells

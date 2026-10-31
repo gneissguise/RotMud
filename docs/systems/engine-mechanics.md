@@ -569,9 +569,97 @@ object is marked enchanted, which is the flag `equip_char` already reads: from t
 object's own list is the whole truth, so a further enchantment cannot double the prototype's
 bonuses.
 
-Deferred: `empower`, which binds a spell into its own object; `conjure`, `floating disc`,
-`animate`, and `resurrect`, which all create a pet; `transport`, whose routine in the source is
-an empty `return` behind a target kind the port does not resolve; and the breath weapons.
+### The bindings and the pets
+
+Five rows remain in the spell table after the enchantments, and none of them is a blast:
+`empower` turns a spell the caster knows into an object, and `resurrect`, `conjure`,
+`animate`, and `floating disc` leave something in the world.
+
+`empower` binds a spell into a blank potion or scroll, which is the only way to carry a spell
+that is not on the carrier's own list. The item type follows the bound spell's target: anything
+aimed at the caster or their group becomes a potion, everything else a scroll. Two mana charges
+are paid, one for the empower and one for the bound spell, and each follows the source's ladder:
+fifty flat when the caster is two levels away from learning the spell, otherwise
+`100 / (2 + level - required)` with the spell's own minimum as a floor. That divisor is the same
+expression the test uses, which is why the equality case has to be answered first. Binding
+`empower` itself is refused. The finished item carries the cast level in `value[0]`, the bound
+spell's slot in `value[1]`, an object level five below the cast, and the spell's name appended
+to the prototype's short description.
+
+The three pet spells share one creation path, because the source writes the same
+`create_mobile` dance three times: spawn from a fixed vnum, charm it, gag its channels, brand
+its description with the caster's name, put it in the room as a follower, and copy the caster's
+alignment. Only the numbers differ.
+
+| Spell | Mobile | Level | Hit points | Armour |
+| --- | --- | --- | --- | --- |
+| `resurrect` | 3174 | half the caster plus half the corpse | level times 15 | level over 6, 6, 6, 8 |
+| `conjure` | 3181 | the caster's | level times 30 | level over 2, 2, 2, 3 |
+| `animate` | 3175 | the prototype's | the prototype's | the prototype's |
+
+`resurrect` and `conjure` mark the pet with `ACT_PET`, which is the bit the engine reads when it
+decides whether a mobile follows its master out of the world. `animate` does not: it sets the
+charm bit only, and it is also the only one that takes its keywords and both descriptions from
+the object being animated rather than from the prototype. Every one of them refuses when the
+caster already has a pet, because a character owns exactly one.
+
+Two smaller oddities are kept. `resurrect` spills the corpse's contents on the floor before the
+body is removed, so the loot is never lost with the pet. And the source rebuilds a long
+description by stripping its last twelve characters, which is the length of `lies here.\n\r`, and
+appending a new tail; the port does the same arithmetic, so a description that does not end that
+way loses real text. `conjure` needs a demon stone held in the caster's hand, and every casting
+spends one of its charges; a stone with none left flares and is destroyed instead of calling
+anything up. An immortal needs no stone and spends nothing.
+
+`floating disc` is the one object of the five: a container worn in the float slot, which is what
+makes it portable, with ten pounds of capacity and five pounds per item per level of the caster
+and a timer of twice the level less a random half.
+
+Two rows complete the table and neither does what its name suggests. `general purpose` and
+`high explosive` are two spells from `mega1.are` that fire a flat 25 to 100 and 30 to 120 points
+of piercing damage with no regard for the cast level or the caster's hit points, halved on a
+saving throw. `transport` is a bare `return` in the source behind a target kind no verb
+resolves, so it is ported as the no-op it is and stays unreachable from `cast`.
+
+### The breath weapons
+
+The five breath rows are one routine in five costumes. The damage is built from the breather's
+own hit points and a dice roll at the cast level, combined so neither can be wasted:
+
+| Breath | Hit points | Hit-point share | Dice | Reaches |
+| --- | --- | --- | --- | --- |
+| `acid breath` | at least 12 | 1/11 to 1/6 | level d16 | the target |
+| `fire breath` | at least 10 | 1/9 to 1/5 | level d20 | a cone |
+| `frost breath` | at least 12 | 1/11 to 1/6 | level d16 | a cone |
+| `gas breath` | at least 16 | 1/15 to 8 | level d12 | the room, including the breather |
+| `lightning breath` | at least 10 | 1/9 to 1/5 | level d20 | the target |
+
+With $p$ the hit-point share and $d$ the dice roll, the damage is
+$\max(p + d/10,\ d + p/10)$.
+
+What differs is how far the breath reaches. Acid and lightning are aimed at one victim. Fire and
+frost are cones: the aimed victim takes the roll, everybody else in the room takes half, and the
+room's floor loses half again to the elements. Gas takes no aim at all, walks the breather's own
+room, and sours the floor at full strength, so the breather is a candidate for their own cloud.
+
+Every breath has a saving throw, and the throw never changes what happens, only how much: a save
+halves the damage and also halves the level the elemental effect is rolled at, so a saved breath
+is both weaker and less likely to leave a lasting mark. The splash on a cone is a quarter rather
+than a half when it is saved against, and it is thrown at two levels below the breath, because a
+bystander is easier to shrug off than the person it was aimed at.
+
+The element is applied through `Effects`, which is `effects.c`: cold, fire, and shock were ported
+first, and acid and poison joined them for these spells. The two new ones are not the same shape
+as the three. Poison keeps a blessed object outright where the others only discount it by five,
+and ignores the no-purge flag entirely. Acid has no character half at all, and its object form
+does not destroy armour but etches it: the piece is marked enchanted, one `APPLY_AC` affect is
+deepened or added, and the wearer loses a point in each of their four armour values. Poison has
+no such table at all: its only object form is food and drink, which it sours by setting
+`value[3]`, where cold and fire destroy what they catch.
+
+One quirk is kept because it is visible in play: a gas cloud spares mobiles that are already
+fighting each other and catches the ones that are not, while the cones do the opposite, because
+the source wrote one test with `==` and the other with `!=`.
 
 ### Identify
 

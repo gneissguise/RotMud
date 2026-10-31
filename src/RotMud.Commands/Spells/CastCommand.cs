@@ -33,8 +33,10 @@ namespace RotMud.Commands.Spells;
 /// <para>
 /// Deferred: <c>TAR_OBJ_TRAN</c> and its carry checks, the "socket" check that stops two
 /// characters on one connection from spelling each other, the object branches of the spells
-/// themselves, <c>obj_cast_spell</c> for magical objects, <c>check_improve</c>, and the
-/// routines for the hundred and forty spells this slice does not port.
+/// themselves, <c>obj_cast_spell</c> for magical objects, and <c>check_improve</c>. Every row of
+/// the source's table that names a routine now has one, but <c>transport</c> targets
+/// <c>TAR_OBJ_TRAN</c>, so it stays unreachable from this verb exactly as it is in the source,
+/// where no verb resolves that target kind either.
 /// </para>
 /// </remarks>
 public static class CastCommand

@@ -300,4 +300,53 @@ public static class SpellSlots
 
     /// <summary><c>gsn_identify</c>.</summary>
     public static readonly int Identify = SkillTable.Lookup("identify");
+
+    // The last rows of the table to get a routine: the three ordinary spells that were not
+    // reached, the five breath weapons, the two gun spells, and the six that make a pet or bind
+    // a spell into an object.
+
+    /// <summary><c>gsn_call_lightning</c>.</summary>
+    public static readonly int CallLightning = SkillTable.Lookup("call lightning");
+
+    /// <summary><c>gsn_faerie_fog</c>.</summary>
+    public static readonly int FaerieFog = SkillTable.Lookup("faerie fog");
+
+    /// <summary><c>gsn_gate</c>.</summary>
+    public static readonly int Gate = SkillTable.Lookup("gate");
+
+    /// <summary><c>gsn_acid_breath</c>.</summary>
+    public static readonly int AcidBreath = SkillTable.Lookup("acid breath");
+
+    /// <summary><c>gsn_frost_breath</c>.</summary>
+    public static readonly int FrostBreath = SkillTable.Lookup("frost breath");
+
+    /// <summary><c>gsn_gas_breath</c>.</summary>
+    public static readonly int GasBreath = SkillTable.Lookup("gas breath");
+
+    /// <summary><c>gsn_lightning_breath</c>.</summary>
+    public static readonly int LightningBreath = SkillTable.Lookup("lightning breath");
+
+    /// <summary><c>gsn_general_purpose</c>, the first of the two gun spells.</summary>
+    public static readonly int GeneralPurpose = SkillTable.Lookup("general purpose");
+
+    /// <summary><c>gsn_high_explosive</c>.</summary>
+    public static readonly int HighExplosive = SkillTable.Lookup("high explosive");
+
+    /// <summary><c>gsn_animate</c>.</summary>
+    public static readonly int Animate = SkillTable.Lookup("animate");
+
+    /// <summary><c>gsn_conjure</c>.</summary>
+    public static readonly int Conjure = SkillTable.Lookup("conjure");
+
+    /// <summary><c>gsn_floating_disc</c>.</summary>
+    public static readonly int FloatingDisc = SkillTable.Lookup("floating disc");
+
+    /// <summary><c>gsn_resurrect</c>.</summary>
+    public static readonly int Resurrect = SkillTable.Lookup("resurrect");
+
+    /// <summary><c>gsn_empower</c>.</summary>
+    public static readonly int Empower = SkillTable.Lookup("empower");
+
+    /// <summary><c>gsn_transport</c>.</summary>
+    public static readonly int Transport = SkillTable.Lookup("transport");
 }

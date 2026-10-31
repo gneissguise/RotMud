@@ -40,12 +40,13 @@ public delegate void SpellRoutine(
 /// The families are split across the partial files: the buffs and the status cohort in
 /// <c>Spells.Status.cs</c>, the object spells and the two enchantments in
 /// <c>Spells.Objects.cs</c>, the damage spells and the dispels in <c>Spells.Offensive.cs</c>,
-/// and the affect tail in <c>Spells.Utility.cs</c>. What is left of the source's hundred and
-/// fifty rows has no routine yet, and <c>cast</c> says so rather than pretending.
+/// the breath weapons in <c>Spells.Breath.cs</c>, the pet and binding spells in
+/// <c>Spells.Uncategorized.cs</c>, and the affect tail in <c>Spells.Utility.cs</c>.
 /// </para>
 /// <para>
-/// Deferred: the spells that need the teleport machinery, the breath weapons, and the clerical
-/// and object-creation tail.
+/// Every row of the source's table that names a real routine now reaches one. The rows that
+/// still have none are the ones <c>const.c</c> itself points at <c>spell_null</c>, and
+/// <c>cast</c> says so rather than pretending.
 /// </para>
 /// </remarks>
 public static partial class Spells
@@ -148,6 +149,22 @@ public static partial class Spells
         _ when skill == SpellSlots.EnergyDrain => EnergyDrain,
         _ when skill == SpellSlots.Recharge => Recharge,
         _ when skill == SpellSlots.Identify => Identify,
+        _ when skill == SpellSlots.CallLightning => CallLightning,
+        _ when skill == SpellSlots.FaerieFog => FaerieFog,
+        _ when skill == SpellSlots.Gate => Gate,
+        _ when skill == SpellSlots.AcidBreath => AcidBreath,
+        _ when skill == SpellSlots.FireBreath => FireBreath,
+        _ when skill == SpellSlots.FrostBreath => FrostBreath,
+        _ when skill == SpellSlots.GasBreath => GasBreath,
+        _ when skill == SpellSlots.LightningBreath => LightningBreath,
+        _ when skill == SpellSlots.GeneralPurpose => GeneralPurpose,
+        _ when skill == SpellSlots.HighExplosive => HighExplosive,
+        _ when skill == SpellSlots.Animate => Animate,
+        _ when skill == SpellSlots.Conjure => Conjure,
+        _ when skill == SpellSlots.FloatingDisc => FloatingDisc,
+        _ when skill == SpellSlots.Resurrect => Resurrect,
+        _ when skill == SpellSlots.Empower => Empower,
+        _ when skill == SpellSlots.Transport => Transport,
         _ => null,
     };
 
