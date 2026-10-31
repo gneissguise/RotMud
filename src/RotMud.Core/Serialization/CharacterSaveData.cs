@@ -187,6 +187,13 @@ public sealed record CharacterSaveData
     /// <summary>Quest points earned.</summary>
     public int QuestPoints { get; init; }
 
+    /// <summary>Class tier the character was created in, matching <c>pcdata-&gt;tier</c>.</summary>
+    /// <remarks>
+    /// Only creation reads it, so an older document without the field loads as tier zero, which
+    /// is the first half of the class table.
+    /// </remarks>
+    public int Tier { get; init; }
+
     /// <summary>Clan this character has been invited to, matching <c>char_data.invited</c>.</summary>
     public int Invited { get; init; }
 
@@ -350,6 +357,7 @@ public sealed record CharacterSaveData
             Clead = character.Clead,
             Invited = character.Invited,
             QuestPoints = character.QuestPoints,
+            Tier = character.Tier,
             DamageCount = character.Damage.Count,
             DamageSides = character.Damage.Sides,
             DamageBonus = character.Damage.Bonus,
@@ -541,6 +549,7 @@ public sealed record CharacterSaveData
         character.Clead = Clead;
         character.Invited = Invited;
         character.QuestPoints = QuestPoints;
+        character.Tier = Tier;
         character.DamRoll = DamRoll;
         character.Damage = new DiceRoll(DamageCount, DamageSides, DamageBonus);
         character.DamageType = DamageType;

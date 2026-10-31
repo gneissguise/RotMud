@@ -638,6 +638,43 @@ public sealed class Character
     /// </remarks>
     public int QuestPoints { get; set; }
 
+    /// <summary>The tier a rerolled character is rebuilt in, <c>load_char_reroll</c>'s value.</summary>
+    /// <remarks>
+    /// The source sets <c>pcdata-&gt;tier = 1</c> in two places, both part of reroll: the verb
+    /// itself and the blank loader <c>nanny</c> runs when it sees <c>PLR_REROLL</c>. Zero is
+    /// the ordinary case and offers the first half of the class table.
+    /// </remarks>
+    public const int RerollTier = 1;
+
+    /// <summary>
+    /// The class tier the character was created in, matching <c>pcdata-&gt;tier</c>.
+    /// </summary>
+    /// <remarks>
+    /// Only creation reads it: zero offers and accepts the first seven classes, and
+    /// <see cref="RerollTier"/> offers and accepts the second seven. It is saved, because the
+    /// source keeps it in the player document under the <c>Tier</c> key.
+    /// </remarks>
+    public int Tier { get; set; }
+
+    /// <summary>
+    /// Whether <c>delete</c> is waiting for a second word, matching
+    /// <c>pcdata-&gt;confirm_delete</c>.
+    /// </summary>
+    /// <remarks>
+    /// Deliberately not saved. The source leaves the field out of <c>fwrite_char</c> and resets
+    /// it in <c>load_char_obj</c>, so a confirmation never survives a relog.
+    /// </remarks>
+    public bool ConfirmDelete { get; set; }
+
+    /// <summary>
+    /// Whether <c>reroll</c> is waiting for a second word, matching
+    /// <c>pcdata-&gt;confirm_reroll</c>.
+    /// </summary>
+    /// <remarks>
+    /// Deliberately not saved, for the same reason as <see cref="ConfirmDelete"/>.
+    /// </remarks>
+    public bool ConfirmReroll { get; set; }
+
     /// <summary>
     /// The clan this character has been invited to join, matching <c>char_data.invited</c>.
     /// Zero means no invitation is outstanding.

@@ -22,6 +22,9 @@ internal sealed class RecordingSink : ICommandSink
     /// <summary>Characters handed to the persistence hook, in order.</summary>
     public List<Character> SavedCharacters { get; } = [];
 
+    /// <summary>Characters whose stored record was queued for removal, in order.</summary>
+    public List<Character> DeletedCharacters { get; } = [];
+
     /// <summary>All text written to any character, with line breaks normalized to <c>\n</c>.</summary>
     public string Text => string.Concat(_writes.Select(write => write.Line ? write.Text + "\n" : write.Text));
 
@@ -38,6 +41,9 @@ internal sealed class RecordingSink : ICommandSink
 
     /// <inheritdoc />
     public void SaveCharacter(Character target) => SavedCharacters.Add(target);
+
+    /// <inheritdoc />
+    public void DeleteCharacter(Character target) => DeletedCharacters.Add(target);
 
     /// <summary>How many times a board write was queued.</summary>
     public int BoardSaves { get; private set; }

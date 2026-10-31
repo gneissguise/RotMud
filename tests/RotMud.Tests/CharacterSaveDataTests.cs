@@ -66,6 +66,7 @@ public class CharacterSaveDataTests
 
         character.Dupes.Add("Shade");
         character.Dupes.Add("Echo");
+        character.Tier = Character.RerollTier;
 
         return character;
     }
@@ -103,6 +104,7 @@ public class CharacterSaveDataTests
         Assert.Equal("Ameroth steps out of the shadows.", save.BamfIn);
         Assert.Equal("Ameroth fades into the shadows.", save.BamfOut);
         Assert.Equal(3502, save.GotoPoint);
+        Assert.Equal(Character.RerollTier, save.Tier);
         Assert.Equal(StoredAt, save.SavedAt);
     }
 
@@ -136,6 +138,7 @@ public class CharacterSaveDataTests
         Assert.Equal(original.Vitals.MaxHit, restored.Vitals.MaxHit);
         Assert.Equal(original.Vitals.Hit, restored.Vitals.Hit);
         Assert.Equal(original.Dupes, restored.Dupes);
+        Assert.Equal(original.Tier, restored.Tier);
         Assert.Equal(original.BamfIn, restored.BamfIn);
         Assert.Equal(original.BamfOut, restored.BamfOut);
         Assert.Equal(original.GotoPoint, restored.GotoPoint);

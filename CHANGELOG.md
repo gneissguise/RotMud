@@ -560,6 +560,17 @@ notice, or tagged by anyone below their level.
   `ObjectVnums.Voodoo`, and `SkillTable.SlotOf` over a regenerated slot column.
 - `Visibility.Sees`, the level-only invisibility gate, which `goto`, `transfer`, and the
   punishment verbs had each been writing by hand.
+- The player record verbs. `delete` and `reroll` stage a confirmation on the character, withdraw it
+  on any argument, and confirm on a second bare word: `delete` announces to the staff, drops the
+  session, and removes the stored row, while `reroll` marks the character with `PLR_REROLL` and
+  resets the tier. `restring` has a trainer rewrite a carried object's short description for six
+  quest points. `delet` and `rerol` exist only to demand the full spelling.
+- The reroll half of the login sequence, which is what makes `PLR_REROLL` mean anything: a marked
+  character is thrown away and rebuilt from a blank sheet that keeps only its name and credential,
+  and the player chooses a race, sex, and a second-tier class before entering the world.
+- `Character.Tier` with its save field, `Character.RerollTier`, the `ConfirmDelete` and
+  `ConfirmReroll` staging flags, and `ICharacterRegistrar.ReplaceAsync` so a rerolled character
+  overwrites its own row without touching the password.
 
 ### Changed
 
@@ -641,6 +652,9 @@ generator that keeps answering the same value.
   which expands them and honours `can_see`.
 - `wecho` had been running `allpeace` after its warnings but not the `do_restore "all"` half,
   which waited for the `restore` row. Both halves now run.
+- Character creation offered only the first seven classes and never the second tier, because
+  nothing carried a tier. It now follows `pcdata->tier`: an ordinary character picks from the
+  first half of the table and a rerolled one from the second, with the matching refusal wording.
 - `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
 invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
 while a ghost's did not.

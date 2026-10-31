@@ -381,7 +381,7 @@ public sealed partial class LoginFlow
             return;
         }
 
-        EnterWorld(session, save);
+        EnterWorldOrReroll(session, save);
     }
 
     /// <summary>

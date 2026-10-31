@@ -1,5 +1,6 @@
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
+using RotMud.Server.Net;
 using RotMud.Server.Persistence;
 
 namespace RotMud.Tests;
@@ -34,6 +35,40 @@ public class CharacterRepositoryTests
         CharacterRepository repository = database.CreateRepository();
 
         Assert.False(await repository.DeleteAsync("nobody"));
+    }
+
+    [Fact]
+    public async Task ReplaceRewritesTheBodyAndKeepsTheCredential()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+        CharacterRegistrar registrar = new(repository);
+
+        Assert.True(await repository.CreateAsync(Document(level: 40), "argon2-original"));
+
+        LoginResult result = await registrar.ReplaceAsync(
+            Document(level: 1) with { Tier = Character.RerollTier },
+            CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Success, result.Outcome);
+
+        CharacterSaveData? reloaded = await repository.LoadAsync("ameroth");
+
+        Assert.NotNull(reloaded);
+        Assert.Equal(1, reloaded!.Level);
+        Assert.Equal(Character.RerollTier, reloaded.Tier);
+        Assert.Equal("argon2-original", await repository.LoadPasswordHashAsync("ameroth"));
+    }
+
+    [Fact]
+    public async Task ReplaceRefusesANameThatWasNeverStored()
+    {
+        using TempDatabase database = new();
+        CharacterRegistrar registrar = new(database.CreateRepository());
+
+        LoginResult result = await registrar.ReplaceAsync(Document(), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Denied, result.Outcome);
     }
 
     [Fact]

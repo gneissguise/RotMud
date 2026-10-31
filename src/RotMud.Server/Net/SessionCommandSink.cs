@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
+using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 
 namespace RotMud.Server.Net;
@@ -27,6 +28,7 @@ public sealed class SessionCommandSink : ICommandSink
     private readonly SessionRegistry _sessions;
     private readonly PromptWriter _writer;
     private readonly CharacterSaver _saver;
+    private readonly CharacterDeleter _deleter;
     private readonly BoardSaver _boards;
     private readonly ILogger<SessionCommandSink>? _logger;
 
@@ -34,6 +36,7 @@ public sealed class SessionCommandSink : ICommandSink
     /// <param name="sessions">Session index, used to find a recipient's connection.</param>
     /// <param name="writer">Output writer.</param>
     /// <param name="saver">Persistence queue for <c>save</c> and <c>quit</c>.</param>
+    /// <param name="deleter">Persistence queue for <c>delete</c>.</param>
     /// <param name="boards">Persistence queue for the note boards and report lines.</param>
     /// <param name="logger">Server log, or null to drop logged command lines.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
@@ -41,17 +44,20 @@ public sealed class SessionCommandSink : ICommandSink
         SessionRegistry sessions,
         PromptWriter writer,
         CharacterSaver saver,
+        CharacterDeleter deleter,
         BoardSaver boards,
         ILogger<SessionCommandSink>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(saver);
+        ArgumentNullException.ThrowIfNull(deleter);
         ArgumentNullException.ThrowIfNull(boards);
 
         _sessions = sessions;
         _writer = writer;
         _saver = saver;
+        _deleter = deleter;
         _boards = boards;
         _logger = logger;
     }
@@ -102,6 +108,15 @@ public sealed class SessionCommandSink : ICommandSink
         // The snapshot is taken here, on the pulse thread, where the character's
         // state is coherent; the worker writes it in the background.
         _saver.Save(target);
+    }
+
+    /// <inheritdoc />
+    public void DeleteCharacter(Character target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        // Only the key is queued: the row itself is dropped by the background worker.
+        _deleter.Delete(CharacterSaveData.NormalizeName(target.Name));
     }
 
     /// <inheritdoc />

@@ -64,6 +64,19 @@ public interface ICommandSink
     void SaveCharacter(Character target);
 
     /// <summary>
+    /// Queues the removal of one character's stored record, the <c>unlink</c> at the end of
+    /// <c>do_delete</c>.
+    /// </summary>
+    /// <remarks>
+    /// Called on the pulse thread after the session has been asked to close. The
+    /// implementation drops the row on a background worker for the same reason a save is
+    /// queued, and a save that arrives afterwards cannot resurrect the character because a
+    /// save is an update rather than an insert.
+    /// </remarks>
+    /// <param name="target">Character whose record should be removed.</param>
+    void DeleteCharacter(Character target);
+
+    /// <summary>
     /// Queues a write of every note board, the <c>save_notes</c> equivalent.
     /// </summary>
     /// <remarks>

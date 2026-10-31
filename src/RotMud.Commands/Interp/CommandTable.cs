@@ -361,11 +361,11 @@ public static class CommandTable
         new("mpedit", null, Positions.Dead, 0, 0, LogAlways, false),
 
         // Commands needed last on the list.
-        new("restring", null, Positions.Standing, 0, 1, LogNormal, true),
-        new("delet", null, Positions.Dead, 0, 1, LogNormal, false),
-        new("delete", null, Positions.Standing, 0, 1, LogNormal, true),
-        new("rerol", null, Positions.Dead, 0, 2, LogNormal, false),
-        new("reroll", null, Positions.Standing, 0, 2, LogNormal, true),
+        new("restring", RecordCommands.Restring, Positions.Standing, 0, 1, LogNormal, true),
+        new("delet", RecordCommands.DeleteShort, Positions.Dead, 0, 1, LogNormal, false),
+        new("delete", RecordCommands.Delete, Positions.Standing, 0, 1, LogNormal, true),
+        new("rerol", RecordCommands.RerollShort, Positions.Dead, 0, 2, LogNormal, false),
+        new("reroll", RecordCommands.Reroll, Positions.Standing, 0, 2, LogNormal, true),
     ];
 
     private static readonly int[] BucketIndices;

@@ -46,6 +46,7 @@ public class LoginFlowTests
                 Sessions,
                 Writer,
                 new CharacterSaver(TimeProvider.System),
+                new CharacterDeleter(),
                 new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
 
             Flow = new LoginFlow(
@@ -69,6 +70,11 @@ public class LoginFlowTests
             public ValueTask<LoginResult> RegisterAsync(
                 CharacterSaveData save,
                 string passwordHash,
+                CancellationToken cancellationToken) =>
+                ValueTask.FromResult(LoginResult.Rejected());
+
+            public ValueTask<LoginResult> ReplaceAsync(
+                CharacterSaveData save,
                 CancellationToken cancellationToken) =>
                 ValueTask.FromResult(LoginResult.Rejected());
         }

@@ -37,6 +37,7 @@ public sealed partial class LoginFlow
     private const string ClassPrompt = "What is your class ? ";
     private const string InvalidClassMessage = "That's not a class.\n\rWhat IS your class? ";
     private const string NotFirstTierMessage = "That's not a first tier class.\n\rWhat IS your class? ";
+    private const string NotSecondTierMessage = "That's not a second tier class.\n\rWhat IS your class? ";
     private const string AlignmentPrompt = "Which alignment (G/N/E)? ";
     private const string InvalidAlignmentMessage = "That's not a valid alignment.\n\rWhich alignment (G/N/E)? ";
     private const string RetryPasswordPrompt = "Retype password: ";
@@ -310,9 +311,13 @@ public sealed partial class LoginFlow
         _writer.WriteLine(session, ClassHeader);
         _writer.WriteLine(session, "");
 
-        // A new player has no tier, so only the first half of the table is offered,
-        // exactly as the ch->pcdata->tier != 1 branch does.
-        for (int index = 0; index < ClassTable.Count / 2; index++)
+        // comm.c offers one half of the table: the first seven classes for an ordinary
+        // character, the second seven for one rebuilt by a reroll.
+        bool rerolled = Rerolled(session);
+        int from = rerolled ? ClassTable.Count / 2 : 0;
+        int to = rerolled ? ClassTable.Count : ClassTable.Count / 2;
+
+        for (int index = from; index < to; index++)
         {
             _writer.WriteLine(session, "      " + ClassTable.NameOf(index).ToString());
         }
@@ -324,13 +329,17 @@ public sealed partial class LoginFlow
     private void HandleClass(DescriptorData session, ReadOnlySpan<char> line)
     {
         ReadOnlySpan<char> word = FirstWord(line);
-        int classIndex = LookupClass(word, firstTier: true);
+        bool rerolled = Rerolled(session);
+        int classIndex = LookupClass(word, rerolled ? ClassTier.Second : ClassTier.First);
 
         if (classIndex < 0)
         {
-            int anyClass = LookupClass(word, firstTier: false);
+            int anyClass = LookupClass(word, ClassTier.Any);
+            string refusal = anyClass < 0
+                ? InvalidClassMessage
+                : rerolled ? NotSecondTierMessage : NotFirstTierMessage;
 
-            _writer.WriteText(session, anyClass < 0 ? InvalidClassMessage : NotFirstTierMessage);
+            _writer.WriteText(session, refusal);
             return;
         }
 
@@ -392,6 +401,17 @@ public sealed partial class LoginFlow
 
         session.PendingSave = null;
         session.PendingPasswordHash = "";
+
+        if (session.IsReroll)
+        {
+            // A reroll reuses the name and the credential, so the row is overwritten rather
+            // than inserted, and the rebuilt character keeps the reroll's tier.
+            session.IsReroll = false;
+            session.IsNewCharacter = true;
+            _ = ReplaceAsync(session, finished);
+            return;
+        }
+
         session.IsNewCharacter = true;
 
         _ = RegisterAsync(session, finished, hash);
@@ -404,6 +424,26 @@ public sealed partial class LoginFlow
         try
         {
             result = await _registrar.RegisterAsync(save, passwordHash, session.Lifetime).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            result = LoginResult.Rejected();
+        }
+
+        _world.EnqueueAction(() => Apply(session, result));
+    }
+
+    private async Task ReplaceAsync(DescriptorData session, CharacterSaveData save)
+    {
+        LoginResult result;
+
+        try
+        {
+            result = await _registrar.ReplaceAsync(save, session.Lifetime).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -447,20 +487,22 @@ public sealed partial class LoginFlow
     /// unique prefix.
     /// </summary>
     /// <param name="word">Word the player typed.</param>
-    /// <param name="firstTier">Whether only the first half of the table is allowed.</param>
+    /// <param name="tier">Which half of the table may match.</param>
     /// <returns>The class index, or -1 when nothing matches or a tier check fails.</returns>
-    private static int LookupClass(ReadOnlySpan<char> word, bool firstTier)
+    private static int LookupClass(ReadOnlySpan<char> word, ClassTier tier)
     {
         if (word.IsEmpty)
         {
             return -1;
         }
 
-        int limit = firstTier ? ClassTable.Count / 2 : ClassTable.Count;
+        int half = ClassTable.Count / 2;
+        int from = tier == ClassTier.Second ? half : 0;
+        int to = tier == ClassTier.First ? half : ClassTable.Count;
         int prefixMatch = -1;
         int prefixMatches = 0;
 
-        for (int index = 0; index < limit; index++)
+        for (int index = from; index < to; index++)
         {
             ReadOnlySpan<char> name = ClassTable.NameOf(index);
 
@@ -477,5 +519,24 @@ public sealed partial class LoginFlow
         }
 
         return prefixMatches == 1 ? prefixMatch : -1;
+    }
+
+    /// <summary>Whether this session is rebuilding a rerolled character.</summary>
+    /// <param name="session">Session in creation.</param>
+    /// <returns>Whether the second tier is on offer.</returns>
+    private static bool Rerolled(DescriptorData session) =>
+        session.PendingSave?.Tier == Character.RerollTier;
+
+    /// <summary>Which half of the class table a lookup may match.</summary>
+    private enum ClassTier
+    {
+        /// <summary>The first seven classes, for an ordinary character.</summary>
+        First,
+
+        /// <summary>The second seven classes, for a rerolled character.</summary>
+        Second,
+
+        /// <summary>Every class, used only to choose which refusal to print.</summary>
+        Any,
     }
 }

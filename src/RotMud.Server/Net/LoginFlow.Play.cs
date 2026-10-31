@@ -1,6 +1,7 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
 
@@ -152,7 +153,68 @@ public sealed partial class LoginFlow
             existing.RequestClose(WebSocketCloseCode.Replaced);
         }
 
+        EnterWorldOrReroll(session, save);
+    }
+
+    /// <summary>
+    /// Attaches the document, or restarts creation for a character who rerolled.
+    /// </summary>
+    /// <param name="session">Session entering the world.</param>
+    /// <param name="save">Verified document.</param>
+    /// <remarks>
+    /// <c>comm.c:2118</c> tests <c>PLR_REROLL</c> after the reconnect checks and before the
+    /// message of the day. A marked character is thrown away and rebuilt from a blank sheet that
+    /// keeps only the name, so the whole body, the level, and the inventory go with it.
+    /// </remarks>
+    private void EnterWorldOrReroll(DescriptorData session, CharacterSaveData save)
+    {
+        if (((PlayerFlags)save.Act & PlayerFlags.Reroll) != 0)
+        {
+            BeginReroll(session, save);
+            return;
+        }
+
         EnterWorld(session, save);
+    }
+
+    /// <summary>
+    /// Throws away a rerolled character and drops the session back into creation at the race
+    /// prompt, offering the second half of the class table.
+    /// </summary>
+    /// <param name="session">Session to restart.</param>
+    /// <param name="save">Document that carried the reroll mark.</param>
+    private void BeginReroll(DescriptorData session, CharacterSaveData save)
+    {
+        session.PendingName = save.Name;
+        session.PendingSave = NewPlayer.Create(save.Name, _clock.GetUtcNow()) with
+        {
+            Tier = Character.RerollTier,
+        };
+
+        // The row keeps its credential, so nothing is re-hashed and nothing is re-typed.
+        session.PendingPasswordHash = "";
+        session.IsNewCharacter = false;
+        session.IsReroll = true;
+
+        if (session.TrySetMasking(false))
+        {
+            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
+        }
+
+        session.TrySetState(ConnectionState.GetNewRace);
+        SendState(session);
+
+        _writer.WriteLine(session, "");
+        _writer.WriteLine(session, RaceHeader);
+        _writer.WriteLine(session, "");
+
+        foreach (PlayerRace race in RaceTable.Playable)
+        {
+            _writer.WriteText(session, "  " + race.Name + " ");
+        }
+
+        _writer.WriteLine(session, "");
+        _writer.WriteText(session, RacePromptShort);
     }
 
     /// <summary>

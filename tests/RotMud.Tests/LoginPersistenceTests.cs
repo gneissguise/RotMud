@@ -59,6 +59,7 @@ public class LoginPersistenceTests
                 Sessions,
                 Writer,
                 new CharacterSaver(TimeProvider.System),
+                new CharacterDeleter(),
                 new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
 
             Flow = new LoginFlow(

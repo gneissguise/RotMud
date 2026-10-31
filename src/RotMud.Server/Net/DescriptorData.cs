@@ -137,6 +137,15 @@ public sealed class DescriptorData : IDisposable
     /// </remarks>
     public bool IsNewCharacter { get; set; }
 
+    /// <summary>
+    /// Whether this session is rebuilding a character who rerolled.
+    /// </summary>
+    /// <remarks>
+    /// A rerolled character keeps its name and its credential but not its body, so the
+    /// finished creation overwrites the stored row instead of inserting a new one.
+    /// </remarks>
+    public bool IsReroll { get; set; }
+
     /// <summary>Records that a frame arrived from the client.</summary>
     /// <param name="now">Current UTC time.</param>
     public void MarkActivity(DateTimeOffset now) =>

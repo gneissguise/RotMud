@@ -508,6 +508,16 @@ the verb it points at.
 - `OutfitCommand` is `do_outfit`: below level ten only, it fills the light, body, wield, and
   shield slots if they are empty, picks the weapon by the most-practised weapon skill, gives no
   shield behind a two-handed weapon, and zeroes the cost of everything it hands out.
+- `RecordCommands` is the verbs a player runs against their own record: `delete`, `reroll`, and
+  `restring`, plus `delet` and `rerol`, which exist only to demand the full spelling. `delete`
+  stages `ConfirmDelete` behind three warnings; a second bare word announces
+  `$N turns $Mself into line noise.` to the staff, takes an immortal off the roster, quits, and
+  removes the stored row, while any argument withdraws the stage. `reroll` is the same shape with
+  `ConfirmReroll`, setting `PLR_REROLL` and `Tier`; it leaves the row in place, and the next login
+  throws the body away and restarts creation at the race prompt with the second half of the class
+  table on offer. `restring` needs a visible mobile carrying `ACT_GAIN` and six quest points, then
+  rewrites only the object's short description, appending `{x`; the keywords, the long
+  description, and the extra descriptions are untouched.
 - `ColourCommands` is `colour`, `color`, and `ansi`, one handler for all three. No argument
   toggles `PLR_COLOUR`; `list` prints the palette and the channel words; a number sets the default
   foreground, with 17 folded to 0; and a channel word sets one of twenty-two overrides that the

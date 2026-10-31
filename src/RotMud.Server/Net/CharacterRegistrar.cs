@@ -23,6 +23,20 @@ public interface ICharacterRegistrar
         CharacterSaveData save,
         string passwordHash,
         CancellationToken cancellationToken);
+
+    /// <summary>Overwrites the row of a rerolled character.</summary>
+    /// <param name="save">Document assembled by the rerolled creation flow.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>A success result carrying the document, or a rejection.</returns>
+    /// <remarks>
+    /// A reroll keeps the name and the credential and throws the body away, so the row already
+    /// exists and an insert would be refused. This is a separate entry point rather than a flag
+    /// on <see cref="RegisterAsync"/> so that an ordinary creation can never overwrite an
+    /// account by accident.
+    /// </remarks>
+    ValueTask<LoginResult> ReplaceAsync(
+        CharacterSaveData save,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>The SQLite-backed registrar.</summary>
@@ -74,6 +88,37 @@ public sealed class CharacterRegistrar : ICharacterRegistrar
         catch (Exception)
         {
             // A storage fault must never look like a successful registration.
+            return LoginResult.Rejected();
+        }
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<LoginResult> ReplaceAsync(
+        CharacterSaveData save,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(save);
+
+        return new ValueTask<LoginResult>(ReplaceCoreAsync(save, cancellationToken));
+    }
+
+    private async Task<LoginResult> ReplaceCoreAsync(
+        CharacterSaveData save,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // An update, so the credential column the account already has is untouched.
+            bool saved = await _repository.SaveAsync(save, cancellationToken).ConfigureAwait(false);
+
+            return saved ? LoginResult.Success(save) : LoginResult.Rejected();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
             return LoginResult.Rejected();
         }
     }

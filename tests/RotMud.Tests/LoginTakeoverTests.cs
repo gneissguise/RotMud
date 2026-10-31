@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -28,6 +29,11 @@ public class LoginTakeoverTests
             string passwordHash,
             CancellationToken cancellationToken) =>
             ValueTask.FromResult(LoginResult.Rejected());
+
+        public ValueTask<LoginResult> ReplaceAsync(
+            CharacterSaveData save,
+            CancellationToken cancellationToken) =>
+            ValueTask.FromResult(LoginResult.Rejected());
     }
 
     private sealed class Harness
@@ -41,6 +47,7 @@ public class LoginTakeoverTests
                 Sessions,
                 Writer,
                 new CharacterSaver(TimeProvider.System),
+                new CharacterDeleter(),
                 new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
 
             Flow = new LoginFlow(
@@ -226,5 +233,52 @@ public class LoginTakeoverTests
 
         Assert.Equal(ConnectionState.BreakConnect, second.State);
         Assert.Contains("Please type Y or N?", Harness.Text(frames), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARerolledCharacterIsRebuiltFromTheRacePrompt()
+    {
+        CharacterSaveData flagged = CreateSave("Reeve", level: 40) with
+        {
+            Act = (ulong)PlayerFlags.Reroll,
+            Tier = Character.RerollTier,
+        };
+
+        Harness harness = new(LoginResult.Success(flagged));
+        DescriptorData session = Login(harness, "reeve");
+
+        // The body never reaches the world: comm.c throws it away and starts creation again.
+        Assert.Null(session.Character);
+        Assert.Empty(harness.World.Characters);
+        Assert.Equal(ConnectionState.GetNewRace, session.State);
+
+        CharacterSaveData draft = Assert.IsType<CharacterSaveData>(session.PendingSave);
+
+        Assert.Equal(Character.RerollTier, draft.Tier);
+        Assert.Equal(0UL, draft.Act & (ulong)PlayerFlags.Reroll);
+        Assert.Equal("Reeve", draft.Name);
+    }
+
+    [Fact]
+    public void ARerolledCreationOffersTheSecondTier()
+    {
+        CharacterSaveData flagged = CreateSave("Reeve", level: 100) with
+        {
+            Act = (ulong)PlayerFlags.Reroll,
+            Tier = Character.RerollTier,
+        };
+
+        Harness harness = new(LoginResult.Success(flagged));
+        DescriptorData session = Login(harness, "reeve");
+
+        harness.Handle(session, RaceTable.Playable[0].Name);
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle(session, "m");
+        string text = Harness.Text(frames);
+
+        // MAX_CLASS/2 is the boundary comm.c switches on.
+        int half = ClassTable.Count / 2;
+
+        Assert.Contains(ClassTable.NameOf(half).ToString(), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(ClassTable.NameOf(0).ToString(), text, StringComparison.Ordinal);
     }
 }
