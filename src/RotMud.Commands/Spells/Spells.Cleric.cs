@@ -49,7 +49,7 @@ public static partial class Spells
     public const int SpringVnum = 22;
 
     /// <summary><c>OBJ_VNUM_VOODOO</c>: the doll a voodoo spell makes.</summary>
-    public const int VoodooVnum = 51;
+    public const int VoodooVnum = ObjectVnums.Voodoo;
 
     /// <summary><c>OBJ_VNUM_ROSE</c>: the flower a create rose spell makes.</summary>
     public const int RoseVnum = 1001;

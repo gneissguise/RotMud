@@ -46,6 +46,9 @@ public static class ObjectVnums
     /// <summary><c>OBJ_VNUM_QUEST_SIGN</c>: the floating sign <c>sign</c> posts.</summary>
     public const int QuestSign = 1118;
 
+    /// <summary><c>OBJ_VNUM_VOODOO</c>: the doll <c>voodoo</c>, <c>protection voodoo</c>, and <c>load voodoo</c> use.</summary>
+    public const int Voodoo = 51;
+
     /// <summary><c>OBJ_VNUM_PIT</c>: the general donation pit.</summary>
     public const int Pit = 3010;
 

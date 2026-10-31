@@ -73,6 +73,17 @@ public static partial class SkillTable
     public static int BeatsOf(int skill) =>
         (uint)skill < (uint)SkillBeats.Length ? SkillBeats[skill] : 0;
 
+    /// <summary>The engine slot a row occupies, the <c>slot</c> column.</summary>
+    /// <param name="skill">Skill slot.</param>
+    /// <returns>The slot number, or -1 when the row is out of range.</returns>
+    /// <remarks>
+    /// The column is not the row index: <c>acid blast</c> is row 1 and slot 70. ROT assigns the
+    /// numbers once and keeps them stable so a saved player file can name a spell by slot, and
+    /// <c>vnum skill</c> is the only reader.
+    /// </remarks>
+    public static int SlotOf(int skill) =>
+        (uint)skill < (uint)SkillSlots.Length ? SkillSlots[skill] : -1;
+
     /// <summary>The line a wear-off sends to the character, the <c>msg_off</c> column.</summary>
     /// <param name="skill">Skill slot.</param>
     /// <returns>The message, or an empty span when the row has none.</returns>

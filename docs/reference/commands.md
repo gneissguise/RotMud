@@ -562,11 +562,32 @@ the verb it points at.
   `show` column and wrapping at six names a row. `whois` matches a name prefix and prints the
   source's line, which carries a sex column inside the brackets and the clan column after the
   visibility flags. `count` reports the number of characters on and the day's peak.
-- `ImmortalTravelCommands` is `at` and `goto`. `at` runs a command from a target room and moves
-  the character back afterwards, but only if the command did not remove them from the world,
-  which is what the source's character-list re-walk is for. `goto` is the immortal half: the same
-  location search (a room vnum, then a visible character anywhere, then a visible object), a
-  private-room refusal that counts the occupants, the swirling mist lines, and a look on arrival.
+- `ImmortalTravelCommands` is `at`, `goto`, `transfer`, `teleport`, `poofin`, `poofout`, and
+  `gset`. `at` runs a command from a target room and moves the character back afterwards, but
+  only if the command did not remove them from the world, which is what the source's
+  character-list re-walk is for. `goto` is the immortal half: the same location search (a room
+  vnum, then a visible character anywhere, then a visible object), a private-room refusal that
+  counts the occupants, a look on arrival, and a fall back to the room `gset` recorded when no
+  argument is given. Its two echoes come from `poofout` and `poofin`, and a stored line prints
+  verbatim because the source sends it through `$t`; that is why both verbs refuse a line that
+  does not contain the speaker's own name. `transfer` and `teleport` are one row twice, since
+  `interp.c` points both at `do_transfer`: a victim, an optional destination that defaults to
+  the speaker's room, the private-room gate, and then the same ladder and the same two echoes
+  `corner` uses. `all` moves every visible character and needs `CREATOR`.
+- `StaffWorldCommands` is `load`, `purge`, `clone`, `restore`, `vnum`, `pack`, and `wipe`.
+  `load` takes `mob`, `obj`, and, at `CREATOR` and above, `voodoo`, which names a doll after a
+  player by rewriting the `%s` in the prototype's three strings. `load obj` reads a level it
+  then ignores, because the port's prototypes are all new format and `create_object` honours
+  the level only for the old one. `purge` has no world-wide form: a bare `purge` sweeps the
+  room of mobiles and objects that do not carry `ACT_NOPURGE` or `ITEM_NOPURGE`, and a named
+  target is one character, refused for a peer, for any player below `DEITY`, and for the
+  speaker themselves. `clone` walks the `obj_check` rank ladder, refuses an exit object, and
+  copies a container down through its contents; a mobile clone rides the save document rather
+  than forty hand assignments. `restore` fills a character, a room, or, at `SUPREME`, every
+  player, strips plague, poison, blindness, sleep, and curse, and leaves `PLR_NORESTORE` alone.
+  `vnum` searches mobiles, objects, skills (with the slotted row), and areas. `pack` hands over
+  the survival kit `NewbieEquipment` builds, refusing anybody at tenth level unless the giver
+  is `DEMI`. `wipe` sets `COMM_WIPED`, saves, and drops the session.
 - `ServiceCommands` is `heal`, `repent`, and `curse`. Each finds its shopkeeper by act flag
   (`ACT_IS_HEALER`, `ACT_IS_PRIEST`, `ACT_IS_SATAN`), prints a price list when asked for nothing,
   matches the first word of the argument against its own table, refuses when the purse cannot
@@ -586,8 +607,7 @@ the verb it points at.
   `wiznet_table` allows it. `gecho` reaches every player, `echo` one room, `zecho` one area, and
   each withholds the `global>`/`local>`/`zone>` bracket from readers below the speaker's level.
   `pecho` names one character and echoes to both. `wecho` frames the line, repeats it three times,
-  and then would restore and pacify the world; those two halves are deferred until `restore` and
-  `allpeace` exist.
+  and then restores and pacifies the world.
 - `StaffControlCommands` is the five verbs that reach across sessions. `force` refuses `delete`,
   `reroll`, and `mob`, then either runs the line for one character, or for `all`, `players`, or
   `gods`, each with its own trust floor. The line runs through a fresh interpreter anchored on the

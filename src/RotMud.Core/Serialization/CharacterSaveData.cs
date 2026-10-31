@@ -151,6 +151,15 @@ public sealed record CharacterSaveData
     /// <summary>Alternate characters recorded by <c>dupe</c>, in the order they were added.</summary>
     public List<string> Dupes { get; init; } = [];
 
+    /// <summary>Arrival line <c>goto</c> shows, matching <c>pcdata-&gt;bamfin</c>.</summary>
+    public string BamfIn { get; init; } = "";
+
+    /// <summary>Departure line <c>goto</c> shows, matching <c>pcdata-&gt;bamfout</c>.</summary>
+    public string BamfOut { get; init; } = "";
+
+    /// <summary>Personal goto point <c>gset</c> writes, matching <c>pcdata-&gt;recall</c>.</summary>
+    public int GotoPoint { get; init; }
+
     /// <summary>Stored colour selection.</summary>
     public byte Color { get; init; }
 
@@ -328,6 +337,9 @@ public sealed record CharacterSaveData
             Aliases = CaptureAliases(character),
             Forgotten = [.. character.Forgotten],
             Dupes = [.. character.Dupes],
+            BamfIn = character.BamfIn,
+            BamfOut = character.BamfOut,
+            GotoPoint = character.GotoPoint,
             Color = character.Color,
             ChannelColours = CaptureChannelColours(character),
             Experience = character.Experience,
@@ -509,6 +521,10 @@ public sealed record CharacterSaveData
 
             character.Dupes.Add(name);
         }
+
+        character.BamfIn = BamfIn;
+        character.BamfOut = BamfOut;
+        character.GotoPoint = GotoPoint;
 
         character.Color = Color;
 

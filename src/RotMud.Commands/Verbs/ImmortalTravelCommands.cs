@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/act_wiz.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
@@ -9,8 +10,9 @@ using RotMud.Core.Domain;
 namespace RotMud.Commands.Verbs;
 
 /// <summary>
-/// The two staff transport verbs: <c>at</c> runs a command somewhere else and
-/// <c>goto</c> moves the staff member there, both from <c>act_wiz.c</c>.
+/// The staff transport verbs: <c>at</c> runs a command somewhere else, <c>goto</c> moves the
+/// staff member there, <c>transfer</c> and <c>teleport</c> move somebody else, and
+/// <c>poofin</c>, <c>poofout</c>, and <c>gset</c> set the three values those verbs read.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,7 +20,7 @@ namespace RotMud.Commands.Verbs;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// <c>at</c> is the older of the two and the lower gated: level 104, where a
+/// <c>at</c> is the older of the two transports and the lower gated: level 104, where a
 /// builder can try a command against a room they are not standing in. It moves
 /// the character, dispatches the rest of the line, and moves them back, which is
 /// why the source re-walks the character list afterwards: a line like
@@ -26,9 +28,16 @@ namespace RotMud.Commands.Verbs;
 /// back would be a use after free.
 /// </para>
 /// <para>
-/// <c>goto</c> is immortal only. The custom arrival and departure lines come from
-/// <c>poofin</c> and <c>poofout</c>, which are not ported yet, so both defaults
-/// are used.
+/// <c>goto</c> is immortal only. Its departure and arrival lines come from <c>poofout</c> and
+/// <c>poofin</c>, and the source prints those verbatim rather than expanding them, which is
+/// why both verbs demand the character's own name. With no argument <c>goto</c> falls back to
+/// the room <c>gset</c> recorded, which is the <c>pcdata-&gt;recall</c> field, and not the
+/// destination <c>recall</c> uses.
+/// </para>
+/// <para>
+/// <c>transfer</c> and <c>teleport</c> are one handler because <c>interp.c</c> points both
+/// rows at <c>do_transfer</c>. The move itself, with its ladder and its two echoes, lives in
+/// <see cref="StaffPunishmentCommands.Transfer"/> because <c>corner</c> already needed it.
 /// </para>
 /// </remarks>
 public static class ImmortalTravelCommands
@@ -48,11 +57,26 @@ public static class ImmortalTravelCommands
     /// <summary>Reply when the destination refuses visitors.</summary>
     public const string PrivateRoomLine = "That room is private right now.";
 
-    /// <summary>Departure line used until <c>poofout</c> exists.</summary>
+    /// <summary>Departure line used when <c>poofout</c> has not been set.</summary>
     public const string DepartureLine = "$n leaves in a swirling mist.";
 
-    /// <summary>Arrival line used until <c>poofin</c> exists.</summary>
+    /// <summary>Arrival line used when <c>poofin</c> has not been set.</summary>
     public const string ArrivalLine = "$n appears in a swirling mist.";
+
+    /// <summary>Refusal for a bare <c>transfer</c>.</summary>
+    public const string TransferWhomLine = "Transfer whom (and where)?";
+
+    /// <summary>Reply when the victim is not in the world.</summary>
+    public const string TransferArentHereLine = "They aren't here.";
+
+    /// <summary>Reply after <c>gset</c> clears the point instead of setting one.</summary>
+    public const string GotoClearedLine = "Goto point cleared.";
+
+    /// <summary>Reply after <c>gset</c> records a room.</summary>
+    public const string OkLine = "Ok.";
+
+    /// <summary>Refusal shared by <c>poofin</c> and <c>poofout</c>.</summary>
+    public const string PoofNeedsNameLine = "You must include your name.";
 
     /// <summary>Runs <c>at</c>: a command issued from another room.</summary>
     /// <param name="context">Command context.</param>
@@ -118,8 +142,13 @@ public static class ImmortalTravelCommands
 
         if (name.IsEmpty)
         {
-            SendToCharacter.WriteLine(context, GotoWhereLine);
-            return;
+            if (ch.GotoPoint == 0)
+            {
+                SendToCharacter.WriteLine(context, GotoWhereLine);
+                return;
+            }
+
+            name = VerbText.Number(ch.GotoPoint);
         }
 
         if (FindLocation(context, name) is not Room location)
@@ -134,7 +163,8 @@ public static class ImmortalTravelCommands
             occupants++;
         }
 
-        if (Visibility.RoomIsPrivate(ch, location)
+        if (!StaffPunishmentCommands.IsRoomOwner(ch, location)
+            && Visibility.RoomIsPrivate(ch, location)
             && (occupants > 1 || ch.Level < Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, PrivateRoomLine);
@@ -146,17 +176,220 @@ public static class ImmortalTravelCommands
             new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
         }
 
-        if (ch.InRoom is Room origin)
-        {
-            Act.WriteToRoom(context, origin, DepartureLine, ActTarget.ToRoom);
-        }
+        AnnouncePoof(context, ch.BamfOut, DepartureLine);
 
         ch.LeaveRoom();
         location.AddCharacter(ch);
 
-        Act.Write(context, ArrivalLine, ActTarget.ToRoom);
+        AnnouncePoof(context, ch.BamfIn, ArrivalLine);
         LookCommand.Execute(context, "auto");
     }
+
+    /// <summary>
+    /// Runs <c>transfer</c> and <c>teleport</c>: move somebody else to a room, or to the
+    /// speaker's own room when no destination is given.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Victim, then an optional destination.</param>
+    public static void Transfer(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+        ReadOnlySpan<char> whom = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
+        ReadOnlySpan<char> destination = ArgumentReader.Word(rest, out _);
+
+        if (whom.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, TransferWhomLine);
+            return;
+        }
+
+        if (whom.Equals("all", StringComparison.OrdinalIgnoreCase) && ch.Level >= Levels.Creator)
+        {
+            // Copied first: a transfer changes rooms, and the source walks the descriptor
+            // list rather than the room list for exactly that reason.
+            List<Character> targets = [];
+
+            foreach (Character candidate in context.World.Characters)
+            {
+                if (ReferenceEquals(candidate, ch)
+                    || candidate.InRoom is null
+                    || !Visibility.Sees(ch, candidate)
+                    || !Visibility.CanSee(ch, candidate, context.World))
+                {
+                    continue;
+                }
+
+                targets.Add(candidate);
+            }
+
+            foreach (Character target in targets)
+            {
+                TransferOne(context, target.Name, destination);
+            }
+
+            return;
+        }
+
+        TransferOne(context, whom, destination);
+    }
+
+    /// <summary>Runs <c>poofin</c>: the line <c>goto</c> shows on arrival.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">The line to store, or nothing to read it back.</param>
+    public static void PoofIn(in CommandContext context, ReadOnlySpan<char> argument) =>
+        SetPoofLine(context, argument, arrival: true);
+
+    /// <summary>Runs <c>poofout</c>: the line <c>goto</c> shows on departure.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">The line to store, or nothing to read it back.</param>
+    public static void PoofOut(in CommandContext context, ReadOnlySpan<char> argument) =>
+        SetPoofLine(context, argument, arrival: false);
+
+    /// <summary>Runs <c>gset</c>: record, or clear, the room <c>goto</c> defaults to.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Room vnum, or nothing to clear the point.</param>
+    public static void GSet(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
+
+        if (!int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int vnum))
+        {
+            ch.GotoPoint = 0;
+            SendToCharacter.WriteLine(context, GotoClearedLine);
+            return;
+        }
+
+        ch.GotoPoint = vnum;
+        SendToCharacter.WriteLine(context, OkLine);
+    }
+
+    /// <summary>
+    /// One victim's worth of <c>do_transfer</c>: the destination, the private-room gate, the
+    /// victim lookup, and then the shared move.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="whom">Victim keyword.</param>
+    /// <param name="where">Destination word, or empty for the speaker's own room.</param>
+    private static void TransferOne(
+        in CommandContext context,
+        ReadOnlySpan<char> whom,
+        ReadOnlySpan<char> where)
+    {
+        Character ch = context.Character;
+        Room? destination;
+
+        if (where.IsEmpty)
+        {
+            destination = ch.InRoom;
+
+            if (destination is null)
+            {
+                SendToCharacter.WriteLine(context, NoSuchLocationLine);
+                return;
+            }
+        }
+        else
+        {
+            destination = FindLocation(context, where);
+
+            if (destination is null)
+            {
+                SendToCharacter.WriteLine(context, NoSuchLocationLine);
+                return;
+            }
+
+            if (StaffPunishmentCommands.RefusesEntry(context, destination))
+            {
+                SendToCharacter.WriteLine(context, PrivateRoomLine);
+                return;
+            }
+        }
+
+        if (WorldSearch.FindCharacter(context, whom) is not Character victim)
+        {
+            SendToCharacter.WriteLine(context, TransferArentHereLine);
+            return;
+        }
+
+        StaffPunishmentCommands.Transfer(context, victim, destination);
+    }
+
+    /// <summary>
+    /// The departure or arrival echo of <c>do_goto</c>, taken from the traveller's own room
+    /// at the moment it is called: the old room before the move, the new one after.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="custom">Configured line, empty for the default.</param>
+    /// <param name="fallback">Default line.</param>
+    /// <remarks>
+    /// A stored line prints through <c>$t</c>, which expands nothing, so it goes out as the
+    /// staff member typed it; that is why both verbs insist the name is in the text. The
+    /// default is a real <c>act</c> string, so <c>$n</c> expands and the room's ordinary
+    /// visibility rules decide who reads it.
+    /// </remarks>
+    private static void AnnouncePoof(
+        in CommandContext context,
+        string custom,
+        string fallback) =>
+        Act.Write(
+            context,
+            custom.Length > 0 ? "$t" : fallback,
+            ActTarget.ToRoom,
+            text: custom);
+
+    /// <summary>The shared body of <c>poofin</c> and <c>poofout</c>.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Line to store, or empty to read the current one back.</param>
+    /// <param name="arrival">Whether this is the arrival line.</param>
+    private static void SetPoofLine(in CommandContext context, ReadOnlySpan<char> argument, bool arrival)
+    {
+        Character ch = context.Character;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        string noun = arrival ? "poofin" : "poofout";
+        string current = arrival ? ch.BamfIn : ch.BamfOut;
+
+        if (argument.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Your " + noun + " is " + current);
+            return;
+        }
+
+        string line = SmashTilde(argument);
+
+        // The line is printed with $t, which expands nothing, so the name has to be in the
+        // text itself. That is why the source tests for it here.
+        if (!line.Contains(ch.Name, StringComparison.Ordinal))
+        {
+            SendToCharacter.WriteLine(context, PoofNeedsNameLine);
+            return;
+        }
+
+        if (arrival)
+        {
+            ch.BamfIn = line;
+        }
+        else
+        {
+            ch.BamfOut = line;
+        }
+
+        SendToCharacter.WriteLine(context, "Your " + noun + " is now " + line);
+    }
+
+    private static string SmashTilde(ReadOnlySpan<char> text) =>
+        text.IndexOf('~') < 0 ? text.ToString() : text.ToString().Replace('~', '-');
 
     /// <summary>
     /// The <c>find_location</c> port (<c>act_wiz.c:919</c>): a room vnum, then a

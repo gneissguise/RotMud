@@ -660,9 +660,7 @@ public static class StaffPunishmentCommands
     {
         Character ch = context.Character;
 
-        if (!IsRoomOwner(ch, destination)
-            && Visibility.RoomIsPrivate(ch, destination)
-            && ch.Level < Levels.MaxLevel)
+        if (RefusesEntry(context, destination))
         {
             SendToCharacter.WriteLine(context, PrivateRoomLine);
             return;
@@ -775,14 +773,30 @@ public static class StaffPunishmentCommands
     {
         _ = context;
 
-        return other.Level >= traveller.InvisLevel && other.Level >= traveller.GhostLevel;
+        return Visibility.Sees(traveller, other);
     }
 
     /// <summary>Whether the character owns the room, the <c>is_room_owner</c> test.</summary>
-    private static bool IsRoomOwner(Character ch, Room room) =>
+    internal static bool IsRoomOwner(Character ch, Room room) =>
         !string.IsNullOrEmpty(room.Prototype.Owner)
         && !ch.IsNpc
         && string.Equals(ch.Name, room.Prototype.Owner, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The private-room gate <c>do_transfer</c> applies to every destination before it looks
+    /// for a victim, which the <c>transfer</c> row needs in the source's own order.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="destination">Room the victim would be sent to.</param>
+    /// <returns><see langword="true"/> when the move is refused.</returns>
+    public static bool RefusesEntry(in CommandContext context, Room destination)
+    {
+        Character ch = context.Character;
+
+        return !IsRoomOwner(ch, destination)
+            && Visibility.RoomIsPrivate(ch, destination)
+            && ch.Level < Levels.MaxLevel;
+    }
 
     /// <summary>Reads the first word and resolves it against the world.</summary>
     private static Character? FindTarget(

@@ -546,6 +546,20 @@ who steps into the mist cannot be scanned, located, looked at with a notice, pee
 notice, or tagged by anyone below their level.
 - `Character.TrueSex`, written by `set char sex` and by character creation, and read when an
 `APPLY_SEX` affect is lifted and would otherwise leave the three sexes.
+- The world manipulation verbs. `load` brings a mobile, an object, or a named voodoo doll into
+  the world, `purge` sweeps a room or removes one character, `clone` copies an object down through
+  its contents or copies a mobile, `restore` fills a character, a room, or everybody, `vnum`
+  searches the prototypes, skills, and areas, `pack` hands over the survival kit, and `wipe` sets
+  `COMM_WIPED` and drops the session.
+- The staff transports. `transfer` and `teleport` are one row twice, moving a character to a named
+  room or to the speaker's own room, or everybody visible at `CREATOR` and above. `poofin` and
+  `poofout` store the two lines `goto` prints on the way out and the way in, and `gset` stores the
+  room a bare `goto` falls back to.
+- `Character.BamfIn`, `BamfOut`, and `GotoPoint` with their save fields, `Levels.Demi`,
+  `HighImmortal`, `God`, `Deity`, and `Supreme` for the trust ladder the new rows read,
+  `ObjectVnums.Voodoo`, and `SkillTable.SlotOf` over a regenerated slot column.
+- `Visibility.Sees`, the level-only invisibility gate, which `goto`, `transfer`, and the
+  punishment verbs had each been writing by hand.
 
 ### Changed
 
@@ -621,6 +635,12 @@ generator that keeps answering the same value.
   a test pins the table fact.
 - Objects now carry their own extra descriptions, so a description written in game is not
   lost behind the prototype's list.
+- `goto` printed the custom `poofin` and `poofout` lines through the room writer, so a stored
+  line lost its `$n` and a reader who could not see the traveller still read it. The stored line
+  now goes out through `$t`, which expands nothing, and the default mist lines go through `act`,
+  which expands them and honours `can_see`.
+- `wecho` had been running `allpeace` after its warnings but not the `do_restore "all"` half,
+  which waited for the `restore` row. Both halves now run.
 - `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
 invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
 while a ghost's did not.

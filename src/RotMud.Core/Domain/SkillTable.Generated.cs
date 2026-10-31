@@ -810,6 +810,166 @@ public static partial class SkillTable
             false, // recall
         ];
 
+        private static readonly short[] SkillSlots =
+        [
+            0, // reserved
+            70, // acid blast
+            239, // animate
+            1, // armor
+            3, // bless
+            4, // blindness
+            5, // burning hands
+            6, // call lightning
+            509, // calm
+            507, // cancellation
+            63, // cause critical
+            62, // cause light
+            64, // cause serious
+            500, // chain lightning
+            82, // change sex
+            7, // charm person
+            8, // chill touch
+            10, // colour spray
+            280, // conjure
+            57, // continual light
+            11, // control weather
+            12, // create food
+            511, // create rose
+            80, // create spring
+            13, // create water
+            14, // cure blindness
+            15, // cure critical
+            501, // cure disease
+            16, // cure light
+            43, // cure poison
+            61, // cure serious
+            17, // curse
+            505, // demonfire
+            18, // detect evil
+            513, // detect good
+            44, // detect hidden
+            19, // detect invis
+            20, // detect magic
+            21, // detect poison
+            22, // dispel evil
+            512, // dispel good
+            59, // dispel magic
+            23, // earthquake
+            234, // empower
+            510, // enchant armor
+            24, // enchant weapon
+            25, // energy drain
+            72, // faerie fire
+            73, // faerie fog
+            521, // farsight
+            26, // fireball
+            523, // fireproof
+            411, // fireshield
+            65, // flamestrike
+            522, // floating disc
+            56, // fly
+            504, // frenzy
+            83, // gate
+            39, // giant strength
+            27, // harm
+            502, // haste
+            28, // heal
+            516, // heat metal
+            506, // holy word
+            410, // iceshield
+            53, // identify
+            77, // infravision
+            29, // invisibility
+            58, // know alignment
+            30, // lightning bolt
+            31, // locate object
+            32, // magic missile
+            508, // mass healing
+            69, // mass invis
+            520, // nexus
+            74, // pass door
+            503, // plague
+            33, // poison
+            519, // portal
+            34, // protection evil
+            514, // protection good
+            345, // protection voodoo
+            530, // quest pill
+            518, // ray of truth
+            517, // recharge
+            81, // refresh
+            35, // remove curse
+            251, // restore mana
+            235, // resurrect
+            36, // sanctuary
+            67, // shield
+            53, // shocking grasp
+            412, // shockshield
+            38, // sleep
+            515, // slow
+            66, // stone skin
+            40, // summon
+            2, // teleport
+            524, // transport
+            41, // ventriloquate
+            286, // voodoo
+            68, // weaken
+            42, // word of recall
+            200, // acid breath
+            201, // fire breath
+            202, // frost breath
+            203, // gas breath
+            204, // lightning breath
+            401, // general purpose
+            402, // high explosive
+            0, // axe
+            0, // dagger
+            0, // flail
+            0, // mace
+            0, // polearm
+            0, // shield block
+            0, // spear
+            0, // sword
+            0, // whip
+            0, // backstab
+            0, // bash
+            0, // berserk
+            0, // circle
+            0, // dirt kicking
+            0, // disarm
+            0, // dodge
+            0, // dual wield
+            0, // enhanced damage
+            0, // envenom
+            0, // feed
+            0, // gouge
+            0, // grip
+            0, // hand to hand
+            0, // kick
+            0, // parry
+            0, // rescue
+            0, // trip
+            0, // stun
+            0, // second attack
+            0, // third attack
+            0, // fourth attack
+            0, // fifth attack
+            0, // fast healing
+            0, // haggle
+            0, // hide
+            0, // lore
+            0, // meditation
+            0, // peek
+            0, // pick lock
+            0, // sneak
+            0, // steal
+            0, // scrolls
+            0, // staves
+            0, // track
+            0, // wands
+            0, // recall
+        ];
+
         private static readonly byte[] SkillTargets =
         [
             SpellTargets.Ignore, // reserved

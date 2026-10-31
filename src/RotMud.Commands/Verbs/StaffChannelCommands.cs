@@ -217,8 +217,8 @@ public static class StaffChannelCommands
             WriteEverywhere(context, framed, "global> ", null);
         }
 
-        // The source then runs do_restore "all" and do_allpeace. Peace landed with 2.66; the
-        // restore still waits for the 2.68 row that owns it.
+        // The source then runs do_restore "all" and do_allpeace, in that order.
+        StaffWorldCommands.Restore(context, "all");
         StaffPunishmentCommands.AllPeace(context, []);
     }
 

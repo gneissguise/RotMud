@@ -122,6 +122,13 @@ def split_tail(text, index):
     return parts
 
 
+def parse_slot(text):
+    """Reads the SLOT( n ) macro of the skill table, which is a plain integer."""
+    open_paren = text.index("(")
+    close_paren = text.rindex(")")
+    return int(text[open_paren + 1 : close_paren].strip())
+
+
 def parse_skills(text):
     body = table_body(strip_comments(text), "skill_table")
     rows = []
@@ -164,6 +171,7 @@ def parse_skills(text):
                 "is_spell": spell_function != "spell_null",
                 "position": position[4:].lower(),
                 "target": target[4:].lower(),
+                "slot": parse_slot(tail[2]),
                 "min_mana": int(tail[3]),
                 "beats": int(tail[4]),
                 "noun_damage": parse_literal(tail[5]),
@@ -276,6 +284,14 @@ def emit_skills(rows):
 
     for row in rows:
         lines.append(f"            {'true' if row['is_spell'] else 'false'}, // {row['name']}")
+
+    lines.append("        ];")
+    lines.append("")
+    lines.append("        private static readonly short[] SkillSlots =")
+    lines.append("        [")
+
+    for row in rows:
+        lines.append(f"            {row['slot']}, // {row['name']}")
 
     lines.append("        ];")
     lines.append("")

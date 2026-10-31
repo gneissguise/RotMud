@@ -31,6 +31,9 @@ public class CharacterSaveDataTests
             Comm = CommFlags.Compact | CommFlags.Prompt,
             Prompt = "<%h> ",
             Prefix = ">",
+            BamfIn = "Ameroth steps out of the shadows.",
+            BamfOut = "Ameroth fades into the shadows.",
+            GotoPoint = 3502,
             Color = 7,
             Experience = 123456,
             Alignment = -250,
@@ -97,6 +100,9 @@ public class CharacterSaveDataTests
         Assert.Equal(90L, save.Silver);
         Assert.Equal(900, save.Hit);
         Assert.Equal(0, save.RoomVnum);
+        Assert.Equal("Ameroth steps out of the shadows.", save.BamfIn);
+        Assert.Equal("Ameroth fades into the shadows.", save.BamfOut);
+        Assert.Equal(3502, save.GotoPoint);
         Assert.Equal(StoredAt, save.SavedAt);
     }
 
@@ -130,6 +136,9 @@ public class CharacterSaveDataTests
         Assert.Equal(original.Vitals.MaxHit, restored.Vitals.MaxHit);
         Assert.Equal(original.Vitals.Hit, restored.Vitals.Hit);
         Assert.Equal(original.Dupes, restored.Dupes);
+        Assert.Equal(original.BamfIn, restored.BamfIn);
+        Assert.Equal(original.BamfOut, restored.BamfOut);
+        Assert.Equal(original.GotoPoint, restored.GotoPoint);
         Assert.Equal(99, restored.Id);
     }
 

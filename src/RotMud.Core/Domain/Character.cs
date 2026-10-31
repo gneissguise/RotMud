@@ -181,6 +181,25 @@ public sealed class Character
     public List<string> Forgotten { get; } = [];
 
     /// <summary>
+    /// The arrival line <c>goto</c> shows the room, matching <c>pcdata-&gt;bamfin</c>.
+    /// </summary>
+    /// <remarks>
+    /// An empty string means the default mist line. The source stores the line verbatim and
+    /// prints it through <c>$t</c>, which does not expand tokens, which is why <c>poofin</c>
+    /// insists the character's own name appear in it.
+    /// </remarks>
+    public string BamfIn { get; set; } = "";
+
+    /// <summary>The departure line <c>goto</c> shows the room, matching <c>pcdata-&gt;bamfout</c>.</summary>
+    public string BamfOut { get; set; } = "";
+
+    /// <summary>
+    /// The room <c>goto</c> returns to when it is given no argument, matching
+    /// <c>pcdata-&gt;recall</c> as <c>gset</c> writes it. Zero means no personal goto point.
+    /// </summary>
+    public int GotoPoint { get; set; }
+
+    /// <summary>
     /// Alternate characters a staff member has recorded against this player, matching
     /// <c>pcdata-&gt;dupes</c>. The source keeps a seven slot array and stops at the first
     /// hole, so an ordered list of at most <see cref="PlayerLimits.MaxDupes"/> names is the

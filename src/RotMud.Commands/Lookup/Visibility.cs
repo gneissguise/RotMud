@@ -99,6 +99,22 @@ public static class Visibility
     }
 
     /// <summary>
+    /// Whether a character is high enough in level to watch a hidden character move, the
+    /// <c>rch-&gt;level &gt;= ch-&gt;invis_level &amp;&amp; rch-&gt;level &gt;= ch-&gt;ghost_level</c> gate that
+    /// <c>goto</c>, <c>transfer</c>, <c>allpeace</c>, and the corpse messages each write by hand.
+    /// </summary>
+    /// <param name="traveller">Character who is moving or hiding.</param>
+    /// <param name="observer">Character who would see them.</param>
+    /// <returns><see langword="true"/> when the observer's level clears both levels.</returns>
+    public static bool Sees(Character traveller, Character observer)
+    {
+        ArgumentNullException.ThrowIfNull(traveller);
+        ArgumentNullException.ThrowIfNull(observer);
+
+        return observer.Level >= traveller.InvisLevel && observer.Level >= traveller.GhostLevel;
+    }
+
+    /// <summary>
     /// Whether a character may enter a room, matching <c>can_see_room</c>
     /// (<c>handler.c:2748</c>). The clan clause is skipped until clans exist.
     /// </summary>
