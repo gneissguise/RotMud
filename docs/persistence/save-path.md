@@ -1,6 +1,6 @@
 # Persistence: character documents
 
-**Status:** implemented (Phase 6, milestones 6.1 to 6.6).
+**Status:** implemented (Phase 6, milestones 6.1 to 6.7).
 
 Two pages cover this area: [`schema.md`](schema.md) for the database contract,
 and this page for how a character actually travels from the pulse loop to disk.
@@ -60,6 +60,35 @@ of `ExecuteAsync` and its `StopAsync` returns on the first of the loop task or t
 stopping token, so a drain built on it can report success without draining.
 `HostOptions.ShutdownTimeout` is 30 seconds, which is room for a full 512 entry
 queue at the project's write cost.
+
+## 1b. Session end
+
+A socket that dies is a session that ends, and the character leaves the world as
+soon as it does. ROT 1.4 never has this problem: a lost client link goes link-dead
+and stays in the world until `check_reconnect` collects it, so the player file is
+still on disk and still current. The port detaches immediately, so the snapshot is
+queued first:
+
+```text
+socket dropped (receive loop ends)
+    -> world.EnqueueAction(teardown)            runs on the pulse thread
+        -> CharacterSaver.Save(character)       snapshot while it still owns things
+        -> character.LeaveRoom()
+        -> world.RemoveCharacter(character)
+        -> ReleaseCarried(character.Carrying)   drops the object tree from the index
+```
+
+The order is the same one `quit` uses, and it matters: `ReleaseCarried` detaches the
+carried objects from the world list right after the snapshot, so a save taken later
+would describe a character who owns nothing. The next login rebuilds the tree from
+the document.
+
+`Program` also resolves `ServerOptions` from `IConfiguration` after the host is
+built, rather than binding a copy on the line after `CreateBuilder`, because a
+configuration source added by a test host is merged during `Build`. The probe
+fixtures depend on that: `RotMudServerFactory` and `PersistentLoginServerFactory`
+keep their database in a temporary file and choose the authenticator, and before
+this the eager copy ignored both.
 
 ## 2. The read path
 

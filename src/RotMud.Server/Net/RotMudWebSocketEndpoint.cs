@@ -84,6 +84,7 @@ public static class RotMudWebSocketEndpoint
         string remote = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         BanStore bans = services.GetRequiredService<BanStore>();
+        CharacterSaver saver = services.GetRequiredService<CharacterSaver>();
 
         if (bans.Current.Matches(remote, BanFlags.All))
         {
@@ -142,7 +143,7 @@ public static class RotMudWebSocketEndpoint
                 {
                     loop.RemoveConnection(channel);
                     registry.UnbindCharacter(session);
-                    DetachCharacter(world, session.Character);
+                    DetachCharacter(world, saver, session.Character);
                 }
                 finally
                 {
@@ -165,13 +166,34 @@ public static class RotMudWebSocketEndpoint
         }
     }
 
-    private static void DetachCharacter(MudWorld world, Character? character)
+    /// <summary>
+    /// Snapshots the departing character, then takes them out of the world.
+    /// </summary>
+    /// <param name="world">World the character belongs to.</param>
+    /// <param name="saver">Persistence queue for the farewell snapshot.</param>
+    /// <param name="character">Character to release, or null before login finishes.</param>
+    /// <remarks>
+    /// <para>
+    /// The snapshot is queued first, the way <c>quit</c> does it, because
+    /// <see cref="ReleaseCarried"/> detaches the carried objects from the world index. A save
+    /// after that point would describe a character who owns nothing.
+    /// </para>
+    /// <para>
+    /// ROT 1.4 has no equivalent: a lost client link goes link-dead and stays in the world until
+    /// <c>check_reconnect</c> collects it, so the source never loses a session's progress to a
+    /// dropped socket. This port detaches immediately instead, which is why it owes a save here.
+    /// A <c>quit</c> has already queued one, so this is a harmless second snapshot of the same
+    /// state rather than a duplicate write worth avoiding.
+    /// </para>
+    /// </remarks>
+    private static void DetachCharacter(MudWorld world, CharacterSaver saver, Character? character)
     {
         if (character is null)
         {
             return;
         }
 
+        saver.Save(character);
         character.LeaveRoom();
         world.RemoveCharacter(character);
         ReleaseCarried(world, character.Carrying);

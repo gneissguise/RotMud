@@ -101,8 +101,8 @@ exits in about a tenth of a second.
 
 Steps 1 and 3 are the host's own job, and step 2 is `ServerControl.Halt`. Step 4
 is milestone 6.6, so the drain is real rather than a token that abandons the
-queue. A related hole is still open: a client that drops its socket queues no
-snapshot at all, which is milestone 6.7.
+queue. A dropped socket is covered too, by milestone 6.7: the transport snapshots
+the character before it detaches them, so a client that vanishes costs nothing.
 
 Do not kill the process during a write transaction. WAL protects committed
 data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.

@@ -79,6 +79,19 @@ restores level, currency, and room, a wrong password stays at the name prompt,
 and an unknown room vnum falls back to the start room. Every persistence test
 uses `TempDatabase`, which deletes its file when the test ends.
 
+The shutdown and session-end contract adds two classes. `CharacterWorkerTests` queues
+forty saves with nobody reading before it starts the worker, the one order where a
+cancelled read provably loses every row, then stops the worker and asserts all forty
+rows carry the new level, repeats the shape for the delete queue, and pins that a
+closed queue drops what arrives and that stopping an empty worker returns.
+`SessionEndPersistenceTests` runs the real pipeline over a socket: it creates a
+stored character, changes a persisted value, aborts the socket, and reads the row
+back, once for the title a command set and once for the survival pack and its
+contents. Both use the probe factories in `RotMudServerFactory.cs`, which keep
+their database in a temporary file; `PersistentLoginServerFactory` keeps the real
+authenticator so a save has a row to land in, and the development login the other
+one allows updates no row at all.
+
 The character-creation surface adds `RaceTableTests` (source order and indices,
 exact and prefix matching, ambiguous prefixes, sizes, and the decoded part
 letters) and expands `LoginPersistenceTests` to walk every creation state,

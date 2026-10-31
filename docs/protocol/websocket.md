@@ -195,8 +195,10 @@ returns to the name prompt. Any other answer repeats the question.
 - The server sends `server.ping` every 30 seconds.
 - The client replies `client.pong` with the same nonce.
 - A connection with no input and no pong for 90 seconds is closed with 4000.
-- Link-dead player characters remain in the world until the normal link-dead
-  rules expire, exactly as in the C server.
+- A closed socket detaches its character at once, after the endpoint queues a
+  snapshot of them, so the port has no link-dead hold to expire. A reconnect is a
+  fresh login and the old socket, if it is still open, is the only case that can
+  reach `CON_BREAK_CONNECT`.
 
 `SessionHeartbeatHandler` runs on the `PulsePhase.Violence` phase, which is every
 12 pulses (3 s). It sends the control frame every tenth run, so the interval is

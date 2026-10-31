@@ -640,6 +640,10 @@ generator that keeps answering the same value.
   than a wait: `StopAsync` can return before `ExecuteAsync` ends, and its start is deferred. Each
   worker now creates its loop with `Task.Run`, keeps the task, and awaits it after closing its
   queue. `HostOptions.ShutdownTimeout` is 30 seconds so a full queue has room to finish.
+- `ServerOptions` is a singleton resolved from `IConfiguration` after the host is built, instead
+  of being bound by `Program` on the line after `CreateBuilder`. Configuration sources a test
+  host adds are merged during `Build`, so the eager copy silently ignored every override,
+  including the ones the probe fixtures set.
 
 ### Fixed
 
@@ -723,6 +727,11 @@ its line break, so the first object below it was printed on the same line.
   one. All three queues now expose `Complete()` and a token-free `ReadAllAsync()`, and each
   worker closes the queue and awaits its loop, so a stop writes everything that was already
   queued.
+- A connection that dropped mid-session lost everything since the last autosave. The transport
+  detached the character as soon as the socket went away, which ROT 1.4 never does, and queued
+  no save, so a dead client's progress went with it and the objects it carried left the world
+  unreferenced. The endpoint now snapshots the character before the detach, which is the order
+  `quit` uses.
 
 ## [0.1.0] - 2026-10-25
 

@@ -9,21 +9,28 @@ using RotMud.Server.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-ServerOptions options = new();
-builder.Configuration.GetSection(ServerOptions.SectionName).Bind(options);
-options.AllowedOrigins = builder.Configuration
-    .GetSection($"{ServerOptions.SectionName}:Web:AllowedOrigins")
-    .Get<string[]>() ?? [];
-builder.Services.AddSingleton(options);
+// The options are resolved from the finished configuration rather than bound here, because
+// sources a test host adds are merged after CreateBuilder returns. A singleton rather than a
+// bound copy keeps one instance for the whole process.
+builder.Services.AddSingleton(sp => BindOptions(sp.GetRequiredService<IConfiguration>()));
 
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<IConnectionDirectory, SessionDirectory>();
 builder.Services.AddSingleton<PromptWriter>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(Random.Shared);
-builder.Services.AddSingleton(sp => BuildWorld(options, builder.Environment, sp.GetRequiredService<ILoggerFactory>()));
-builder.Services.AddSingleton(new LoginOptions { StartRoomVnum = options.StartRoomVnum });
-builder.Services.AddSingleton(sp => BuildDatabase(options, builder.Environment, sp.GetRequiredService<ILoggerFactory>()));
+builder.Services.AddSingleton(sp => BuildWorld(
+    sp.GetRequiredService<ServerOptions>(),
+    builder.Environment,
+    sp.GetRequiredService<ILoggerFactory>()));
+builder.Services.AddSingleton(sp => new LoginOptions
+{
+    StartRoomVnum = sp.GetRequiredService<ServerOptions>().StartRoomVnum,
+});
+builder.Services.AddSingleton(sp => BuildDatabase(
+    sp.GetRequiredService<ServerOptions>(),
+    builder.Environment,
+    sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<CharacterRepository>();
 builder.Services.AddSingleton<CharacterSaver>();
 builder.Services.AddSingleton<CharacterDeleter>();
@@ -32,8 +39,9 @@ builder.Services.AddSingleton<BanStore>(sp => BuildBans(
     sp.GetRequiredService<SqliteDatabase>(),
     sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>());
-builder.Services.AddSingleton(sp => new BoardSaver(
-    Resolve(options.BoardsDirectory, LocateRepositoryRoot(builder.Environment.ContentRootPath))));
+builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
+    sp.GetRequiredService<ServerOptions>().BoardsDirectory,
+    LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 
@@ -47,7 +55,7 @@ builder.Services.AddHostedService<CharacterDeleteWorker>();
 builder.Services.AddHostedService<BanSaveWorker>();
 builder.Services.AddHostedService<BoardSaveWorker>();
 builder.Services.AddSingleton<IPulseHandler, AutosaveHandler>();
-builder.Services.AddSingleton<ILoginAuthenticator>(sp => options.AllowAnyLogin
+builder.Services.AddSingleton<ILoginAuthenticator>(sp => sp.GetRequiredService<ServerOptions>().AllowAnyLogin
     ? ActivatorUtilities.CreateInstance<DevelopmentAuthenticator>(sp)
     : ActivatorUtilities.CreateInstance<PersistentAuthenticator>(sp));
 builder.Services.AddSingleton<LoginFlow>();
@@ -87,7 +95,7 @@ builder.Services.AddHostedService<PulseLoopService>();
 
 WebApplication app = builder.Build();
 
-if (options.AllowAnyLogin && !app.Environment.IsDevelopment())
+if (app.Services.GetRequiredService<ServerOptions>().AllowAnyLogin && !app.Environment.IsDevelopment())
 {
     app.Logger.LogWarning(
         "RotMud:AllowAnyLogin is enabled outside Development; every login is accepted with a transient character that is never saved.");
@@ -109,6 +117,18 @@ app.MapGet("/healthz", async (MudWorld world, SessionRegistry sessions, Characte
 }));
 
 app.Run();
+
+static ServerOptions BindOptions(IConfiguration configuration)
+{
+    ServerOptions options = new();
+    configuration.GetSection(ServerOptions.SectionName).Bind(options);
+
+    options.AllowedOrigins = configuration
+        .GetSection($"{ServerOptions.SectionName}:Web:AllowedOrigins")
+        .Get<string[]>() ?? [];
+
+    return options;
+}
 
 static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
 {

@@ -8,13 +8,21 @@ using Microsoft.Extensions.Hosting;
 namespace RotMud.Tests;
 
 /// <summary>
-/// Hosts the real server pipeline in memory. Area loading is off so the fixture
-/// starts instantly and does not depend on the corpus; the transport, pulse
-/// loop, and login flow are the production ones.
+/// The in-memory probe host: one throwaway database per factory, the Development
+/// environment, and nothing else decided.
 /// </summary>
-public sealed class RotMudServerFactory : WebApplicationFactory<Program>
+/// <remarks>
+/// Each subclass only chooses what the world and the login flow should be, which is the one
+/// thing the transport probes disagree about. Everything else, including the database file that
+/// must never land in the repository, is shared.
+/// </remarks>
+public abstract class ProbeServerFactory : WebApplicationFactory<Program>
 {
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"rotmud-probe-{Guid.NewGuid():N}.db");
+
+    /// <summary>Writes the settings this host runs with.</summary>
+    /// <param name="settings">Collector for the configuration overrides.</param>
+    protected abstract void ConfigureSettings(Dictionary<string, string?> settings);
 
     /// <inheritdoc/>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -22,13 +30,14 @@ public sealed class RotMudServerFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(Environments.Development);
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            Dictionary<string, string?> settings = new()
             {
-                ["RotMud:AreasEnabled"] = "false",
-                ["RotMud:AllowAnyLogin"] = "true",
                 // A probe must never write a database into the repository.
                 ["RotMud:DatabasePath"] = _databasePath,
-            });
+            };
+
+            ConfigureSettings(settings);
+            configuration.AddInMemoryCollection(settings);
         });
     }
 
@@ -53,5 +62,43 @@ public sealed class RotMudServerFactory : WebApplicationFactory<Program>
                 // A leftover probe file is harmless.
             }
         }
+    }
+}
+
+/// <summary>
+/// Hosts the real server pipeline in memory: the transport, pulse loop, login flow, and the
+/// shipped area corpus.
+/// </summary>
+/// <remarks>
+/// The corpus is loaded rather than skipped because the probes read real content: a social name
+/// comes from <c>#SOCIALS</c>, and a login needs a room to stand in.
+/// </remarks>
+public sealed class RotMudServerFactory : ProbeServerFactory
+{
+    /// <inheritdoc/>
+    protected override void ConfigureSettings(Dictionary<string, string?> settings)
+    {
+        settings["RotMud:AreasEnabled"] = "true";
+
+        // Every login is accepted as a transient character, so these probes never
+        // touch the store.
+        settings["RotMud:AllowAnyLogin"] = "true";
+    }
+}
+
+/// <summary>
+/// The twin that keeps the real authenticator, so a session actually owns a stored row.
+/// </summary>
+/// <remarks>
+/// For the probes that have to read back what a session wrote. A development character is
+/// transient and updates no row, so a save cannot be observed there at all.
+/// </remarks>
+public sealed class PersistentLoginServerFactory : ProbeServerFactory
+{
+    /// <inheritdoc/>
+    protected override void ConfigureSettings(Dictionary<string, string?> settings)
+    {
+        settings["RotMud:AreasEnabled"] = "true";
+        settings["RotMud:AllowAnyLogin"] = "false";
     }
 }

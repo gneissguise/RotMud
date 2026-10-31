@@ -132,9 +132,11 @@ See [the WebSocket protocol](../protocol/websocket.md).
 
 ## 6. Link-dead and takeover
 
-A disconnected player remains in the world under the link-dead rules. On
-reconnect, the login flow reaches `CON_BREAK_CONNECT` when the name is already
-in use. The player must re-enter the password before taking over the existing
+There is no link-dead window. A socket that closes detaches its character from the
+world immediately, after queueing a snapshot of the character as it stood, so a
+dropped client costs nothing but the pulse it was on. A reconnect is therefore an
+ordinary login. `CON_BREAK_CONNECT` appears only while the old socket is still
+open, and the player must re-enter the password before taking over the existing
 character. Do not transfer control on the name alone.
 
 ## 7. Secrets and configuration
