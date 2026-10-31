@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -408,6 +409,52 @@ public class LoginPersistenceTests
         Assert.Null(second.Session.Character);
         Assert.Equal(ConnectionState.GetName, second.Session.State);
         Assert.Contains("Wrong name or password.", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACharacterFromANewerBuildIsRefusedAndNothingIsWritten()
+    {
+        using TempDatabase database = new();
+
+        string stored;
+
+        using (Harness first = new(database, 3001))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            CharacterSaveData future = CharacterSaveData.FromCharacter(
+                first.Session.Character!,
+                DateTimeOffset.UtcNow) with
+            {
+                Version = CharacterSaveData.CurrentVersion + 1,
+            };
+
+            Assert.True(await first.Repository.SaveAsync(future));
+            stored = await ReadRawDocumentAsync(database);
+        }
+
+        using Harness second = new(database, 3001);
+        string output = await second.LoginAsync("Ameroth", "hunter2");
+
+        Assert.Contains(LoginFlow.IncompatibleCharacterMessage, output, StringComparison.Ordinal);
+        Assert.Null(second.Session.Character);
+        Assert.Equal((int)WebSocketCloseCode.PolicyViolation, second.Session.RequestedCloseCode);
+
+        // The refusal is not the generic wrong-password line, and the row is still the row the
+        // newer build wrote.
+        Assert.DoesNotContain("Wrong name or password.", output, StringComparison.Ordinal);
+        Assert.Equal(stored, await ReadRawDocumentAsync(database));
+    }
+
+    private static async Task<string> ReadRawDocumentAsync(TempDatabase database)
+    {
+        await using SqliteConnection connection = database.Database.Open();
+        await using SqliteCommand command = connection.CreateCommand();
+
+        command.CommandText = "SELECT data FROM characters WHERE name_normalized = @name LIMIT 1;";
+        command.Parameters.AddWithValue("@name", "ameroth");
+
+        return Assert.IsType<string>(await command.ExecuteScalarAsync());
     }
 
     [Fact]

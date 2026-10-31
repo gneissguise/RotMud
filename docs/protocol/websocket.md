@@ -153,11 +153,17 @@ A wrong password and a nonexistent password naming an existing account must
 produce the same delay and the same message. An unused name starts creation
 instead, which does reveal that the name is free, exactly as `nanny` does.
 
-The port reaches `CON_GET_ALIGNMENT` and then enters play. `CON_CONFIRM_NEW_NAME`
-(no separate confirmation of the typed name), `CON_DEFAULT_CHOICE`,
-`CON_GEN_GROUPS`, `CON_PICK_WEAPON`, `CON_READ_IMOTD`, `CON_READ_MOTD`, and
-`CON_BREAK_CONNECT` remain declared but unreached; they arrive with the
-customization branch and the message of the day.
+A stored character document this build cannot read is a third answer, and a
+deliberately different one: the credentials were right, so the player reads
+`That character was saved by a newer version of this server and cannot be loaded
+here. Nothing about it has been changed.` and the socket closes with 4003. The
+stored row is not rewritten, so the build that wrote it can still load it.
+
+The port reaches `CON_GET_ALIGNMENT` and then enters play, and `CON_BREAK_CONNECT`
+is reached for a name that is already attached elsewhere. `CON_CONFIRM_NEW_NAME`
+(no separate confirmation of the typed name), `CON_DEFAULT_CHOICE`, `CON_GEN_GROUPS`,
+`CON_PICK_WEAPON`, `CON_READ_IMOTD`, and `CON_READ_MOTD` remain declared but
+unreached; they arrive with the customization branch and the message of the day.
 
 ## 7. Errors and close codes
 

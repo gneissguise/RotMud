@@ -60,6 +60,13 @@ public sealed partial class LoginFlow
     /// <summary>The <c>CON_BREAK_CONNECT</c> question, which has no trailing space in the source.</summary>
     public const string TakeOverPrompt = "Do you wish to connect anyway (Y/N)?";
 
+    /// <summary>
+    /// Shown when the stored document is a shape this build cannot read. The row is left as it
+    /// is, so the character survives a downgrade.
+    /// </summary>
+    public const string IncompatibleCharacterMessage =
+        "That character was saved by a newer version of this server and cannot be loaded here. Nothing about it has been changed.";
+
     private readonly MudWorld _world;
     private readonly ILoginAuthenticator _authenticator;
     private readonly ICharacterRegistrar _registrar;
@@ -338,6 +345,14 @@ public sealed partial class LoginFlow
             }
 
             BeginCreation(session, result.Name);
+            return;
+        }
+
+        if (result.Outcome == LoginOutcome.Incompatible)
+        {
+            // The password was right and the body is not readable, so this is not the generic
+            // failure line: the player is told why, and the socket closes with the row intact.
+            RefuseAndClose(session, IncompatibleCharacterMessage);
             return;
         }
 

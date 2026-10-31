@@ -96,4 +96,45 @@ public class PersistentAuthenticatorTests
 
         Assert.Equal(LoginOutcome.Denied, result.Outcome);
     }
+
+    [Fact]
+    public async Task ADocumentFromANewerBuildIsRefusedAsUnreadable()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Ameroth", "hunter2");
+
+        CharacterSaveData future = NewPlayerDocument("Ameroth")
+            with
+        { Version = CharacterSaveData.CurrentVersion + 1 };
+
+        Assert.True(await database.CreateRepository().SaveAsync(future));
+
+        LoginResult result = await CreateAuthenticator(database)
+            .AuthenticateAsync(Request("Ameroth", "hunter2"), CancellationToken.None);
+
+        // The password was right, so this is not the generic denial: the body is refused whole
+        // rather than applied half read.
+        Assert.Equal(LoginOutcome.Incompatible, result.Outcome);
+        Assert.Null(result.Save);
+    }
+
+    [Fact]
+    public async Task ADocumentFromTheOldestShapeIsSteppedForwardOnLogin()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Ameroth", "hunter2");
+
+        CharacterSaveData oldest = NewPlayerDocument("Ameroth")
+            with
+        { Version = SaveDataMigrator.OldestVersion, Level = 30 };
+
+        Assert.True(await database.CreateRepository().SaveAsync(oldest));
+
+        LoginResult result = await CreateAuthenticator(database)
+            .AuthenticateAsync(Request("Ameroth", "hunter2"), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Success, result.Outcome);
+        Assert.Equal(CharacterSaveData.CurrentVersion, result.Save!.Version);
+        Assert.Equal(30, result.Save.Level);
+    }
 }

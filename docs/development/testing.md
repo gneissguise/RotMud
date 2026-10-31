@@ -79,6 +79,15 @@ restores level, currency, and room, a wrong password stays at the name prompt,
 and an unknown room vnum falls back to the start room. Every persistence test
 uses `TempDatabase`, which deletes its file when the test ends.
 
+The document contract adds one class. `SaveDataMigratorTests` pins every answer a stored version
+can produce: a current body returned as the same instance, a newer build refused as `NewerBuild`,
+a negative version refused as `UnknownOlder`, and both version zero and a body with no `version`
+property stepped to current while keeping the rest of the body. Its JSON cases are what pin the
+source-generated reader's treatment of an absent member, which is the fact the missing-version
+case rests on. `PersistentAuthenticatorTests` covers both login outcomes over a real store, and
+`LoginPersistenceTests` carries the end-to-end case: a future-version row is refused with its own
+line and a 4003 close, and the stored JSON is byte-identical afterwards.
+
 The shutdown and session-end contract adds two classes. `CharacterWorkerTests` queues
 forty saves with nobody reading before it starts the worker, the one order where a
 cancelled read provably loses every row, then stops the worker and asserts all forty

@@ -36,6 +36,11 @@ public sealed record CharacterSaveData
     public const int CurrentVersion = 1;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
+    /// <remarks>
+    /// A body written by this build carries <see cref="CurrentVersion"/> because the initialiser
+    /// supplies it. A body that has no <c>version</c> property at all reads back as zero, which
+    /// <see cref="SaveDataMigrator"/> treats as the oldest shape and steps forward.
+    /// </remarks>
     public int Version { get; init; } = CurrentVersion;
 
     /// <summary>Keyword name, matching <c>char_data.name</c>.</summary>

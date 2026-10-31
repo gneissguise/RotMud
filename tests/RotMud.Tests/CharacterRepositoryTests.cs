@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Net;
@@ -106,5 +107,39 @@ public class CharacterRepositoryTests
         CharacterRepository repository = database.CreateRepository();
 
         Assert.Null(await repository.LoadRecordAsync("nobody"));
+    }
+
+    [Fact]
+    public async Task ARefusedDocumentIsLeftExactlyAsItWasStored()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+
+        // A body from a build that knows a shape this one does not.
+        CharacterSaveData future = Document(level: 42) with { Version = CharacterSaveData.CurrentVersion + 1 };
+        Assert.True(await repository.CreateAsync(future, "argon2-placeholder"));
+
+        string before = await ReadRawDocumentAsync(database, "ameroth");
+
+        CharacterSaveData? loaded = await repository.LoadAsync("ameroth");
+
+        Assert.NotNull(loaded);
+        Assert.False(SaveDataMigrator.TryPrepare(loaded, out _, out SaveDataRefusal refusal));
+        Assert.Equal(SaveDataRefusal.NewerBuild, refusal);
+
+        // Loading and refusing are both reads: the row keeps its own version and body, so a
+        // player who logs into an older build loses nothing and the newer build still reads it.
+        Assert.Equal(before, await ReadRawDocumentAsync(database, "ameroth"));
+    }
+
+    private static async Task<string> ReadRawDocumentAsync(TempDatabase database, string nameNormalized)
+    {
+        await using SqliteConnection connection = database.Database.Open();
+        await using SqliteCommand command = connection.CreateCommand();
+
+        command.CommandText = "SELECT data FROM characters WHERE name_normalized = @name LIMIT 1;";
+        command.Parameters.AddWithValue("@name", nameNormalized);
+
+        return Assert.IsType<string>(await command.ExecuteScalarAsync());
     }
 }

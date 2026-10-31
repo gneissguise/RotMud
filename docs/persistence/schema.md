@@ -119,12 +119,31 @@ path reads that snapshot and never queries the table.
 
 ## 4. JSON document: `CharacterSaveData`
 
-The document is versioned. `schemaVersion` is the first field and drives
-migration on load.
+The document carries its shape in a `version` property, which is the field
+`CharacterSaveData.CurrentVersion` writes. `SaveDataMigrator` decides what the read path does
+with it:
+
+| Stored version | Result |
+| --- | --- |
+| Above `CurrentVersion` | Refused as `NewerBuild`. The login answers with
+  `LoginFlow.IncompatibleCharacterMessage` and closes with 4003, and the row is left exactly as
+  it was, so a downgrade costs nothing but the session. |
+| Equal to `CurrentVersion` | Returned as it stands, with no copy and no step. |
+| `0`, or no `version` property at all | Walked through the ordered step list and returned at the
+  current version. The source-generated reader leaves an absent member at default, so a body
+  written before the property existed is the same case as an explicit zero. |
+| Below `0` | Refused as `UnknownOlder`, because no build has ever written it. |
+
+The migrated document is the login's working copy; the row keeps its old version until the
+character is next saved. Nothing on the read path writes.
+
+The example below predates the implemented document in several respects (it also shows named
+skill keys and an `equipment` object, where the port uses the dense `learned` array and one
+`items` tree). It is kept for the intended shape rather than as a literal sample.
 
 ```json
 {
-  "schemaVersion": 1,
+  "version": 1,
   "name": "Aragorn",
   "race": "human",
   "class": "warrior",
@@ -221,14 +240,16 @@ Rules:
 - **Containers are recursive.** `contents` may nest. Enforce the legacy
   `MAX_NEST` limit of 100 while saving and refuse deeper graphs with a
   diagnostic.
-- **`schemaVersion` is mandatory.** Unknown versions are refused, not guessed.
+- **`version` is mandatory on write and tolerated when absent.** Every document this build writes
+  carries `CurrentVersion`. A stored body that names a version this build does not know is refused
+  whole rather than read halfway, and a body with no version at all is stepped forward from the
+  oldest shape.
 - **Player preferences travel with the character.** `title`, `description`, `prefix`, `color`,
   `channelColours`, `aliases`, and `forgotten` are the state the preference verbs write. `aliases`
   is an ordered list of name and substitution pairs, capped at five on load as well as on write,
   and `forgotten` is the list of names the channel broadcast skips. `channelColours` is a short
   byte array in palette order, where 0 keeps the channel's own colour; a document with more
   entries than the palette has slots is trimmed rather than rejected.
-- **`schemaVersion` is mandatory.** Unknown versions are refused, not guessed.
 
 ## 5. Read path
 
@@ -245,8 +266,8 @@ Steps:
    flags, skills, affects, inventory, and equipment.
 5. Rebind room and object references through `MudWorld` indexes. Objects store
    vnums in JSON and become live instances during rehydration.
-6. Apply ROM 2.4 or schema migrations in memory, then queue the character for
-   the loop.
+6. Step the document forward with `SaveDataMigrator`, or refuse the login if this build cannot
+   read it, then queue the character for the loop.
 
 The read runs off-loop and completes by enqueuing the hydrated character. The
 loop never awaits the database.

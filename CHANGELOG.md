@@ -644,6 +644,11 @@ generator that keeps answering the same value.
   of being bound by `Program` on the line after `CreateBuilder`. Configuration sources a test
   host adds are merged during `Build`, so the eager copy silently ignored every override,
   including the ones the probe fixtures set.
+- `CharacterSaveData.Version` is now read. `SaveDataMigrator` refuses a document from a newer
+  build, returns a current one as it stands, and walks an older one through an ordered step table
+  before `ApplyTo`. A refused document ends the login as `LoginOutcome.Incompatible`, which is a
+  refusal with its own line and a 4003 close rather than the generic wrong-password answer, and
+  the authenticator logs the stored and current versions with it.
 
 ### Fixed
 
@@ -732,6 +737,10 @@ its line break, so the first object below it was printed on the same line.
   no save, so a dead client's progress went with it and the objects it carried left the world
   unreferenced. The endpoint now snapshots the character before the detach, which is the order
   `quit` uses.
+- A character document from a newer build loaded as though it were current, because nothing read
+  the version it carried. A body this build does not understand is now refused whole, with the
+  stored row untouched so the build that wrote it can still load it, and a body with no version
+  is stepped forward from the oldest shape instead of being guessed at.
 
 ## [0.1.0] - 2026-10-25
 

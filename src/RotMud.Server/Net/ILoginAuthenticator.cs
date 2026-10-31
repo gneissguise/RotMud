@@ -41,6 +41,12 @@ public enum LoginOutcome
 
     /// <summary>The name is unused, so the login flow starts character creation.</summary>
     NewCharacter = 3,
+
+    /// <summary>
+    /// The credentials were right but the stored document cannot be read by this build, so the
+    /// login is refused instead of applying a body that would be misread.
+    /// </summary>
+    Incompatible = 4,
 }
 
 /// <summary>Result of an authentication attempt.</summary>
@@ -84,6 +90,10 @@ public readonly struct LoginResult
     /// <summary>Credentials rejected.</summary>
     /// <returns>A denial result.</returns>
     public static LoginResult Rejected() => new(LoginOutcome.Denied, null, "");
+
+    /// <summary>The stored document cannot be read by this build.</summary>
+    /// <returns>An incompatible result.</returns>
+    public static LoginResult Unreadable() => new(LoginOutcome.Incompatible, null, "");
 
     /// <summary>The check continues off the pulse loop.</summary>
     /// <returns>A pending result.</returns>

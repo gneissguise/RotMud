@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
@@ -26,19 +27,30 @@ namespace RotMud.Server.Net;
 /// A wrong password and a name that fails to load both produce the same
 /// rejection, so a failed login never reveals whether the name exists.
 /// </para>
+/// <para>
+/// A document this build cannot read is a different answer from a rejected password, because
+/// the password was right: <see cref="SaveDataMigrator"/> either steps the body forward or the
+/// attempt ends as <see cref="LoginOutcome.Incompatible"/>, leaving the row untouched.
+/// </para>
 /// </remarks>
 public sealed class PersistentAuthenticator : ILoginAuthenticator
 {
     private readonly CharacterRepository _repository;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _clock;
+    private readonly ILogger<PersistentAuthenticator>? _logger;
 
     /// <summary>Creates the authenticator.</summary>
     /// <param name="repository">Character store.</param>
     /// <param name="hasher">Password hasher.</param>
     /// <param name="clock">Clock used for the document timestamp.</param>
-    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public PersistentAuthenticator(CharacterRepository repository, IPasswordHasher hasher, TimeProvider clock)
+    /// <param name="logger">Server log, or null to drop the document refusal line.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    public PersistentAuthenticator(
+        CharacterRepository repository,
+        IPasswordHasher hasher,
+        TimeProvider clock,
+        ILogger<PersistentAuthenticator>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(hasher);
@@ -47,6 +59,7 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
         _repository = repository;
         _hasher = hasher;
         _clock = clock;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -83,7 +96,24 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
 
             CharacterSaveData? saved = await _repository.LoadAsync(normalized, cancellationToken).ConfigureAwait(false);
 
-            return saved is null ? LoginResult.Rejected() : LoginResult.Success(saved);
+            if (saved is null)
+            {
+                return LoginResult.Rejected();
+            }
+
+            if (!SaveDataMigrator.TryPrepare(saved, out CharacterSaveData prepared, out SaveDataRefusal refusal))
+            {
+                _logger?.LogError(
+                    "Character {Name} could not be loaded: the stored document is version {Version}, this build reads up to {Current}, refusal {Refusal}.",
+                    normalized,
+                    saved.Version,
+                    CharacterSaveData.CurrentVersion,
+                    refusal);
+
+                return LoginResult.Unreadable();
+            }
+
+            return LoginResult.Success(prepared);
         }
         catch (OperationCanceledException)
         {
