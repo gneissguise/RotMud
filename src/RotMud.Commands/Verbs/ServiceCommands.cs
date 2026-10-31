@@ -34,11 +34,10 @@ namespace RotMud.Commands.Verbs;
 /// work rather than the buyer's.
 /// </para>
 /// <para>
-/// The voodoo service is present but always takes its cheap branch. The source
-/// calls <c>remove_voodoo</c> and charges a fifth of the price when no doll names
-/// the buyer, and this world has no doll object type yet, so nothing can name
-/// anybody. When the voodoo row lands, the full-price branch becomes reachable
-/// without touching these three commands.
+/// The voodoo service is the odd one out: the priest looks for a doll naming the buyer, which
+/// anybody may be carrying, and marks each one for decay. Finding one costs the full price and
+/// earns the line about the curses being destroyed soon; finding none costs a fifth and says so.
+/// The purse test uses the full price either way, because the source checks before it decides.
 /// </para>
 /// </remarks>
 public static class ServiceCommands
@@ -68,6 +67,9 @@ public static class ServiceCommands
 
     private const string NoDollsLine =
         "$n tells you '{aI couldn't find any voodoo dolls with your name.{x'";
+
+    private const string DollsFoundLine =
+        "$n tells you '{aThe voodoo curses on you will soon be destroyed.{x'";
 
     private static readonly string[] HealPrices =
     [
@@ -305,7 +307,7 @@ public static class ServiceCommands
 
         ch.Currency = ch.Currency.Subtract(Currency.FromSilver(service.Cost));
 
-        Act.Write(context, UtterLine, ActTarget.ToRoom, text: service.Words);
+        Act.Write(context.For(shopkeeper), UtterLine, ActTarget.ToRoom, text: service.Words);
 
         switch (service.Outcome)
         {
@@ -355,9 +357,9 @@ public static class ServiceCommands
         Service service,
         bool countsPlatinum)
     {
-        int charge = service.Cost / 5;
-
-        if (Spendable(ch, countsPlatinum) < charge)
+        // The purse test uses the full price even when the priest ends up charging a fifth,
+        // which is the source's order: the check sits above the branch that discounts.
+        if (Spendable(ch, countsPlatinum) < service.Cost)
         {
             Act.Write(context, NotEnoughGoldLine, ActTarget.ToChar, priest);
             return;
@@ -365,10 +367,19 @@ public static class ServiceCommands
 
         CommState.WaitState(ch, PulseConstants.PulseViolence);
 
-        ch.Currency = ch.Currency.Subtract(Currency.FromSilver(charge));
+        bool found = VoodooCommands.RemoveDolls(context.World, ch);
 
-        Act.Write(context, UtterLine, ActTarget.ToRoom, text: service.Words);
-        Act.Write(context, NoDollsLine, ActTarget.ToChar, priest);
+        ch.Currency = ch.Currency.Subtract(
+            Currency.FromSilver(found ? service.Cost : service.Cost / 5));
+
+        // The priest is the speaker here, not the buyer: the line names the priest and the
+        // buyer is the one who hears it.
+        Act.Write(context.For(priest), UtterLine, ActTarget.ToRoom, text: service.Words);
+        Act.Write(
+            context.For(priest),
+            found ? DollsFoundLine : NoDollsLine,
+            ActTarget.ToVictim,
+            ch);
     }
 
     /// <summary>

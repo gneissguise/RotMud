@@ -60,7 +60,7 @@ public static class CommandTable
         new("look", LookCommand.Execute, Positions.Resting, 0, 1, LogNormal, true),
         new("clan", ClanCommands.ClanTalk, Positions.Sleeping, 0, 1, LogNormal, true),
         new("music", ChannelCommands.MusicChannel, Positions.Sleeping, 0, 1, LogNormal, true),
-        new("mock", null, Positions.Resting, 0, 1, LogNormal, true),
+        new("mock", MockCommand.Execute, Positions.Resting, 0, 1, LogNormal, true),
         new("order", GroupCommands.Order, Positions.Resting, 0, 1, LogNormal, true),
         new("practice", PracticeCommand.Execute, Positions.Sleeping, 0, 1, LogNormal, true),
         new("rest", PositionCommands.Rest, Positions.Sleeping, 0, 1, LogNormal, true),
@@ -256,7 +256,7 @@ public static class CommandTable
         new("forget", PreferenceCommands.Forget, Positions.Sleeping, 0, 1, LogNormal, true),
         new("remembe", PreferenceCommands.RememberAbbreviated, Positions.Sleeping, 0, 1, LogNormal, false),
         new("remember", PreferenceCommands.Remember, Positions.Sleeping, 0, 1, LogNormal, true),
-        new("voodoo", null, Positions.Standing, 20, 1, LogNormal, true),
+        new("voodoo", VoodooCommands.Execute, Positions.Standing, 20, 1, LogNormal, true),
 
         // Immortal commands.
         new("advance", AdvanceCommand.Execute, Positions.Dead, 110, 1, LogAlways, true),

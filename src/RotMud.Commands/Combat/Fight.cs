@@ -272,6 +272,15 @@ public sealed partial class Fight
             return false;
         }
 
+        // A doll carrying the attacker's name makes the victim fair game below hero level,
+        // whatever the clans would otherwise say. This is the one hole in the player fight
+        // rules, and it is the whole point of the voodoo subsystem.
+        if ((victim.Level > 19 || (victim.Class >= Levels.TierClassMinimum && victim.Level > 14))
+            && VoodooCommands.IsVoodood(ch, victim))
+        {
+            return false;
+        }
+
         if ((victim.InRoom.Flags & RoomFlags.Safe) != 0)
         {
             SendToCharacter.WriteLine(context, "Not in this room.");
@@ -430,6 +439,12 @@ public sealed partial class Fight
         }
 
         if (((ulong)victim.Act & (ulong)PlayerFlags.Twit) != 0)
+        {
+            return false;
+        }
+
+        if ((victim.Level > 19 || (victim.Class >= Levels.TierClassMinimum && victim.Level > 14))
+            && VoodooCommands.IsVoodood(ch, victim))
         {
             return false;
         }
@@ -610,14 +625,73 @@ public sealed partial class Fight
         ArgumentNullException.ThrowIfNull(ch);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (ReferenceEquals(victim, ch) || victim.Position == Positions.Dead)
+        if (ReferenceEquals(victim, ch))
         {
             return;
         }
 
-        if (!ReferenceEquals(ch.InRoom, victim.InRoom))
+        if (ResolveSwing(ch, victim, damageType, secondary) is not Swing swing)
         {
             return;
+        }
+
+        if (!swing.Landed)
+        {
+            Damage(ch, victim, 0, swing.DamageType, swing.DamageClass, true);
+            return;
+        }
+
+        if (!Damage(ch, victim, swing.Damage, swing.DamageType, swing.DamageClass, true))
+        {
+            return;
+        }
+
+        if (swing.Wield is GameObject wield)
+        {
+            ApplyWeaponProcs(ch, victim, wield);
+        }
+
+        ReflectShields(ch, victim);
+    }
+
+    /// <summary>The numbers one swing produced, before anything is applied.</summary>
+    /// <param name="Wield">Weapon in hand, if any, so the caller can run its procs.</param>
+    /// <param name="Landed">Whether the attack roll beat the victim's armour.</param>
+    /// <param name="Damage">Damage rolled, or 0 for a miss.</param>
+    /// <param name="DamageType">Resolved message type, a skill slot or a <c>TYPE_HIT</c> offset.</param>
+    /// <param name="DamageClass">Damage class the armour slot and the immunity roll use.</param>
+    private readonly record struct Swing(
+        GameObject? Wield,
+        bool Landed,
+        int Damage,
+        int DamageType,
+        int DamageClass);
+
+    /// <summary>
+    /// Rolls one swing and reports its numbers without applying anything, which is what both
+    /// <c>one_hit</c> and <c>one_hit_mock</c> share.
+    /// </summary>
+    /// <param name="ch">Attacker.</param>
+    /// <param name="victim">Target.</param>
+    /// <param name="damageType">Skill slot, or <c>TYPE_UNDEFINED</c> for an ordinary blow.</param>
+    /// <param name="secondary">Whether the blow uses the secondary weapon.</param>
+    /// <returns>The swing, or null when the blow cannot happen at all.</returns>
+    /// <remarks>
+    /// The source writes this arithmetic twice, once in <c>one_hit</c> and once in
+    /// <c>one_hit_mock</c>, and the two bodies differ only in what they call at the end. The port
+    /// keeps one copy, so <c>mock</c> cannot report a number the real blow would not roll. Skill
+    /// training stays here rather than in the callers because the mock swing trains too.
+    /// </remarks>
+    private Swing? ResolveSwing(Character ch, Character victim, int damageType, bool secondary)
+    {
+        if (victim.Position == Positions.Dead)
+        {
+            return null;
+        }
+
+        if (!ReferenceEquals(ch.InRoom, victim.InRoom))
+        {
+            return null;
         }
 
         GameObject? wield = ch.GetEquipment(secondary ? WearSlots.WieldSecondary : WearSlots.Wield);
@@ -679,8 +753,7 @@ public sealed partial class Fight
 
         if (roll == 0 || (roll != 19 && roll < thac0 - victimArmor))
         {
-            Damage(ch, victim, 0, resolved, damageClass, true);
-            return;
+            return new Swing(wield, Landed: false, Damage: 0, resolved, damageClass);
         }
 
         int damage;
@@ -773,6 +846,20 @@ public sealed partial class Fight
             damage = damage * 3 / 2;
         }
 
+        if (damageType == CombatSkills.Backstab && wield is not null)
+        {
+            damage *= wield.Value[0] != 2
+                ? 2 + (ch.Level / 10)
+                : 2 + (ch.Level / 8);
+        }
+
+        if (damageType == CombatSkills.Circle && wield is not null)
+        {
+            damage *= wield.Value[0] != 2
+                ? 2 + (ch.Level / 15)
+                : 2 + (ch.Level / 12);
+        }
+
         damage += ch.DamRoll * Math.Min(100, skill) / 100;
 
         if (damage <= 0)
@@ -780,19 +867,7 @@ public sealed partial class Fight
             damage = 1;
         }
 
-        bool landed = Damage(ch, victim, damage, resolved, damageClass, true);
-
-        if (landed
-            && wield is not null
-            && !ReferenceEquals(victim, ch))
-        {
-            ApplyWeaponProcs(ch, victim, wield);
-        }
-
-        if (landed)
-        {
-            ReflectShields(ch, victim);
-        }
+        return new Swing(wield, Landed: true, damage, resolved, damageClass);
     }
 
     /// <summary>
@@ -988,23 +1063,7 @@ public sealed partial class Fight
             Act.Write(ContextFor(ch), "$n fades into existence.", ActTarget.ToRoom);
         }
 
-        if (dam > 1 && (victim.ShieldedBy & ShieldFlags.Sanctuary) != 0)
-        {
-            dam /= 2;
-        }
-
-        if (dam > 1 && ch is not null)
-        {
-            AlignmentBand attacker = CombatMath.AlignmentOf(ch);
-
-            if (((victim.ShieldedBy & ShieldFlags.ProtectEvil) != 0 && attacker == AlignmentBand.Evil)
-                || ((victim.ShieldedBy & ShieldFlags.ProtectGood) != 0 && attacker == AlignmentBand.Good))
-            {
-                dam -= dam / 4;
-            }
-        }
-
-        bool immune = false;
+        dam = ModifyDamage(dam, ch, victim);
 
         if (damageType >= AttackTable.TypeHit && ch is not null && !ReferenceEquals(ch, victim))
         {
@@ -1014,24 +1073,7 @@ public sealed partial class Fight
             }
         }
 
-        switch (CombatMath.CheckImmunity(victim, damageClass))
-        {
-            case DamageResponse.Immune:
-                immune = true;
-                dam = 0;
-                break;
-
-            case DamageResponse.Resistant:
-                dam -= dam / 3;
-                break;
-
-            case DamageResponse.Vulnerable:
-                dam += dam / 2;
-                break;
-
-            default:
-                break;
-        }
+        dam = ApplyImmunity(dam, victim, damageClass, out bool immune);
 
         if (show)
         {
@@ -1107,6 +1149,77 @@ public sealed partial class Fight
         WimpOut(victim, dam);
 
         return true;
+    }
+
+    /// <summary>
+    /// Applies the victim's damage modifiers, the <c>Damage modifiers.</c> block of
+    /// <c>damage</c> and <c>damage_mock</c>.
+    /// </summary>
+    /// <param name="dam">Damage after the two compression steps.</param>
+    /// <param name="ch">Attacker, or null for damage with no source.</param>
+    /// <param name="victim">Character being hurt.</param>
+    /// <returns>The modified damage.</returns>
+    /// <remarks>
+    /// A drunk victim shrugs off a tenth, sanctuary halves the blow, and protection from the
+    /// attacker's alignment takes a quarter. The three tests all read <c>dam &gt; 1</c>, so a
+    /// value that a previous step already zeroed is left alone, which is why the immunity roll
+    /// can safely run afterwards.
+    /// </remarks>
+    private static int ModifyDamage(int dam, Character? ch, Character victim)
+    {
+        if (dam > 1 && !victim.IsNpc && victim.Conditions[Conditions.Drunk] > 10)
+        {
+            dam = 9 * dam / 10;
+        }
+
+        if (dam > 1 && (victim.ShieldedBy & ShieldFlags.Sanctuary) != 0)
+        {
+            dam /= 2;
+        }
+
+        if (dam > 1 && ch is not null)
+        {
+            AlignmentBand attacker = CombatMath.AlignmentOf(ch);
+
+            if (((victim.ShieldedBy & ShieldFlags.ProtectEvil) != 0 && attacker == AlignmentBand.Evil)
+                || ((victim.ShieldedBy & ShieldFlags.ProtectGood) != 0 && attacker == AlignmentBand.Good))
+            {
+                dam -= dam / 4;
+            }
+        }
+
+        return dam;
+    }
+
+    /// <summary>
+    /// Applies the victim's immunity, resistance, or vulnerability, the
+    /// <c>check_immune</c> switch every damage routine runs.
+    /// </summary>
+    /// <param name="dam">Damage after the modifiers.</param>
+    /// <param name="victim">Character being hurt.</param>
+    /// <param name="damageClass">Damage class being tested.</param>
+    /// <param name="immune">Whether the victim is immune, which the message needs.</param>
+    /// <returns>The modified damage, which is zero for an immune victim.</returns>
+    private static int ApplyImmunity(int dam, Character victim, int damageClass, out bool immune)
+    {
+        switch (CombatMath.CheckImmunity(victim, damageClass))
+        {
+            case DamageResponse.Immune:
+                immune = true;
+                return 0;
+
+            case DamageResponse.Resistant:
+                immune = false;
+                return dam - (dam / 3);
+
+            case DamageResponse.Vulnerable:
+                immune = false;
+                return dam + (dam / 2);
+
+            default:
+                immune = false;
+                return dam;
+        }
     }
 
     /// <summary>

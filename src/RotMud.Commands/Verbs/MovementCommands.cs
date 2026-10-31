@@ -69,7 +69,12 @@ public static class MovementCommands
     /// <param name="context">Command context.</param>
     /// <param name="door">Direction index from 0 to 11.</param>
     /// <param name="quiet">Suppresses refusals and the arrival look, as followers do.</param>
-    public static void Move(in CommandContext context, int door, bool quiet)
+    /// <param name="echoes">
+    /// Whether the departure and arrival lines are sent. The source's own <c>quiet</c> flag
+    /// suppresses every message a move makes, which is what a voodoo throw needs: it prints its
+    /// own lines about the same move.
+    /// </param>
+    public static void Move(in CommandContext context, int door, bool quiet, bool echoes = true)
     {
         Character character = context.Character;
 
@@ -155,7 +160,7 @@ public static class MovementCommands
             return;
         }
 
-        if ((character.AffectedBy & AffectedBy.Sneak) == 0)
+        if (echoes && (character.AffectedBy & AffectedBy.Sneak) == 0)
         {
             WriteDeparture(context, Directions.Name(outlet));
         }
@@ -164,6 +169,12 @@ public static class MovementCommands
 
         character.LeaveRoom();
         destination.AddCharacter(character);
+
+        if (!echoes)
+        {
+            return;
+        }
+
         Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
 
         if (!quiet)

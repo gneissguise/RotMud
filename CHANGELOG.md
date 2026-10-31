@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `mock`. A swing that reports what it would have done without touching anybody: no fight
+  starts, no hit points move, and no parry, dodge, or shield block runs. Only a safe room and a
+  mobile victim are refused, and an immortal may measure anybody. The report names the attack
+  and the figure, and the figure is the one the real pipeline rolls, because both now share
+  one implementation.
+- `voodoo`, with `pin`, `trip`, and `throw`. A doll made by casting `voodoo` on a body part
+  carries the player's name, and holding it lets its owner work on that player: a pin, a trip,
+  or a gust of wind that throws them through a random exit or into a wall. Each action hangs a
+  one tick protection on the victim, so nobody can be worked twice in a row.
+- `is_voodood`, the one clause that lets a player attack another outside the clan rules: a
+  victim carrying a doll naming the attacker is fair game below hero level.
 - The jukebox. `play` asks a jukebox for a song by a prefix of its title, `play list` prints
   what the box carries, `play list artist` prints it in two columns, and `play loud` queues the
   song on a channel every listening player hears. `music.txt` is parsed at boot into sixteen
@@ -683,6 +694,18 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- Backstab and circle dealt a fraction of their damage. `one_hit` never applied the backstab
+  and circle multipliers the source applies after the victim's state, so both skills landed as
+  an ordinary blow. The figure is now the source's: two plus a level divisor, and a dagger
+  divisor when the weapon's class is two.
+- A drunk victim shrugged off nothing. `damage` had lost the tenth that `damage_mock` still
+  carries, so a drunk character took full damage while the mock reported the reduced figure.
+- The shopkeeper's service lines named the wrong character. `$n utters the words` and both
+  voodoo replies were written from the buyer's context, so the buyer was named as the priest;
+  they now speak from the priest's, as the source's `act` calls do.
+- The voodoo service always charged a fifth of the price and always said no doll was found,
+  because nothing could name a player. It now marks every doll naming the buyer for decay,
+  charges the full one platinum for it, and says the curses will soon be destroyed.
 - `create_object`'s jukebox reset was missing. The source gives a new jukebox five minus ones,
   and without that a box reads as playing song zero from line zero, so it refuses every queue as
   full and never plays. `GameObject` now fills those slots for that item type.
