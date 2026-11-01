@@ -785,6 +785,14 @@ generator that keeps answering the same value.
   `CHANGELOG.md`, then a Conventional Commit message. It forbids staging, committing, pushing, and
   rebasing on the user's behalf, and restates the subject, body, and footer rules the project
   already follows.
+- The roadmap was audited a third time, this time by reading the port instead of the C. Every
+  `<remarks>` block that still says "Deferred" was checked against the milestone it names, and four
+  clusters name a blocker that has since been built: the strength and dexterity columns of the
+  attack, damage, and armour macros; the sneak roll and the clan and owner clauses in the three
+  visibility predicates; five loose ends in `save`, `wear`, `affect_modify`, `equip_char`, and
+  regeneration; and the whole display layer that `look`, `inventory`, `equipment`, `who`, and
+  `score` share. A fifth gap came from diffing the prompt writer against `bust_a_prompt`: seven of
+  its eighteen tokens are missing. They are scheduled as milestones 2.84 to 2.87 and 3.7.
 
 ### Fixed
 
@@ -2227,3 +2235,20 @@ first for test-side reasons: the `noclan` row is level 107 so an immortal of 102
 the theft needed two clans plus a seven-level gap before `is_safe` would let the attempt through to the
 failure branch. A live boot reset 62 areas, 2803 mobiles and 2911 objects, and answered `/healthz` with
 200.
+2026-10-31: [Verified] - Third audit of the port against `ROT1_4Src`, reading the C# rather than the
+C. Every `<remarks>` block still marked "Deferred" was checked against the milestone it names, and
+four clusters name a blocker that has since been built: `CombatMath`'s `GET_HITROLL`, `GET_DAMROLL`,
+and `GET_AC` are missing the `str_app` and `dex_app` columns, so no attack roll, damage roll, or
+defence carries the strength or dexterity term; `Visibility` is missing `can_see`'s sneak roll, so
+`sneak` changes the move messages and not who can see the sneaker, and `can_see_room`,
+`room_is_private`, and `can_see_obj` are each missing one clause; five verbs and handlers are
+missing one mechanism apiece (`save` lag, the two-handed shield ladder, the strength weapon drop, the
+quest point award, and the two regeneration skill rolls); and the display layer is missing
+`show_char_to_char_0`'s status block, `show_char_to_char_1`'s equipment sheet and autopeek,
+`format_obj_to_char` and `show_list_to_char`, `who`'s clan bracket, and eight `score` lines. A fifth
+gap came from diffing `PromptWriter` against `bust_a_prompt`: `%X` prints `none`, `%e` ignores gates,
+`%r` ignores blindness and holylight, `%o` and `%z` print nothing where the source prints a space, and
+`%O` and `%R` print nothing at all.
+2026-10-31: [Modified] - Phase 2 is `[STATUS: IN PROGRESS]` again with milestones 2.84 to 2.87, and
+Phase 3 with 3.7. The remaining-work ledger gained a third subsection that records where in the port
+each gap is admitted, because the remark blocks are what made them invisible to a C-side diff.
