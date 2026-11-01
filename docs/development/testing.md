@@ -485,6 +485,13 @@ and re-parents a group. Two of those cases began as regressions: `follow <own na
 `order` blocks were both silently broken, because `RoomSearch` skips the searching character
 and because `ArgumentReader.Word` returns the word it reads rather than the remainder.
 
+`FollowerMovementTests` covers the tail of `move_char` and of `enter_exit`: a charmed companion
+dragged through an exit, a sleeping one stood up first, an uncharmed sleeper and another
+master's follower left where they are, a follower that cannot see the destination, the
+aggressive mobile held outside a law room by both routes, a follower's own follower arriving
+two steps behind, the circular move that drags nobody, and a corpus probe that walks a charmed
+mobile through the first open exit it finds in the shipped areas.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

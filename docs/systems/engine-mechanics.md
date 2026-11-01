@@ -506,8 +506,12 @@ trust, a curse or a no-recall room to anybody below that trust, and a room that 
 that the traveller cannot see; it then moves the traveller, brings the charmed followers through
 after them, spends a charge, and lets a spent gate fade where it stands.
 
-Deferred in travel: the `do_stand` a sleeping charmed follower gets before following, and the
-follow chain through a gate that moves with the traveller.
+A portal drags followers exactly the way a door does, since `enter_exit` repeats the tail of
+`move_char` with `enter_exit` in place of the recursive move: a charmed companion stands up if it
+was lying down, refuses to be carried into a law room when it is an aggressive mobile, and
+otherwise says `You follow $N.` and steps through. A gate carrying `GATE_GO_WITH` moves itself to
+the far side before its followers look for it, so it carries nobody, which is what the source
+does too.
 
 ### The affect tail
 
@@ -937,6 +941,24 @@ Following is what makes a mobile obedient: `order` only reaches a follower that 
 only from its own master, and it re-runs the line as that follower, so the follower's own
 permissions decide whether anything happens. A charmed follower that stops following loses the
 charm, which is why `stop_follower` strips the affect rather than only clearing the link.
+
+Following is also what makes a mobile move. The tail of `move_char` walks the room the mover just
+left and drags every occupant whose `master` is the mover, in this order:
+
+1. A charmed follower below `POS_STANDING` runs `do_stand` first, so a sleeping companion is on
+   its feet before the door closes behind it. An uncharmed follower gets no such help and is left
+   where it lies.
+2. A follower that is still not standing, or that cannot see the destination, stays behind.
+3. An `ACT_AGGRESSIVE` mobile is refused a `ROOM_LAW` destination: the mover reads
+   `You can't bring <follower> into the city.` and the mobile reads
+   `You aren't allowed in the city.`, and it stays where it is.
+4. Anyone left says `You follow $N.` and runs the same `move_char` with the follow flag set and
+   quiet clear, so its own arrival echoes and its own followers resolve in turn.
+
+The whole loop is skipped when the move finished in the room it started from, which is the
+source's "no circular follows" guard: without it, two rooms joined in both directions would
+bounce a follower back and forth for ever. `enter_exit` carries the same loop with itself in place
+of the recursive move, so a gate drags followers the way a door does.
 
 Three events break the web, and all three go through `Followers`:
 

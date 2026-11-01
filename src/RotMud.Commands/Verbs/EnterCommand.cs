@@ -25,8 +25,7 @@ namespace RotMud.Commands.World;
 /// spent and will fade once the last traveller is through.
 /// </para>
 /// <para>
-/// Deferred: the <c>do_stand</c> that a charmed follower asleep at the leader's feet gets before
-/// following, and the area-reset tick of the portal's own timer, which <c>obj_update</c> already
+/// Deferred: the area-reset tick of the portal's own timer, which <c>obj_update</c> already
 /// handles.
 /// </para>
 /// </remarks>
@@ -177,6 +176,11 @@ public static class EnterCommand
     /// <summary>
     /// Brings the charmed followers along, the chain at the end of <c>do_enter</c>.
     /// </summary>
+    /// <remarks>
+    /// The same shape as the tail of <c>move_char</c>: a charmed follower lying down stands
+    /// first, then follows through the portal with <c>enter_exit</c> in place of a move, and an
+    /// aggressive mobile is left behind rather than dragged into a law room.
+    /// </remarks>
     /// <param name="context">Command context.</param>
     /// <param name="leader">Character who stepped through.</param>
     /// <param name="oldRoom">Room they left.</param>
@@ -203,13 +207,25 @@ public static class EnterCommand
                 continue;
             }
 
-            if (!ReferenceEquals(follower.Master, leader) || follower.Position != Positions.Standing)
+            if (!ReferenceEquals(follower.Master, leader))
             {
                 continue;
             }
 
-            if (leader.InRoom is Room destination
-                && (destination.Flags & RoomFlags.Law) != 0
+            if ((follower.AffectedBy & AffectedBy.Charm) != 0
+                && follower.Position < Positions.Standing)
+            {
+                PositionCommands.Stand(context.For(follower), default);
+            }
+
+            if (follower.Position != Positions.Standing
+                || leader.InRoom is not Room destination
+                || !Visibility.CanSeeRoom(follower, destination))
+            {
+                continue;
+            }
+
+            if ((destination.Flags & RoomFlags.Law) != 0
                 && follower.IsNpc
                 && (follower.Act & ActFlags.Aggressive) != 0)
             {

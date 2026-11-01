@@ -14,12 +14,12 @@ namespace RotMud.Commands.Verbs;
 /// unreachable exits, closed doors with the pass-door exemption, charmed
 /// characters refusing to leave their master, private rooms, the guild-room
 /// refusal, the air and boat checks, sector-based movement cost with the flying,
-/// haste, and slow modifiers, exhaustion, and the arrival look.
+/// haste, and slow modifiers, exhaustion, the arrival look, and the follower
+/// tail that drags a charmed companion through the same door.
 /// </para>
 /// <para>
 /// Deferred: exit and entry MobProg triggers, portal objects as exits, the track
-/// ring buffer, follower recursion, and the sneak and invisibility gating of the
-/// leave message.
+/// ring buffer, and the sneak and invisibility gating of the leave message.
 /// </para>
 /// </remarks>
 public static class MovementCommands
@@ -170,18 +170,92 @@ public static class MovementCommands
         character.LeaveRoom();
         destination.AddCharacter(character);
 
-        if (!echoes)
+        if (echoes)
+        {
+            Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+
+            if (!quiet)
+            {
+                SendToCharacter.WriteBreak(context);
+                LookCommand.Execute(context, "auto");
+            }
+        }
+
+        // The source's "no circular follows" guard. A move that finishes where it
+        // started drags nobody, so two rooms joined in both directions cannot bounce
+        // a follower back and forth for ever.
+        if (ReferenceEquals(from, destination))
         {
             return;
         }
 
-        Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+        BringFollowers(context, from, outlet, destination);
+    }
 
-        if (!quiet)
+    /// <summary>
+    /// Brings the mover's followers through the same door, the tail of <c>move_char</c>.
+    /// </summary>
+    /// <remarks>
+    /// A follower whose master is the mover stands up first if it is charmed and lying
+    /// down, then follows when it can see where the mover went. An aggressive mobile is
+    /// refused entry to a law room and stays behind. Each follower runs this same method,
+    /// so a follower's own followers come along in turn.
+    /// </remarks>
+    /// <param name="context">Command context of the mover.</param>
+    /// <param name="from">Room the mover left.</param>
+    /// <param name="door">Exit slot the mover used, already shifted for alignment.</param>
+    /// <param name="destination">Room the mover arrived in.</param>
+    private static void BringFollowers(in CommandContext context, Room from, int door, Room destination)
+    {
+        Character leader = context.Character;
+        Character[] occupants = [.. Occupants(from)];
+
+        foreach (Character follower in occupants)
         {
-            SendToCharacter.WriteBreak(context);
-            LookCommand.Execute(context, "auto");
+            if (!ReferenceEquals(follower.Master, leader))
+            {
+                continue;
+            }
+
+            if ((follower.AffectedBy & AffectedBy.Charm) != 0
+                && follower.Position < Positions.Standing)
+            {
+                PositionCommands.Stand(context.For(follower), default);
+            }
+
+            if (follower.Position != Positions.Standing
+                || !Visibility.CanSeeRoom(follower, destination))
+            {
+                continue;
+            }
+
+            if ((destination.Flags & RoomFlags.Law) != 0
+                && follower.IsNpc
+                && (follower.Act & ActFlags.Aggressive) != 0)
+            {
+                Act.Write(context, "You can't bring $N into the city.", ActTarget.ToChar, follower);
+                Act.Write(context.For(follower), "You aren't allowed in the city.", ActTarget.ToChar);
+                continue;
+            }
+
+            Act.Write(context.For(follower), "You follow $N.", ActTarget.ToChar, leader);
+            Move(context.For(follower), door, quiet: false);
         }
+    }
+
+    /// <summary>Copies a room's occupants, since a follower leaves the room mid-loop.</summary>
+    /// <param name="room">Room to read.</param>
+    /// <returns>The occupants in the source's linked-list order.</returns>
+    private static List<Character> Occupants(Room room)
+    {
+        List<Character> occupants = [];
+
+        for (Character? occupant = room.People; occupant is not null; occupant = occupant.NextInRoom)
+        {
+            occupants.Add(occupant);
+        }
+
+        return occupants;
     }
 
     /// <summary>

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Followers that follow. A charmed companion, a charmed monster, and every pet now walks
+  through the door behind you: it stands up first if it was lying down, says `You follow ...`,
+  and arrives where you did. A monster that would be refused entry to a city is left outside it
+  instead of being dragged in, and stepping through a gate brings them along the same way.
 - The pet shop. A room flagged as a pet shop turns `list` and `buy` into a view of the mobiles
   in the room one vnum up, so Midgaard's shop now sells what it always said it did. A purchase
   charges `10 * level * level` through the haggle, refuses a second pet and a pet above the
@@ -2037,3 +2041,32 @@ the recursive document serialises through the source-generated context. The last
 buys a pet from the real Midgaard shop (room 3031, stock 3032), serialises the owner, and rebuilds
 the pet in a second world assembled from the same area files. A live boot reset 2803 mobiles and
 ran with no error logged.
+2026-10-31: [Implemented] - Milestone 2.78, the follower tail of `move_char` (`act_move.c:287`) and of
+`enter_exit` (`act_move.c:498`). `MovementCommands.Move` now runs `BringFollowers` after the mover's
+arrival echo and look: it snapshots the room the mover left, and for each occupant whose `master` is
+the mover it stands a charmed follower below `POS_STANDING` up through `PositionCommands.Stand`, then
+follows when the follower is standing and `Visibility.CanSeeRoom` allows the destination, refusing an
+`ACT_AGGRESSIVE` mobile a `ROOM_LAW` destination with the source's two lines, and otherwise writing
+`You follow $N.` and recursing into `Move` with `quiet` clear. An uncharmed follower is never stood up,
+which is the source's own `IS_AFFECTED(fch, AFF_CHARM)` test. The recursion passes on the door the
+mover actually used, already shifted by the evil-alignment preference, because `move_char` mutates its
+own `door` before the loop. The circular guard sits where the source puts it, after the look and before
+the loop, so a move that ends in the room it started in drags nobody. The loop lives in
+`MovementCommands` rather than in `Followers` because it recurses back into `Move`.
+2026-10-31: [Modified] - `EnterCommand.Followers` gains the two tests it was missing against the source:
+the `do_stand` for a charmed follower lying down, and `Visibility.CanSeeRoom` on the destination. Its
+deferral note in the class documentation is retired, since the only thing still outstanding there is
+the area-reset tick of the portal's own timer, which `obj_update` already handles.
+2026-10-31: [Architectural Decision] - A gate carrying `GATE_GO_WITH` still carries no followers. It
+moves itself to the far side before the followers look for it, so their own `enter` finds nothing to
+step through, and the source behaves identically because `enter_exit` looks the portal up in the room
+the follower is still standing in. This is fidelity, not a deferral, and it is now recorded as such in
+`docs/systems/engine-mechanics.md`.
+2026-10-31: [Verified] - 12 new tests in `FollowerMovementTests` take the suite to 2911: the charmed
+follower dragged through an exit, the sleeper stood up first, the uncharmed sleeper and another
+master's follower left behind, the follower that cannot see a `HEROES_ONLY` destination while a hero
+mover can, the aggressive mobile held outside a `ROOM_LAW` room by both the exit and the portal, a
+follower's own follower arriving two steps behind, the circular move, and a corpus probe that walks a
+charmed mobile through the first open exit in the shipped areas. Every case that asserts a follower
+stayed behind also asserts the mover arrived, so none of them can pass on a refused move. A live boot
+reset 2803 mobiles and 2909 objects and answered `/healthz` with 200.
