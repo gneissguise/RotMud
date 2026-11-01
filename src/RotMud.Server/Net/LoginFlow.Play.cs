@@ -245,6 +245,10 @@ public sealed partial class LoginFlow
         // The world-aware overload rebuilds the carried objects as well as the character.
         save.ApplyTo(character, _world);
 
+        // clear_char stamps logon when the struct is allocated, which for a player is the
+        // session they arrive on: the clock this session adds runs from here.
+        PlayerClock.StampSession(character, _clock.GetUtcNow().ToUnixTimeSeconds());
+
         Room? room = _world.GetRoom(ResolveRoomVnum(save, preferredVnum));
 
         if (room is null && _world.Rooms.Count > 0)

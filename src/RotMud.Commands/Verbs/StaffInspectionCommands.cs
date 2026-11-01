@@ -7,6 +7,7 @@ using RotMud.Commands.Lookup;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Verbs;
 
@@ -434,9 +435,14 @@ public static class StaffInspectionCommands
 
         if (!victim.IsNpc)
         {
+            long now = context.World.NowSeconds;
+
             SendToCharacter.WriteLine(
                 context,
-                $"Timer: {victim.Timer}");
+                $"Age: {PlayerClock.Age(victim, now)}"
+                + $"  Played: {PlayerClock.HoursPlayed(victim, now)}"
+                + $"  Last Level: {victim.LastLevel}"
+                + $"  Timer: {victim.Timer}");
         }
 
         SendToCharacter.WriteLine(context, $"Act: {FlagNames.Act((ulong)victim.Act)}");

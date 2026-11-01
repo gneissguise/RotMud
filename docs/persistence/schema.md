@@ -201,6 +201,11 @@ Rules:
 - **`stun` is a round counter**, not a vital. It is an `int` with no maximum.
 - **Currency is 3-tier.** Platinum, gold, and silver only. `Currency.Normalize`
   runs before save so no field exceeds its base: silver < 100, gold < 100.
+- **Played time is a banked counter.** `played` and `lastLevel` are the source's
+  `Plyd` and `LLev` keys, both whole numbers. The bank is raised at write time by
+  adding the session that is ending, so nothing has to be flushed on a logout. The
+  session's own start, `logon`, is deliberately absent: it is a host timestamp for
+  the current connection, not part of the character.
 - **Skills are a dense `learned` array.** `CharacterSaveData.Learned` holds one
   percentage per `skill_table` slot, in table order, because the generated table
   is fixed at build time and a slot index is what every skill check needs. A

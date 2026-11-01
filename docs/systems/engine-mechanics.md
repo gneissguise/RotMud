@@ -1176,6 +1176,32 @@ from the host clock, so a restart never changes the world's date or its sun phas
 `weather` report the clock and the sky, and a shopkeeper's opening and closing hours are read
 off it.
 
+### The player clock
+
+The game clock is the world's, and the player clock is the host's. Three numbers make it up,
+all of them on the character:
+
+| Field | Meaning | Saved |
+| --- | --- | --- |
+| `Played` | whole seconds banked by earlier sessions | `Plyd` |
+| `Logon` | host time at which this session began | no |
+| `LastLevel` | played hours at the most recent level change | `LLev` |
+
+Elapsed time is `Played + (now - Logon)`, and every reader recomputes it rather than storing
+it, which is why a save never has to touch the in-memory totals. `Logon` is stamped when the
+character is attached at login, the equivalent of `clear_char` setting it as the struct is
+allocated. `Played` is only raised when the character file is written, so two saves in one
+session write the same total twice instead of counting the gap twice.
+
+`score` reports the age as `17 + elapsed / 72000`, so twenty hours of play is one year and a
+character starts at seventeen. `stat` reports all four numbers, the age, the played hours, the
+last level stamp, and the idle timer, on one line. `advance_level` and its quiet counterpart
+both stamp `LastLevel` from the elapsed hours before they roll anything, so a level changes the
+stamp as well as the vitals.
+
+`APPLY_AGE` reads as though it should shift the age and does not: `affect_modify` is a bare
+`break` for that location, and the port keeps the same no-op.
+
 ### The tick and the noon rollover
 
 The tick is one pass of `update_handler` at 240 pulses, sixty seconds, and it runs in a fixed

@@ -150,9 +150,24 @@ public sealed class MudWorld
 
     /// <summary>
     /// Clock the display commands read for their wall-clock lines, such as the system time
-    /// <c>time</c> reports. Nothing in the simulation may read it.
+    /// <c>time</c> reports, and the one the player clock takes its stamps from.
     /// </summary>
+    /// <remarks>
+    /// The game's own clock is <see cref="WorldTime"/> and does not read this: a real minute is a
+    /// game hour whatever the host says. Nothing else in the simulation may read it.
+    /// </remarks>
     public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    /// <summary>
+    /// The clock as Unix epoch seconds, the port's stand-in for the source's
+    /// <c>current_time</c> global.
+    /// </summary>
+    /// <remarks>
+    /// Every reader of played time and board stamps wants seconds since the epoch, and
+    /// <c>GET_AGE</c>, <c>advance_level</c>, and <c>fwrite_char</c> all take them from
+    /// <c>current_time</c> the same way.
+    /// </remarks>
+    public long NowSeconds => Clock.GetUtcNow().ToUnixTimeSeconds();
 
     /// <summary>
     /// When the server started, the <c>str_boot_time</c> that <c>time</c> reports. The default

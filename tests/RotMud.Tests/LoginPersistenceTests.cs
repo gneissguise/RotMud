@@ -230,6 +230,47 @@ public class LoginPersistenceTests
         await harness.CreateAsync("Ameroth", "hunter2");
 
     [Fact]
+    public async Task ANewCharacterStampsTheSessionAndTheSheetReadsTheAgeBack()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        _ = await LoginCreate(harness);
+
+        Character character = harness.Session.Character!;
+
+        // clear_char stamps logon when the struct is allocated, so the clock starts here.
+        Assert.True(character.Logon > 0);
+        Assert.Equal(0, character.Played);
+
+        string sheet = CommandFixtures.Run(harness.World, character, "score");
+
+        Assert.Contains("Level {B1{x,  {B17{x years old.", sheet, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASaveAfterALoginBanksTheSessionItJustSpent()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        _ = await LoginCreate(harness);
+
+        Character character = harness.Session.Character!;
+        long now = harness.World.NowSeconds;
+
+        // Two banked hours plus the hour this session has run for.
+        character.Played = 7_200;
+        character.Logon = now - 3_600;
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(
+            character,
+            DateTimeOffset.FromUnixTimeSeconds(now));
+
+        Assert.Equal(10_800, save.Played);
+    }
+
+    [Fact]
     public async Task CreationReportsThePromptsInSourceOrder()
     {
         using TempDatabase database = new();

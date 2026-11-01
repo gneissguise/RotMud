@@ -144,7 +144,7 @@ public static class SkillImprove
             ch.SetLearned(skill, Math.Min(learned + gain, Mastery));
         }
 
-        ExperienceGrant grant = Experience.Grant(ch, ExperiencePerRating * rating, random);
+        ExperienceGrant grant = Experience.Grant(ch, ExperiencePerRating * rating, random, speaker.World.NowSeconds);
         LevelUps.Announce(speaker, ch, grant);
 
         return true;

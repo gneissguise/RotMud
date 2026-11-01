@@ -738,6 +738,40 @@ public sealed class Character
     public bool Hastimer { get; set; }
 
     /// <summary>
+    /// Whole seconds played, matching <c>char_data.played</c>. Saved as <c>Plyd</c>.
+    /// </summary>
+    /// <remarks>
+    /// The banked total only. A live session adds its own time through
+    /// <see cref="Logon"/>, and the sum is what reaches the file, so saving twice in one
+    /// session writes the same total twice instead of counting the gap twice.
+    /// <see cref="Progression.PlayerClock"/> does all of the arithmetic.
+    /// </remarks>
+    public long Played { get; set; }
+
+    /// <summary>
+    /// Unix epoch seconds at which the current session began, matching
+    /// <c>char_data.logon</c>. Zero when the character has no session, which is every mobile.
+    /// </summary>
+    /// <remarks>
+    /// Stamped when the character is attached at login and left alone afterwards. It is
+    /// not saved: the accumulated total in <see cref="Played"/> replaces it, so the next
+    /// login starts from a fresh stamp.
+    /// </remarks>
+    public long Logon { get; set; }
+
+    /// <summary>
+    /// Played hours at the most recent level change, matching
+    /// <c>pcdata-&gt;last_level</c>. Saved as <c>LLev</c>.
+    /// </summary>
+    /// <remarks>
+    /// Set by <see cref="Progression.PlayerClock.StampLastLevel"/> at the end of every
+    /// <c>advance_level</c> and <c>advance_level_quiet</c>, and read by <c>stat</c>. A
+    /// freshly rolled character has zero, which is also the source's signal for the full
+    /// <c>reset_char</c> pass.
+    /// </remarks>
+    public long LastLevel { get; set; }
+
+    /// <summary>
     /// The four <c>COND_*</c> counters, matching <c>pcdata-&gt;condition</c>. Order is
     /// <see cref="Conditions.Drunk"/>, <see cref="Conditions.Full"/>,
     /// <see cref="Conditions.Thirst"/>, and <see cref="Conditions.Hunger"/>.

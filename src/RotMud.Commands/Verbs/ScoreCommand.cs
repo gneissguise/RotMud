@@ -13,7 +13,7 @@ namespace RotMud.Commands.Verbs;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Kept: the title line, level and trust, race, sex, and class, the vitals, the five
+/// Kept: the title line, level and age, trust, race, sex, and class, the vitals, the five
 /// attributes with their current effective value, the three currency tiers, the
 /// experience line with the amount still needed, the position line, and all four
 /// armour-class ratings with the source's thresholds.
@@ -24,9 +24,9 @@ namespace RotMud.Commands.Verbs;
 /// source matters more here than saving an allocation.
 /// </para>
 /// <para>
-/// Deferred with the systems they depend on: age and play time, the practice and
-/// training counters, carried count and weight, wimpy, the drunk, thirst, and hunger
-/// conditions, and the immortal holy-light block.
+/// Deferred with the systems they depend on: the practice and training counters, carried
+/// count and weight, wimpy, the drunk, thirst, and hunger conditions, and the immortal
+/// holy-light block.
 /// </para>
 /// </remarks>
 public static class ScoreCommand
@@ -43,7 +43,10 @@ public static class ScoreCommand
         string suffix = character.IsNpc ? ", the mobile." : character.Title;
 
         SendToCharacter.WriteLine(context, "{xYou are {G" + character.Name + "{x" + suffix + "{x");
-        SendToCharacter.WriteLine(context, "{xLevel {B" + VerbText.Number(character.Level) + "{x.");
+        SendToCharacter.WriteLine(
+            context,
+            "{xLevel {B" + VerbText.Number(character.Level) + "{x,  {B"
+            + VerbText.Number(PlayerClock.Age(character, context.World.NowSeconds)) + "{x years old.");
 
         if (character.Trust != character.Level)
         {

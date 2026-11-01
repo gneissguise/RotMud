@@ -515,6 +515,16 @@ descriptor. `WhoCommandTests` pins the `[{GQ{x] ` marker, the `who` description 
 and class columns, the global quest line above the count, and a mobile being left out of the count
 that the source takes from the descriptor list.
 
+`PlayerClockTests` covers time played without a socket, because every routine on the clock takes the
+timestamp as an argument: the age at five points of the twenty-hour year, a banked total with a live
+session on top of it, a session that runs backwards being clamped, a character who was never stamped
+reporting only the bank, the partial hour being truncated, the session stamp leaving the bank alone,
+the level stamp using the whole total rather than the bank and being skipped when no clock is given,
+the save banking the session without mutating the character, two saves in one session writing the
+same total, a mobile staying at zero, and the save round trip restoring both keys. `LoginPersistenceTests`
+then drives the real path: a character created through every login state has a `Logon` stamp and a
+`score` sheet that reads seventeen, and a save after that login carries the session it has spent.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

@@ -100,6 +100,24 @@ public sealed class StaffInspectionCommandTests
     }
 
     [Fact]
+    public void Stat_CharacterShowsTheAgePlayedHoursAndLastLevel()
+    {
+        Fixture f = new();
+        Character staff = f.Staff("Staffer");
+        Character victim = f.Player("Victim", f.Room, 12);
+
+        // Twelve banked hours plus twelve this session is twenty four played, which is one
+        // whole year of age on top of the seventeen every character starts at.
+        victim.Played = 43_200;
+        victim.Logon = f.World.NowSeconds - 43_200;
+        victim.LastLevel = 8;
+
+        string output = f.Run(staff, "stat char victim");
+
+        Assert.Contains("Age: 18  Played: 24  Last Level: 8  Timer: 0", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Stat_CharacterReportsAMobileAsOne()
     {
         Fixture f = new();

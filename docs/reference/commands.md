@@ -326,11 +326,12 @@ the verb it points at.
   count. `who` runs the same noon housekeeping `count` does. Deferred: the clan bracket between
   the quest marker and the flags, and the pager.
   `MudWorld.PeakPlayers` holds that counter, and `count` and `who` are what roll it over.
-- `score` is the `do_score` port: the title line, level and effective trust,
+- `score` is the `do_score` port: the title line, level and age, effective trust,
   race, sex, and class, the vitals, the five attributes at their current
   effective value, the three currency tiers, the experience line with the amount
   still needed, the position line, and the four armour ratings with the source's
-  thresholds. Deferred: age, the practice and training counters, carried count
+  thresholds. The age is `PlayerClock.Age`, which is seventeen plus one year per
+  twenty hours of play. Deferred: the practice and training counters, carried count
   and weight, wimpy, the drunk, thirst, and hunger conditions, and the immortal
   holy-light block.
 - `time` is the `do_time` port: the twelve-hour face with am and pm, the day name
@@ -639,7 +640,9 @@ the verb it points at.
 - `StaffInspectionCommands` is `stat`, `memory`, `dump`, `mwhere`, `owhere`, and `string`. `stat`
   dispatches `room`, `obj`, `char`, and `mob`, and tries a bare word as an object, then a
   character, then a room. The three dumps print one field per line, with the flag vectors named
-  through `FlagNames` and the affects listed as the source lists them. `memory` reports the loaded
+  through `FlagNames` and the affects listed as the source lists them. A character dump reports
+  `Age`, played hours, `Last Level`, and the idle timer on one line, from the player clock, and a
+  mobile reports no age at all. `memory` reports the loaded
   table counts and the managed heap; `dump` queues the same numbers to `mem.txt` through the
   report channel and says nothing, because the pulse loop may not write to the disk. `mwhere` with
   no argument lists the players on, showing a switched body as the puppeteer behind it. `string`

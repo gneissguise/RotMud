@@ -496,7 +496,7 @@ public static class StaffRecordCommands
         {
             SendToCharacter.Write(context, victim, RaiseLine);
             victim.Level++;
-            LevelUp.Apply(victim, context.Generator);
+            LevelUp.Apply(victim, context.Generator, context.World.NowSeconds);
             victim.Title = CharacterCreation.TitleFor(victim);
         }
 

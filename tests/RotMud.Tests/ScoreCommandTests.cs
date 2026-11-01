@@ -37,7 +37,7 @@ public class ScoreCommandTests
         string text = sink.TextFor(actor);
 
         Assert.Contains("You are {GTester{x the Swordpupil{x", text, StringComparison.Ordinal);
-        Assert.Contains("Level {B1{x.", text, StringComparison.Ordinal);
+        Assert.Contains("Level {B1{x,  {B17{x years old.", text, StringComparison.Ordinal);
         Assert.Contains("You have scored {C250{x exp. You need {C1750{x exp to level.", text, StringComparison.Ordinal);
     }
 
@@ -161,5 +161,32 @@ public class ScoreCommandTests
         new Interpreter().Execute(new CommandContext(actor, world, sink), "sc");
 
         Assert.Contains("You are {GTester{x the Swordpupil{x", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Execute_ShowsTheAgeFromThePlayedClock()
+    {
+        (MudWorld world, Character actor, RecordingSink sink) = Setup();
+
+        // Forty banked hours is two years, so the sheet reads nineteen.
+        actor.Played = 144_000;
+        ScoreCommand.Execute(new CommandContext(actor, world, sink), "");
+
+        Assert.Contains("Level {B1{x,  {B19{x years old.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Execute_CountsTheCurrentSessionInTheAge()
+    {
+        (MudWorld world, Character actor, RecordingSink sink) = Setup();
+
+        long now = world.NowSeconds;
+
+        // Twenty banked hours plus another twenty this session is the year after next.
+        actor.Played = 72_000;
+        actor.Logon = now - 72_000;
+        ScoreCommand.Execute(new CommandContext(actor, world, sink), "");
+
+        Assert.Contains("Level {B1{x,  {B19{x years old.", sink.TextFor(actor), StringComparison.Ordinal);
     }
 }

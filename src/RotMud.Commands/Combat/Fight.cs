@@ -1908,7 +1908,7 @@ public sealed partial class Fight
             phrase.Append("{B experience points.{x");
             SendToCharacter.WriteLine(ContextFor(gch), phrase.Text);
 
-            ExperienceGrant grant = Experience.Grant(gch, experience, _random);
+            ExperienceGrant grant = Experience.Grant(gch, experience, _random, ContextFor(gch).World.NowSeconds);
             LevelUps.Announce(ContextFor(gch), gch, grant);
 
             ZapMisalignedObjects(ch);

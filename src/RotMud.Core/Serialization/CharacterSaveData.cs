@@ -4,6 +4,7 @@ using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
+using RotMud.Core.Progression;
 
 namespace RotMud.Core.Serialization;
 
@@ -306,6 +307,27 @@ public sealed record CharacterSaveData
     public long Silver { get; init; }
 
     /// <summary>
+    /// Whole seconds played including the session, the <c>Plyd</c> key from
+    /// <c>fwrite_char</c> (<c>save.c:249</c>).
+    /// </summary>
+    /// <remarks>
+    /// <c>fwrite_char</c> writes <c>played + (current_time - logon)</c> rather than the bare
+    /// counter, which is why a save mid-session carries the time spent so far without
+    /// mutating the live character. The reader accepts the long <c>Played</c> spelling too.
+    /// </remarks>
+    public long Played { get; init; }
+
+    /// <summary>
+    /// Played hours at the last level change, the <c>LLev</c> key (<c>save.c:340</c>).
+    /// </summary>
+    /// <remarks>
+    /// Also readable as <c>LastLevel</c>, both of which the source accepts. Nothing derives
+    /// it from <see cref="Played"/> on load: a character who has not levelled since the last
+    /// save keeps the older stamp, which is what <c>stat</c> is meant to show.
+    /// </remarks>
+    public long LastLevel { get; init; }
+
+    /// <summary>
     /// Carried objects, worn ones included, with containers nested.
     /// </summary>
     /// <remarks>
@@ -428,6 +450,8 @@ public sealed record CharacterSaveData
             Platinum = character.Currency.Platinum,
             Gold = character.Currency.Gold,
             Silver = character.Currency.Silver,
+            Played = PlayerClock.ElapsedSeconds(character, savedAt.ToUnixTimeSeconds()),
+            LastLevel = character.LastLevel,
             Learned = character.Learned,
             KnownGroups = character.KnownGroups,
             NoteReadStamps = character.NoteReadStamps,
@@ -636,6 +660,8 @@ public sealed record CharacterSaveData
         vitals.Clamp();
 
         character.Currency = new Currency(Platinum, Gold, Silver);
+        character.Played = Played;
+        character.LastLevel = LastLevel;
     }
 
     /// <summary>

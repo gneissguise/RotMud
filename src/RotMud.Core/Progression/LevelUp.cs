@@ -30,8 +30,8 @@ public readonly record struct LevelGain(int HitPoints, int Mana, int Movement, i
 /// The title is the caller's job, because only the caller knows whether the level was
 /// raised or lowered: every caller sets it through
 /// <see cref="CharacterCreation.TitleFor"/> after calling <see cref="Apply"/>, which is
-/// what <c>advance_level</c> does. Deferred: the <c>last_level</c> timestamp and the
-/// separate permanent pools, which the port does not track.
+/// what <c>advance_level</c> does. Deferred: the separate permanent pools, which the port
+/// does not track.
 /// </para>
 /// </remarks>
 public static class LevelUp
@@ -52,13 +52,28 @@ public static class LevelUp
     /// <summary>Applies one level's vital gain to a character.</summary>
     /// <param name="character">Character gaining a level.</param>
     /// <param name="random">Gameplay generator, seeded in tests.</param>
+    /// <param name="nowSeconds">
+    /// Unix epoch seconds for the <c>last_level</c> stamp, or 0 when the caller has no
+    /// clock, which leaves the stamp alone.
+    /// </param>
     /// <returns>The gain, for the level message.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="random"/> is null.</exception>
-    public static LevelGain Apply(Character character, Random random)
+    /// <remarks>
+    /// <c>advance_level</c> and <c>advance_level_quiet</c> both open by stamping
+    /// <c>last_level</c> from the played hours so far, before they roll anything. The stamp
+    /// is skipped when no clock is supplied, because a level without a wall clock cannot
+    /// name the hour it happened at.
+    /// </remarks>
+    public static LevelGain Apply(Character character, Random random, long nowSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
+
+        if (nowSeconds > 0)
+        {
+            PlayerClock.StampLastLevel(character, nowSeconds);
+        }
 
         LevelGain gain = Compute(character, random);
         ref Vitals vitals = ref character.Vitals;

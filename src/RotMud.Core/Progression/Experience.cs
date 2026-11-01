@@ -105,9 +105,13 @@ public static class Experience
     /// <param name="character">Character receiving the experience.</param>
     /// <param name="gain">Experience to add; a negative value drains experience.</param>
     /// <param name="random">Gameplay generator passed to each level's vital roll.</param>
+    /// <param name="nowSeconds">
+    /// Unix epoch seconds for each level's <c>last_level</c> stamp, or 0 when the caller has
+    /// no clock.
+    /// </param>
     /// <returns>The levels gained and the resulting experience.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public static ExperienceGrant Grant(Character character, long gain, Random random)
+    public static ExperienceGrant Grant(Character character, long gain, Random random, long nowSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
@@ -129,7 +133,7 @@ public static class Experience
         {
             character.Level++;
             character.Title = CharacterCreation.TitleFor(character);
-            gained.Add(LevelUp.Apply(character, random));
+            gained.Add(LevelUp.Apply(character, random, nowSeconds));
         }
 
         return new ExperienceGrant(gained, character.Experience);
