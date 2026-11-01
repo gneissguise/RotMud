@@ -189,9 +189,11 @@ public static class WhoCommand
         string race = RaceTable.At(candidate.Race)?.WhoName ?? "     ";
         string className = ClassCode(candidate.Class);
 
-        // The quest marker sits between the bracket and the flags, which is where the source
-        // puts it and where the clan bracket would follow.
+        // The quest marker sits between the bracket and the flags, and the clan column follows
+        // it, which is the order the source builds. A character in no clan adds nothing at all,
+        // because the source only writes the column inside its clan branch.
         string quest = candidate.OnQuest ? "[{GQ{x] " : "";
+        string clan = candidate.Clan != 0 ? InformationCommands.ClanColumn(candidate) : "";
 
         // The ghost tag is the only badge that depends on who is reading: a character hidden in
         // the mist shows a tag to a reader at or above their own level, and to nobody else.
@@ -209,12 +211,12 @@ public static class WhoCommand
         if (candidate.WhoDescription.Length > 0)
         {
             return "[" + level + " " + candidate.WhoDescription + "] "
-                + quest + flags + candidate.Name + title;
+                + quest + clan + flags + candidate.Name + title;
         }
 
         // [%3d %-6s %s] from the source: the level is right aligned and the race left aligned.
         return "[" + level + " " + race.PadRight(6, ' ') + " " + className + "] "
-            + quest + flags + candidate.Name + title;
+            + quest + clan + flags + candidate.Name + title;
     }
 
     /// <summary>

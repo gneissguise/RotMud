@@ -24,7 +24,7 @@ public class ObjectCommandTests
             Vnum = vnum,
             Name = name,
             ShortDescription = shortDescription,
-            Description = "",
+            Description = "Something is here.",
             ItemType = itemType,
             WearFlags = wear,
             Weight = weight,

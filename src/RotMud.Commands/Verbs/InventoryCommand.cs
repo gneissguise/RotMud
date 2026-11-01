@@ -11,15 +11,14 @@ namespace RotMud.Commands.Verbs;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Kept: the header, then one line per carried object in list order, with a
-/// <c>(count)</c> suffix on a container that holds more than one item, which is the part
-/// of <c>show_list_to_char</c> a player actually reads.
+/// Kept: the header, then one line per carried object in list order, with the markers
+/// <see cref="ObjectList.Format"/> adds and the merging and <c>Nothing.</c> tail the source's
+/// <c>show_list_to_char</c> supplies.
 /// </para>
 /// <para>
-/// The listing itself is <see cref="ObjectList"/>, which <c>look in</c> shares.
-/// Deferred: colouring by item type, merging identical items into a single line, the
-/// nested <c>show_obj_to_char</c> block that describes a container's contents, and the
-/// pager.
+/// The listing itself is <see cref="ObjectList"/>, which the peek skill, <c>look in</c>, and
+/// the equipment sheet share. Deferred: the nested <c>show_obj_to_char</c> block that describes
+/// a container's contents, and the pager.
 /// </para>
 /// </remarks>
 public static class InventoryCommand

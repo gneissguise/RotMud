@@ -221,6 +221,39 @@ public class WhoCommandTests
     }
 
     [Fact]
+    public void Execute_PlacesTheClanBracketAfterTheQuestMarker()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+        Character questing = CreatePlayer(world, room, "Ameroth", 3);
+
+        questing.OnQuest = true;
+        questing.Clan = 2;
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        // Row 2 is a clan, so the bracket sits between the quest marker and the flags; the
+        // colour itself depends on the row's independence and player-killing flags.
+        string text = sink.TextFor(viewer);
+
+        Assert.Contains("[{GQ{x] [{", text, StringComparison.Ordinal);
+        Assert.Contains("Unused {x] Ameroth the Tester", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Execute_GivesAClanlessPlayerNoClanColumn()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+        CreatePlayer(world, room, "Ameroth", 3);
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        // Row zero of the clan table holds blanks, so a clanless player must not inherit them.
+        Assert.Contains("] Ameroth the Tester", sink.TextFor(viewer), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Execute_ShowsTheWhoDescriptionInPlaceOfRaceAndClass()
     {
         (MudWorld world, Room room, RecordingSink sink) = CreateWorld();

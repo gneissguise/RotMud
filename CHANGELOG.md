@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A character in the room now reads with their status attached. A bracket of letters, or
+  parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
+  translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
+  shield, holy, glowing with evil or good to a viewer who can detect it, and on a quest. `AFK`,
+  `Wizi`, and `TWIT` ride along, a standing player shows their title unless you are brief or
+  seated, and furniture is named with the right preposition.
+- Looking at somebody now shows their elemental shields, the full `is using:` sheet walked in
+  wear order, and, for an observer who set `autopeek` and makes the roll, a free look inside
+  their inventory that also trains the skill.
+- Object lists carry the same markers as rooms: `inventory`, `look in`, `peek`, and the
+  equipment sheet mark invisible, hidden, evil, blessed, magical, glowing, humming, and quest
+  objects, coalesce identical lines into one with a count when combining is on, and say
+  `Nothing.` when there is nothing.
+- `who` shows the clan column between the quest marker and the status flags, in the colour the
+  clan table gives it.
+- `score` reports practices and training sessions, the carried count and weight against both
+  caps, the wimpy threshold, the drunk, thirsty, and hungry flags, the immortal wizinvis
+  block, the hit and damage rolls from level fifteen, the alignment band, the quest point
+  total, and any outstanding clan invitation.
 - A two-handed weapon and a shield no longer fit together. A warrior wielding a great sword is
   told their hands are tied up, and a shield already worn stops a two-hander being wielded. Mage
   and wizard are exempt from the start, and cleric, priest, and strider grow out of it at level
@@ -2318,3 +2337,21 @@ the tick can spend it on `SkillImprove.Check` at the source's multiplier of 8, w
 place the dependency runs Core to Commands rather than back. `save` now charges
 `4 * PULSE_VIOLENCE` and both quit paths charge `25 * PULSE_VIOLENCE`; the quit lag is inert
 because the session closes on the next line, and that is recorded rather than skipped. 3019 tests.
+
+2026-10-31: [Implemented] - The display layer. `CharacterAffixes.Status` builds `show_char_to_char_0`'s
+block in both forms, a bracket whose twelve dots the flags overwrite and a word form for
+players who set `long`, with the empty check comparing the bracket against its untouched
+template. `LookCommand.WriteCharacterLine` now prefixes it, appends the title of a standing
+player when the viewer is not brief and not seated, and gives each position a verb and a bare
+tail, because a standing character with no furniture says ` is here.` rather than ` is
+standing here.`; furniture is named with the preposition its flags select. `ShowCharacter`
+follows the condition line with the icy, fiery, and crackling shields, the worn sheet walked
+in `WearSlots.Order` and gated by `can_see_obj`, and the automatic peek that spends
+`SkillImprove.Check` at the source's multiplier of 4. `ObjectList` gained
+`format_obj_to_char` in both forms and a `show_list_to_char` that merges identical lines into
+a two-column count for a mobile or combining viewer, so `inventory` and `look in` now match
+the source and say `Nothing.` when empty; the count the first cut appended to a container was
+a port invention. `do_who` gained the clan column, gated on the character having a clan
+because row zero holds blanks, and `InformationCommands.ClanColumn` became `internal` so
+`who` and `whois` share one builder. `score` gained the practice, carrying, wimpy, condition,
+wizinvis, roll, alignment, quest point, and clan invitation lines. 3056 tests.

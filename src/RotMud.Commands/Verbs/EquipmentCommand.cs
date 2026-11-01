@@ -18,8 +18,8 @@ namespace RotMud.Commands.Verbs;
 /// object. An empty sheet says <c>Nothing.</c>
 /// </para>
 /// <para>
-/// Deferred: the <c>format_obj_to_char</c> decorations (the invisible, glowing, and
-/// humming markers), which arrive with the affects system.
+/// Each line carries the <c>format_obj_to_char</c> markers through
+/// <see cref="ObjectList.Format"/>, so an invisible, glowing, or humming piece is named as such.
 /// </para>
 /// </remarks>
 public static class EquipmentCommand
@@ -48,7 +48,9 @@ public static class EquipmentCommand
 
             SendToCharacter.WriteLine(
                 context,
-                Visibility.CanSeeObject(character, item) ? item.ShortDescription : "something.");
+                Visibility.CanSeeObject(character, item)
+                    ? ObjectList.Format(character, item, shortForm: true)
+                    : "something.");
         }
 
         if (!found)

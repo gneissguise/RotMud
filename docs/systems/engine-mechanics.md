@@ -1868,6 +1868,45 @@ guards the player file format the port does not have.
 `ML` gate, which is `MAX_LEVEL`, and neither `fwrite_char` nor `fread_char` mentions the flag, so the
 right lapses on the next login exactly as it does in the source.
 
+### The display layer
+
+Everything a player reads about a character or an object goes through three routines in
+`act_info.c`, and all three come in two forms. A viewer without `COMM_LONG` sees a bracket whose
+dots the set flags overwrite, and a viewer who set `long` sees the same facts spelled out as
+parenthesised words.
+
+The character block (`show_char_to_char_0`) fills twelve slots: invisible, hide, charm, pass door,
+faerie fire, the ice, fire, and shock shields, the evil and good auras, sanctuary, and the quest
+marker. The auras are the odd pair: they need the viewer to carry the matching detection, so two
+people looking at the same character see different letters. `CharacterAffixes.Status` copies the
+template, overwrites the slots, and drops the whole bracket when nothing was written, which is how
+the source tests the string against its own template. `AFK` and `Wizi` follow the bracket in both
+forms and sit outside it, and `TWIT` follows both branches.
+
+The position clause is the part that does not generalise. A standing character with no furniture
+says ` is here.`, not ` is standing here.`, so each position carries a verb for the furniture case and
+a whole tail for the floor case. Furniture is named with the preposition its `value[2]` flags select:
+`at`, `on`, or `in`.
+
+The character view (`show_char_to_char_1`) ends with the elemental shield lines, the worn sheet, and
+the automatic peek. The sheet walks `where_order` rather than slot order and skips anything the
+viewer cannot see. The peek is free: an observer who set `autopeek` and makes the skill roll reads
+the target's inventory, and that is the only way this half of the skill ever trains, because the
+`peek` command itself is a different code path.
+
+The object form (`format_obj_to_char`) has its own bracket of seven slots: invisible, evil with
+detect evil, blessed with detect good, magical with detect magic, glow, hum, and quest. It rejects an
+object with no long description even when only the short one was asked for, so a listing can only
+show objects an area file actually described. `show_list_to_char` then drops worn and invisible
+objects, merges identical lines for a mobile or combining viewer, and puts a two column count where
+an unmerged line carries five spaces. `inventory`, `look in`, `peek`, and the `is using:` sheet all
+share it.
+
+Two of the sheets carry columns of their own. `who` writes the clan column between the quest marker
+and the status flags, and only for a character who has a clan, because row zero of the clan table
+holds blanks. `score` builds its remaining lines straight from `do_score`, including the alignment
+band, which shares a line with the alignment number from level ten.
+
 
 ## 13. Invariants
 

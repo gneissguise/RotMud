@@ -370,9 +370,15 @@ public static class InformationCommands
     /// The <c>clandat</c> column: a bare clan name for an unaffiliated
     /// character, and a bracketed, coloured one for a member.
     /// </summary>
+    /// <remarks>
+    /// <c>who</c> and <c>whois</c> share it because the source builds the column once, and the
+    /// colour says the same thing in both places: red for an independent clan, bright and dim
+    /// blue for a player-killing one, and bright and dim magenta for a peaceful one, with the
+    /// brighter shade marking the clan leader.
+    /// </remarks>
     /// <param name="candidate">Character being described.</param>
     /// <returns>The column, which is empty for a character in no clan.</returns>
-    private static string ClanColumn(Character candidate)
+    internal static string ClanColumn(Character candidate)
     {
         ClanData clan = ClanTable.At(candidate.Clan);
 

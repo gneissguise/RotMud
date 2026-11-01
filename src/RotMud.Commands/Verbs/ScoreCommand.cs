@@ -1,6 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Verbs;
@@ -14,20 +15,18 @@ namespace RotMud.Commands.Verbs;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Kept: the title line, level and age, trust, race, sex, and class, the vitals, the five
-/// attributes with their current effective value, the three currency tiers, the
-/// experience line with the amount still needed, the position line, and all four
-/// armour-class ratings with the source's thresholds.
+/// Kept: the title line, level and age, trust, race, sex, and class, the vitals, the practice
+/// and training counters, the carried count and weight against both caps, the five
+/// attributes with their current effective value, the three currency tiers, the experience
+/// line with the amount still needed, wimpy, the drunk, thirst, and hunger flags, the position
+/// line, all four armour-class ratings with the source's thresholds, the immortal
+/// wizinvis block, the hit and damage rolls from level fifteen, the alignment band, the quest
+/// point total, and the outstanding clan invitation.
 /// </para>
 /// <para>
 /// A sheet is one line per field, so the text is built with ordinary string
 /// concatenation: this runs once per typed command, not once per pulse, and readable
 /// source matters more here than saving an allocation.
-/// </para>
-/// <para>
-/// Deferred with the systems they depend on: the practice and training counters, carried
-/// count and weight, wimpy, the drunk, thirst, and hunger conditions, and the immortal
-/// holy-light block.
 /// </para>
 /// </remarks>
 public static class ScoreCommand
@@ -61,11 +60,172 @@ public static class ScoreCommand
 
         WriteRaceLine(context, character);
         WriteVitals(context, character);
+        WritePractices(context, character);
+        WriteCarrying(context, character);
         WriteAttributes(context, character);
         WriteCurrency(context, character);
         WriteExperience(context, character);
+        WriteWimpy(context, character);
+        WriteConditions(context, character);
         WritePosition(context, character);
         WriteArmour(context, character);
+        WriteImmortalFlags(context, character);
+        WriteCombatRolls(context, character);
+        WriteAlignment(context, character);
+        WriteQuestPoints(context, character);
+        WriteClanInvitation(context, character);
+    }
+
+    private static void WritePractices(in CommandContext context, Character character)
+    {
+        SendToCharacter.WriteLine(
+            context,
+            "{xYou have {B" + VerbText.Number(character.Practice)
+            + "{x practices and {B" + VerbText.Number(character.Train)
+            + "{x training sessions.");
+    }
+
+    private static void WriteCarrying(in CommandContext context, Character character)
+    {
+        // Both sides of the weight comparison are in tenths of a pound in the source, which
+        // divides them on the way out.
+        SendToCharacter.WriteLine(
+            context,
+            "{xYou are carrying {G" + VerbText.Number(character.CarryNumber)
+            + "{x/{B" + VerbText.Number(character.CarryCapacityNumber)
+            + "{x items with weight {G" + VerbText.Number(character.CarryWeight / 10)
+            + "{x/{B" + VerbText.Number(character.CarryCapacityWeight / 10)
+            + "{x pounds.");
+    }
+
+    private static void WriteWimpy(in CommandContext context, Character character)
+    {
+        if (character.Wimpy != 0)
+        {
+            SendToCharacter.WriteLine(
+                context,
+                "Wimpy set to " + VerbText.Number(character.Wimpy) + " hit points.");
+        }
+    }
+
+    private static void WriteConditions(in CommandContext context, Character character)
+    {
+        if (character.IsNpc)
+        {
+            return;
+        }
+
+        // The source reads zero as empty for thirst and hunger and anything above ten as drunk,
+        // so one unit of slack on either end of a counter is not yet a complaint.
+        if (character.Conditions[Conditions.Drunk] > 10)
+        {
+            SendToCharacter.WriteLine(context, "{yYou are drunk.{x");
+        }
+
+        if (character.Conditions[Conditions.Thirst] == 0)
+        {
+            SendToCharacter.WriteLine(context, "{yYou are thirsty.{x");
+        }
+
+        if (character.Conditions[Conditions.Hunger] == 0)
+        {
+            SendToCharacter.WriteLine(context, "{yYou are hungry.{x");
+        }
+    }
+
+    private static void WriteImmortalFlags(in CommandContext context, Character character)
+    {
+        if (!character.IsImmortal)
+        {
+            return;
+        }
+
+        bool holyLight = ((ulong)character.Act & (ulong)PlayerFlags.HolyLight) != 0;
+        string line = "Holy Light: " + (holyLight ? "on" : "off");
+
+        if (character.InvisLevel != 0)
+        {
+            line += "  Invisible: level " + VerbText.Number(character.InvisLevel);
+        }
+
+        if (character.IncogLevel != 0)
+        {
+            line += "  Incognito: level " + VerbText.Number(character.IncogLevel);
+        }
+
+        SendToCharacter.WriteLine(context, line);
+    }
+
+    private static void WriteCombatRolls(in CommandContext context, Character character)
+    {
+        if (character.Level < 15)
+        {
+            return;
+        }
+
+        SendToCharacter.WriteLine(
+            context,
+            "{xHitroll: {G" + VerbText.Number(CombatMath.HitRoll(character))
+            + "{x  Damroll: {G" + VerbText.Number(CombatMath.DamRoll(character))
+            + "{x.");
+    }
+
+    private static void WriteAlignment(in CommandContext context, Character character)
+    {
+        int alignment = character.Alignment;
+
+        string band = alignment switch
+        {
+            > 900 => "{Wangelic{x.",
+            > 700 => "{Wsaintly{x.",
+            > 350 => "{wgood{x.",
+            > 100 => "kind.",
+            > -100 => "neutral.",
+            > -350 => "mean.",
+            > -700 => "{revil{x.",
+            > -900 => "{Rdemonic{x.",
+            _ => "{Rsatanic{x.",
+        };
+
+        // The number and the band share one line: the source writes the field without a
+        // newline and then opens the sentence right after it.
+        if (character.Level >= 10)
+        {
+            SendToCharacter.WriteLine(
+                context,
+                "{xAlignment: {B" + VerbText.Number(alignment) + "{x.  {xYou are " + band);
+            return;
+        }
+
+        SendToCharacter.WriteLine(context, "{xYou are " + band);
+    }
+
+    private static void WriteQuestPoints(in CommandContext context, Character character)
+    {
+        if (character.QuestPoints == 0)
+        {
+            return;
+        }
+
+        SendToCharacter.WriteLine(
+            context,
+            "{xYou have {M" + VerbText.Number(character.QuestPoints) + "{x quest "
+            + (character.QuestPoints == 1 ? "point." : "points."));
+    }
+
+    private static void WriteClanInvitation(in CommandContext context, Character character)
+    {
+        if (character.Invited == 0)
+        {
+            return;
+        }
+
+        ClanData clan = ClanTable.At(character.Invited);
+        string colour = clan.PlayerKill ? "B" : "M";
+
+        SendToCharacter.WriteLine(
+            context,
+            "{RYou have been invited to join clan {x[{" + colour + clan.WhoName + "{x]");
     }
 
     private static void WriteRaceLine(in CommandContext context, Character character)

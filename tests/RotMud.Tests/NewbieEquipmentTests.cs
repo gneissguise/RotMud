@@ -13,7 +13,7 @@ public class NewbieEquipmentTests
             Vnum = vnum,
             Name = "object",
             ShortDescription = shortDescription,
-            Description = "",
+            Description = "Something lies here.",
         };
 
     private static MudWorld CreateWorldWithObjects(bool includeMaps = true)
@@ -159,24 +159,29 @@ public class NewbieEquipmentTests
     }
 
     [Fact]
-    public void Inventory_AnnotatesAContainerWithItsContentCount()
+    public void Inventory_ShowsAContainerWithoutItsContents()
     {
         (MudWorld world, Character actor, RecordingSink sink) = Setup(includeMaps: false);
         NewbieEquipment.GiveSurvivalPack(world, actor);
 
         InventoryCommand.Execute(new CommandContext(actor, world, sink), "");
 
-        Assert.Contains("(7)", sink.TextFor(actor), StringComparison.Ordinal);
+        string text = sink.TextFor(actor);
+
+        // The count the first cut appended to a container was a port invention: the source
+        // lists what the character carries and nothing about what the containers hold.
+        Assert.Contains("a survival pack", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("a loaf of bread", text, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Inventory_WithNothingCarried_ShowsOnlyTheHeader()
+    public void Inventory_WithNothingCarried_SaysNothing()
     {
         (MudWorld world, Character actor, RecordingSink sink) = Setup();
 
         InventoryCommand.Execute(new CommandContext(actor, world, sink), "");
 
-        Assert.Equal("You are carrying:\n", sink.TextFor(actor));
+        Assert.Equal("You are carrying:\nNothing.\n", sink.TextFor(actor));
     }
 
     [Fact]

@@ -807,7 +807,7 @@ public class PlayerUtilityCommandTests
                 Vnum = 5700 + World.GameObjects.Count,
                 Name = name,
                 ShortDescription = "a " + name,
-                Description = "",
+                Description = "A " + name + " lies here.",
                 ItemType = itemType,
                 WearFlags = wear,
                 Weight = 1,
