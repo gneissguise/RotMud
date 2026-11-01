@@ -116,20 +116,50 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 ---
 
 ## 11. Living Documentation Maintenance (ROADMAP.md & CHANGELOG.md)
-- **Mandatory on Every Change:** Whenever a feature is implemented, changed, or removed, update both `ROADMAP.md` and `CHANGELOG.md` in the same change. A task is not complete until both files reflect the work.
-- **ROADMAP.md (living plan):**
+- **Mandatory on Every Change:** Whenever a feature is implemented, changed, or removed, update `ROADMAP.md` and `CHANGELOG.md` in the same change. A task is not complete until both files reflect the work.
+- **ROADMAP.md (the plan):**
   - Check off the matching milestone (`- [ ]` -> `- [x]`), or mark it `- [/]` while in progress.
   - Update the phase marker (`[STATUS: NOT STARTED | IN PROGRESS | COMPLETE]`).
-  - Append a chronological entry under `# Changelog & Architectural Decisions` using `YYYY-MM-DD: [Implemented|Modified|Removed|Architectural Decision] - Description`.
-- **CHANGELOG.md (versioned history):**
-  - Add entries under `## [Unreleased]` using Keep a Changelog categories: `Added`, `Changed`, `Removed`, `Fixed`, `Security`.
+  - Keep milestone text, dependencies, and the remaining-work ledger current. History does not go here.
+- **CHANGELOG.md (the one log):**
+  - Append a chronological entry under `## Development log` using `YYYY-MM-DD: [Implemented|Modified|Removed|Architectural Decision|Verified] - Description`.
+  - Add player-visible changes under `## [Unreleased]` using Keep a Changelog categories: `Added`, `Changed`, `Removed`, `Fixed`, `Security`.
   - Move entries into a versioned section only when a release is cut.
 - **Never Rewrite History:** Superseded decisions receive a new `[Architectural Decision]` entry instead of editing old ones.
-- **Scope:** Documentation updates are part of the change, not an optional follow-up.
+- **Scope:** Documentation updates are part of the change, not an optional follow-up. The commit message comes after them, per section 12.
 
 ---
 
-## 12. Source Fidelity Contract (ROT1_4Src)
+## 12. Commit Message, Last
+
+Green tests and updated docs are not the finish line: the change is finished when the commit
+message that describes it is ready. Keep that order, and do not skip a step.
+
+1. `dotnet build` is clean and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` passes.
+2. `ROADMAP.md` and `CHANGELOG.md` are updated (section 11).
+3. A Conventional Commit message for the finished change is proposed.
+
+- **Never commit, push, stage, or rebase on your own.** Do not run `git add`, `git commit`, `git push`, or `git rebase` unless the user asks for it. Present the message and the commands so the user reviews and runs them.
+- **Format:** `<type>(<scope>): <summary>`, imperative mood, lowercase, no trailing period, subject of 72 characters or fewer.
+- **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`.
+- **Scopes:** the affected area, for example `core`, `io`, `commands`, `scripting`, `server`, `tests`, `docs`, `persistence`, `spells`, `specials`. Omit it when the change covers the whole repository.
+- **No milestone numbers in the subject.** The checkbox in `ROADMAP.md` is where a milestone belongs. Write `fix(commands): resolve kic to kick before kill`, not `fix(commands): resolve kic to kick (4.1)`.
+- **Body:** one to three lines saying why the change was needed, wrapped near 75 characters, separated from the subject by one blank line. Omit it when the subject already says why.
+- **Footer:** `BREAKING CHANGE:` only when a public shape genuinely changes.
+- **One commit per change.** A mixed bag of refactor, feature, and docs edits in one message hides all three.
+
+Example:
+
+```text
+fix(combat): apply the backstab and circle multipliers
+
+one_hit never applied the two bonuses after the victim's state, so both
+skills landed as an ordinary blow.
+```
+
+---
+
+## 13. Source Fidelity Contract (ROT1_4Src)
 
 These are the C-side contracts the port must honor. Where the C source and an earlier draft disagree, the C source wins.
 - **Area section dispatch (`boot_db`, `db.c`):** `$`, `AREA`, `AREADATA`, `HELPS`, `MOBOLD`, `MOBILES`, `MOBPROGS`, `OBJOLD`, `OBJECTS`, `RESETS`, `ROOMS`, `SHOPS`, `SOCIALS`, `SPECIALS`.
@@ -144,7 +174,7 @@ These are the C-side contracts the port must honor. Where the C source and an ea
 
 ---
 
-## 13. Licensing Contract (Do Not Regress)
+## 14. Licensing Contract (Do Not Regress)
 
 RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The MIT licence in `LICENSE` covers only the original C# code; the upstream terms bind the whole repository and every running instance. Read `THIRD-PARTY-NOTICES.md` before touching anything in this list.
 - **`ROT1_4Src/` is read-only ground truth.** Never edit it, and never regenerate or reformat it, so the original copyright notices and licence files keep shipping with the build.

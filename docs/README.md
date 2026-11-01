@@ -135,7 +135,7 @@ disagree, either the code or the document must be corrected in the same change.
 - Update a document in the same change as the code or area behavior it
   describes.
 - When a documented constant changes, update every table that repeats it.
-- When a design contract is superseded, record the decision in `ROADMAP.md`
-  and correct the document; do not leave both versions in place.
+- When a design contract is superseded, record the decision under `## Development log`
+  in `CHANGELOG.md` and correct the document; do not leave both versions in place.
 - Before committing, check relative links, fenced code blocks, and dashes.
 
