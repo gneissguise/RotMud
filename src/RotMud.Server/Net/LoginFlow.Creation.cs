@@ -18,11 +18,12 @@ namespace RotMud.Server.Net;
 /// </para>
 /// <para>
 /// Deferred: the customization branch (<c>CON_DEFAULT_CHOICE</c> through
-/// <c>CON_PICK_WEAPON</c>) and the group and skill assignment that follows, since
-/// the engine has no skill, group, or object system yet. Race attribute scores
-/// are also absent: <c>pc_race_table.stats</c> has nowhere to live until
-/// attributes exist. A finished character therefore goes straight to play, with
-/// the race's flag vectors, size, sex, class, and alignment applied.
+/// <c>CON_PICK_WEAPON</c>), which needs the group cost table and the
+/// <c>parse_gen_groups</c> menu. Everything an uncustomized character receives is
+/// applied: the race record carries its attribute scores and its bonus groups, and
+/// <see cref="CharacterCreation.Finish"/> grants the basic group, the class base
+/// group, and recall at fifty percent. A finished character therefore goes straight
+/// to play, with the race's flag vectors, size, sex, class, and alignment applied.
 /// </para>
 /// </remarks>
 public sealed partial class LoginFlow

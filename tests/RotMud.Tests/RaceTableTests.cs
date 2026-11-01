@@ -1,5 +1,7 @@
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Tests;
 
@@ -111,4 +113,136 @@ public class RaceTableTests
                 race.Form);
         }
     }
+
+    [Fact]
+    public void Races_CarryTheirBonusSkillGroups()
+    {
+        // pc_race_table[].skills, const.c:721. A race with an empty group list omits the
+        // initialiser, which is the source's single empty slot.
+        Assert.Empty(RaceTable.Lookup("human")!.Skills);
+        Assert.Equal(["sneak", "hide"], RaceTable.Lookup("elf")!.Skills);
+        Assert.Equal(["berserk"], RaceTable.Lookup("dwarf")!.Skills);
+        Assert.Equal(["bash", "fast healing"], RaceTable.Lookup("giant")!.Skills);
+        Assert.Empty(RaceTable.Lookup("pixie")!.Skills);
+        Assert.Equal(["sneak", "hide"], RaceTable.Lookup("halfling")!.Skills);
+        Assert.Equal(["fast healing"], RaceTable.Lookup("halforc")!.Skills);
+        Assert.Equal(["sneak", "hide"], RaceTable.Lookup("goblin")!.Skills);
+        Assert.Empty(RaceTable.Lookup("halfelf")!.Skills);
+        Assert.Empty(RaceTable.Lookup("avian")!.Skills);
+        Assert.Empty(RaceTable.Lookup("gnome")!.Skills);
+        Assert.Equal(["fast healing"], RaceTable.Lookup("draconian")!.Skills);
+        Assert.Equal(["enhanced damage"], RaceTable.Lookup("centaur")!.Skills);
+        Assert.Empty(RaceTable.Lookup("gnoll")!.Skills);
+        Assert.Equal(["second attack"], RaceTable.Lookup("heucuva")!.Skills);
+        Assert.Equal(["meditation"], RaceTable.Lookup("kenku")!.Skills);
+        Assert.Equal(["enhanced damage"], RaceTable.Lookup("minotaur")!.Skills);
+        Assert.Empty(RaceTable.Lookup("satyr")!.Skills);
+        Assert.Equal(["fast healing"], RaceTable.Lookup("titan")!.Skills);
+    }
+
+    [Fact]
+    public void EveryBonusSkillGroupIsASkillTableRow()
+    {
+        foreach (PlayerRace race in RaceTable.Playable)
+        {
+            // The source sized the group list at five, and every name it holds is also a
+            // skill, which is why group_add resolves it through the skill half of its lookup.
+            Assert.True(race.Skills.Length <= 5);
+
+            foreach (string name in race.Skills)
+            {
+                Assert.True(SkillTable.Lookup(name) > 0, name);
+            }
+        }
+    }
+}
+
+public class RaceSkillTests
+{
+    [Fact]
+    public void Creation_GrantsTheRaceBonusGroups()
+    {
+        Character elf = NewCharacter("elf");
+        SkillGrants.GrantStartingSkills(elf);
+
+        Assert.True(elf.KnowsSkill(SkillTable.Lookup("sneak")));
+        Assert.True(elf.KnowsSkill(SkillTable.Lookup("hide")));
+
+        Character giant = NewCharacter("giant");
+        SkillGrants.GrantStartingSkills(giant);
+
+        Assert.True(giant.KnowsSkill(SkillTable.Lookup("bash")));
+        Assert.True(giant.KnowsSkill(SkillTable.Lookup("fast healing")));
+    }
+
+    [Fact]
+    public void Creation_LeavesARaceWithoutBonusGroupsAlone()
+    {
+        Character human = NewCharacter("human");
+        SkillGrants.GrantStartingSkills(human);
+
+        Assert.False(human.KnowsSkill(SkillTable.Lookup("sneak")));
+        Assert.False(human.KnowsSkill(SkillTable.Lookup("hide")));
+    }
+
+    [Fact]
+    public void AStoredDocumentWithoutTheRaceGroupsGainsThemOnLoad()
+    {
+        CharacterSaveData stored = Stored("elf", learned: []);
+
+        Assert.True(SaveDataMigrator.TryPrepare(stored, out CharacterSaveData prepared, out _));
+
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("sneak")]);
+        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("hide")]);
+    }
+
+    [Fact]
+    public void AStoredDocumentKeepsSkillTrainingItAlreadyHas()
+    {
+        int sneak = SkillTable.Lookup("sneak");
+        int[] learned = new int[SkillTable.Count];
+        learned[sneak] = 40;
+
+        Assert.True(SaveDataMigrator.TryPrepare(Stored("elf", learned), out CharacterSaveData prepared, out _));
+
+        Assert.Equal(40, prepared.Learned[sneak]);
+        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("hide")]);
+    }
+
+    [Fact]
+    public void AStoredDocumentForARaceWithoutGroupsIsLeftAlone()
+    {
+        int[] learned = new int[SkillTable.Count];
+        CharacterSaveData stored = Stored("human", learned);
+
+        Assert.True(SaveDataMigrator.TryPrepare(stored, out CharacterSaveData prepared, out _));
+
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+        Assert.Same(stored.Learned, prepared.Learned);
+    }
+
+    private static Character NewCharacter(string raceName)
+    {
+        Character character = new(0, "Tester")
+        {
+            Race = RaceTable.Lookup(raceName)!.Index,
+            Class = 3,
+            Sex = 1,
+            PermStats = [13, 13, 13, 13, 13],
+        };
+
+        return character;
+    }
+
+    private static CharacterSaveData Stored(string raceName, int[] learned) =>
+        new()
+        {
+            Version = 1,
+            Name = "Tester",
+            Race = RaceTable.Lookup(raceName)!.Index,
+            Class = 3,
+            Sex = 1,
+            Learned = learned,
+        };
 }

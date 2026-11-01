@@ -1,3 +1,5 @@
+using RotMud.Core.Domain;
+
 namespace RotMud.Core.Serialization;
 
 /// <summary>Why a stored character document cannot be loaded.</summary>
@@ -50,13 +52,22 @@ public static class SaveDataMigrator
     /// produces, so the table reads as a chain rather than a list of edits.
     /// </summary>
     /// <remarks>
-    /// The only step so far stamps the version. Every field that has been added since the
-    /// contract was written travels with a default, so a version zero body needs nothing
-    /// else; the step exists so the first real shape change has one obvious place to land.
+    /// <para>
+    /// Version 1 only stamps the version. Every field added since the contract was written
+    /// travels with a default, so a version zero body needs nothing else; the step exists so
+    /// the first real shape change has one obvious place to land, and version 2 is that change.
+    /// </para>
+    /// <para>
+    /// Version 2 carries the race bonus groups, which <c>fread_char</c> re-grants on every
+    /// load for the source's own benefit (<c>save.c:742</c>). Here it is a one-time repair
+    /// instead: a body written before the column existed lacks the skills a race grants, and
+    /// stepping the document once is enough because the grant is written back on the next save.
+    /// </para>
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
         (1, StampVersionOne),
+        (2, GrantRaceSkills),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -120,4 +131,45 @@ public static class SaveDataMigrator
 
     private static CharacterSaveData StampVersionOne(CharacterSaveData document) =>
         document with { Version = 1 };
+
+    /// <summary>
+    /// Grants the race's bonus skills to a body that predates the column.
+    /// </summary>
+    /// <remarks>
+    /// A skill already at or above one percent is left alone, which is the same guard
+    /// <c>group_add</c> applies, so a character who has since trained sneak keeps the training.
+    /// The learned array is grown to the current skill table first, because a document written
+    /// before a skill row was added is shorter than the table.
+    /// </remarks>
+    private static CharacterSaveData GrantRaceSkills(CharacterSaveData document)
+    {
+        if (RaceTable.At(document.Race) is not { } race || race.Skills.Length == 0)
+        {
+            return document with { Version = 2 };
+        }
+
+        int[] learned = new int[Math.Max(document.Learned.Length, SkillTable.Count)];
+        document.Learned.CopyTo(learned, 0);
+
+        bool granted = false;
+
+        foreach (string name in race.Skills)
+        {
+            int skill = SkillTable.Lookup(name);
+
+            if (skill <= 0 || learned[skill] != 0)
+            {
+                continue;
+            }
+
+            learned[skill] = 1;
+            granted = true;
+        }
+
+        return document with
+        {
+            Version = 2,
+            Learned = granted ? learned : document.Learned,
+        };
+    }
 }

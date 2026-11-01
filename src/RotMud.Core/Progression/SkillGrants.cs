@@ -73,9 +73,9 @@ public static class SkillGrants
     }
 
     /// <summary>
-    /// Grants everything a new character of a class knows: the basic group, the class
-    /// base group, and recall at fifty percent, which is what <c>nanny</c> does before
-    /// it offers the customization branch.
+    /// Grants everything a new character of a race and a class knows: the race's bonus
+    /// groups, the basic group, the class base group, and recall at fifty percent, which
+    /// is what <c>nanny</c> does before it offers the customization branch.
     /// </summary>
     /// <param name="character">Character being created.</param>
     public static void GrantStartingSkills(Character character)
@@ -85,6 +85,16 @@ public static class SkillGrants
         if (character.IsNpc)
         {
             return;
+        }
+
+        // nanny grants these at CON_GET_NEW_RACE, several prompts before the class is
+        // known, and none of them is charged to the creation point total.
+        if (RaceTable.At(character.Race) is { } race)
+        {
+            foreach (string skill in race.Skills)
+            {
+                Add(character, skill);
+            }
         }
 
         Add(character, BasicGroup);

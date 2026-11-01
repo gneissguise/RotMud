@@ -4,9 +4,8 @@ namespace RotMud.Core.Domain;
 
 /// <summary>One playable race from <c>race_table</c> and <c>pc_race_table</c>.</summary>
 /// <remarks>
-/// The race flag contributions are what <c>nanny</c> copies onto a new character
-/// at <c>CON_GET_NEW_RACE</c>. Attribute scores and bonus skill groups are absent
-/// because the engine has no stat or skill system yet.
+/// The race flag contributions, the starting attributes, and the bonus skill groups are
+/// what <c>nanny</c> copies onto a new character at <c>CON_GET_NEW_RACE</c>.
 /// </remarks>
 public sealed record PlayerRace
 {
@@ -42,6 +41,17 @@ public sealed record PlayerRace
     /// as a percentage.
     /// </summary>
     public required int[] ClassExperienceMultiplier { get; init; }
+
+    /// <summary>
+    /// The bonus skill groups from <c>pc_race_table.skills</c>, in source order.
+    /// </summary>
+    /// <remarks>
+    /// The source stores a fixed five-slot array terminated by a null, so a race grants
+    /// between none and two entries and the rest of the slots are unused. Every name here
+    /// is also a row of <c>skill_table</c>, which is why <c>group_add</c> resolves them
+    /// through the skill half of its lookup and hands the new character one percent.
+    /// </remarks>
+    public string[] Skills { get; init; } = [];
 
     /// <summary>The <c>affected_by</c> bits the race adds.</summary>
     public AffectedBy AffectedBy { get; init; }
@@ -121,6 +131,7 @@ public static class RaceTable
             Name = "elf",
             WhoName = "Elf",
             Points = 5,
+            Skills = ["sneak", "hide"],
             Size = SizeSmall,
             StartingStats = [12, 14, 13, 15, 11],
             MaxStats = [16, 20, 18, 21, 15],
@@ -137,6 +148,7 @@ public static class RaceTable
             Name = "dwarf",
             WhoName = "Dwarf",
             Points = 8,
+            Skills = ["berserk"],
             Size = SizeMedium,
             StartingStats = [14, 12, 13, 11, 15],
             MaxStats = [20, 16, 19, 15, 21],
@@ -153,6 +165,7 @@ public static class RaceTable
             Name = "giant",
             WhoName = "Giant",
             Points = 6,
+            Skills = ["bash", "fast healing"],
             Size = SizeLarge,
             StartingStats = [16, 11, 13, 11, 14],
             MaxStats = [22, 15, 18, 15, 20],
@@ -184,6 +197,7 @@ public static class RaceTable
             Name = "halfling",
             WhoName = "Hfling",
             Points = 5,
+            Skills = ["sneak", "hide"],
             Size = SizeSmall,
             StartingStats = [11, 14, 12, 15, 13],
             MaxStats = [15, 20, 16, 21, 18],
@@ -200,6 +214,7 @@ public static class RaceTable
             Name = "halforc",
             WhoName = "Hf-Orc",
             Points = 6,
+            Skills = ["fast healing"],
             Size = SizeMedium,
             StartingStats = [14, 11, 11, 14, 15],
             MaxStats = [19, 15, 15, 20, 21],
@@ -216,6 +231,7 @@ public static class RaceTable
             Name = "goblin",
             WhoName = "Goblin",
             Points = 5,
+            Skills = ["sneak", "hide"],
             Size = SizeSmall,
             StartingStats = [11, 14, 12, 15, 14],
             MaxStats = [16, 20, 16, 19, 20],
@@ -280,6 +296,7 @@ public static class RaceTable
             Name = "draconian",
             WhoName = "Dracon",
             Points = 11,
+            Skills = ["fast healing"],
             Size = SizeHuge,
             StartingStats = [16, 13, 12, 11, 15],
             MaxStats = [22, 18, 16, 15, 21],
@@ -298,6 +315,7 @@ public static class RaceTable
             Name = "centaur",
             WhoName = "Centr",
             Points = 9,
+            Skills = ["enhanced damage"],
             Size = SizeLarge,
             StartingStats = [15, 12, 10, 8, 16],
             MaxStats = [20, 17, 15, 13, 21],
@@ -326,6 +344,7 @@ public static class RaceTable
             Name = "heucuva",
             WhoName = "Heucuv",
             Points = 10,
+            Skills = ["second attack"],
             Size = SizeMedium,
             StartingStats = [20, 5, 5, 20, 20],
             MaxStats = [25, 10, 10, 25, 25],
@@ -344,6 +363,7 @@ public static class RaceTable
             Name = "kenku",
             WhoName = "Kenku",
             Points = 5,
+            Skills = ["meditation"],
             Size = SizeMedium,
             StartingStats = [14, 14, 16, 15, 14],
             MaxStats = [19, 19, 21, 20, 19],
@@ -360,6 +380,7 @@ public static class RaceTable
             Name = "minotaur",
             WhoName = "Minotr",
             Points = 7,
+            Skills = ["enhanced damage"],
             Size = SizeLarge,
             StartingStats = [18, 11, 10, 11, 17],
             MaxStats = [23, 16, 15, 16, 22],
@@ -393,6 +414,7 @@ public static class RaceTable
             Name = "titan",
             WhoName = "Titan",
             Points = 11,
+            Skills = ["fast healing"],
             Size = SizeGiant,
             StartingStats = [20, 13, 13, 10, 20],
             MaxStats = [25, 18, 18, 15, 25],

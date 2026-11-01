@@ -732,6 +732,11 @@ notice, or tagged by anyone below their level.
 - `Character.Tier` with its save field, `Character.RerollTier`, the `ConfirmDelete` and
   `ConfirmReroll` staging flags, and `ICharacterRegistrar.ReplaceAsync` so a rerolled character
   overwrites its own row without touching the password.
+- Every race now carries the bonus skill groups the source grants it at creation. An elf, a
+  halfling, and a goblin know sneak and hide, a dwarf knows berserk, a giant knows bash and fast
+  healing, a halforc, draconian, and titan know fast healing, a centaur and a minotaur know enhanced
+  damage, a heucuva knows second attack, and a kenku knows meditation. A character stored before
+  this lands gains the same skills on their next login.
 
 ### Changed
 
@@ -2381,3 +2386,17 @@ Phase 6 with 6.9 and 6.10. The remaining-work ledger gained a fourth subsection.
 recorded as wrong rather than pending: `AdvanceCommand` still defers the wizlist update its own
 file performs, and `CharacterCreation` still defers `do_pack`, the three map objects, and the move
 to the school room, all of which `NewbieEquipment` landed.
+2026-10-31: [Implemented] - Closed 2.88, the bonus groups a race grants. `PlayerRace.Skills` carries
+`pc_race_table[].skills` (`const.c:721`) for all nineteen races, between zero and two entries each
+because the source terminates a fixed five-slot array; every name is also a `skill_table` row, so
+`group_add` resolves it through the skill half of its lookup and hands the new character one
+percent. `SkillGrants.GrantStartingSkills` grants the race's list first, which is the order `nanny`
+uses because the race is chosen several prompts before the class. The re-grant `fread_char` repeats
+on every load (`save.c:742`) is a one-time repair here, so `CurrentVersion` is now 2 and the new
+`SaveDataMigrator` step hands a stored character the skills their race carries while leaving any
+percentage already trained alone. Two remarks that had gone wrong are corrected: `PlayerRace` no
+longer says attributes and bonus groups are absent for want of a stat and skill system that landed
+in 2.8 and 2.13, and `LoginFlow.Creation` no longer repeats the attribute half. `CharacterCreation`
+names `NewbieEquipment` as the owner of the pack, the map trio, and the school room, which closes
+that half of the audit's remark list; the `AdvanceCommand` half stays open because this milestone
+did not open that file. Test count 3063.

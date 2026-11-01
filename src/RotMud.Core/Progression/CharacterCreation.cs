@@ -14,9 +14,11 @@ namespace RotMud.Core.Progression;
 /// level-one title.
 /// </para>
 /// <para>
-/// Deferred: <c>do_pack</c>, the trio of map objects, and the move to
-/// <c>ROOM_VNUM_SCHOOL</c>, because there is no object system and the login flow
-/// already places the character in a configured start room.
+/// The survival pack, its contents, the three map objects, and the move to
+/// <c>ROOM_VNUM_SCHOOL</c> are given by <see cref="NewbieEquipment"/> when the session
+/// that just registered enters play, so nothing about the pack is finished here. The
+/// customization branch of <c>nanny</c> is the part this path still skips: an
+/// uncustomized character takes the class base group and no default group.
 /// </para>
 /// </remarks>
 public static class CharacterCreation

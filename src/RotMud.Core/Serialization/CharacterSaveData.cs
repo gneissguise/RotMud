@@ -34,7 +34,11 @@ namespace RotMud.Core.Serialization;
 public sealed record CharacterSaveData
 {
     /// <summary>Current schema version of the document body.</summary>
-    public const int CurrentVersion = 1;
+    /// <remarks>
+    /// Version 2 is the first real shape change: it records when the race bonus groups
+    /// became part of creation, so a body written before that gains them on load.
+    /// </remarks>
+    public const int CurrentVersion = 2;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
