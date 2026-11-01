@@ -492,6 +492,14 @@ aggressive mobile held outside a law room by both routes, a follower's own follo
 two steps behind, the circular move that drags nobody, and a corpus probe that walks a charmed
 mobile through the first open exit it finds in the shipped areas.
 
+`ChainGateTests` covers `randomize_entrances` and the walk behind it: the boot pass hanging the
+chain over a room it can actually reach, the chain giving up on a low roll and drifting on a high
+one, each room hearing only its own half of the drift, a clan gate refusing a law room, the
+reciprocal pair with its direction words, an old pair being dropped before a new one is hung, the
+`exits` listing showing a gate where the room has no exit, walking through one, refusing a plain
+object that happens to answer to the direction, the chain sentence in `look`, and a corpus probe
+that room 7914, both gate prototypes, and the drift itself all survive the shipped areas.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

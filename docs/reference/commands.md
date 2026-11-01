@@ -456,6 +456,12 @@ the verb it points at.
   trust, a curse or a no-recall room to anybody below that trust, and a destination that is
   private or that the traveller cannot see, then moves the traveller, brings charmed followers
   through after them, spends a charge, and lets a spent gate fade.
+  `enter` takes an `ITEM_PORTAL`; the moveable exits `randomize_entrances` builds are
+  `ITEM_EXIT` objects, and those are walked through by naming their direction, which is
+  `EnterExitCommand`. It reads the destination out of `value[0]`, refuses a gate that leads
+  nowhere, into itself, into a room the walker cannot see, or into a private room below
+  implementor trust, and charges the same sector cost as a walk plus one round of lag. Its
+  departure line names the gate: `You leave north.` to the room, never `north` as a direction.
 - `PositionCommands` is the five position verbs: `stand`, `rest`, `sit`, `sleep`, and `wake`.
   Each takes an optional furniture argument, which must be an `ITEM_FURNITURE` carrying the bit
   for that verb and preposition (`STAND_AT`, `REST_ON`, `SIT_IN`, `SLEEP_AT`), and remembers the

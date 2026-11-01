@@ -18,13 +18,20 @@ namespace RotMud.Commands.Verbs;
 /// <c>look &lt;object&gt;</c> including the extra descriptions a keyword selects.
 /// </para>
 /// <para>
-/// Deferred: the <c>look in &lt;container&gt;</c> item bodies, the <c>chain</c>
-/// portal special case, equipment lists and peek in <c>show_char_to_char_1</c>,
-/// and the status affixes that <c>show_char_to_char_0</c> prepends.
+/// Deferred: the <c>look in &lt;container&gt;</c> item bodies, equipment lists and peek in
+/// <c>show_char_to_char_1</c>, and the status affixes that <c>show_char_to_char_0</c>
+/// prepends.
 /// </para>
 /// </remarks>
 public static class LookCommand
 {
+    /// <summary>
+    /// The line the drifting chain adds to whichever room it is hanging over, from
+    /// <c>act_info.c:1285</c>.
+    /// </summary>
+    private const string ChainLine =
+        "A huge black iron chain as thick as a tree trunk is drifting above the ground\n\rhere.\n\r";
+
     /// <summary>Runs <c>look</c>.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Everything after the command word.</param>
@@ -253,6 +260,12 @@ public static class LookCommand
         {
             SendToCharacter.Write(context, "  ");
             SendToCharacter.Write(context, room.Prototype.Description);
+
+            // The drifting chain writes its own line on top of whatever room it is hanging over.
+            if (context.World.ChainRoom == room.Vnum)
+            {
+                SendToCharacter.Write(context, ChainLine);
+            }
         }
 
         if (!character.IsNpc && HasPlayerFlag(character, PlayerFlags.AutoExit))

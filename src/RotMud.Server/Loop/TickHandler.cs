@@ -6,7 +6,7 @@ namespace RotMud.Server.Loop;
 
 /// <summary>
 /// Runs the tick once per <c>PULSE_TICK</c>: <c>weather_update</c>, then <c>char_update</c> for
-/// every character, then <c>obj_update</c> for every object.
+/// every character, then <c>obj_update</c> for every object, then the chain.
 /// </summary>
 /// <remarks>
 /// One tick is sixty seconds, which is the game's hour and therefore the unit an affect's
@@ -45,5 +45,9 @@ public sealed class TickHandler : IPulseHandler
         WeatherUpdate.Tick(_world, _sink, _random);
         CharUpdate.Tick(_world, _sink, _random);
         ObjUpdate.Tick(_world, _sink, _random);
+
+        // The chain drifts once an hour and gives up half the time, so a player standing in it
+        // feels a move roughly every other tick.
+        Entrances.Randomize(_world, Entrances.ChainRoomVnum, _random, _sink);
     }
 }

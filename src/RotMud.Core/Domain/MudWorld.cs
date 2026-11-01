@@ -178,6 +178,16 @@ public sealed class MudWorld
     public int PeakPlayers { get; set; }
 
     /// <summary>
+    /// The room the drifting chain currently hangs over, the <c>chain</c> global from <c>db.c</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>randomize_entrances</c> moves it every tick and <c>do_look</c> reads it to describe the
+    /// chain in the room the player is standing in. It starts at the chain's own vnum, which is
+    /// what a world that never ran the routine reports.
+    /// </remarks>
+    public int ChainRoom { get; set; } = 3120;
+
+    /// <summary>
     /// The six note boards, matching the source's six note list globals.
     /// </summary>
     public NoteBook Boards { get; } = new();

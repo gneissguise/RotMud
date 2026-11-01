@@ -1,3 +1,4 @@
+using RotMud.Commands.World;
 using RotMud.Core.Domain;
 using RotMud.Core.Resets;
 
@@ -21,6 +22,12 @@ namespace RotMud.Server.Loop;
 /// <para>
 /// Gameplay randomness is injected, like dice and level gains, so a test can drive the age
 /// ladder without hunting for a seed. Production registers <see cref="Random.Shared"/>.
+/// </para>
+/// <para>
+/// The first execution also runs the boot half of <c>randomize_entrances</c>, because
+/// <c>boot_db</c> calls it straight after its own <c>area_update</c>: the chain is seeded and the
+/// clan gate pairs are hung once the rooms exist. It passes no sink, since nobody is connected
+/// yet.
 /// </para>
 /// </remarks>
 public sealed class AreaResetHandler : IPulseHandler
@@ -60,6 +67,8 @@ public sealed class AreaResetHandler : IPulseHandler
         }
 
         _reported = true;
+
+        Entrances.Randomize(_world, 0, _random);
 
         _logger.LogInformation(
             "Reset {Areas} areas: {Mobiles} mobiles and {Objects} objects are alive.",

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The huge chain. A chain now hangs over one of the castle's rooms and drifts to another every
+  game hour or so, roughly half the time, announcing itself as it goes. Down from the top of it
+  takes you with it, and whichever room it is over says so when you look.
+- Moveable exits. A gate object named for a direction stands in for an exit the room does not
+  have: it appears in `exits`, walking that direction takes you through it, and it costs a round
+  of lag rather than nothing. The clan halls' own gates are rebuilt by `randclan` when a clan
+  ever has a hall of its own, which the shipped table does not.
 - Followers that follow. A charmed companion, a charmed monster, and every pet now walks
   through the door behind you: it stands up first if it was lying down, says `You follow ...`,
   and arrives where you did. A monster that would be refused entry to a city is left outside it
@@ -2070,3 +2077,40 @@ follower's own follower arriving two steps behind, the circular move, and a corp
 charmed mobile through the first open exit in the shipped areas. Every case that asserts a follower
 stayed behind also asserts the mover arrived, so none of them can pass on a refused move. A live boot
 reset 2803 mobiles and 2909 objects and answered `/healthz` with 200.
+2026-10-31: [Implemented] - Milestone 2.79, `randomize_entrances` (`db.c:4073`) and the walk that
+makes a gate usable. `Entrances` runs the three call sites: the boot pass from the first
+`AreaResetHandler` execution (which is `boot_db`'s `area_update` followed by the gates, and passes
+no sink because nobody is connected), the chain from `TickHandler` after `obj_update`, and
+`randclan` from the command layer. A gate is an `ITEM_EXIT` object named `exit <direction>` with
+the destination in `value[0]`, exactly what `RoomInfoCommands.Exits` and `do_enter` already read.
+`MudWorld.ChainRoom` holds the `chain` global, and `LookCommand` appends the huge black iron chain
+sentence to whichever room it stands for.
+2026-10-31: [Implemented] - `EnterExitCommand` is the `enter_exit` port from `act_move.c:327`,
+which `move_char` reaches when the room has no exit in the direction walked and an object answers
+to that direction word. It refuses a gate that leads nowhere, into itself, into an unseen room, or
+into a private room below implementor trust; refuses a law-room destination to an aggressive
+mobile; charges the average sector cost without the guild-room refusal `move_char` applies; charges
+one round of lag; echoes `$n leaves $p.` naming the gate; and drags charmed followers through
+itself. `MovementCommands.CheckPlayerRestrictions` became internal and gained a `guildRooms` switch
+so the gate reuses the cost ladder without the refusal.
+2026-10-31: [Architectural Decision] - A chain gate is walked, not `enter`ed. The `enter` row binds
+`act_enter.c`'s `do_enter`, which requires `ITEM_PORTAL` and reads charges and gate flags, while
+`randomize_entrances` builds `ITEM_EXIT` objects; ROT 1.4 keeps two gate routines and this is the
+difference between them. Porting `enter_exit` was not in the milestone text, but without it the
+chain is scenery, so it landed here rather than as a deferral.
+2026-10-31: [Modified] - Three corrections against the milestone text. The gate reader it credited
+to `do_look` is `do_exits` (`act_info.c:1632`) and 2.49 had already ported it. The clan branch is
+written and testable through a public `RandomizeClans(world, entrances, random)`, because the
+shipped `clan_table` points all fifteen halls at the altar and would otherwise be untestable. Both
+of the source's unbounded draw loops are bounded here, as `RandomRooms.Draw` already bounds
+`get_random_room`. Deferred: the prompt's `%e` token, the third gate reader (`comm.c:1797`), which
+still lists exits only.
+2026-10-31: [Verified] - 11 new tests in `ChainGateTests` take the suite to 2922: the boot pass
+landing the chain on a room it can actually reach, the half roll giving up low and drifting high,
+each room hearing only its own drift line, a clan gate refused a law room, the reciprocal pair with
+its direction words, an old pair dropped before a new one is hung, `exits` listing a gate, walking
+through one with its own lag and echo, a plain object named for the direction refused, the chain
+sentence in `look`, and a corpus probe over room 7914 and both gate prototypes. Two cases began as
+failures against the wrong polarity of the half roll, which is `number_range(0,1000) < 500` giving
+up, not proceeding. A live boot reset 62 areas and reported 2911 objects, two more than before,
+which is the gate in 7914 and the chain object at its landing, and `/healthz` answered 200.

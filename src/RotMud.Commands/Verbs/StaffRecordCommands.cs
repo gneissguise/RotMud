@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.World;
 using RotMud.Commands.Progression;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -350,20 +351,21 @@ public static class StaffRecordCommands
         WriteBanner(context);
     }
 
-    /// <summary>Runs <c>randclan</c>: announce that the clan entrances moved.</summary>
+    /// <summary>Runs <c>randclan</c>: reshuffle the clan hall gates.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Ignored.</param>
     /// <remarks>
     /// <c>randomize_entrances(ROOM_VNUM_CLANS)</c> walks the clan table and skips every row whose
-    /// entrance is <c>ROOM_VNUM_ALTAR</c>. All fifteen rows of the shipped table are the altar,
-    /// so the portal shuffle can never run in ROT 1.4 and the verb is the line it prints. The
-    /// table fact is pinned by <c>StaffRecordCommandTests</c>, so a clan hall in the data would
-    /// fail a test and force the shuffle to be written.
+    /// entrance is <c>ROOM_VNUM_ALTAR</c>. All fifteen rows of the shipped table are the altar, so
+    /// the shuffle still moves nothing and the verb is the line it prints; a builder who gives a
+    /// clan a hall of its own gets the real gate pair. The table fact is pinned by
+    /// <c>StaffRecordCommandTests</c>.
     /// </remarks>
     public static void RandClan(in CommandContext context, ReadOnlySpan<char> argument)
     {
         _ = argument;
 
+        Entrances.Randomize(context.World, Entrances.ClansCode, context.Generator);
         SendToCharacter.WriteLine(context, RandClanLine);
     }
 

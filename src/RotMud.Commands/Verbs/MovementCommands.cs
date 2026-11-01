@@ -98,6 +98,16 @@ public static class MovementCommands
 
         if (exit is null)
         {
+            // A gate named for the direction stands in for a missing exit, which is how the
+            // chain in redferne.are is walked through at all. The source reaches this only when
+            // nobody is reading quietly, so a mobile never steps into one.
+            if (!quiet
+                && ObjectSearch.FindInList(character, from.Contents, Directions.Name(outlet)) is not null)
+            {
+                EnterExitCommand.Execute(context, Directions.Name(outlet));
+                return;
+            }
+
             if (!quiet)
             {
                 SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
@@ -155,7 +165,7 @@ public static class MovementCommands
             return;
         }
 
-        if (!character.IsNpc && !CheckPlayerRestrictions(context, character, from, destination, quiet))
+        if (!character.IsNpc && !CheckPlayerRestrictions(context, character, from, destination, quiet, guildRooms: true))
         {
             return;
         }
@@ -282,14 +292,27 @@ public static class MovementCommands
     /// The player-only half of <c>move_char</c>: guild rooms, air, water, cost,
     /// and exhaustion. Returns <see langword="false"/> when the move is refused.
     /// </summary>
-    private static bool CheckPlayerRestrictions(
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character moving.</param>
+    /// <param name="from">Room being left.</param>
+    /// <param name="destination">Room being entered.</param>
+    /// <param name="quiet">Whether the refusal lines are suppressed.</param>
+    /// <param name="guildRooms">
+    /// Whether the foreign-guild-room refusal applies. <c>move_char</c> applies it and
+    /// <c>enter_exit</c> does not, so <see cref="EnterExitCommand"/> passes
+    /// <see langword="false"/> for the same cost ladder without the refusal.
+    /// </param>
+    /// <returns>Whether the character may proceed, having paid the movement cost.</returns>
+    internal static bool CheckPlayerRestrictions(
         in CommandContext context,
         Character character,
         Room from,
         Room destination,
-        bool quiet)
+        bool quiet,
+        bool guildRooms)
     {
-        if (ClassTable.IsForeignGuildRoom(character.Class, destination.Vnum)
+        if (guildRooms
+            && ClassTable.IsForeignGuildRoom(character.Class, destination.Vnum)
             && !ClassTable.IsGuildRoom(character.Class, destination.Vnum))
         {
             if (!quiet)
