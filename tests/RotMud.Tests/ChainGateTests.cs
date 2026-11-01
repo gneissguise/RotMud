@@ -168,8 +168,10 @@ public class ChainGateTests
 
         Assert.Same(to, walker.InRoom);
 
-        // The departure names the gate rather than a direction, and a gate costs one round of lag.
-        Assert.Contains("Walker leaves north.", sink.TextFor(watcher));
+        // The departure is "$n leaves $p.", and $p asks can_see_obj, which says no to an exit
+        // object to everybody, so the room reads "something" where the gate's name would go.
+        // That is what the source prints; a gate costs one round of lag.
+        Assert.Contains("Walker leaves something.", sink.TextFor(watcher));
         Assert.Contains("Walker has arrived.", sink.TextFor(greeter));
         Assert.Equal(1, walker.Wait);
     }

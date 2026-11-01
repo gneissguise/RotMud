@@ -98,7 +98,7 @@ public static class RoomInfoCommands
             }
 
             // A portal object named for the direction stands in for a missing exit.
-            if (FindExitObject(context, room, Directions.Name(door)) is not GameObject portal)
+            if (FindExitObject(room, Directions.Name(door)) is not GameObject portal)
             {
                 continue;
             }
@@ -327,17 +327,20 @@ public static class RoomInfoCommands
     }
 
     /// <summary>Finds an <c>ITEM_EXIT</c> object named for a direction, the <c>get_obj_exit</c> port.</summary>
-    /// <param name="context">Command context.</param>
     /// <param name="room">Room to search.</param>
     /// <param name="direction">Direction word to match.</param>
     /// <returns>The object, or null.</returns>
-    private static GameObject? FindExitObject(in CommandContext context, Room room, string direction)
+    /// <remarks>
+    /// <c>get_obj_exit</c> takes no character, so it does not consult <c>can_see_obj</c>, and it
+    /// could not: an exit object is invisible to everybody, which is what keeps a gate out of the
+    /// room's object list while still naming a direction.
+    /// </remarks>
+    private static GameObject? FindExitObject(Room room, string direction)
     {
         for (GameObject? item = room.Contents; item is not null; item = item.NextContent)
         {
             if (item.Prototype.ItemType == ItemTypes.Exit
-                && KeywordResolver.IsName(direction, item.Keywords)
-                && Visibility.CanSeeObject(context.Character, item))
+                && KeywordResolver.IsName(direction, item.Keywords))
             {
                 return item;
             }

@@ -1457,6 +1457,16 @@ second attempt is not a top-up: a character who fails loses what the last attemp
 goes through `AffectEngine`, so the tick that expires affects takes it away too; `hide` is a bit
 with no affect row behind it, so nothing but `hide` itself, `visible`, or a fight clears it.
 
+The bits matter because `can_see` reads them. A sneaking character vanishes from a viewer without
+`detect hidden` when a percentage roll lands under
+`skill + dexterity * 3/2 - viewer intelligence * 2 - (viewer level - sneaker level * 3/2)`, and a
+hidden one is simply hidden; both stop applying once the character is fighting. The other three
+predicates carry one clause each that a reader can feel: `can_see_room` refuses a mortal whose
+clan is not the room's clan, `room_is_private` refuses an owned room to everybody including its
+owner, and `can_see_obj` hides an exit object from everyone (holylight included), spares a potion
+for a blind reader, shows a lit torch or a glowing object in the dark, and hides everything else
+in an unlit room from a reader without infravision.
+
 `steal` is the only verb that reads somebody else's purse. Its refusals run in this order, and
 each one is a separate early return in `act_obj.c`:
 

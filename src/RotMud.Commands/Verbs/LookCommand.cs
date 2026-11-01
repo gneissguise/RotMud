@@ -282,7 +282,7 @@ public static class LookCommand
     {
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
-            if (Visibility.CanSeeObject(context.Character, item))
+            if (Visibility.CanSeeObject(context.Character, item, context.World))
             {
                 SendToCharacter.WriteLine(context, item.ShortDescription);
             }
@@ -336,7 +336,7 @@ public static class LookCommand
     {
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
-            if (!Visibility.CanSeeObject(context.Character, item))
+            if (!Visibility.CanSeeObject(context.Character, item, context.World))
             {
                 continue;
             }

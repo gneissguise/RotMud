@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sneaking hides you. A character under a `sneak` affect now disappears from anyone who has not
+  detected hidden things and is not fighting them, on a roll of their skill plus half again their
+  dexterity against the viewer's intelligence and the level gap. Until now `sneak` changed what
+  the room heard and nothing else.
+- Carrying a torch now earns its keep. A dark room hides everything in it from a character without
+  infravision or a detect hidden spell, a lit light and a glowing object stay visible, and an exit
+  object such as a chain gate is invisible to everybody, holylight included. A blind character can
+  still reach for a potion, which is the one object the source lets them find.
+- A room held by a clan refuses a mortal of another clan, and an owned room is private to
+  everybody, its owner included.
 - A strong arm lands more blows and a quick one dodges them. The attack roll now carries the
   strength column of `str_app`, the damage roll carries its second column, and every armour
   rating carries the dexterity column of `dex_app` while the defender is awake, which is what
@@ -2267,3 +2277,16 @@ and `GET_DAMROLL` in the source, so `ScoreCommand` and `StaffInspectionCommands`
 fight instead of printing raw fields. No figure needed re-baselining because every existing test sits
 on the default 13, where all three columns are zero; `AttributeApplicationTests` covers the tables
 across their reachable range and the asleep and truncation-order cases. 2989 tests.
+2026-10-31: [Implemented] - Milestone 2.85, the visibility predicates' remaining branches.
+`Visibility.CanSee` grew the sneak roll, `CanSeeRoom` the clan clause, `RoomIsPrivate` the owner
+clause, and `CanSeeObject` the whole `can_see_obj` order. Three signatures changed shape rather than
+behaviour: `RoomIsDark` and `CanSeeObject` take a nullable `MudWorld`, because a room reports its
+own light, its `ROOM_DARK` flag, and its roof without one and only the open sky needs the weather,
+and `CanSee` takes a nullable `Random` for `number_percent`. The `ITEM_EXIT` clause surfaced two
+source facts the missing clause had hidden: `get_obj_exit` (`handler.c:2284`) takes no character and
+never consults `can_see_obj`, so `RoomInfoCommands.FindExitObject` dropped its visibility test, and
+`get_obj_list` matches an exit object before the gate, which `ObjectSearch.FindInList` now does too,
+or a chain gate could not be walked at all. One expectation moved with it: a gate's departure line
+is `$n leaves $p.` and `$p` asks `can_see_obj`, so `ChainGateTests` reads `Walker leaves something.`,
+which is what the source prints. `VisibilityTests` (17 cases) covers the sneak formula at its exact
+boundary plus the three room and object clauses; the suite stands at 3006.

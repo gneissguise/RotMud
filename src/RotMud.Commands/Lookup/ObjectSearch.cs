@@ -25,6 +25,11 @@ public static class ObjectSearch
     /// <param name="list">Head of the list: a room's contents, a character's carrying, or a container's contents.</param>
     /// <param name="name">Keyword list typed by the player.</param>
     /// <returns>The matching object, or null when nothing matches.</returns>
+    /// <remarks>
+    /// An <c>ITEM_EXIT</c> is matched before the visibility gate, which is the branch
+    /// <c>get_obj_list</c> (<c>handler.c:2264</c>) keeps for it. That gate can never pass an exit
+    /// object, so without the branch a gate could not be walked or entered by name.
+    /// </remarks>
     public static GameObject? FindInList(Character viewer, GameObject? list, ReadOnlySpan<char> name)
     {
         if (name.IsEmpty)
@@ -34,7 +39,12 @@ public static class ObjectSearch
 
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
-            if (KeywordResolver.IsName(name, item.Keywords) && Visibility.CanSeeObject(viewer, item))
+            if (!KeywordResolver.IsName(name, item.Keywords))
+            {
+                continue;
+            }
+
+            if (item.Prototype.ItemType == ItemTypes.Exit || Visibility.CanSeeObject(viewer, item))
             {
                 return item;
             }
