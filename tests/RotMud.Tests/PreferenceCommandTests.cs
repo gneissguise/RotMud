@@ -569,6 +569,100 @@ public class PreferenceCommandTests
         return sink.TextFor(actor);
     }
 
+    // ----------------------------------------------------------------- scroll
+
+    [Fact]
+    public void Scroll_WithoutArgument_ReportsTheVisiblePageLength()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("You currently display 24 lines per page.", f.Run("scroll").Trim());
+    }
+
+    [Fact]
+    public void Scroll_StoresTwoFewerLinesThanItReports()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("Scroll set to 30 lines.", f.Run("scroll 30").Trim());
+        Assert.Equal(28, f.Actor.Lines);
+        Assert.EndsWith("You currently display 30 lines per page.\n", f.Run("scroll"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Scroll_AtTheMinimumIsAccepted()
+    {
+        Fixture f = Setup();
+
+        f.Run("scroll 10");
+
+        Assert.Equal(PageLengths.Minimum - PageLengths.Overhead, f.Actor.Lines);
+    }
+
+    [Fact]
+    public void Scroll_ZeroDisablesPaging()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("Paging disabled.", f.Run("scroll 0").Trim());
+        Assert.Equal(0, f.Actor.Lines);
+        Assert.EndsWith("You do not page long messages.\n", f.Run("scroll"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Scroll_RefusesANonNumber()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("You must provide a number.", f.Run("scroll lots").Trim());
+        Assert.Equal(PageLengths.Default, f.Actor.Lines);
+    }
+
+    [Fact]
+    public void Scroll_RefusesAnUnreasonableNumber()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("You must provide a reasonable number.", f.Run("scroll 5").Trim());
+        Assert.EndsWith("You must provide a reasonable number.\n", f.Run("scroll 500"), StringComparison.Ordinal);
+        Assert.Equal(PageLengths.Default, f.Actor.Lines);
+    }
+
+    // --------------------------------------------------------------- password
+
+    [Fact]
+    public void Password_HandsTheExchangeToTheSink()
+    {
+        Fixture f = Setup();
+        f.Sink.HasCredentialStore = true;
+
+        Assert.Equal("", f.Run("password"));
+
+        Assert.Same(f.Actor, Assert.Single(f.Sink.PasswordChanges));
+    }
+
+    [Fact]
+    public void Password_WithoutACredentialStore_SaysSo()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("You can't change your password here.", f.Run("password").Trim());
+        Assert.Single(f.Sink.PasswordChanges);
+    }
+
+    [Fact]
+    public void Password_ForAMobile_DoesNothing()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Character mobile = CommandFixtures.CreateMobile(world, "guard", "a guard", world.GetRoom(3001)!);
+        RecordingSink sink = new() { HasCredentialStore = true };
+
+        PreferenceCommands.Password(new CommandContext(mobile, world, sink, new ScriptedRandom(0)), "old new");
+
+        Assert.Empty(sink.PasswordChanges);
+        Assert.Equal("", sink.Text);
+    }
+
     private static Fixture Setup(
         int roomVnum = 3001,
         int level = 5,

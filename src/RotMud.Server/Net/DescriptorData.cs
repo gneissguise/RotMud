@@ -146,6 +146,32 @@ public sealed class DescriptorData : IDisposable
     /// </remarks>
     public bool IsReroll { get; set; }
 
+    /// <summary>
+    /// Text still waiting to be paged out, matching <c>descriptor_data.showstr_head</c>.
+    /// </summary>
+    /// <remarks>
+    /// The C translates the brace tokens before staging, which the port does not need: the
+    /// pager hands each slice back to <see cref="PromptWriter"/>, which colours it, so the
+    /// stored text stays the string the command produced.
+    /// </remarks>
+    public string? PageText { get; set; }
+
+    /// <summary>Offset of the next unshown character, matching <c>descriptor_data.showstr_point</c>.</summary>
+    public int PageOffset { get; set; }
+
+    /// <summary>Whether a page is waiting for the player to ask for the next one.</summary>
+    public bool HasPendingPage => !string.IsNullOrEmpty(PageText);
+
+    /// <summary>Which masked credential prompt is waiting, if any.</summary>
+    public PasswordStep PasswordStep { get; set; }
+
+    /// <summary>Drops whatever page was staged, the <c>free_string(showstr_head)</c> reset.</summary>
+    public void ClearPage()
+    {
+        PageText = null;
+        PageOffset = 0;
+    }
+
     /// <summary>Records that a frame arrived from the client.</summary>
     /// <param name="now">Current UTC time.</param>
     public void MarkActivity(DateTimeOffset now) =>

@@ -1,6 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
 
 namespace RotMud.Tests;
 
@@ -26,12 +27,20 @@ public class InterpreterTests
     [Fact]
     public void KnownButUnimplementedCommandIsReportedAsUnavailable()
     {
-        (MudWorld world, Character character) = Setup();
+        MudWorld world = CommandFixtures.CreateWorld(
+            CommandFixtures.CreateRoomData(3001, "The Square", "A wide square.\n\r"));
 
-        // password is a real row with no handler yet, which is the case this pins.
+        Character character = CommandFixtures.CreatePlayer(
+            world,
+            "Tester",
+            world.GetRoom(3001)!,
+            level: Levels.Immortal);
+
+        // redit is an OLC row with no handler yet. Every player row is bound now, so the
+        // example has to be one of the immortal editors to be reachable at all.
         Assert.Equal(
             "That command is not available yet.\n",
-            CommandFixtures.Run(world, character, "password"));
+            CommandFixtures.Run(world, character, "redit"));
     }
 
     [Theory]

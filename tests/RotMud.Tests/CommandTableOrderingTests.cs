@@ -303,7 +303,11 @@ public class CommandTableOrderingTests
         }
 
         Assert.True(CommandTable.TryResolve("password", 200, 7, 110, out CommandDef password));
-        Assert.Null(password.Handler);
+        Assert.NotNull(password.Handler);
+
+        // redit is still a row with no handler, which is the shape this pins.
+        Assert.True(CommandTable.TryResolve("redit", 200, 7, 110, out CommandDef redit));
+        Assert.Null(redit.Handler);
     }
 
     [Fact]

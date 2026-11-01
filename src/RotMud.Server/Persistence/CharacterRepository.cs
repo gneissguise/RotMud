@@ -167,6 +167,53 @@ public sealed class CharacterRepository
         }
     }
 
+    /// <summary>Rewrites the credential of one character, the tail of <c>password</c>.</summary>
+    /// <param name="nameNormalized">Login key of the character.</param>
+    /// <param name="passwordHash">New Argon2id PHC string.</param>
+    /// <param name="updatedAt">Moment the row was touched.</param>
+    /// <param name="cancellationToken">Cancels the statement.</param>
+    /// <returns><see langword="true"/> when a row was updated.</returns>
+    /// <remarks>
+    /// Only the hash and the timestamp move, so the write never touches the document and
+    /// cannot race a save from the autosave worker. It takes the write lock like every other
+    /// write, which is what keeps two changes to the same row from interleaving.
+    /// </remarks>
+    public async ValueTask<bool> SetPasswordHashAsync(
+        string nameNormalized,
+        string passwordHash,
+        DateTimeOffset updatedAt,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nameNormalized);
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await using SqliteConnection connection = _database.Open();
+            await using SqliteCommand command = connection.CreateCommand();
+
+            command.CommandText =
+                """
+                UPDATE characters
+                   SET password_hash = @hash,
+                       updated_at    = @updated
+                 WHERE name_normalized = @name;
+                """;
+
+            command.Parameters.AddWithValue("@name", nameNormalized);
+            command.Parameters.AddWithValue("@hash", passwordHash);
+            command.Parameters.AddWithValue("@updated", FormatTimestamp(updatedAt));
+
+            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
     /// <summary>Removes a character row, the file removal behind <c>delete</c>.</summary>
     /// <param name="nameNormalized">Login key of the character to remove.</param>
     /// <param name="cancellationToken">Cancels the statement.</param>

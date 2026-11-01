@@ -596,6 +596,16 @@ being refused, the three target refusals, the trip and both throw outcomes (a wa
 who is fighting, a move through a scripted exit otherwise), `RemoveDolls` timing only the dolls
 that name the buyer, both prices the priest charges, and the clan exemption `IsVoodood` grants.
 
+The pager adds `PagerTests`, which builds a real `DescriptorData` on a playing session and reads
+the frames the writer commits. It covers the first page and its length, an empty line asking for
+the next page, a word cancelling the rest, a second `Page` replacing one that is still waiting, a
+listing that fits arriving whole, a page length of zero sending everything, a break pair counting as
+one line, and the point that matters most: a masked session flushes no game prompt, so the password
+prompt is the only thing on the line. The settings rows add cases to `PreferenceCommandTests`
+(`scroll` reporting, setting, zero, a non-number, and both bounds, plus `password` handing the
+exchange to the sink and being silent for a mobile) and to `StaffRecordCommandTests` (`wedpost` in
+both directions, the syntax line, an absent name, and that the flag is not persisted).
+
 ## 4. Determinism rules
 
 - Never read wall-clock time in a test or in code under test. Inject a clock or

@@ -554,6 +554,42 @@ public static class StaffRecordCommands
         word.Length <= candidate.Length
         && candidate[..word.Length].Equals(word, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Runs <c>wedpost</c>, the switch that gates the weddings board.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Player whose posting right is toggled.</param>
+    /// <remarks>
+    /// One flag and two lines, and the flag is deliberately not persisted: neither
+    /// <c>fwrite_char</c> nor <c>fread_char</c> mentions <c>wedpost</c>, so ROT 1.4 loses it on the
+    /// next login and the port does the same. The row sits at <c>ML</c> (<c>MAX_LEVEL</c>), which is
+    /// a raw level gate inside the table rather than a trust test in the handler.
+    /// </remarks>
+    public static void Wedpost(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
+
+        if (name.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Syntax: wedpost <char>");
+            return;
+        }
+
+        if (Comm.Comm.FindWorld(context, context.Character, name) is not Character victim)
+        {
+            SendToCharacter.WriteLine(context, "They aren't playing.");
+            return;
+        }
+
+        if (victim.Wedpost)
+        {
+            victim.Wedpost = false;
+            SendToCharacter.WriteLine(context, "They are no longer allowed to post wedding announcements.");
+            return;
+        }
+
+        victim.Wedpost = true;
+        SendToCharacter.WriteLine(context, "They are now allowed to post wedding announcements.");
+    }
+
     private static bool IsNumber(ReadOnlySpan<char> text) =>
         !text.IsEmpty && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
 

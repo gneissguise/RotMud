@@ -303,10 +303,9 @@ the verb it points at.
 - A recipient who cannot see the actor is skipped rather than shown as
   `someone`, and a character below `POS_RESTING` sees no room message, matching
   the C `min_pos` filter.
-- `help` has no pager. `do_help` calls `page_to_char`, which waits for a RETURN
-  between screens; the port writes the whole entry in one frame because the
-  browser terminal keeps scrollback and the descriptor has no modal input state
-  yet. Revisit when the OLC modal stack lands.
+- `help` pages its entry, because `do_help` ends in `page_to_char`. The pager is the descriptor's,
+  and a waiting page consumes the next line, so a long entry cannot be scrolled past with a
+  command by accident. `scroll` sets the length and `scroll 0` turns paging off.
 - `quit` does not apply `WAIT_STATE(ch, 25 * PULSE_VIOLENCE)`. The lag counter
   exists now, but nothing reads a player's lag, so setting it on the way out would
   only be decoration. It does save: `ICommandSink.SaveCharacter` snapshots the

@@ -522,10 +522,22 @@ public sealed class Character
     /// <c>char_data.wedpost</c>.
     /// </summary>
     /// <remarks>
-    /// The <c>wedpost</c> row that grants this is not ported yet, so nothing sets
-    /// it and the board falls back to the immortal exemption.
+    /// The <c>wedpost</c> row that grants this is ported, but the flag is deliberately not saved:
+    /// ROT 1.4 keeps it in memory only, because neither <c>fwrite_char</c> nor <c>fread_char</c>
+    /// mentions it, so it lapses on the next login exactly as it does in the source.
     /// </remarks>
     public bool Wedpost { get; set; }
+
+    /// <summary>
+    /// Lines the pager shows before it waits for a key, matching <c>ch-&gt;lines</c>. Zero disables
+    /// paging entirely.
+    /// </summary>
+    /// <remarks>
+    /// A new character boots with <see cref="PageLengths.Default"/> and <c>scroll</c> stores what
+    /// the player typed less <see cref="PageLengths.Overhead"/>, which is the source's arithmetic.
+    /// The value is saved under <c>Scro</c>, the key the source's player file uses.
+    /// </remarks>
+    public int Lines { get; set; } = PageLengths.Default;
 
     /// <summary>
     /// The <c>IS_AWAKE</c> test from <c>merc.h</c>: resting or better, so a sleeping or

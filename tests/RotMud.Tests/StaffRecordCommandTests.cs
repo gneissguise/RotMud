@@ -2,6 +2,7 @@ using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Tests;
 
@@ -431,6 +432,63 @@ public class StaffRecordCommandTests
             Queries.Add(key);
             reply(Records.TryGetValue(key, out PlayerRecord record) ? record : null);
         }
+    }
+
+    // ----------------------------------------------------------------- wedpost
+
+    [Fact]
+    public void Wedpost_GivesTheRightToPost()
+    {
+        Fixture f = Setup();
+        Character victim = CommandFixtures.CreatePlayer(f.World, "Victim", f.Room, level: 10);
+
+        string output = f.Run("wedpost Victim");
+
+        Assert.True(victim.Wedpost);
+        Assert.Equal("They are now allowed to post wedding announcements.", output.Trim());
+    }
+
+    [Fact]
+    public void Wedpost_TakesTheRightAwayAgain()
+    {
+        Fixture f = Setup();
+        Character victim = CommandFixtures.CreatePlayer(f.World, "Victim", f.Room, level: 10);
+        victim.Wedpost = true;
+
+        string output = f.Run("wedpost Victim");
+
+        Assert.False(victim.Wedpost);
+        Assert.Equal("They are no longer allowed to post wedding announcements.", output.Trim());
+    }
+
+    [Fact]
+    public void Wedpost_WithoutAName_ShowsSyntax()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("Syntax: wedpost <char>", f.Run("wedpost").Trim());
+    }
+
+    [Fact]
+    public void Wedpost_ForAnAbsentPlayer_SaysSo()
+    {
+        Fixture f = Setup();
+
+        Assert.Equal("They aren't playing.", f.Run("wedpost Nobody").Trim());
+    }
+
+    [Fact]
+    public void Wedpost_IsNotPersisted()
+    {
+        Fixture f = Setup();
+        Character victim = CommandFixtures.CreatePlayer(f.World, "Victim", f.Room, level: 10);
+        victim.Wedpost = true;
+
+        Character copy = new(victim.Id + 1, victim.Name);
+        CharacterSaveData.FromCharacter(victim, DateTimeOffset.UnixEpoch).ApplyTo(copy);
+
+        // fwrite_char never writes wedpost, so the right lapses on the next login.
+        Assert.False(copy.Wedpost);
     }
 
     private sealed class Fixture(MudWorld world, Character actor, Room room)

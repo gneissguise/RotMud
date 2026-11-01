@@ -58,7 +58,8 @@ public static class HelpCommand
                 text = text[1..];
             }
 
-            SendToCharacter.Write(context, text);
+            // do_help ends in page_to_char, so a long entry pages rather than scrolling past.
+            context.Sink.Page(character, text);
             return;
         }
 

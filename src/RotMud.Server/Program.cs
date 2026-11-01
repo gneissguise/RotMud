@@ -44,6 +44,8 @@ builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
     LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
+builder.Services.AddSingleton<Pager>();
+builder.Services.AddSingleton<PasswordFlow>();
 
 // Shutdown drains the persistence queues, so the window has to cover writing every
 // snapshot a halt queued: a bounded queue of 512 rows at local SQLite speed is well

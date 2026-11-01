@@ -2,6 +2,7 @@
 // ROT1_4Src/src/act_info.c, ROT1_4Src/src/act_wiz.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
@@ -33,9 +34,10 @@ namespace RotMud.Commands.Verbs;
 /// <see cref="InputSubstitution"/> are the other half of that rule.
 /// </para>
 /// <para>
-/// Deferred: <c>password</c>, whose hash lives in a relational column and can only be rewritten
-/// off the pulse loop by the server, so it lands with the transport-facing settings rather than
-/// here.
+/// <c>password</c> is here rather than with the transport because the row belongs to this family,
+/// even though the work happens on the session: the old and new passwords are masked prompts and
+/// an Argon2id verification, neither of which can live on the pulse thread. <c>scroll</c> is here
+/// for the same reason, since the page length it writes is read by the pager on the session.
 /// </para>
 /// </remarks>
 public static class PreferenceCommands
@@ -585,6 +587,18 @@ public static class PreferenceCommands
     // stored the way the source stores them even though every comparison is case-insensitive.
     private static string Lower(ReadOnlySpan<char> text) => new string(text).ToLowerInvariant();
 
+    /// <summary>Whether a whole word is an optionally signed integer, the <c>is_number</c> test.</summary>
+    /// <param name="text">Word to test.</param>
+    /// <returns>Whether the word is a number.</returns>
+    private static bool IsNumber(ReadOnlySpan<char> text) =>
+        !text.IsEmpty && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
+
+    /// <summary>Reads a whole word as an integer, the <c>atoi</c> the source applies.</summary>
+    /// <param name="text">Word to read.</param>
+    /// <returns>The value, or zero when the word is not a number.</returns>
+    private static int ParseNumber(ReadOnlySpan<char> text) =>
+        int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value) ? value : 0;
+
     private static bool NeedsNoSpace(char first) =>
         first is '.' or ',' or '!' or '?';
 
@@ -620,5 +634,93 @@ public static class PreferenceCommands
 
         SendToCharacter.WriteLine(context, "Your description is:");
         SendToCharacter.Write(context, ch.Description);
+    }
+
+    /// <summary>Runs <c>scroll</c>, the page length setting.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Line count, or empty to report the current setting.</param>
+    /// <remarks>
+    /// The stored value is two less than what the player sees, so the report and the three refusals
+    /// all speak in visible lines while <see cref="Character.Lines"/> holds the smaller number. A
+    /// zero turns paging off entirely, which the pager reads as "send the whole thing".
+    /// </remarks>
+    public static void Scroll(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
+
+        if (word.IsEmpty)
+        {
+            if (ch.Lines == 0)
+            {
+                SendToCharacter.WriteLine(context, "You do not page long messages.");
+                return;
+            }
+
+            SendToCharacter.WriteLine(
+                context,
+                string.Concat(
+                    "You currently display ",
+                    VerbText.Number(ch.Lines + PageLengths.Overhead),
+                    " lines per page."));
+
+            return;
+        }
+
+        if (!IsNumber(word))
+        {
+            SendToCharacter.WriteLine(context, "You must provide a number.");
+            return;
+        }
+
+        int lines = ParseNumber(word);
+
+        if (lines == 0)
+        {
+            SendToCharacter.WriteLine(context, "Paging disabled.");
+            ch.Lines = 0;
+            return;
+        }
+
+        if (lines < PageLengths.Minimum || lines > PageLengths.Maximum)
+        {
+            SendToCharacter.WriteLine(context, "You must provide a reasonable number.");
+            return;
+        }
+
+        ch.Lines = lines - PageLengths.Overhead;
+
+        SendToCharacter.WriteLine(
+            context,
+            string.Concat("Scroll set to ", VerbText.Number(lines), " lines."));
+    }
+
+    /// <summary>Runs <c>password</c>, the masked credential change.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="argument">Ignored; the source reads the pair off the line, the port masks both.</param>
+    /// <remarks>
+    /// The source takes <c>password &lt;old&gt; &lt;new&gt;</c> and verifies the old value with
+    /// <c>crypt</c> on the spot. An Argon2id verification costs sixty four mebibytes and three
+    /// passes, which cannot run on the pulse thread, so the port asks the session for the two
+    /// values behind a mask and does the work on the thread pool. That is the one recorded
+    /// deviation of the row, and it is why the arguments are ignored rather than parsed.
+    /// </remarks>
+    public static void Password(in CommandContext context, ReadOnlySpan<char> argument)
+    {
+        Character ch = context.Character;
+
+        _ = argument;
+
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        if (context.Sink.BeginPasswordChange(ch))
+        {
+            return;
+        }
+
+        SendToCharacter.WriteLine(context, "You can't change your password here.");
     }
 }

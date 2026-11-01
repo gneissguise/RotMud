@@ -89,17 +89,19 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     }
 
     [Fact]
-    public async Task KnownButUnimplementedCommandIsReported()
+    public async Task ScrollRowReachesTheInterpreterThroughTheTransport()
     {
         using CancellationTokenSource cts = new(Timeout);
         using WebSocket socket = await ConnectAsync(cts.Token);
 
-        await LoginAsync(socket, "Caster", cts.Token);
-        await SendTextAsync(socket, "password\n", cts.Token);
+        await LoginAsync(socket, "Pager", cts.Token);
+        await SendTextAsync(socket, "scroll\n", cts.Token);
 
+        // The only rows left without a handler are the immortal OLC editors, so this pins a
+        // newly bound player row instead of the not-available-yet reply.
         await ReadUntilAsync(
             socket,
-            candidate => Text(candidate, "That command is not available yet."),
+            candidate => Text(candidate, "You currently display 24 lines per page."),
             cts.Token);
     }
 

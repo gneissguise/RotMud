@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The pager. `help` and any other long listing now arrive a page at a time: an empty line asks
+  for the next page and any word drops the rest, and nothing typed while a page is waiting
+  reaches the interpreter. `scroll` without an argument reports the current length, `scroll 0`
+  turns paging off, and the length is saved with the character.
+- `password`. The current password and the replacement are collected behind a masked prompt,
+  verified against the stored Argon2id hash off the pulse loop, and the new hash is written on
+  its own, so a credential change cannot race an autosave. A wrong password costs ten seconds,
+  a replacement shorter than five characters is refused, and a mobile is ignored.
+- `wedpost`, the staff toggle that allows or forbids wedding announcements. As in the source,
+  the right is per session and lapses on the next login.
 - `mock`. A swing that reports what it would have done without touching anybody: no fight
   starts, no hit points move, and no parry, dodge, or shield block runs. Only a safe room and a
   mobile victim are refused, and an immortal may measure anybody. The report names the attack
@@ -616,6 +626,9 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `help` pages its entry instead of writing it in one go, which is what `do_help` has always done
+  in the source. A session that is waiting for a password now gets no game prompt, so the masked
+  prompt is the only thing on the line the player is answering.
 - The ban list is stored in the `bans` table of the character database instead of `ban.txt`. The
   in-memory snapshot and the queued write are unchanged, only the medium is, and the schema is now
   at version 2. A server upgrading across this keeps its characters but must re-enter its bans,

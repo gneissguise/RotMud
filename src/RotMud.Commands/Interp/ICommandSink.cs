@@ -127,4 +127,38 @@ public interface ICommandSink
     /// <param name="author">Character who typed the line.</param>
     /// <param name="line">The line as typed, after substitution.</param>
     void LogCommand(Character author, ReadOnlySpan<char> line);
+
+    /// <summary>
+    /// Pages text to one character, the <c>page_to_char</c> equivalent.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A page length of zero, or a recipient with no session, sends the whole text at once, which
+    /// is what <c>page_to_char</c> does when <c>ch-&gt;lines</c> is zero. Otherwise the session
+    /// holds the rest and hands out one page per empty line, so the paging state belongs to the
+    /// descriptor and never to the character.
+    /// </para>
+    /// <para>
+    /// A sink that is not attached to a transport, such as a recording sink in a test, may send
+    /// the text straight through.
+    /// </para>
+    /// </remarks>
+    /// <param name="target">Recipient.</param>
+    /// <param name="text">Text with ROT brace tokens and one line per break.</param>
+    void Page(Character target, ReadOnlySpan<char> text);
+
+    /// <summary>
+    /// Starts the masked password change, the exchange behind <c>password</c>.
+    /// </summary>
+    /// <remarks>
+    /// The source reads the old and new passwords off the command line and verifies the old one
+    /// with <c>crypt</c>. The port masks both instead, because an Argon2id verification cannot run
+    /// on the pulse thread, so the exchange lives on the session and answers the character itself.
+    /// </remarks>
+    /// <param name="target">Character asking to change their credential.</param>
+    /// <returns>
+    /// <see langword="true"/> when the exchange started, or <see langword="false"/> when the sink
+    /// has no credential store behind it, which is the REPL and unit-test case.
+    /// </returns>
+    bool BeginPasswordChange(Character target);
 }

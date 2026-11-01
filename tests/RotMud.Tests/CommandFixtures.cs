@@ -78,6 +78,29 @@ internal sealed class RecordingSink : ICommandSink
     public void LogCommand(Character author, ReadOnlySpan<char> line) =>
         LoggedCommands.Add((author, line.ToString()));
 
+    /// <summary>Characters whose text was handed to the pager, in order.</summary>
+    public List<Character> Paged { get; } = [];
+
+    /// <inheritdoc />
+    public void Page(Character target, ReadOnlySpan<char> text)
+    {
+        Paged.Add(target);
+        _writes.Add((target, text.ToString(), false));
+    }
+
+    /// <summary>Whether the sink pretends to have a credential store behind it.</summary>
+    public bool HasCredentialStore { get; set; }
+
+    /// <summary>Characters who asked to change their password, in order.</summary>
+    public List<Character> PasswordChanges { get; } = [];
+
+    /// <inheritdoc />
+    public bool BeginPasswordChange(Character target)
+    {
+        PasswordChanges.Add(target);
+        return HasCredentialStore;
+    }
+
     /// <summary>All text written to one character.</summary>
     /// <param name="target">Character to filter on.</param>
     /// <returns>Concatenated text.</returns>

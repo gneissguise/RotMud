@@ -1587,6 +1587,51 @@ before sweeping the world, with the `2.keyword` form picking the second match. `
 argument lists the players on, which is a descriptor scan in the source and therefore shows a
 switched body as its puppeteer; an ordinary mobile has no connection and never appears.
 
+### The pager
+
+`page_to_char` translates a listing's brace tokens and then hands it to `show_string`, which copies
+out at most `ch->lines` lines, writes them, and leaves the rest staged on the descriptor. The port
+splits it the same way: `Pager` holds the text and the offset on `DescriptorData`, and each call
+writes one page through `PromptWriter`, so colour and the leading break are the writer's business
+rather than the pager's.
+
+Two consequences follow, and both matter more than the paging itself.
+
+- A waiting page consumes the next line. `read_from_buffer` checks `d->showstr_point` before it
+  looks at the connection state, so the pager outranks the string editor, the OLC editors, and the
+  command table. The port asks the pager first in `DescriptorRouter`, for the same reason: an empty
+  line asks for the next page and any word throws the rest of the listing away, and neither reaches
+  the interpreter.
+- A page length of zero sends everything at once. `scroll 0` sets it, and a browser terminal with
+  scrollback is the case the pager was never written for, which is why the row is last in the family.
+
+`Character.Lines` holds the value and is saved under `Scro`. `PageLengths` records the source's own
+arithmetic, including the inconsistency it inherits: `PAGELEN` is 22, `do_scroll` stores the count it
+reports minus two, and a new character boots at the unreduced 22, so `scroll` on a fresh character
+reports 24 lines per page. Page breaking differs in one detail. The source breaks between the two
+characters of a `\n\r` pair and carries the second into the next page; the port ends each page on the
+whole break, which is the same bytes in the same order.
+
+### The password prompt
+
+`do_password` reads `password <old> <new>` and compares the old value with `crypt` inline. That
+cannot survive the move to Argon2id: a verification at the project floor costs sixty four mebibytes
+and three passes, which is far too long to spend on the pulse thread. `PasswordFlow` therefore keeps
+the exchange on the descriptor, the way the `nanny` states keep login on it: `password` turns on the
+mask and asks for the current value, the verify runs on the thread pool, and the answer comes back
+through `MudWorld.EnqueueAction`. A second prompt collects the replacement, which is hashed on the
+pool and written by `CharacterRepository.SetPasswordHashAsync`, a statement that touches only the
+hash and the timestamp so it cannot race an autosave.
+
+The refusals are the source's. A wrong password costs `WAIT_STATE(ch, 40)`, which is the ten seconds
+the message promises, and ends the exchange rather than re-prompting. A replacement shorter than five
+characters is refused. A mobile is ignored in silence. The one dropped check is the tilde, which
+guards the player file format the port does not have.
+
+`wedpost` belongs to the same group and shares none of the machinery: it toggles one flag at the
+`ML` gate, which is `MAX_LEVEL`, and neither `fwrite_char` nor `fread_char` mentions the flag, so the
+right lapses on the next login exactly as it does in the source.
+
 
 ## 13. Invariants
 

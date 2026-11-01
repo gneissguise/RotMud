@@ -202,6 +202,16 @@ public sealed record CharacterSaveData
     /// <summary>Clan this character has been invited to, matching <c>char_data.invited</c>.</summary>
     public int Invited { get; init; }
 
+    /// <summary>
+    /// Page length, the <c>Scro</c> key of the source's player file.
+    /// </summary>
+    /// <remarks>
+    /// The source reads and writes <c>ch-&gt;lines</c> under that key, so the name is kept. Zero
+    /// means paging is off, which an older document without the field never means, because the
+    /// default matches the value <c>db.c</c> boots a new character with.
+    /// </remarks>
+    public int Lines { get; init; } = PageLengths.Default;
+
     /// <summary>Damage modifier.</summary>
     public int DamRoll { get; init; }
 
@@ -363,6 +373,7 @@ public sealed record CharacterSaveData
             Invited = character.Invited,
             QuestPoints = character.QuestPoints,
             Tier = character.Tier,
+            Lines = character.Lines,
             DamageCount = character.Damage.Count,
             DamageSides = character.Damage.Sides,
             DamageBonus = character.Damage.Bonus,
@@ -555,6 +566,7 @@ public sealed record CharacterSaveData
         character.Invited = Invited;
         character.QuestPoints = QuestPoints;
         character.Tier = Tier;
+        character.Lines = Lines;
         character.DamRoll = DamRoll;
         character.Damage = new DiceRoll(DamageCount, DamageSides, DamageBonus);
         character.DamageType = DamageType;

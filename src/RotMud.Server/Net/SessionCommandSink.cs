@@ -30,6 +30,8 @@ public sealed class SessionCommandSink : ICommandSink
     private readonly CharacterSaver _saver;
     private readonly CharacterDeleter _deleter;
     private readonly BoardSaver _boards;
+    private readonly Pager? _pager;
+    private readonly PasswordFlow? _passwords;
     private readonly ILogger<SessionCommandSink>? _logger;
 
     /// <summary>Creates the sink.</summary>
@@ -38,6 +40,14 @@ public sealed class SessionCommandSink : ICommandSink
     /// <param name="saver">Persistence queue for <c>save</c> and <c>quit</c>.</param>
     /// <param name="deleter">Persistence queue for <c>delete</c>.</param>
     /// <param name="boards">Persistence queue for the note boards and report lines.</param>
+    /// <param name="pager">
+    /// Listing pager behind <c>help</c> and the other long reports, or null when the sink has no
+    /// session behind it, in which case text is sent unpaged.
+    /// </param>
+    /// <param name="passwords">
+    /// Masked credential exchange behind <c>password</c>, or null when there is no credential
+    /// store, in which case the verb says so.
+    /// </param>
     /// <param name="logger">Server log, or null to drop logged command lines.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public SessionCommandSink(
@@ -46,6 +56,8 @@ public sealed class SessionCommandSink : ICommandSink
         CharacterSaver saver,
         CharacterDeleter deleter,
         BoardSaver boards,
+        Pager? pager = null,
+        PasswordFlow? passwords = null,
         ILogger<SessionCommandSink>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(sessions);
@@ -59,6 +71,8 @@ public sealed class SessionCommandSink : ICommandSink
         _saver = saver;
         _deleter = deleter;
         _boards = boards;
+        _pager = pager;
+        _passwords = passwords;
         _logger = logger;
     }
 
@@ -156,5 +170,34 @@ public sealed class SessionCommandSink : ICommandSink
         ArgumentNullException.ThrowIfNull(author);
 
         _logger?.LogInformation("Log {Author}: {Line}", author.Name, line.ToString());
+    }
+
+    /// <inheritdoc />
+    public void Page(Character target, ReadOnlySpan<char> text)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        if (!_sessions.TryGetByCharacter(target.Id, out DescriptorData session))
+        {
+            return;
+        }
+
+        if (_pager is null)
+        {
+            _writer.WriteText(session, text);
+            return;
+        }
+
+        _pager.Page(session, text);
+    }
+
+    /// <inheritdoc />
+    public bool BeginPasswordChange(Character target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        return _passwords is not null
+            && _sessions.TryGetByCharacter(target.Id, out DescriptorData session)
+            && _passwords.Begin(session);
     }
 }
