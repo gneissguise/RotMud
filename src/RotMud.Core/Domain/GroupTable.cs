@@ -52,14 +52,25 @@ public static partial class GroupTable
     public static IReadOnlyList<string> MembersOf(int group) =>
         (uint)group < (uint)GroupMembers.Length ? GroupMembers[group] : [];
 
-    /// <summary>Finds a group by exact name, the way <c>group_lookup</c> does.</summary>
-    /// <param name="name">Group name.</param>
+    /// <summary>
+    /// Finds a group the way <c>group_lookup</c> does: a prefix whose first letter also
+    /// matches, first row wins.
+    /// </summary>
+    /// <param name="name">Group name or prefix.</param>
     /// <returns>The group index, or -1 when nothing matches.</returns>
     public static int Lookup(ReadOnlySpan<char> name)
     {
+        if (name.IsEmpty)
+        {
+            return -1;
+        }
+
         for (int group = 0; group < GroupNames.Length; group++)
         {
-            if (GroupNames[group].AsSpan().Equals(name, StringComparison.OrdinalIgnoreCase))
+            ReadOnlySpan<char> candidate = GroupNames[group];
+
+            if (char.ToLowerInvariant(candidate[0]) == char.ToLowerInvariant(name[0])
+                && candidate.StartsWith(name, StringComparison.OrdinalIgnoreCase))
             {
                 return group;
             }

@@ -1,4 +1,5 @@
 using RotMud.Core.Domain;
+using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
 
 namespace RotMud.Server.Net;
@@ -127,6 +128,20 @@ public sealed class DescriptorData : IDisposable
     /// finished document goes to the registrar, which owns the write.
     /// </remarks>
     public CharacterSaveData? PendingSave { get; set; }
+
+    /// <summary>
+    /// Live character being created, built from <see cref="PendingSave"/> once the alignment
+    /// prompt is answered.
+    /// </summary>
+    /// <remarks>
+    /// The customization menu spends creation points and grants skills on a real
+    /// <see cref="Character"/>, so the last creation states work on this draft rather than on
+    /// the document, and the document is rebuilt from it at the end.
+    /// </remarks>
+    public Character? PendingCharacter { get; set; }
+
+    /// <summary>Customization menu in progress, matching <c>char_data.gen_data</c>.</summary>
+    public GroupMenu? PendingMenu { get; set; }
 
     /// <summary>
     /// Whether this session just finished creating its character.

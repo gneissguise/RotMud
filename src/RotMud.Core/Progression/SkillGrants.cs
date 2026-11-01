@@ -19,8 +19,9 @@ namespace RotMud.Core.Progression;
 /// <c>group_add</c> skips them, since only players have <c>pcdata</c>.
 /// </para>
 /// <para>
-/// Deferred: the <c>deduct</c> branch that charges creation points, because the
-/// customization flow that spends them is not ported yet.
+/// Deferred: nothing. The <c>deduct</c> branch that charges creation points exists because
+/// <c>nanny</c>'s default-group purchase passes <c>TRUE</c>; the customization menu prices its
+/// own purchases before it calls here, exactly as <c>parse_gen_groups</c> does.
 /// </para>
 /// </remarks>
 public static class SkillGrants
@@ -46,8 +47,13 @@ public static class SkillGrants
     /// </summary>
     /// <param name="character">Character receiving the grant.</param>
     /// <param name="name">Skill or group name.</param>
+    /// <param name="deduct">
+    /// Whether to charge the grant to the character's creation point total, which is the
+    /// <c>deduct</c> argument of <c>group_add</c>. Only <c>nanny</c>'s default-group purchase
+    /// passes <see langword="true"/>; the menu prices its own purchases before calling here.
+    /// </param>
     /// <returns><see langword="true"/> when something was added.</returns>
-    public static bool Add(Character character, ReadOnlySpan<char> name)
+    public static bool Add(Character character, ReadOnlySpan<char> name, bool deduct = false)
     {
         ArgumentNullException.ThrowIfNull(character);
 
@@ -66,10 +72,48 @@ public static class SkillGrants
             }
 
             character.SetLearned(skill, 1);
+            Charge(character, SkillTable.RatingOf(skill, character.Class), deduct);
             return true;
         }
 
-        return AddGroup(character, name, 0);
+        return AddGroup(character, name, deduct, 0);
+    }
+
+    /// <summary>Adds a group by index, which is the <c>gn_add</c> port.</summary>
+    /// <param name="character">Character receiving the grant.</param>
+    /// <param name="group">Group index.</param>
+    /// <returns><see langword="true"/> when any member was newly learned.</returns>
+    public static bool AddGroup(Character character, int group)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (character.IsNpc || (uint)group >= (uint)GroupTable.Count)
+        {
+            return false;
+        }
+
+        character.LearnGroup(group);
+        return AddMembers(character, group, 0);
+    }
+
+    /// <summary>
+    /// Removes a group by index, the <c>gn_remove</c> and <c>group_remove</c> pair: the group
+    /// is forgotten and every member is cleared, recursively for a nested group.
+    /// </summary>
+    /// <param name="character">Character losing the group.</param>
+    /// <param name="group">Group index.</param>
+    /// <returns><see langword="true"/> when the character held the group.</returns>
+    public static bool RemoveGroup(Character character, int group)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (character.IsNpc || !character.ForgetGroup(group))
+        {
+            return false;
+        }
+
+        RemoveMembers(character, group, 0);
+        return true;
     }
 
     /// <summary>
@@ -108,7 +152,7 @@ public static class SkillGrants
         }
     }
 
-    private static bool AddGroup(Character character, ReadOnlySpan<char> name, int depth)
+    private static bool AddGroup(Character character, ReadOnlySpan<char> name, bool deduct, int depth)
     {
         // The group table nests at most two levels deep in ROT 1.4. The depth guard is
         // belt and braces: a malformed table could otherwise recurse for ever.
@@ -124,8 +168,17 @@ public static class SkillGrants
             return false;
         }
 
-        character.LearnGroup(group);
+        // The source charges before it adds the members, and only when the group is new.
+        if (character.LearnGroup(group))
+        {
+            Charge(character, GroupTable.RatingOf(group, character.Class), deduct);
+        }
 
+        return AddMembers(character, group, depth);
+    }
+
+    private static bool AddMembers(Character character, int group, int depth)
+    {
         bool added = false;
 
         foreach (string member in GroupTable.MembersOf(group))
@@ -144,9 +197,44 @@ public static class SkillGrants
                 continue;
             }
 
-            added |= AddGroup(character, memberName, depth + 1);
+            added |= AddGroup(character, memberName, false, depth + 1);
         }
 
         return added;
+    }
+
+    private static void RemoveMembers(Character character, int group, int depth)
+    {
+        if (depth > 4)
+        {
+            return;
+        }
+
+        foreach (string member in GroupTable.MembersOf(group))
+        {
+            ReadOnlySpan<char> memberName = member.AsSpan();
+            int skill = SkillTable.Lookup(memberName);
+
+            if (skill > 0)
+            {
+                character.SetLearned(skill, 0);
+                continue;
+            }
+
+            int nested = GroupTable.Lookup(memberName);
+
+            if (nested >= 0)
+            {
+                RemoveGroup(character, nested);
+            }
+        }
+    }
+
+    private static void Charge(Character character, int rating, bool deduct)
+    {
+        if (deduct && rating > 0)
+        {
+            character.CreationPoints += rating;
+        }
     }
 }

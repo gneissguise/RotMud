@@ -21,6 +21,9 @@ public class LoginPersistenceTests
     private const int WaitAttempts = 400;
     private const int WaitMilliseconds = 5;
 
+    /// <summary>Class index of the warrior, the class the default creation walk picks.</summary>
+    private const int WarriorClass = 3;
+
     private sealed class Harness : IDisposable
     {
         public Harness(TempDatabase database, params int[] roomVnums)
@@ -114,8 +117,37 @@ public class LoginPersistenceTests
         /// <param name="sex">Sex letter.</param>
         /// <param name="className">Class word.</param>
         /// <param name="alignment">Alignment letter.</param>
+        /// <param name="customize">Answer to the customization question.</param>
+        /// <param name="weapon">Weapon word, or null to take the first one offered.</param>
         /// <returns>Everything the writer emitted.</returns>
         public async Task<string> CreateAsync(
+            string name,
+            string password,
+            string race = "human",
+            string sex = "m",
+            string className = "warrior",
+            string alignment = "n",
+            string customize = "n",
+            string? weapon = null)
+        {
+            StringBuilder text = new(await CreateUntilCustomizeAsync(name, password, race, sex, className, alignment));
+
+            string offered = Submit(customize);
+            text.Append(offered);
+            text.Append(await SubmitAsync(weapon ?? OfferedWeapon(offered)));
+
+            return text.ToString();
+        }
+
+        /// <summary>Walks creation up to the customization question.</summary>
+        /// <param name="name">Name to claim.</param>
+        /// <param name="password">Password to set and confirm.</param>
+        /// <param name="race">Race word.</param>
+        /// <param name="sex">Sex letter.</param>
+        /// <param name="className">Class word.</param>
+        /// <param name="alignment">Alignment letter.</param>
+        /// <returns>Everything the writer emitted.</returns>
+        public async Task<string> CreateUntilCustomizeAsync(
             string name,
             string password,
             string race = "human",
@@ -137,6 +169,40 @@ public class LoginPersistenceTests
             text.Append(await SubmitAsync(alignment));
 
             return text.ToString();
+        }
+
+        /// <summary>
+        /// Reads the first weapon name the prompt offered, so the harness does not have to
+        /// know which weapon skill a race and class combination starts with.
+        /// </summary>
+        /// <param name="text">Text the customization answer produced.</param>
+        /// <returns>The first offered name, or <c>sword</c> when none was found.</returns>
+        private static string OfferedWeapon(string text)
+        {
+            const string Header = "choices:";
+
+            int header = text.LastIndexOf(Header, StringComparison.Ordinal);
+
+            if (header < 0)
+            {
+                return "sword";
+            }
+
+            int start = header + Header.Length;
+
+            while (start < text.Length && (text[start] == '\r' || text[start] == '\n'))
+            {
+                start++;
+            }
+
+            int end = start;
+
+            while (end < text.Length && !char.IsWhiteSpace(text[end]))
+            {
+                end++;
+            }
+
+            return end > start ? text[start..end] : "sword";
         }
 
         /// <summary>Sends a line whose handling is synchronous.</summary>
@@ -285,6 +351,8 @@ public class LoginPersistenceTests
         Assert.Contains("What is your sex (M/F/N)?", output, StringComparison.Ordinal);
         Assert.Contains("The following classes are available:", output, StringComparison.Ordinal);
         Assert.Contains("Which alignment (G/N/E)?", output, StringComparison.Ordinal);
+        Assert.Contains("Customize (Y/N)?", output, StringComparison.Ordinal);
+        Assert.Contains("Please pick a weapon from the following choices:", output, StringComparison.Ordinal);
         Assert.Contains("Welcome, Ameroth.", output, StringComparison.Ordinal);
     }
 
@@ -354,6 +422,84 @@ public class LoginPersistenceTests
         Assert.Equal(ConnectionState.GetAlignment, harness.Session.State);
         Assert.Contains("That's not a valid alignment.", harness.Submit("z"), StringComparison.Ordinal);
         Assert.Equal(ConnectionState.GetAlignment, harness.Session.State);
+    }
+
+    [Fact]
+    public async Task DecliningCustomizationBuysTheClassDefaultGroup()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        string output = await harness.CreateAsync("Ameroth", "hunter2", customize: "n");
+
+        Assert.Contains("Please pick a weapon from the following choices:", output, StringComparison.Ordinal);
+
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        int warriorDefault = GroupTable.Lookup("warrior default");
+
+        Assert.NotNull(stored);
+
+        // The deduct argument charges the package to the point total, which a human warrior
+        // can afford because the race itself costs nothing.
+        Assert.Equal(GroupTable.RatingOf(warriorDefault, WarriorClass), stored.CreationPoints);
+        Assert.True(stored.KnownGroups[warriorDefault]);
+        Assert.True(stored.Learned[SkillTable.Lookup("bash")] > 0);
+    }
+
+    [Fact]
+    public async Task CustomizingKeepsTheGroupItBoughtAndTheWeaponItPicked()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        await harness.CreateUntilCustomizeAsync("Ameroth", "hunter2");
+
+        harness.Submit("y");
+
+        // combat is a mage package, so a warrior is told it is not on offer.
+        Assert.Contains(
+            "That group is not available.",
+            harness.Submit("add combat"),
+            StringComparison.Ordinal);
+
+        Assert.Contains(
+            "weaponsmaster group added",
+            harness.Submit("add weaponsmaster"),
+            StringComparison.Ordinal);
+
+        string summary = harness.Submit("done");
+
+        Assert.Contains("Creation points: 20", summary, StringComparison.Ordinal);
+        Assert.Contains("Experience per level: 1000", summary, StringComparison.Ordinal);
+        Assert.Contains("Please pick a weapon from the following choices:", summary, StringComparison.Ordinal);
+
+        await harness.SubmitAsync("axe");
+
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        int weaponsmaster = GroupTable.Lookup("weaponsmaster");
+
+        Assert.NotNull(stored);
+        Assert.Equal(GroupTable.RatingOf(weaponsmaster, WarriorClass), stored.CreationPoints);
+        Assert.True(stored.KnownGroups[weaponsmaster]);
+        Assert.Equal(40, stored.Learned[SkillTable.Lookup("axe")]);
+        Assert.True(stored.Learned[SkillTable.Lookup("dagger")] > 0);
+    }
+
+    [Fact]
+    public async Task AnUnknownWeaponIsRefusedWithTheChoices()
+    {
+        using TempDatabase database = new();
+        using Harness harness = new(database, 3001);
+
+        await harness.CreateUntilCustomizeAsync("Ameroth", "hunter2");
+        harness.Submit("n");
+
+        string refusal = harness.Submit("banana");
+
+        Assert.Contains("That's not a valid selection. Choices are:", refusal, StringComparison.Ordinal);
+        Assert.Contains("sword", refusal, StringComparison.Ordinal);
+        Assert.Contains("Your choice?", refusal, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.PickWeapon, harness.Session.State);
     }
 
     [Fact]

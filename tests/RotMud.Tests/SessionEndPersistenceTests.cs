@@ -147,6 +147,14 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
         await ReadUntilAsync(socket, frame => Text(frame, "Which alignment"), cancellationToken);
         await SendTextAsync(socket, "n\n", cancellationToken);
 
+        await ReadUntilAsync(socket, frame => Text(frame, "Customize (Y/N)?"), cancellationToken);
+        await SendTextAsync(socket, "n\n", cancellationToken);
+
+        // nanny offers only the weapons the class already has a skill for, and a warrior
+        // starts with the sword.
+        await ReadUntilAsync(socket, frame => Text(frame, "Your choice?"), cancellationToken);
+        await SendTextAsync(socket, "sword\n", cancellationToken);
+
         // The welcome line is followed by the pack, the newbie help, and the arrival look.
         await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cancellationToken);
 

@@ -595,6 +595,20 @@ public sealed class Character
         return true;
     }
 
+    /// <summary>Clears a group the character holds.</summary>
+    /// <param name="group">Group index.</param>
+    /// <returns><see langword="true"/> when the flag was set and is now clear.</returns>
+    public bool ForgetGroup(int group)
+    {
+        if ((uint)group >= (uint)KnownGroups.Length || !KnownGroups[group])
+        {
+            return false;
+        }
+
+        KnownGroups[group] = false;
+        return true;
+    }
+
     /// <summary>Replaces the held groups at once, which is how a saved character is hydrated.</summary>
     /// <param name="known">Flags in group-slot order.</param>
     public void LoadKnownGroups(ReadOnlySpan<bool> known)

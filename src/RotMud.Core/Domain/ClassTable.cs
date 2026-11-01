@@ -101,6 +101,15 @@ public static class ClassTable
         "sage basics", "lich basics",
     ];
 
+    // default_group column, in the same order.
+    private static readonly string[] DefaultGroups =
+    [
+        "mage default", "cleric default", "thief default", "warrior default",
+        "ranger default", "druid default", "vampire default", "wizard default",
+        "priest default", "mercenary default", "gladiator default", "strider default",
+        "sage default", "lich default",
+    ];
+
     // fMana column, in the same order.
     private static readonly bool[] ManaClasses =
     [
@@ -231,6 +240,15 @@ public static class ClassTable
     /// <returns>The group name, or an empty span when the class is unknown.</returns>
     public static ReadOnlySpan<char> BaseGroupOf(int classIndex) =>
         (uint)classIndex < Count ? BaseGroups[classIndex] : default;
+
+    /// <summary>
+    /// The <c>default_group</c> column: the balanced package <c>nanny</c> buys when a new
+    /// character declines to customize.
+    /// </summary>
+    /// <param name="classIndex">Class index.</param>
+    /// <returns>The group name, or the empty span when the index is out of range.</returns>
+    public static ReadOnlySpan<char> DefaultGroupOf(int classIndex) =>
+        (uint)classIndex < Count ? DefaultGroups[classIndex] : default;
 
     /// <summary>
     /// The attack roll a level zero member of this class starts from, the

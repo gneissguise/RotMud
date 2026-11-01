@@ -7,7 +7,7 @@ namespace RotMud.Server.Net;
 
 /// <summary>
 /// The character-creation half of <c>nanny</c>: the states from
-/// <c>CON_GET_NEW_PASSWORD</c> to <c>CON_GET_ALIGNMENT</c>.
+/// <c>CON_GET_NEW_PASSWORD</c> to <c>CON_GET_ALIGNMENT</c>, plus the shared finishing step.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,13 +17,9 @@ namespace RotMud.Server.Net;
 /// as the line that produced it and only the PHC string is kept.
 /// </para>
 /// <para>
-/// Deferred: the customization branch (<c>CON_DEFAULT_CHOICE</c> through
-/// <c>CON_PICK_WEAPON</c>), which needs the group cost table and the
-/// <c>parse_gen_groups</c> menu. Everything an uncustomized character receives is
-/// applied: the race record carries its attribute scores and its bonus groups, and
-/// <see cref="CharacterCreation.Finish"/> grants the basic group, the class base
-/// group, and recall at fifty percent. A finished character therefore goes straight
-/// to play, with the race's flag vectors, size, sex, class, and alignment applied.
+/// The three states that follow alignment, the customization menu and the weapon pick,
+/// live in <c>LoginFlow.Creation.Groups.cs</c> because they are the only ones that need a
+/// live character rather than a document.
 /// </para>
 /// </remarks>
 public sealed partial class LoginFlow
@@ -395,12 +391,43 @@ public sealed partial class LoginFlow
         save.ApplyTo(draft);
         draft.Alignment = alignment;
 
+        // nanny grants the race's bonus groups, the basic group, and the class base group at
+        // this prompt, before it offers the customization branch, so the menu can price what
+        // is left and refuse what is already known.
+        SkillGrants.GrantStartingSkills(draft);
+
+        session.PendingCharacter = draft;
+        session.TrySetState(ConnectionState.DefaultChoice);
+        SendState(session);
+
+        _writer.WriteLine(session, "");
+        _writer.WriteLine(session, CustomizeQuestion);
+        _writer.WriteLine(session, CustomizeExplanation);
+        _writer.WriteText(session, CustomizePrompt);
+    }
+
+    /// <summary>
+    /// Writes the finished character and hands it to the registrar, which owns the write.
+    /// </summary>
+    /// <param name="session">Session that finished creation.</param>
+    private void FinishCreation(DescriptorData session)
+    {
+        Character? draft = session.PendingCharacter;
+
+        if (draft is null)
+        {
+            ReturnToNamePrompt(session, _options.FailureMessage);
+            return;
+        }
+
         CharacterCreation.Finish(draft);
 
         CharacterSaveData finished = CharacterSaveData.FromCharacter(draft, _clock.GetUtcNow());
         string hash = session.PendingPasswordHash;
 
         session.PendingSave = null;
+        session.PendingCharacter = null;
+        session.PendingMenu = null;
         session.PendingPasswordHash = "";
 
         if (session.IsReroll)

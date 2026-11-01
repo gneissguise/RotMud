@@ -57,6 +57,21 @@ public static class Experience
     {
         ArgumentNullException.ThrowIfNull(character);
 
+        return CostAt(character, character.CreationPoints);
+    }
+
+    /// <summary>
+    /// Cost of one level at a creation point total the character does not hold yet, which is
+    /// how <c>parse_gen_groups</c> prices a group before buying it.
+    /// </summary>
+    /// <param name="character">Character whose race and class supply the multiplier.</param>
+    /// <param name="points">Creation points to price.</param>
+    /// <returns>Experience needed per level, multiplied by the race's class factor.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static long CostAt(Character character, int points)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
         PlayerRace? race = RaceTable.At(character.Race);
         int multiplier = Multiplier(race, character.Class);
 
@@ -64,8 +79,6 @@ public static class Experience
         {
             return BaseCost;
         }
-
-        int points = character.CreationPoints;
 
         if (points < FreePoints)
         {

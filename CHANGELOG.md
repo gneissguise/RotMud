@@ -737,9 +737,20 @@ notice, or tagged by anyone below their level.
   healing, a halforc, draconian, and titan know fast healing, a centaur and a minotaur know enhanced
   damage, a heucuva knows second attack, and a kenku knows meditation. A character stored before
   this lands gains the same skills on their next login.
+- A new character can now spend their creation points. `Do you wish to customize this
+  character?` leads to a menu that lists every group and skill left to buy with what the class
+  pays for it, adds and drops them, shows what has been bought, lists a group's members, and
+  prints the running creation point total and experience per level. Declining still buys the
+  class default package, which is charged to the total.
+- The weapon pick that ends creation. Only the weapons the character has the skill for are
+  offered, the choice trains that weapon to forty percent, and a wrong answer lists the choices
+  again.
 
 ### Changed
 
+- Group names are matched by prefix, as the source's `group_lookup` does, so `gain weaponsm`,
+  `groups weaponsm`, and `class weaponsm` now reach the group the full name would. A name that
+  matches nothing still refuses.
 - `help` pages its entry instead of writing it in one go, which is what `do_help` has always done
   in the source. A session that is waiting for a password now gets no game prompt, so the masked
   prompt is the only thing on the line the player is answering.
@@ -2400,3 +2411,28 @@ in 2.8 and 2.13, and `LoginFlow.Creation` no longer repeats the attribute half. 
 names `NewbieEquipment` as the owner of the pack, the map trio, and the school room, which closes
 that half of the audit's remark list; the `AdvanceCommand` half stays open because this milestone
 did not open that file. Test count 3063.
+2026-10-31: [Implemented] - Closed 2.89, the creation customization menu. `GroupMenu` is the
+`gen_data` and `parse_gen_groups` port: it tracks the groups and skills bought, prices each
+purchase against `GroupTable.RatingOf`/`SkillTable.RatingOf`, refuses what is already known, what
+the class cannot buy, and anything that would push `exp_per_level` past 500000, and its `Done`
+prints the two figures and the training top-up. `GroupCosts` carries the four listings the source
+writes by hand (`list_group_costs`, `list_group_chosen`, `do_groups`, `do_skills`), three entries
+to a row, and `do_skills` moved there from `SkillsCommand` so the verb and the generator print the
+same sheet. `SkillGrants` grew the `deduct` branch, `AddGroup`/`RemoveGroup`, and a group-removal
+walk; `Experience.CostAt` prices a point total the character does not hold yet;
+`ClassTable.DefaultGroupOf` reads the `default_group` column; `Character.ForgetGroup` clears one.
+`LoginFlow.Creation.Groups.cs` routes `CON_DEFAULT_CHOICE`, `CON_GEN_GROUPS`, and `CON_PICK_WEAPON`
+over a live draft held on the descriptor, and the alignment prompt now grants the starting skills
+before it asks, which is where `nanny` grants them. Six corrections. The milestone's word list was
+wrong: `parse_gen_groups` answers `help`, `add`, `drop` (compared in full), `premise`, `list`,
+`learned`, and `info`, and there is no `cost`, `skills`, `practice`, or `train`; `done` belongs to
+`nanny`, which tests it with `str_cmp`, so `don` is refused. `done`'s training top-up never
+survives, because `CON_READ_MOTD` sets `train = 23` for every level zero character a moment later,
+so the line is ported and `CharacterCreation.Finish` reproduces the overwrite. The `drop` branch's
+re-add loop indexes with the group it just dropped, so it never runs and a drop strips skills that
+another bought group still pays for; the port iterates what is still chosen and re-adds the
+individually bought skills as well. `group_lookup` is a prefix match rather than an exact one,
+which `GroupTable.Lookup` had wrong, so it is corrected and `gain`, `groups`, and `class` gain the
+same reach. The port has no `CON_READ_MOTD`, so the `motd` entry is written at the weapon pick and
+registration follows it. And the help entries are written whole rather than paged, because a pager
+would swallow the menu's next line. Test count 3079.

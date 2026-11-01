@@ -280,7 +280,7 @@ public class SkillCommandTests
         string header = "Level " + level.ToString(CultureInfo.InvariantCulture).PadLeft(2, ' ') + ":";
 
         Assert.Contains(header, text, StringComparison.Ordinal);
-        Assert.EndsWith("\n", text, StringComparison.Ordinal);
+        Assert.EndsWith("\n\r", text, StringComparison.Ordinal);
         Assert.DoesNotContain("\n\n", text, StringComparison.Ordinal);
     }
 

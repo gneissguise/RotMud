@@ -193,6 +193,18 @@ public sealed partial class LoginFlow
                 HandleAlignment(session, line);
                 break;
 
+            case ConnectionState.DefaultChoice:
+                HandleDefaultChoice(session, line);
+                break;
+
+            case ConnectionState.GenGroups:
+                HandleGenGroups(session, line);
+                break;
+
+            case ConnectionState.PickWeapon:
+                HandlePickWeapon(session, line);
+                break;
+
             case ConnectionState.BreakConnect:
                 HandleBreakConnect(session, line);
                 break;
