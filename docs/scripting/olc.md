@@ -59,7 +59,7 @@ Port design, as built in 4.6:
   string capture. A line it does not recognise is handed to the interpreter with no alias
   substitution, which is what the source does.
 - All edits mutate live records on the pulse loop. Long saves are snapshotted and written
-  off the loop, which is the area writer's job in 4.7.
+  off the loop, which is the area writer's job in 4.9.
 - Every editor carries the three shared rows this milestone can serve: `commands`, `?`, and
   `version`, plus the `done` its interpreter compares before it reaches the table. Each
   editor's field words arrive with its own milestone and are listed by `commands` when they
@@ -105,6 +105,26 @@ milestone are not bound yet, so `commands` lists only the shared four until they
 | `mlist`, `olist`, `rlist` | List resets or vnums |
 | `mshow`, `oshow` | Inspect a mobile or object |
 | `show` | Display the room |
+
+Every row above is bound except `mshow` and `oshow`, which print a mobile or object record and
+so wait for `medit show` and `oedit show` in 4.8 and 4.9. A word with no row falls through to
+the game interpreter, which is how the source handles it too, so `mshow` currently answers
+`Huh?` rather than printing anything.
+
+Three details of `redit` are worth knowing before editing it:
+
+- A bare room flag word toggles that bit, and a bare sector word sets that column, before the
+  table is consulted at all. That order is the source's, which is why `dark` toggles a flag
+  rather than being looked for in the table.
+- An empty line prints the record, again before the table. It shows the fields, the extra
+  description keywords, the room's occupants and contents by first keyword, and one block per
+  door with its destination, key, and flags. A door flag that the room's reset baseline does
+  not carry prints in upper case, which is how a door a player has forced open reads.
+- The six direction words take a subcommand: `link <vnum>` joins two rooms both ways,
+  `room <vnum>` joins one way, `dig <vnum>` creates and joins, `delete` removes both sides,
+  `key <vnum>` needs a key object, `name <keywords>` and `name none` set or clear the door
+  words, `description` captures the door description, and a flag word such as `door` toggles
+  that bit on both halves. A bare word with no subcommand walks the builder through the door.
 
 ### `oedit` (object)
 

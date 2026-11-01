@@ -81,6 +81,14 @@ public sealed class Area
     /// <summary>Whether the area has been marked empty by <c>area_update</c>.</summary>
     public bool IsEmpty { get; set; }
 
+    /// <summary>Whether the area has been edited since it was last written.</summary>
+    /// <remarks>The <c>AREA_CHANGED</c> bit, which the area writer and <c>asave</c> read.</remarks>
+    public bool Changed { get; set; }
+
+    /// <summary>Whether the area was created this session and has never been written.</summary>
+    /// <remarks>The <c>AREA_ADDED</c> bit, which makes <c>asave</c> write a new file.</remarks>
+    public bool Added { get; set; }
+
     /// <summary>Whether <paramref name="vnum"/> falls inside this area's declared range.</summary>
     /// <param name="vnum">Virtual number to test.</param>
     public bool Contains(int vnum) => vnum >= MinVnum && vnum <= MaxVnum;

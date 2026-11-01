@@ -52,18 +52,29 @@ public class OlcStackTests
         Fixture f = new();
         f.Open(OlcState.Room);
 
-        Assert.Equal(OlcOutcome.FallThrough, f.Run("north"));
+        Assert.Equal(OlcOutcome.FallThrough, f.Run("flee"));
         Assert.True(f.Session.IsEditing);
         Assert.Equal("", f.Sink.TextFor(f.Character));
     }
 
     [Fact]
-    public void AnEmptyLineFallsThroughAndKeepsTheEditor()
+    public void AnEmptyLineInAnEditorWithNoRecordPrinterFallsThrough()
+    {
+        Fixture f = new();
+        f.Open(OlcState.Object);
+
+        Assert.Equal(OlcOutcome.FallThrough, f.Run(""));
+        Assert.True(f.Session.IsEditing);
+    }
+
+    [Fact]
+    public void AnEmptyLineInTheRoomEditorPrintsTheRecord()
     {
         Fixture f = new();
         f.Open(OlcState.Room);
 
-        Assert.Equal(OlcOutcome.FallThrough, f.Run(""));
+        Assert.Equal(OlcOutcome.Consumed, f.Run(""));
+        Assert.StartsWith("Description:\n\r", f.Sink.TextFor(f.Character), StringComparison.Ordinal);
         Assert.True(f.Session.IsEditing);
     }
 

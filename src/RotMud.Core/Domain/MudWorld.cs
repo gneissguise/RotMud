@@ -383,6 +383,33 @@ public sealed class MudWorld
         return null;
     }
 
+    /// <summary>
+    /// Registers a room prototype the OLC room editor just created, the
+    /// <c>new_room_index</c> and hash insert of <c>redit_create</c>.
+    /// </summary>
+    /// <param name="area">Area the room belongs to.</param>
+    /// <param name="prototype">Room prototype to add.</param>
+    /// <returns>The live room, or null when that vnum is already taken.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public Room? AddRoom(Area area, RoomData prototype)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        if (_roomsByVnum.ContainsKey(prototype.Vnum))
+        {
+            return null;
+        }
+
+        Room room = new(prototype) { Area = area };
+
+        _roomsByVnum.Add(prototype.Vnum, room);
+        _rooms.Add(room);
+        area.Rooms.Add(prototype);
+
+        return room;
+    }
+
     /// <summary>Queues a delegate for the next pulse. Safe to call from any thread.</summary>
     /// <param name="action">Work to run inside the pulse step.</param>
     /// <exception cref="ArgumentNullException"><paramref name="action"/> is null.</exception>

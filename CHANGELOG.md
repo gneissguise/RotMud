@@ -788,6 +788,17 @@ notice, or tagged by anyone below their level.
   `REdit`, `OEdit`, `MEdit`, `MPEdit`) and the record's vnum, with a room editor reporting the
   room the builder is standing in. Outside an editor both are a space, for a mortal as well as
   an immortal, which is what the source prints.
+- The room editor works: `redit` answers its whole command set. `name`, `desc`, `format`,
+  `heal`, `mana`, `clan`, and `owner` set the record's fields, `ed add`, `ed edit`,
+  `ed delete`, and `ed format` manage its extra descriptions, and a bare room flag word or
+  sector word toggles or sets that column before the table is consulted, as `redit` does.
+  `show` dumps the record and so does an empty line, `create` builds an empty room, and the six
+  direction words carry the door subcommands: link both ways, link one way, dig a new room and
+  link it, unlink both sides, set the key, set the keywords, write a door description, and
+  toggle a door flag on both halves of the exit so a picked lock is visible in `show` as an
+  upper-case bit. `mreset` and `oreset` attach a mobile or object reset to the room and load a
+  live copy of it, `rlist`, `mlist`, and `olist` list the area's records three to a row, and
+  `commands` lists the rows that exist.
 
 ### Changed
 
@@ -2544,3 +2555,29 @@ trims the tail, because its trailing-whitespace loop in the C can never run: it 
 terminator. The text a builder types therefore comes back ending in spaces before the newline.
 That is what the source stores in every room description it was given, so the port stores it too
 rather than tidying text the original wrote.
+2026-11-01: [Implemented] - Closed 4.7, the room editor. `RoomEditor` ports the `redit_table`
+rows of `olc_act.c`: the seven field setters, the four extra-description verbs, the record dump,
+`create`, the six direction rows funnelled through `change_exit`, the two reset builders, and the
+three listings. The table lives in `OlcCommandTable.For(OlcState.Room)` in the source's own row
+order, because the interpreter takes the first prefix match and `n` has to reach `name` before
+`north`; `TryBeforeTable` runs the three things `redit` does before it reads the table, which are
+the record dump on an empty line, the room flag toggle, and the sector set. Editing needs the
+records to be mutable, so `RoomData`, `DoorData`, and `ExtraDescription` give up `init` on the
+fields a builder writes, `MudWorld.AddRoom` creates a room in an area, and `Area` gains the
+`Changed` and `Added` bits that `asave` will read.
+2026-11-01: [Architectural Decision] - `AreaWriter` moved from 4.7 to 4.9. An area file is eight
+sections, and writing only `#AREADATA` and `#ROOMS` produces a file that cannot round trip
+anything: the mobile, object, shop, and MobProg sections would be dropped, and the writer needs
+`fwrite_flag` (bits back to letters), the race-differential `F` lines, and the attack, position,
+size, and sex table names before any of them can be written faithfully. It lands with `asave`,
+where a save is reachable and where 4.8 and 4.9 have already made the other sections writable.
+2026-11-01: [Verified] - `change_exit`'s flag branch is not symmetric and the port keeps that.
+The room the builder stands in toggles `rs_flags` and then assigns `exit_info` from it, because a
+player can move `exit_info` away from the reset baseline by picking a lock; the far room toggles
+both halves separately. `show` depends on the difference: it formats the live bits and upper-cases
+every word that the reset baseline does not contain, which is how a forced door reads.
+2026-11-01: [Fixed] - `redit create` is `redit_create` plus `char_to_room`, and the two are in
+different functions. The macro only builds the record, so the port's `create` row builds the room
+and returns, and the walk into the new room belongs to `do_redit`'s own `create` branch in
+`OlcEditors.Room`. Putting the walk in the macro would also have moved the builder when `dig`
+called it from inside a door subcommand, which the source does not do.

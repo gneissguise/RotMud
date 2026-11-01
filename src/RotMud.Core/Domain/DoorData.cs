@@ -15,17 +15,17 @@ public sealed record DoorData
     public required int Direction { get; init; }
 
     /// <summary>Keywords used to open, close, and look through the door.</summary>
-    public required string Keywords { get; init; }
+    public required string Keywords { get; set; }
 
     /// <summary>Description shown by <c>look</c> in this direction.</summary>
-    public required string Description { get; init; }
+    public required string Description { get; set; }
 
     /// <summary>State bits derived from the file's numeric lock value.</summary>
-    public ExitFlags ExitInfo { get; init; }
+    public ExitFlags ExitInfo { get; set; }
 
     /// <summary>Key vnum, or 0 when the door needs no key.</summary>
-    public int Key { get; init; }
+    public int Key { get; set; }
 
     /// <summary>Target room vnum, or 0 before the post-load exit fixup.</summary>
-    public int ToVnum { get; init; }
+    public int ToVnum { get; set; }
 }

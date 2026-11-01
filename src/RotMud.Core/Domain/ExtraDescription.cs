@@ -6,8 +6,8 @@ namespace RotMud.Core.Domain;
 public sealed record ExtraDescription
 {
     /// <summary>Space-delimited keywords, matched with <c>is_name</c> semantics.</summary>
-    public required string Keywords { get; init; }
+    public required string Keywords { get; set; }
 
     /// <summary>Text displayed by <c>look</c> or <c>examine</c>.</summary>
-    public required string Description { get; init; }
+    public required string Description { get; set; }
 }

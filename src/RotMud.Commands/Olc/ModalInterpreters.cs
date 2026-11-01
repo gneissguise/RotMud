@@ -45,10 +45,10 @@ public readonly record struct OlcCommandRow(string Name, OlcCommandHandler Handl
 /// </summary>
 /// <remarks>
 /// The source gives every editor the same three shared rows, and its interpreter compares
-/// <c>done</c> before it reaches the table at all. Those are the rows this milestone can
-/// serve, because the field and string editors behind the rest need the area writer the
-/// editor milestones own: 4.7 to 4.9 and 5.7 add their own rows here, and <c>commands</c>
-/// lists whatever is registered, so a builder is never told about a word that does nothing.
+/// <c>done</c> before it reaches the table at all. The room table is complete here; the field
+/// and string editors behind the rest need the area writer and the record printers that
+/// 4.8 and 4.9 own, so those editors still answer the shared rows only. <c>commands</c> lists
+/// whatever is registered, so a builder is never told about a word that does nothing.
 /// </remarks>
 public static class OlcCommandTable
 {
@@ -59,11 +59,132 @@ public static class OlcCommandTable
         new("version", ModalInterpreters.ShowVersion),
     ];
 
+    private static readonly OlcCommandRow[] Room =
+    [
+        new("commands", ModalInterpreters.ShowCommands),
+        new("create", RoomEditor.Create),
+        new("desc", RoomEditor.Description),
+        new("ed", RoomEditor.Edit),
+        new("format", RoomEditor.Format),
+        new("name", RoomEditor.Name),
+        new("show", RoomEditor.Show),
+        new("heal", RoomEditor.Heal),
+        new("mana", RoomEditor.Mana),
+        new("clan", RoomEditor.Clan),
+        new("north", North),
+        new("south", South),
+        new("east", East),
+        new("west", West),
+        new("up", Up),
+        new("down", Down),
+        new("mreset", RoomEditor.ResetMobile),
+        new("oreset", RoomEditor.ResetObject),
+        new("mlist", RoomEditor.ListMobiles),
+        new("rlist", RoomEditor.ListRooms),
+        new("olist", RoomEditor.ListObjects),
+        new("owner", RoomEditor.Owner),
+        new("?", ModalInterpreters.ShowHelp),
+        new("version", ModalInterpreters.ShowVersion),
+    ];
+
     /// <summary>The rows an editor answers, in table order.</summary>
     /// <param name="state">Editor that is open.</param>
     /// <returns>Its command table.</returns>
-    public static ReadOnlySpan<OlcCommandRow> For(OlcState state) =>
-        state == OlcState.None ? ReadOnlySpan<OlcCommandRow>.Empty : Shared;
+    /// <remarks>
+    /// Row order is the source's, because the interpreter takes the first prefix match:
+    /// <c>n</c> reaches <c>name</c> before <c>north</c> just as it does in <c>redit_table</c>.
+    /// The shared rows appear where the source puts them in each table, which is why
+    /// <c>commands</c> is first here and the other two are last.
+    /// </remarks>
+    public static ReadOnlySpan<OlcCommandRow> For(OlcState state) => state switch
+    {
+        OlcState.None => ReadOnlySpan<OlcCommandRow>.Empty,
+        OlcState.Room => Room,
+        _ => Shared,
+    };
+
+    /// <summary>
+    /// Runs the work an editor body does before it reaches its command table, the top of
+    /// <c>redit</c>.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="session">Descriptor's editor state.</param>
+    /// <param name="command">First word of the line.</param>
+    /// <param name="argument">Text after the first word.</param>
+    /// <returns>Whether the line was handled here.</returns>
+    /// <remarks>
+    /// <c>redit</c> prints the record on an empty line and toggles a room flag or sets a
+    /// sector type from a bare word before it consults <c>redit_table</c>, so those three
+    /// cases have to run ahead of the table or a builder could never type <c>dark</c>.
+    /// </remarks>
+    public static bool TryBeforeTable(
+        in CommandContext context,
+        OlcSession session,
+        ReadOnlySpan<char> command,
+        ReadOnlySpan<char> argument)
+    {
+        if (session.State != OlcState.Room)
+        {
+            return false;
+        }
+
+        if (context.Character.InRoom is not Room live)
+        {
+            return false;
+        }
+
+        if (command.IsEmpty)
+        {
+            RoomEditor.Show(context, session, argument);
+            return true;
+        }
+
+        if (FlagTables.TryGetBit(FlagTable.Room, command, out ulong roomBit))
+        {
+            live.Prototype.Flags ^= (RoomFlags)roomBit;
+            MarkChanged(live);
+            SendToCharacter.WriteLine(context, "Room flag toggled.");
+            return true;
+        }
+
+        if (FlagTables.TryGetBit(FlagTable.Sector, command, out ulong sector))
+        {
+            live.Prototype.SectorType = (int)sector;
+            MarkChanged(live);
+            SendToCharacter.WriteLine(context, "Sector type set.");
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Marks the room's area dirty, the source's <c>AREA_CHANGED</c>.</summary>
+    /// <param name="room">Room that changed.</param>
+    private static void MarkChanged(Room room)
+    {
+        if (room.Area is Area area)
+        {
+            area.Changed = true;
+        }
+    }
+
+    private static bool North(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.North);
+
+    private static bool South(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.South);
+
+    private static bool East(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.East);
+
+    private static bool West(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.West);
+
+    private static bool Up(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.Up);
+
+    private static bool Down(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        RoomEditor.ChangeExit(context, session, argument, Directions.Down);
 }
 
 /// <summary>
@@ -85,9 +206,9 @@ public static class OlcCommandTable
 /// </para>
 /// <para>
 /// One difference from the source is deliberate: the record dump an empty line prints
-/// (<c>redit_show</c> and its siblings) belongs to the editors that can print a record, so an
-/// empty line falls through here and does nothing, which is what an empty line does outside
-/// an editor too.
+/// belongs to an editor that can print a record. The room editor has one, so
+/// <see cref="OlcCommandTable.TryBeforeTable"/> shows the room on an empty line; the other
+/// editors fall through and do nothing, which is what an empty line does outside an editor too.
 /// </para>
 /// </remarks>
 public static class ModalInterpreters
@@ -126,6 +247,11 @@ public static class ModalInterpreters
             return OlcOutcome.Consumed;
         }
 
+        if (OlcCommandTable.TryBeforeTable(context, session, command, argument))
+        {
+            return OlcOutcome.Consumed;
+        }
+
         if (command.IsEmpty)
         {
             return OlcOutcome.FallThrough;
@@ -135,7 +261,11 @@ public static class ModalInterpreters
         {
             if (command.StartsWith(row.Name, StringComparison.OrdinalIgnoreCase))
             {
-                row.Handler(context, session, argument);
+                if (row.Handler(context, session, argument))
+                {
+                    area.Changed = true;
+                }
+
                 return OlcOutcome.Consumed;
             }
         }

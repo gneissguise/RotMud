@@ -25,9 +25,9 @@ namespace RotMud.Commands.Olc;
 /// a record's fields.
 /// </para>
 /// <para>
-/// Three paths are refused rather than ported because they create a record, which needs the
-/// area writer the editor milestones own: <c>aedit create</c> (4.9), <c>redit create</c> and
-/// <c>redit reset</c> (4.7), and <c>oedit create</c> / <c>medit create</c> (4.9 and 4.8).
+/// Two paths are refused rather than ported because they need work another milestone owns:
+/// <c>aedit create</c> needs the area writer (4.9) and <c>redit reset</c> needs the reset
+/// walk. <c>oedit create</c> and <c>medit create</c> arrive with their editors.
 /// The refusal is a plain line rather than the source's silence, so a builder is never left
 /// wondering whether the command worked.
 /// </para>
@@ -177,7 +177,17 @@ public static class OlcEditors
                 return;
             }
 
-            SendToCharacter.WriteLine(context, "Creating a room from the editor is not available yet.");
+            if (!RoomEditor.Create(context, session, rest))
+            {
+                return;
+            }
+
+            // do_redit walks the builder into the room it just created.
+            if (context.World.GetRoom(ParseNumber(rest)) is Room created)
+            {
+                character.MoveToRoom(created);
+            }
+
             return;
         }
 
