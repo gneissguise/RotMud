@@ -1,9 +1,11 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/update.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Progression;
@@ -26,9 +28,10 @@ namespace RotMud.Commands.Progression;
 /// once sees two correct lines rather than two copies of the final total.
 /// </para>
 /// <para>
-/// Deferred: the wiznet line to the immortals, which needs the wiznet channel, and the clan
-/// armour armour-class adjustment, which only means anything once clan armour scales with the
-/// wearer's level.
+/// The wiznet line to the immortals lands with each level, which is where <c>gain_exp</c> sends
+/// it: the source increments the level, announces it on <c>WIZ_LEVELS</c>, and only then runs
+/// <c>advance_level</c>. Deferred: the clan armour armour-class adjustment, which only means
+/// anything once clan armour scales with the wearer's level.
 /// </para>
 /// </remarks>
 public static class LevelUps
@@ -79,6 +82,21 @@ public static class LevelUps
 
             SendToCharacter.Write(context, ch, Raised);
             SendToCharacter.WriteLine(context, ch, GainLine(gain, maxHit, maxMana, maxMove, practice));
+        }
+
+        // The levels are the last ones this batch reached, so the first of them is the final
+        // level less everything the batch added.
+        int first = ch.Level - grant.Gained.Count + 1;
+
+        for (int step = 0; step < grant.Gained.Count; step++)
+        {
+            WiznetBroadcast.Send(
+                context,
+                "$N has attained level " + VerbText.Number(first + step) + "!",
+                ch,
+                WiznetFlags.Levels,
+                WiznetFlags.None,
+                0);
         }
 
         context.Sink.SaveCharacter(ch);

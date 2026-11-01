@@ -1,3 +1,4 @@
+using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
@@ -131,6 +132,53 @@ public sealed class StaffInspectionCommandTests
         Assert.Contains("Class: mobile", output, StringComparison.Ordinal);
         Assert.Contains("Count: 1", output, StringComparison.Ordinal);
         Assert.Contains("Act: npc", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Stat_MobileReportsHowManyOfItsKindHaveDied()
+    {
+        Fixture f = new();
+        Character staff = f.Staff("Staffer");
+        Character doomed = f.Prototyped("guard one", "the guard");
+
+        // Both are clones of the same prototype, so one death leaves one alive.
+        _ = f.Prototyped("guard two", "the guard");
+
+        new Fight(f.World, f.Sink, new ScriptedRandom(4)).RawKill(doomed, staff);
+
+        string output = f.Run(staff, "stat mob guard");
+
+        Assert.Contains("Count: 1  Killed: 1", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void String_BindsASpecFunByPrefix()
+    {
+        Fixture f = new();
+        Character staff = f.Staff("Staffer");
+        Character guard = f.Prototyped("guard", "the guard");
+
+        // `spec_lookup` requires the first character to match, so a builder types the table name
+        // or a prefix of it, never the bare tail. Table order decides the rest: fire precedes
+        // frost, so `spec_breath_f` is a red dragon.
+        f.Run(staff, "string mob guard spec spec_breath_f");
+
+        Assert.Equal(SpecFun.BreathFire, guard.Prototype!.SpecFun);
+    }
+
+    [Fact]
+    public void String_LeavesTheSpecFunAloneWhenTheNameMatchesNothing()
+    {
+        Fixture f = new();
+        Character staff = f.Staff("Staffer");
+        Character guard = f.Prototyped("guard", "the guard");
+
+        guard.Prototype!.SpecFun = SpecFun.Guard;
+
+        string output = f.Run(staff, "string mob guard spec wombat");
+
+        Assert.Contains("No such spec fun.", output, StringComparison.Ordinal);
+        Assert.Equal(SpecFun.Guard, guard.Prototype.SpecFun);
     }
 
     [Fact]

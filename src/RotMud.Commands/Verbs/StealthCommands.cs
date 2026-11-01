@@ -39,8 +39,8 @@ namespace RotMud.Commands.Verbs;
 /// victim hits back.
 /// </para>
 /// <para>
-/// Deferred: the wiznet line a player-to-player attempt sends to the immortals, because the port
-/// has no wiznet channel yet.
+/// A failed attempt against another player is also reported to the staff who asked for the flags
+/// channel, which is the only place the source mentions it.
 /// </para>
 /// </remarks>
 public static class StealthCommands
@@ -251,7 +251,16 @@ public static class StealthCommands
 
         if (!victim.IsNpc)
         {
-            // The source also sends a wiznet line here; the port has no wiznet channel yet.
+            // A failed theft against a player is news the staff asked for, which is the only
+            // place the source reports it.
+            WiznetBroadcast.Send(
+                context,
+                "{R$N{x tried to steal from {B" + victim.Name + "{x.",
+                ch,
+                WiznetFlags.Flags,
+                WiznetFlags.None,
+                0);
+
             return;
         }
 

@@ -366,7 +366,8 @@ public static class StaffInspectionCommands
         {
             SendToCharacter.WriteLine(
                 context,
-                $"Count: {context.World.CountMobiles(VnumOf(victim))}");
+                $"Count: {context.World.CountMobiles(VnumOf(victim))}"
+                + $"  Killed: {prototype?.Killed ?? 0}");
         }
 
         SendToCharacter.WriteLine(
@@ -841,9 +842,14 @@ public static class StaffInspectionCommands
                 return;
             }
 
-            // The port has no spec_fun table: special procedures became mobprogs, which are
-            // attached when the area loads rather than by name at runtime.
-            SendToCharacter.WriteLine(context, StringNoSpecLine);
+            if (victim.Prototype is not MobileData prototype || !SpecFuns.TryLookup(text, out SpecFun function))
+            {
+                SendToCharacter.WriteLine(context, StringNoSpecLine);
+                return;
+            }
+
+            // The source returns silently on success, so the builder sees nothing.
+            prototype.SpecFun = function;
             return;
         }
 

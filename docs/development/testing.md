@@ -525,6 +525,18 @@ same total, a mobile staying at zero, and the save round trip restoring both key
 then drives the real path: a character created through every login state has a `Logon` stamp and a
 `score` sheet that reads seventeen, and a save after that login carries the session it has spent.
 
+`WiznetLineTests` covers the five announcements that no command row owns, and every case asserts both
+halves: the line reads the way the source writes it, and it reaches only the readers who asked for
+that class of news. The area pass is driven through the real `AreaResetHandler`, so the callback from
+`AreaUpdate` is covered as well as the line; the level gain through `LevelUps.Announce` with a
+hand-built grant, including a batch that reports `level 4!` before `level 5!`; the two `noclan`
+lines through the interpreter, with a reader who hid penalties behind `WIZ_SECURE` hearing nothing;
+the failed theft through `steal`, which needs two clan members and a mark seven levels up so the
+attempt fails whatever the roll does; and the burnt offering through `sacrifice`. The staff
+inspection additions pin the other two loose ends: a mobile dump reads `Count: 1  Killed: 1` after
+one of two clones dies, and `string mob <mob> spec spec_breath_f` binds `SpecFun.BreathFire` while an
+unmatched word leaves the bound procedure alone.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

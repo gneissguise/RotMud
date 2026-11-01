@@ -132,7 +132,20 @@ public sealed record MobileData
     /// <remarks>
     /// The block names the routine and <see cref="SpecFuns.TryLookup"/> resolves it, so a
     /// prototype carries an identity rather than a delegate and stays a plain record. The
-    /// behaviour lives in the command layer's <c>SpecProcs</c>.
+    /// behaviour lives in the command layer's <c>SpecProcs</c>. Settable because
+    /// <c>string char &lt;mob&gt; spec &lt;name&gt;</c> rebinds a live prototype at runtime, which
+    /// is what <c>spec_lookup</c> in the C editor does.
     /// </remarks>
-    public SpecFun SpecFun { get; init; }
+    public SpecFun SpecFun { get; set; }
+
+    /// <summary>
+    /// How many instances of this prototype have been killed since the world loaded, the
+    /// source's <c>pIndexData-&gt;killed</c>.
+    /// </summary>
+    /// <remarks>
+    /// Runtime state rather than part of the prototype: `raw_kill` bumps it for a mobile and
+    /// <c>mstat</c> reports it beside the live count. Nothing writes it to an area file, so a
+    /// restart starts every prototype back at zero, exactly as the C does.
+    /// </remarks>
+    public int Killed { get; set; }
 }

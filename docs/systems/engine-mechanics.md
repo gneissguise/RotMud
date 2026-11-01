@@ -1236,7 +1236,9 @@ crossing rather than once per call, so an afternoon of `count` calls does nothin
 4. An area with no players is marked `empty` after a reset.
 
 At 120 s per area pulse, `age >= 15` is 30 minutes and `age >= 31` is 62
-minutes.
+minutes. A reset is announced to the staff on the resets channel as
+`<name> has just been reset.`, which nobody hears on the boot pass because no session
+is attached yet.
 
 ### Applying the reset block
 
@@ -1465,8 +1467,8 @@ cannot be farmed by somebody with nothing to lose.
 A failed attempt writes `Oops.` to the thief, `$n tried to steal from $N.` to the room, and
 `$n tried to steal from you.` to the mark, then has the mark yell one of four coloured insults
 and, when the mark is a mobile, swing back through the combat round at whatever position the
-thief is in. The `wiznet` line the source sends on a player-to-player theft waits for the
-immortal channel.
+thief is in. A failed attempt against a player also reaches the staff on the flags channel,
+which is the only report the source makes of it.
 
 ### Reading a command line
 
@@ -1728,6 +1730,14 @@ away from a reader who asked for everything else.
 The five echoes are a smaller thing with the same shape: pick an audience, then send an optional
 bracket and the line as typed. The bracket appears only for a reader at or above the speaker's
 level, which is how a staff member can see where an echo came from while the players cannot.
+
+Five lines run without a command behind them, which is why they were the last piece of the channel
+to land: the area reset (`<name> has just been reset.` on `WIZ_RESETS`, sent by the area pass
+through a callback the core hands it), the level gain (`$N has attained level <n>!` on `WIZ_LEVELS`,
+once per level of a batch), the two clan penalties `noclan` sends (`allows` and `forbids` on
+`WIZ_PENALTIES`, skipped by anybody who hides penalties behind `WIZ_SECURE`), the failed theft
+against another player (`tried to steal from <victim>.` on `WIZ_FLAGS`), and the burnt offering
+`sacrifice` sends up (`$N sends up $p as a burnt offering.` on `WIZ_SACCING`).
 
 ### The log and snoop block
 

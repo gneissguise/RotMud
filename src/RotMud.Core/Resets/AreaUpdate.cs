@@ -20,7 +20,9 @@ namespace RotMud.Core.Resets;
 /// should not find an empty Mud School.
 /// </para>
 /// <para>
-/// The town crier's wiznet line is not ported, because there is no wiznet channel yet.
+/// The <c>has just been reset</c> notice is the caller's, through <c>onReset</c>: Core has no
+/// sink, so <c>area_update</c>'s <c>wiznet</c> line is written where the world meets the
+/// transport.
 /// </para>
 /// </remarks>
 public static class AreaUpdate
@@ -37,9 +39,14 @@ public static class AreaUpdate
     /// </summary>
     /// <param name="world">World whose areas are ticked.</param>
     /// <param name="random">Gameplay generator, seeded in tests.</param>
+    /// <param name="onReset">
+    /// Called with each area the moment it is repopulated, or null when nobody is listening.
+    /// This is where <c>area_update</c> sends its <c>has just been reset</c> line, which the
+    /// core cannot write itself because it has no sink.
+    /// </param>
     /// <returns>How many areas were reset.</returns>
-    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public static int Tick(MudWorld world, Random random)
+    /// <exception cref="ArgumentNullException">The world or the generator is null.</exception>
+    public static int Tick(MudWorld world, Random random, Action<Area>? onReset = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(random);
@@ -48,7 +55,7 @@ public static class AreaUpdate
 
         foreach (Area area in world.Areas)
         {
-            if (Tick(world, area, random))
+            if (Tick(world, area, random, onReset))
             {
                 resets++;
             }
@@ -61,9 +68,10 @@ public static class AreaUpdate
     /// <param name="world">World holding the prototypes and the instance lists.</param>
     /// <param name="area">Area to age.</param>
     /// <param name="random">Gameplay generator, seeded in tests.</param>
+    /// <param name="onReset">Called when the area is repopulated, or null.</param>
     /// <returns>Whether the area was reset.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public static bool Tick(MudWorld world, Area area, Random random)
+    public static bool Tick(MudWorld world, Area area, Random random, Action<Area>? onReset = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(area);
@@ -83,6 +91,7 @@ public static class AreaUpdate
         }
 
         AreaReset.ResetArea(world, area, random);
+        onReset?.Invoke(area);
         area.Age = Roll.Range(random, 0, 3);
 
         if (world.TryGetRoom(NewbieEquipment.SchoolRoomVnum, out Room school)

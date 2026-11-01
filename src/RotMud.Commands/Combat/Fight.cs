@@ -1260,6 +1260,13 @@ public sealed partial class Fight
 
         if (victim.IsNpc)
         {
+            // The prototype keeps the tally, so `mstat` can report how many of a kind have
+            // died since the world loaded, which is what `pIndexData->killed` is for.
+            if (victim.Prototype is MobileData prototype)
+            {
+                prototype.Killed++;
+            }
+
             victim.LeaveRoom();
             _world.RemoveCharacter(victim);
             return;

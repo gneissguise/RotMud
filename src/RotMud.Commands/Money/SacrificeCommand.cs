@@ -2,6 +2,7 @@
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Commands.Combat;
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
@@ -26,7 +27,7 @@ namespace RotMud.Commands.Money;
 /// the source answers with a joke.
 /// </para>
 /// <para>
-/// Deferred: wiznet, and the auto-split tail, which arrives with the group commands.
+/// Deferred: the auto-split tail, which arrives with the group commands.
 /// </para>
 /// </remarks>
 public static class SacrificeCommand
@@ -90,6 +91,15 @@ public static class SacrificeCommand
         ch.Currency += new RotMud.Core.Money.Currency(0, 0, silver);
 
         Act.Write(context, "$n sacrifices $p to $G.", ActTarget.ToRoom, null, item);
+
+        WiznetBroadcast.Send(
+            context,
+            "$N sends up $p as a burnt offering.",
+            ch,
+            WiznetFlags.Saccing,
+            WiznetFlags.None,
+            0,
+            item);
 
         item.Detach();
         context.World.RemoveGameObject(item);

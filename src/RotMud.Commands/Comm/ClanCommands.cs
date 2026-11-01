@@ -468,6 +468,13 @@ public static class ClanCommands
         {
             victim.Act &= ~(ActFlags)PlayerFlags.NoClan;
             SendToCharacter.WriteLine(context, "NOCLAN removed.");
+            WiznetBroadcast.Send(
+                context,
+                "$N allows " + victim.Name + " to join pkill clans.",
+                ch,
+                WiznetFlags.Penalties,
+                WiznetFlags.Secure,
+                0);
         }
         else
         {
@@ -475,6 +482,13 @@ public static class ClanCommands
             victim.Clan = 0;
             victim.Clead = 0;
             SendToCharacter.WriteLine(context, "NOCLAN set.");
+            WiznetBroadcast.Send(
+                context,
+                "$N forbids " + victim.Name + " to join pkill clans.",
+                ch,
+                WiznetFlags.Penalties,
+                WiznetFlags.Secure,
+                0);
         }
 
         context.Sink.SaveCharacter(victim);

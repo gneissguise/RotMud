@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The last of the staff announcements. Staff who subscribe to `resets` now hear each area
+  repopulate, `levels` hears a player reach a new level, `penalties` hears both halves of
+  `noclan`, `flags` hears a failed theft against another player, and `saccing` hears what was
+  sacrificed. A staff member who hid penalties behind the secure option still hears nothing.
+- `stat` on a mobile reports how many of that prototype have died, and `string mob <mob> spec
+  <name>` now binds a special procedure by name instead of refusing.
 - Time played. A character now ages: `score` reads `Level 4,  17 years old.` and the age is
   seventeen plus one year for every twenty hours at the keyboard. `stat` reports the age,
   the played hours, the last level stamp, and the idle timer on one line. The total is
@@ -2194,3 +2200,30 @@ A live boot reset 62 areas and answered `/healthz` with 200.
 2026-10-31: [Implemented] - The player clock, milestone 2.82. `Character` gained the three source fields: `Played` is the banked total of whole seconds, `Logon` is the host time the current session began, and `LastLevel` is the played hours at the most recent level change. A new `PlayerClock` in `RotMud.Core.Progression` owns the arithmetic and takes the clock as a parameter rather than reading one, so tests pin it: `ElapsedSeconds` is `played + (now - logon)`, `HoursPlayed` divides it by 3600, `Age` is `17 + elapsed / 72000`, `StampSession` records the login, and `StampLastLevel` writes the stamp. `MudWorld.NowSeconds` is the port stand-in for `current_time`. The four readers are wired: `score` prints the age, a character `stat` prints `Age: / Played: / Last Level: / Timer:` on one line, `LevelUp.Apply` stamps the level through a new optional `nowSeconds`, and `CharacterSaveData` carries `Played` and `LastLevel` in place of the source `Plyd` and `LLev` keys. `FromCharacter` banks the session without mutating the character, so two saves in one session write the same total twice, and `LoginFlow.Attach` stamps `Logon` where `clear_char` would.
 2026-10-31: [Architectural Decision] - `APPLY_AGE` stays in `AffectEngine`'s no-op group. ROADMAP 2.82 read as though the location adds its modifier on top of `GET_AGE`; `handler.c:1048` is a bare `break`, so an age affect changes no number in the source either and nothing needed porting. Two smaller corrections in the same milestone: `reset_char`'s `last_level = played / 3600` writer is unreachable here because the port keeps no permanent vital pools, and `xp_compute`'s "reduce for playing time" block (`fight.c:3112`) is dead code, because the multiply that consumed `time_per_level` is commented out in the source.
 2026-10-31: [Verified] - 23 new tests take the suite to 2963. `PlayerClockTests` covers the age formula at five points, a session on top of the bank, the backwards-session clamp, the no-session case, the partial-hour truncation, the session stamp, the level stamp with and without a clock, the save bank, the idempotent double save, the mobile staying at zero, and the save round trip. `ScoreCommandTests` gains the age line and a live session, `StaffInspectionCommandTests` the four-number `stat` line, and `LoginPersistenceTests` two cases proving a real creation-to-play attach stamps `Logon` and that a save after login banks the session. The existing score assertion moved from `Level {B1{x.` to the new line. A live boot reset 62 areas, 2803 mobiles and 2911 objects, and answered `/healthz` with 200.
+2026-10-31: [Implemented] - The last five broadcasts and the two staff readouts, milestone 2.83, which
+closes the 2026-10-31 non-command audit and Phase 2 with it. `area_update` sends `<name> has just been
+reset.` on `WIZ_RESETS`; `gain_exp` sends `$N has attained level <n>!` on `WIZ_LEVELS` once per level
+of a batch, from `LevelUps.Announce`; `do_noclan` sends its `allows` and `forbids` pair on
+`WIZ_PENALTIES` with `WIZ_SECURE` as the skip bit; a failed theft against another player sends
+`tried to steal from <victim>.` on `WIZ_FLAGS`; and `do_sacrifice` sends `$N sends up $p as a burnt
+offering.` on `WIZ_SACCING`. `MobileData` gained a runtime `Killed`, bumped in `RawKill`, and `stat`
+prints it beside the live count. `string char <mob> spec <name>` binds a special procedure through
+`SpecFuns.TryLookup` instead of refusing, and `MobileData.SpecFun` is now settable for it.
+2026-10-31: [Architectural Decision] - The reset line is sent from `area_update`, not from
+`reset_area`. The milestone credited it to `reset_area`; `db.c:1586-1588` resets the area and then
+sends the line, and there is one line per area rather than one per pass. Core has no sink, so
+`AreaUpdate.Tick` gained an `onReset` callback and `AreaResetHandler` owns the announcement.
+2026-10-31: [Architectural Decision] - `string spec` has no way to clear a procedure, and a builder
+must type the table name or a prefix of it. `spec_lookup` compares the first character of the word
+against the first character of every row, so `breath f` matches nothing while `spec_breath_f` reaches
+`spec_breath_fire` by table order, and an empty argument falls through to the syntax block. All three
+are kept rather than tidied.
+2026-10-31: [Verified] - 12 new tests take the suite to 2975. `WiznetLineTests` covers the five
+announcements, each asserted twice: the wording the source uses and the audience it reaches, including
+the reader who hid penalties behind `WIZ_SECURE` and the boot pass where nobody is attached.
+`StaffInspectionCommandTests` gains three cases for `Count: n  Killed: n` after one of two clones dies,
+the `spec_breath_f` binding, and an unmatched word leaving the procedure alone. Three cases failed
+first for test-side reasons: the `noclan` row is level 107 so an immortal of 102 could not run it, and
+the theft needed two clans plus a seven-level gap before `is_safe` would let the attempt through to the
+failure branch. A live boot reset 62 areas, 2803 mobiles and 2911 objects, and answered `/healthz` with
+200.

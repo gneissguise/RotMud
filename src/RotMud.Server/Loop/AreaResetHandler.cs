@@ -1,5 +1,8 @@
+using RotMud.Commands.Comm;
+using RotMud.Commands.Interp;
 using RotMud.Commands.World;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Resets;
 
 namespace RotMud.Server.Loop;
@@ -33,22 +36,26 @@ namespace RotMud.Server.Loop;
 public sealed class AreaResetHandler : IPulseHandler
 {
     private readonly MudWorld _world;
+    private readonly ICommandSink _sink;
     private readonly ILogger<AreaResetHandler> _logger;
     private readonly Random _random;
     private bool _reported;
 
     /// <summary>Creates the handler.</summary>
     /// <param name="world">World whose areas are updated.</param>
+    /// <param name="sink">Text sink the reset announcements go through.</param>
     /// <param name="logger">Logger for the one-off population line.</param>
     /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public AreaResetHandler(MudWorld world, ILogger<AreaResetHandler> logger, Random random)
+    public AreaResetHandler(MudWorld world, ICommandSink sink, ILogger<AreaResetHandler> logger, Random random)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(random);
 
         _world = world;
+        _sink = sink;
         _logger = logger;
         _random = random;
     }
@@ -59,7 +66,7 @@ public sealed class AreaResetHandler : IPulseHandler
     /// <inheritdoc />
     public void Execute()
     {
-        int resets = AreaUpdate.Tick(_world, _random);
+        int resets = AreaUpdate.Tick(_world, _random, Announce);
 
         if (_reported || resets == 0)
         {
@@ -76,4 +83,18 @@ public sealed class AreaResetHandler : IPulseHandler
             _world.Characters.Count,
             _world.GameObjects.Count);
     }
+
+    /// <summary>
+    /// Sends the source's <c>&lt;name&gt; has just been reset.</c> line on the resets channel.
+    /// </summary>
+    /// <param name="area">Area that was just repopulated.</param>
+    private void Announce(Area area) =>
+        WiznetBroadcast.Send(
+            _world,
+            _sink,
+            area.Name + " has just been reset.",
+            source: null,
+            WiznetFlags.Resets,
+            WiznetFlags.None,
+            0);
 }

@@ -647,7 +647,10 @@ the verb it points at.
   report channel and says nothing, because the pulse loop may not write to the disk. `mwhere` with
   no argument lists the players on, showing a switched body as the puppeteer behind it. `string`
   rewrites `name`, `short`, `long`, `title`, `who`, and `spec` on a character and `name`, `short`,
-  `long`, and `extended` on an object; `spec` refuses because the port has no spec function table.
+  `long`, and `extended` on an object; `spec` binds a mobile's special procedure by name, resolved
+  through `SpecFuns.TryLookup` the way `spec_lookup` resolves it, so `spec_breath_f` lands on
+  `spec_breath_fire` and an unknown word answers `No such spec fun.` A character dump prints the
+  live and killed counts of its prototype on one line.
 - `SocketsCommand` is `sockets`, the staff listing of open sessions. It reads
   `IConnectionDirectory.Snapshot()` from the command context and prints the source's own
   `[%3d %2d] name@host` line per session, then the on count. Mobiles are skipped, as is anybody
