@@ -227,6 +227,8 @@ and `AttackTable` in the domain.
 | `damage` | `Fight` | The 1,200 cap, both compression steps, sanctuary and protection, parry and dodge and shield block, immunity, the hit point ladder, wimp-out, and death |
 | `raw_kill` | `Fight` | A mobile leaves the world; a player returns to their clan's death room with vitals at one and armour reset |
 | `group_gain`, `xp_compute` | `Fight`, `KillReward` | Experience, the alignment shift, and the misaligned-object zap |
+| `aggr_update` | `Aggression` (gates), `Fight.AggressionUpdate`, `AggressionHandler` | Per pulse rather than per phase, because `update_handler` calls it after the whole phase block. The nine state refusals, the five level window, the one-in-two roll, and a reservoir sample over the room |
+| `check_assist` | `Fight.CheckAssist` | The seven ladders, the safe-room refusal on the player branches, and the group sample the mobile branches end in |
 
 ### The eleven skills
 

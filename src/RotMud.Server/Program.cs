@@ -71,6 +71,7 @@ builder.Services.AddSingleton<IPulseHandler, CombatHandler>();
 builder.Services.AddSingleton<IPulseHandler, TickHandler>();
 builder.Services.AddSingleton<IPulseHandler, MobileUpdateHandler>();
 builder.Services.AddSingleton<IPulseHandler, MusicHandler>();
+builder.Services.AddSingleton<IPulseHandler, AggressionHandler>();
 builder.Services.AddSingleton<DescriptorRouter>();
 
 builder.Services.AddSingleton(sp =>

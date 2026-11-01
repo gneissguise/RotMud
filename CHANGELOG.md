@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Aggressive monsters. A mobile carrying `ACT_AGGRESSIVE` now notices a player who walks
+  into its room and starts a fight, once every pulse. It ignores a safe room, a player it
+  cannot see, anyone more than five levels above it, and it stands still while calm,
+  charmed, asleep, or already fighting. A wimpy monster only picks on a sleeping player.
+- Assists. An awake bystander joins a fight that is already running: a mobile with
+  `ASSIST_PLAYERS` on behalf of any player, a player with `autoassist` or a charmed
+  follower on behalf of its group, and a mobile on behalf of its allies through
+  `ASSIST_ALL`, a shared group, `ASSIST_RACE`, `ASSIST_ALIGN`, or `ASSIST_VNUM`. The
+  battle cry now names the monster that makes it.
 - The pager. `help` and any other long listing now arrive a page at a time: an empty line asks
   for the next page and any word drops the rest, and nothing typed while a page is waiting
   reaches the interpreter. `scroll` without an argument reports the current length, `scroll 0`
@@ -1935,3 +1944,23 @@ Last", and renamed the two sections after it. It fixes the order of a change at 
 then docs, then the commit message; forbids `git add`, `git commit`, `git push`, and `git rebase`
 unless the user asks for them; and restates the Conventional Commit rules from `CONTRIBUTING.md`
 section 5, including the 72 character subject and the ban on milestone numbers in it.
+2026-10-31: [Implemented] - `aggr_update` (`update.c:1100`) as `Fight.AggressionUpdate`, milestone
+2.75. The gates are `RotMud.Core.Combat.Aggression` (`IsSubject`, `CanEngage`, `CanTarget`, and
+`ChooseVictim`), and `AggressionHandler` drives the pass from `PulsePhase.Every`. Course
+correction: `check_assist` was already ported and wired at the tail of `ViolenceUpdate`, so the
+milestone's real content was the per-pulse scan and the assist body only moved, from `Fight.cs`
+into `Fight.Assist.cs`. `PulsePhase.Every` already existed and `GameLoop` needed no change: it
+sorts handlers by phase, so the pass runs after the timed block exactly as `update_handler` does.
+`can_see` stays in the command layer because it needs the world's light phase; `Aggression` is
+therefore the nine state refusals, the five level window, and the reservoir pick, and the caller
+applies visibility and the one-in-two roll in the source's order.
+2026-10-31: [Modified] - The assist battle cry now expands `$n`. `do_emote` is `{B$n $T{x` sent to
+the room and then to the actor, and the port was writing the bare `{Rscreams and attacks!{x`, so
+the room read "screams and attacks!" with no subject. `ScreamAndAttack` sends both lines.
+2026-10-31: [Verified] - 36 new tests take the suite to 2864: `AggressionTests` (24) covers the
+player gate, the nine refusals, the level window, the reservoir sample, both halves of the
+one-in-two roll, and the phase; `AssistTests` (12) covers all five offense bits, `autoassist`,
+charm, the safe-room refusal, and the group sample. The last `AggressionTests` case assembles the
+shipped corpus, resets it, walks a player into the first room holding an awake aggressive mobile,
+and asserts the mobile engages, so the pass is proven against real area data. A live boot reset
+2803 mobiles and ran the pass with no error logged.
