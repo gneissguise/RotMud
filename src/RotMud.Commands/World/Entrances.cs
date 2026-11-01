@@ -406,7 +406,7 @@ public static class Entrances
     {
         for (GameObject? item = room.Contents; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == ItemTypes.Exit && KeywordMatch(keyword, item.Keywords))
+            if (item.ItemType == ItemTypes.Exit && KeywordMatch(keyword, item.Keywords))
             {
                 return item;
             }

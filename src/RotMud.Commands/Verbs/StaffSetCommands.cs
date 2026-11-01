@@ -509,7 +509,7 @@ public static class StaffSetCommands
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Exit)
+        if (item.ItemType == ItemTypes.Exit)
         {
             SendToCharacter.WriteLine(context, "You cannot modify exit objects.");
             return;
@@ -559,7 +559,7 @@ public static class StaffSetCommands
 
         if (field.Equals("value0", StringComparison.Ordinal) || field.Equals("v0", StringComparison.Ordinal))
         {
-            item.Value[0] = item.Prototype.ItemType switch
+            item.Value[0] = item.ItemType switch
             {
                 ItemTypes.Weapon => Clamp(value, 0, MaxWeapon),
                 ItemTypes.Wand or ItemTypes.Staff or ItemTypes.Potion or ItemTypes.Scroll
@@ -578,7 +578,7 @@ public static class StaffSetCommands
 
         if (field.Equals("value2", StringComparison.Ordinal) || field.Equals("v2", StringComparison.Ordinal))
         {
-            item.Value[2] = item.Prototype.ItemType is ItemTypes.Fountain or ItemTypes.DrinkContainer
+            item.Value[2] = item.ItemType is ItemTypes.Fountain or ItemTypes.DrinkContainer
                 ? Clamp(value, 0, Liquids.Count - 1)
                 : value;
 
@@ -587,7 +587,7 @@ public static class StaffSetCommands
 
         if (field.Equals("value3", StringComparison.Ordinal) || field.Equals("v3", StringComparison.Ordinal))
         {
-            item.Value[3] = item.Prototype.ItemType == ItemTypes.Weapon
+            item.Value[3] = item.ItemType == ItemTypes.Weapon
                 ? Clamp(value, 0, AttackTable.MaxDamageMessage)
                 : value;
 

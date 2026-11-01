@@ -175,7 +175,7 @@ public static class Effects
 
         chance -= item.Level * 2;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Potion:
                 chance += 25;
@@ -267,7 +267,7 @@ public static class Effects
 
         string line;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Container:
             case ItemTypes.Pit:
@@ -387,7 +387,7 @@ public static class Effects
 
         string line;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Wand:
             case ItemTypes.Staff:
@@ -456,7 +456,7 @@ public static class Effects
 
         string line;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Container:
             case ItemTypes.Pit:
@@ -499,7 +499,7 @@ public static class Effects
 
         // Armour survives to be etched, which is cheaper for the wearer than the other types
         // are: the item is kept and its class is made one worse instead.
-        if (item.Prototype.ItemType == ItemTypes.Armor)
+        if (item.ItemType == ItemTypes.Armor)
         {
             Etch(item, level);
             return;
@@ -653,7 +653,7 @@ public static class Effects
 
         chance -= item.Level * 2;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Food:
                 break;

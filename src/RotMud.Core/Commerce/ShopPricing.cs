@@ -84,7 +84,7 @@ public static class ShopPricing
 
             foreach (int buyType in shop.BuyTypes)
             {
-                if (item.Prototype.ItemType == buyType)
+                if (item.ItemType == buyType)
                 {
                     cost = item.Cost * shop.ProfitSell / 100;
                     break;
@@ -106,7 +106,7 @@ public static class ShopPricing
             }
         }
 
-        if (item.Prototype.ItemType is ItemTypes.Staff or ItemTypes.Wand)
+        if (item.ItemType is ItemTypes.Staff or ItemTypes.Wand)
         {
             int maxCharges = item.Value[1];
 

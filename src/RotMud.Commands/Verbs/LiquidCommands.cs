@@ -66,7 +66,7 @@ public static class LiquidCommands
             return;
         }
 
-        if (container.Prototype.ItemType != ItemTypes.DrinkContainer)
+        if (container.ItemType != ItemTypes.DrinkContainer)
         {
             SendToCharacter.WriteLine(context, "You can't fill that.");
             return;
@@ -146,7 +146,7 @@ public static class LiquidCommands
             return;
         }
 
-        if (source.Prototype.ItemType != ItemTypes.DrinkContainer)
+        if (source.ItemType != ItemTypes.DrinkContainer)
         {
             SendToCharacter.WriteLine(context, "That's not a drink container.");
             return;
@@ -192,7 +192,7 @@ public static class LiquidCommands
             }
         }
 
-        if (destination.Prototype.ItemType != ItemTypes.DrinkContainer)
+        if (destination.ItemType != ItemTypes.DrinkContainer)
         {
             SendToCharacter.WriteLine(context, "You can only pour into other drink containers.");
             return;
@@ -259,7 +259,7 @@ public static class LiquidCommands
     {
         for (GameObject? item = ch.InRoom?.Contents; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == ItemTypes.Fountain)
+            if (item.ItemType == ItemTypes.Fountain)
             {
                 return item;
             }

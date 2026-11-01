@@ -606,7 +606,7 @@ public static partial class Spells
         CommandContext messages = context.For(caster);
 
         GameObject? stone = caster.GetEquipment(WearSlots.Hold);
-        bool holdsStone = stone is not null && stone.Prototype.ItemType == ItemTypes.DemonStone;
+        bool holdsStone = stone is not null && stone.ItemType == ItemTypes.DemonStone;
 
         if (!caster.IsImmortal && !holdsStone)
         {

@@ -1,6 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -22,9 +23,9 @@ namespace RotMud.Commands.Socials;
 /// the port's stand-in for the NULL the C loader stored for <c>$</c>.
 /// </para>
 /// <para>
-/// Deferred: the C tail that makes a mobile occasionally answer a social
-/// (9 in 16 mirror, 4 in 16 slap, 3 in 16 ignore). That needs a gameplay RNG
-/// seam on the command context so tests stay deterministic.
+/// A mobile on the receiving end of a social sometimes answers it, which is the source's own
+/// reward for bothering to talk to one: on a roll of four bits, nine outcomes mirror the social
+/// back at the speaker, four slap them, and three are ignored.
 /// </para>
 /// </remarks>
 public static class SocialCheck
@@ -107,7 +108,54 @@ public static class SocialCheck
         Act.Write(context, social.OthersFound, ActTarget.ToNotVictim, victim);
         Act.Write(context, social.CharFound, ActTarget.ToChar, victim);
         Act.Write(context, social.VictFound, ActTarget.ToVictim, victim);
+
+        AnswerSocial(context, social, character, victim);
         return true;
+    }
+
+    /// <summary>
+    /// The tail that lets a mobile answer the social that was aimed at it.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="social">Social that was played.</param>
+    /// <param name="character">Character who played it.</param>
+    /// <param name="victim">Mobile on the receiving end.</param>
+    /// <remarks>
+    /// A charmed mobile, a sleeping one, and one being puppeteered by a session never answer,
+    /// which is the source's four tests. The answer is played as the mobile, so its own line goes
+    /// nowhere and the room sees the mobile react.
+    /// </remarks>
+    private static void AnswerSocial(
+        in CommandContext context,
+        SocialData social,
+        Character character,
+        Character victim)
+    {
+        if (character.IsNpc
+            || !victim.IsNpc
+            || (victim.AffectedBy & AffectedBy.Charm) != 0
+            || !victim.IsAwake
+            || context.Connections?.HasSession(victim) == true)
+        {
+            return;
+        }
+
+        // number_bits(4): nine sixteenths mirror the social, four slap, three are ignored.
+        int roll = Roll.Bits(context.Generator, 4);
+        CommandContext reply = context.For(victim);
+
+        if (roll <= 8)
+        {
+            Act.Write(reply, social.OthersFound, ActTarget.ToNotVictim, character);
+            Act.Write(reply, social.CharFound, ActTarget.ToChar, character);
+            Act.Write(reply, social.VictFound, ActTarget.ToVictim, character);
+        }
+        else if (roll <= 12)
+        {
+            Act.Write(reply, "$n slaps $N.", ActTarget.ToNotVictim, character);
+            Act.Write(reply, "You slap $N.", ActTarget.ToChar, character);
+            Act.Write(reply, "$n slaps you.", ActTarget.ToVictim, character);
+        }
     }
 
     /// <summary>

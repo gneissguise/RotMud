@@ -718,7 +718,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (source.Prototype.ItemType == ItemTypes.Exit)
+        if (source.ItemType == ItemTypes.Exit)
         {
             SendToCharacter.WriteLine(context, CloneExitLine);
             return;

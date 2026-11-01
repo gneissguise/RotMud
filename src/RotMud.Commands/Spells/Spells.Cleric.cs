@@ -274,7 +274,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType != ItemTypes.DrinkContainer)
+        if (target.ItemType != ItemTypes.DrinkContainer)
         {
             SendToCharacter.WriteLine(context.For(caster), "It is unable to hold water.");
             return;
@@ -982,7 +982,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType is not (ItemTypes.Wand or ItemTypes.Staff))
+        if (target.ItemType is not (ItemTypes.Wand or ItemTypes.Staff))
         {
             SendToCharacter.WriteLine(context.For(caster), "That item does not carry charges.");
             return;

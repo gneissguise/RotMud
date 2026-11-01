@@ -501,13 +501,13 @@ public static partial class Spells
     {
         GameObject? stone = caster.GetEquipment(WearSlots.Hold);
 
-        if (!caster.IsImmortal && (stone is null || stone.Prototype.ItemType != itemType))
+        if (!caster.IsImmortal && (stone is null || stone.ItemType != itemType))
         {
             SendToCharacter.WriteLine(context.For(caster), "You lack the proper component for this spell.");
             return false;
         }
 
-        if (stone is null || stone.Prototype.ItemType != itemType)
+        if (stone is null || stone.ItemType != itemType)
         {
             return true;
         }

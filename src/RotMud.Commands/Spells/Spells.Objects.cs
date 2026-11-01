@@ -404,7 +404,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType != ItemTypes.Armor)
+        if (target.ItemType != ItemTypes.Armor)
         {
             SendToCharacter.WriteLine(context.For(caster), "That isn't an armor.");
             return;
@@ -572,7 +572,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType != ItemTypes.Weapon)
+        if (target.ItemType != ItemTypes.Weapon)
         {
             SendToCharacter.WriteLine(context.For(caster), "That isn't a weapon.");
             return;

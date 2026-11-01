@@ -322,7 +322,7 @@ public static class LookCommand
             return;
         }
 
-        if (!ItemTypes.IsContainer(container.Prototype.ItemType))
+        if (!ItemTypes.IsContainer(container.ItemType))
         {
             SendToCharacter.WriteLine(context, "That's not a container.");
             return;

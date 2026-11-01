@@ -381,7 +381,7 @@ public static class MovementCommands
     {
         for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == BoatItemType)
+            if (item.ItemType == BoatItemType)
             {
                 return true;
             }

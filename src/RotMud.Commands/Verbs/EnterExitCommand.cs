@@ -55,7 +55,7 @@ public static class EnterExitCommand
             return;
         }
 
-        if (portal.Prototype.ItemType != ItemTypes.Exit)
+        if (portal.ItemType != ItemTypes.Exit)
         {
             SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
             return;

@@ -363,7 +363,7 @@ public static class ShopCommands
 
         Shop.Pay(keeper, ch, cost);
 
-        if (item.Prototype.ItemType == ItemTypes.Trash
+        if (item.ItemType == ItemTypes.Trash
             || (item.ExtraFlags & ExtraFlags.SellExtract) != 0)
         {
             item.Detach();

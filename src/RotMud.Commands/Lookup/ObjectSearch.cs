@@ -44,7 +44,7 @@ public static class ObjectSearch
                 continue;
             }
 
-            if (item.Prototype.ItemType == ItemTypes.Exit || Visibility.CanSeeObject(viewer, item))
+            if (item.ItemType == ItemTypes.Exit || Visibility.CanSeeObject(viewer, item))
             {
                 return item;
             }

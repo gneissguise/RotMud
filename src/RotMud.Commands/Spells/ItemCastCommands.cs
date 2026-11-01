@@ -69,7 +69,7 @@ public static class ItemCastCommands
             return;
         }
 
-        if (scroll.Prototype.ItemType != ItemTypes.Scroll)
+        if (scroll.ItemType != ItemTypes.Scroll)
         {
             SendToCharacter.WriteLine(context, "You can recite only scrolls.");
             return;
@@ -147,7 +147,7 @@ public static class ItemCastCommands
             return;
         }
 
-        if (staff.Prototype.ItemType != ItemTypes.Staff)
+        if (staff.ItemType != ItemTypes.Staff)
         {
             SendToCharacter.WriteLine(context, "You can brandish only with a staff.");
             return;
@@ -230,7 +230,7 @@ public static class ItemCastCommands
             return;
         }
 
-        if (wand.Prototype.ItemType != ItemTypes.Wand)
+        if (wand.ItemType != ItemTypes.Wand)
         {
             SendToCharacter.WriteLine(context, "You can zap only with a wand.");
             return;

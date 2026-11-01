@@ -373,7 +373,7 @@ public static class Regeneration
     /// <returns>The adjusted gain, which is zero when the furniture reads zero.</returns>
     private static int ApplyFurniture(int gain, Character character, int slot)
     {
-        if (character.On is not { } furniture || furniture.Prototype.ItemType != ItemTypes.Furniture)
+        if (character.On is not { } furniture || furniture.ItemType != ItemTypes.Furniture)
         {
             return gain;
         }

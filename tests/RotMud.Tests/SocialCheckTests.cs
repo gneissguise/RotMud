@@ -26,6 +26,78 @@ public class SocialCheckTests
         OthersNoArg = "$n snores loudly.",
     };
 
+    [Fact]
+    public void AMobileMirrorsTheSocialNineTimesInSixteen()
+    {
+        (MudWorld world, Room room, Character actor, RecordingSink sink) = Setup(Smile());
+        Character healer = CommandFixtures.CreateMobile(world, "healer", "the healer", room);
+
+        bool handled = SocialCheck.Check(
+            new CommandContext(actor, world, sink, new ScriptedRandom(0)),
+            "smile",
+            "healer");
+
+        Assert.True(handled);
+
+        // The answer is played as the mobile, so the speaker reads it back as if aimed at them.
+        Assert.Contains("smiles at you.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMobileSlapsTheSpeakerFourTimesInSixteen()
+    {
+        (MudWorld world, Room room, Character actor, RecordingSink sink) = Setup(Smile());
+        CommandFixtures.CreateMobile(world, "healer", "the healer", room);
+
+        SocialCheck.Check(
+            new CommandContext(actor, world, sink, new ScriptedRandom(9)),
+            "smile",
+            "healer");
+
+        Assert.Contains("slaps you.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMobileIgnoresTheSocialThreeTimesInSixteen()
+    {
+        (MudWorld world, Room room, Character actor, RecordingSink sink) = Setup(Smile());
+        CommandFixtures.CreateMobile(world, "healer", "the healer", room);
+
+        SocialCheck.Check(
+            new CommandContext(actor, world, sink, new ScriptedRandom(13)),
+            "smile",
+            "healer");
+
+        Assert.Contains("You smile at the healer.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.DoesNotContain("slaps", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.DoesNotContain("smiles at you.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACharmedOrSleepingMobileNeverAnswers()
+    {
+        (MudWorld world, Room room, Character actor, RecordingSink sink) = Setup(Smile());
+        Character healer = CommandFixtures.CreateMobile(world, "healer", "the healer", room);
+
+        healer.AffectedBy |= AffectedBy.Charm;
+
+        SocialCheck.Check(
+            new CommandContext(actor, world, sink, new ScriptedRandom(0)),
+            "smile",
+            "healer");
+
+        healer.AffectedBy = AffectedBy.None;
+        healer.Position = Positions.Sleeping;
+
+        SocialCheck.Check(
+            new CommandContext(actor, world, sink, new ScriptedRandom(0)),
+            "smile",
+            "healer");
+
+        Assert.DoesNotContain("smiles at you.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.DoesNotContain("slaps", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
     private static (MudWorld World, Room Room, Character Actor, RecordingSink Sink) Setup(params SocialData[] socials)
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));

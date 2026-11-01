@@ -77,7 +77,7 @@ public static class PutCommand
             return;
         }
 
-        if (container.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+        if (container.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
         {
             SendToCharacter.WriteLine(context, "That's not a container.");
             return;
@@ -256,7 +256,7 @@ public static class PutCommand
 
             if (ObjectSearch.MatchesAll(cursor, keyword)
                 && AcceptsForAll(ch, cursor, container, allowGems: true)
-                && cursor.Prototype.ItemType == ItemTypes.Gem
+                && cursor.ItemType == ItemTypes.Gem
                 && cursor.Prototype.Vnum != ObjectVnums.Cubic)
             {
                 cursor.MoveInto(container);
@@ -350,7 +350,7 @@ public static class PutCommand
         }
 
         if (!allowGems
-            && (item.Prototype.ItemType == ItemTypes.Gem || item.Prototype.Vnum == ObjectVnums.Cubic))
+            && (item.ItemType == ItemTypes.Gem || item.Prototype.Vnum == ObjectVnums.Cubic))
         {
             return false;
         }
@@ -384,7 +384,7 @@ public static class PutCommand
             return false;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Gem
+        if (item.ItemType == ItemTypes.Gem
             && itemVnum != ObjectVnums.Cubic
             && containerVnum != ObjectVnums.GemPouch)
         {
@@ -392,7 +392,7 @@ public static class PutCommand
             return false;
         }
 
-        if (containerVnum == ObjectVnums.GemPouch && item.Prototype.ItemType != ItemTypes.Gem)
+        if (containerVnum == ObjectVnums.GemPouch && item.ItemType != ItemTypes.Gem)
         {
             SendToCharacter.WriteLine(context, "Only gems may be placed in leather gem pouches.");
             return false;
@@ -423,7 +423,7 @@ public static class PutCommand
     /// <param name="item">Object to test.</param>
     /// <returns>The multiplier percentage.</returns>
     private static int WeightMultiplier(GameObject item) =>
-        item.Prototype.ItemType == ItemTypes.Container ? item.Value[4] : 100;
+        item.ItemType == ItemTypes.Container ? item.Value[4] : 100;
 
     /// <summary>Gives a non-takeable pit's new contents a decay timer, as the source does.</summary>
     /// <param name="context">Command context.</param>
@@ -431,7 +431,7 @@ public static class PutCommand
     /// <param name="container">Container receiving it.</param>
     private static void StampPitTimer(in CommandContext context, GameObject item, GameObject container)
     {
-        if (container.Prototype.ItemType != ItemTypes.Pit || container.IsTakeable)
+        if (container.ItemType != ItemTypes.Pit || container.IsTakeable)
         {
             return;
         }

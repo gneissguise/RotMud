@@ -339,7 +339,7 @@ public static class RoomInfoCommands
     {
         for (GameObject? item = room.Contents; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == ItemTypes.Exit
+            if (item.ItemType == ItemTypes.Exit
                 && KeywordResolver.IsName(direction, item.Keywords))
             {
                 return item;

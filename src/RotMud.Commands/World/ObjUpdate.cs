@@ -213,7 +213,7 @@ public static class ObjUpdate
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return item.Prototype.ItemType switch
+        return item.ItemType switch
         {
             ItemTypes.Fountain => "$p dries up.",
             ItemTypes.CorpseNpc or ItemTypes.CorpsePlayer => "$p decays into dust.",
@@ -239,7 +239,7 @@ public static class ObjUpdate
     private static void Spill(MudWorld world, GameObject item, List<GameObject> destroyed)
     {
         bool spills = item.ContentsCount > 0
-            && (item.Prototype.ItemType == ItemTypes.CorpsePlayer || item.WearLoc == WearSlots.Float);
+            && (item.ItemType == ItemTypes.CorpsePlayer || item.WearLoc == WearSlots.Float);
 
         if (!spills)
         {

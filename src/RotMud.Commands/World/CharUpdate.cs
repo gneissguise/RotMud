@@ -344,7 +344,7 @@ public static class CharUpdate
         ArgumentNullException.ThrowIfNull(character);
 
         if (character.GetEquipment(WearSlots.Light) is not { } light
-            || light.Prototype.ItemType != ItemTypes.Light
+            || light.ItemType != ItemTypes.Light
             || light.Value[2] <= 0)
         {
             return;

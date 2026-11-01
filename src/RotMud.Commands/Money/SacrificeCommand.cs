@@ -55,7 +55,7 @@ public static class SacrificeCommand
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.CorpsePlayer && item.Contains is not null)
+        if (item.ItemType == ItemTypes.CorpsePlayer && item.Contains is not null)
         {
             Act.Write(context, "$G wouldn't like that.", ActTarget.ToChar);
             return;
@@ -69,7 +69,7 @@ public static class SacrificeCommand
 
         int silver = Math.Max(1, item.Level * 3);
 
-        if (item.Prototype.ItemType is not (ItemTypes.CorpseNpc or ItemTypes.CorpsePlayer))
+        if (item.ItemType is not (ItemTypes.CorpseNpc or ItemTypes.CorpsePlayer))
         {
             silver = Math.Min(silver, item.Cost);
         }

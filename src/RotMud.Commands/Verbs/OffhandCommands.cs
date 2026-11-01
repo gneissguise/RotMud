@@ -196,13 +196,13 @@ public static class OffhandCommands
             return;
         }
 
-        if (item.Prototype.ItemType is ItemTypes.Food or ItemTypes.DrinkContainer)
+        if (item.ItemType is ItemTypes.Food or ItemTypes.DrinkContainer)
         {
             EnvenomFood(context, ch, item, skill);
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Weapon)
+        if (item.ItemType == ItemTypes.Weapon)
         {
             EnvenomWeapon(context, ch, item, skill);
             return;

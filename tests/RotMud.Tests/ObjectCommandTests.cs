@@ -339,6 +339,59 @@ public class ObjectCommandTests
         Assert.Contains("You wield a long sword.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(100, "a long sword feels like a part of you!")]
+    [InlineData(99, "You feel quite confident with a long sword.")]
+    [InlineData(86, "You feel quite confident with a long sword.")]
+    [InlineData(85, "You are skilled with a long sword.")]
+    [InlineData(71, "You are skilled with a long sword.")]
+    [InlineData(70, "Your skill with a long sword is adequate.")]
+    [InlineData(51, "Your skill with a long sword is adequate.")]
+    [InlineData(50, "a long sword feels a little clumsy in your hands.")]
+    [InlineData(26, "a long sword feels a little clumsy in your hands.")]
+    [InlineData(25, "You fumble and almost drop a long sword.")]
+    [InlineData(2, "You fumble and almost drop a long sword.")]
+    [InlineData(1, "You don't even know which end is up on a long sword.")]
+    [InlineData(0, "You don't even know which end is up on a long sword.")]
+    public void Wield_CommentsOnTheWeaponSkill(int learned, string expected)
+    {
+        Assert.Contains(expected, WieldWith(learned, ItemTypes.Weapon), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wield_HandToHandSaysNothing()
+    {
+        // A wieldable object that is not a weapon leaves the character on hand to hand, and the
+        // source returns before the comment.
+        string text = WieldWith(learned: 100, ItemTypes.Food);
+
+        Assert.Contains("You wield", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("feels like a part of you", text, StringComparison.Ordinal);
+    }
+
+    private static string WieldWith(int learned, int itemType)
+    {
+        MudWorld world = CreateWorld(
+            Prototype(
+                3120,
+                "sword long",
+                "a long sword",
+                itemType,
+                WearFlags.Take | WearFlags.Wield,
+                value: [WeaponTypes.Sword, 0, 0, 0, 0]));
+
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.PermStats = [13, 13, 13, 13, 13];
+        actor.SetLearned(CombatSkills.Sword, learned);
+        actor.AddCarried(Spawn(world, world.GetObjectPrototype(3120)!));
+
+        RecordingSink sink = new();
+        WearCommand.Execute(new CommandContext(actor, world, sink), "sword");
+
+        return sink.TextFor(actor);
+    }
+
     [Fact]
     public void Wield_TooHeavyForStrength_Refuses()
     {

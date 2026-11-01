@@ -35,9 +35,9 @@ namespace RotMud.Commands.Verbs;
 /// a fountain does not, which is why a fountain is how a player refills.
 /// </para>
 /// <para>
-/// Deferred: the blood fountain's heal for vampires and liches is ported, but the `cubic
-/// zirconium` and quest-item interactions of the source's grocery shelves are not, because
-/// nothing in the port creates them yet.
+/// The <c>cubic zirconium</c> and quest-item rules the character generator's grocery shelves
+/// would suggest are not here because they are not in this file: they live in <c>do_put</c>,
+/// which is <see cref="PutCommand"/> and has carried them since 2.47.
 /// </para>
 /// </remarks>
 public static class ConsumeCommands
@@ -79,7 +79,7 @@ public static class ConsumeCommands
 
         if (!Visibility.IsImmortal(ch))
         {
-            if (item.Prototype.ItemType is not (ItemTypes.Food or ItemTypes.Pill))
+            if (item.ItemType is not (ItemTypes.Food or ItemTypes.Pill))
             {
                 SendToCharacter.WriteLine(context, "That's not edible.");
                 return;
@@ -95,7 +95,7 @@ public static class ConsumeCommands
         Act.Write(context, "$n eats $p.", ActTarget.ToRoom, obj: item);
         Act.Write(context, "You eat $p.", ActTarget.ToChar, obj: item);
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Food:
                 EatFood(context, ch, item);
@@ -151,7 +151,7 @@ public static class ConsumeCommands
         int amount;
         int liquid;
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Fountain:
                 liquid = item.Value[2] < 0 ? ResetLiquid(context, item) : item.Value[2];
@@ -236,7 +236,7 @@ public static class ConsumeCommands
             item.Value[1] -= amount;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Fountain && liquid == Liquids.Blood)
+        if (item.ItemType == ItemTypes.Fountain && liquid == Liquids.Blood)
         {
             SpellRoutines.Extract(context.World, ch, item);
         }
@@ -262,7 +262,7 @@ public static class ConsumeCommands
             return;
         }
 
-        if (item.Prototype.ItemType != ItemTypes.Potion)
+        if (item.ItemType != ItemTypes.Potion)
         {
             SendToCharacter.WriteLine(context, "You can quaff only potions.");
             return;
@@ -341,7 +341,7 @@ public static class ConsumeCommands
     {
         for (GameObject? item = ch.InRoom?.Contents; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == ItemTypes.Fountain)
+            if (item.ItemType == ItemTypes.Fountain)
             {
                 return item;
             }

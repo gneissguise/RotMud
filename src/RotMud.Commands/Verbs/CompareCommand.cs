@@ -90,7 +90,7 @@ public static class CompareCommand
         {
             message = "You compare $p to itself.  It looks about the same.";
         }
-        else if (item.Prototype.ItemType != other.Prototype.ItemType)
+        else if (item.ItemType != other.ItemType)
         {
             message = "You can't compare $p and $P.";
         }
@@ -123,7 +123,7 @@ public static class CompareCommand
     /// <returns>The score, or -1 when the type has no comparison.</returns>
     private static int Score(Character ch, GameObject item)
     {
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Armor:
                 return item.Value[0] + item.Value[1] + item.Value[2];
@@ -158,7 +158,7 @@ public static class CompareCommand
         {
             if (worn.WearLoc == WearSlots.None
                 || !Visibility.CanSeeObject(ch, worn)
-                || worn.Prototype.ItemType != item.Prototype.ItemType)
+                || worn.ItemType != item.ItemType)
             {
                 continue;
             }

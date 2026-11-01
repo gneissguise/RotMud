@@ -57,7 +57,7 @@ public static class InspectCommands
             return;
         }
 
-        switch (item.Prototype.ItemType)
+        switch (item.ItemType)
         {
             case ItemTypes.Jukebox:
                 // Examining a jukebox is how a player finds out what it carries.

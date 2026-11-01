@@ -29,9 +29,9 @@ namespace RotMud.Commands.Verbs;
 /// of them instead of wearing it.
 /// </para>
 /// <para>
-/// Deferred: the weapon skill comment after a wield. <c>ITEM_NOREMOVE</c> on removal is kept.
-/// The level check and the wield weight check are kept because they only need the tables the
-/// port already has.
+/// Wielding a weapon ends with a verdict on the wearer's skill with it, which is the one place
+/// the source tells a player where they stand. Hand to hand never reaches it, and an exotic
+/// weapon reads the level based figure the mobile branch uses.
 /// </para>
 /// </remarks>
 public static class WearCommand
@@ -121,7 +121,7 @@ public static class WearCommand
 
         WearFlags flags = item.WearFlags;
 
-        if (item.Prototype.ItemType == ItemTypes.Light)
+        if (item.ItemType == ItemTypes.Light)
         {
             if (!ClearSlot(context, character, WearSlots.Light, replace))
             {
@@ -220,6 +220,7 @@ public static class WearCommand
             Act.Write(context, "$n wields $p.", ActTarget.ToRoom, null, item);
             Act.Write(context, "You wield $p.", ActTarget.ToChar, null, item);
             WearAndAnnounce(context, character, item, WearSlots.Wield);
+            WriteWeaponSkill(context, character, item);
             return;
         }
 
@@ -355,6 +356,39 @@ public static class WearCommand
 
         WearAndAnnounce(context, character, item, WearSlots.Shield);
         return true;
+    }
+
+    /// <summary>
+    /// The verdict <c>wear_obj</c> prints after a weapon is wielded.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character holding the weapon.</param>
+    /// <param name="item">Weapon just wielded.</param>
+    /// <remarks>
+    /// Seven bands, and the boundaries are the source's own: a hundred is a perfect fit, then
+    /// above eighty five, seventy, fifty, twenty five, and one, and the last line is for a
+    /// character who cannot tell one end from the other. Hand to hand returns before the roll,
+    /// which is why a bare fist never carries a comment.
+    /// </remarks>
+    private static void WriteWeaponSkill(in CommandContext context, Character character, GameObject item)
+    {
+        if (CombatMath.WeaponSkillSlot(character) == CombatSkills.HandToHand)
+        {
+            return;
+        }
+
+        int skill = CombatMath.WeaponSkillPercent(character);
+
+        ReadOnlySpan<char> message =
+            skill >= 100 ? "$p feels like a part of you!"
+            : skill > 85 ? "You feel quite confident with $p."
+            : skill > 70 ? "You are skilled with $p."
+            : skill > 50 ? "Your skill with $p is adequate."
+            : skill > 25 ? "$p feels a little clumsy in your hands."
+            : skill > 1 ? "You fumble and almost drop $p."
+            : "You don't even know which end is up on $p.";
+
+        Act.Write(context, message, ActTarget.ToChar, null, item);
     }
 
     /// <summary>
@@ -540,7 +574,7 @@ public static class WearCommand
         // A demon stone is the demon's anchor: taking it off sends the creature home. The
         // source only checks this for a player, so a mobile wearing one keeps its demon.
         if (!character.IsNpc
-            && worn.Prototype.ItemType == ItemTypes.DemonStone
+            && worn.ItemType == ItemTypes.DemonStone
             && character.Pet is Character pet
             && pet.Prototype?.Vnum == MobVnums.Demon)
         {

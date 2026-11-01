@@ -70,7 +70,7 @@ public static class DoorCommands
 
         if (ObjectSearch.FindHere(ch, name) is GameObject item)
         {
-            if (item.Prototype.ItemType == ItemTypes.Portal)
+            if (item.ItemType == ItemTypes.Portal)
             {
                 ExitFlags bits = (ExitFlags)item.Value[1];
 
@@ -97,7 +97,7 @@ public static class DoorCommands
                 return;
             }
 
-            if (item.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+            if (item.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
             {
                 SendToCharacter.WriteLine(context, "That's not a container.");
                 return;
@@ -167,7 +167,7 @@ public static class DoorCommands
 
         if (ObjectSearch.FindHere(ch, name) is GameObject item)
         {
-            if (item.Prototype.ItemType == ItemTypes.Portal)
+            if (item.ItemType == ItemTypes.Portal)
             {
                 ExitFlags bits = (ExitFlags)item.Value[1];
 
@@ -188,7 +188,7 @@ public static class DoorCommands
                 return;
             }
 
-            if (item.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+            if (item.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
             {
                 SendToCharacter.WriteLine(context, "That's not a container.");
                 return;
@@ -246,7 +246,7 @@ public static class DoorCommands
 
         if (ObjectSearch.FindHere(ch, name) is GameObject item)
         {
-            if (item.Prototype.ItemType == ItemTypes.Portal)
+            if (item.ItemType == ItemTypes.Portal)
             {
                 ExitFlags bits = (ExitFlags)item.Value[1];
 
@@ -285,7 +285,7 @@ public static class DoorCommands
                 return;
             }
 
-            if (item.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+            if (item.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
             {
                 SendToCharacter.WriteLine(context, "That's not a container.");
                 return;
@@ -373,7 +373,7 @@ public static class DoorCommands
 
         if (ObjectSearch.FindHere(ch, name) is GameObject item)
         {
-            if (item.Prototype.ItemType == ItemTypes.Portal)
+            if (item.ItemType == ItemTypes.Portal)
             {
                 ExitFlags bits = (ExitFlags)item.Value[1];
 
@@ -412,7 +412,7 @@ public static class DoorCommands
                 return;
             }
 
-            if (item.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+            if (item.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
             {
                 SendToCharacter.WriteLine(context, "That's not a container.");
                 return;
@@ -520,7 +520,7 @@ public static class DoorCommands
 
         if (ObjectSearch.FindHere(ch, name) is GameObject item)
         {
-            if (item.Prototype.ItemType == ItemTypes.Portal)
+            if (item.ItemType == ItemTypes.Portal)
             {
                 PickPortal(context, ch, item);
                 return;
@@ -619,7 +619,7 @@ public static class DoorCommands
     /// <param name="item">Object whose lock is being picked.</param>
     private static void PickContainer(in CommandContext context, Character ch, GameObject item)
     {
-        if (item.Prototype.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
+        if (item.ItemType is not (ItemTypes.Container or ItemTypes.Pit))
         {
             SendToCharacter.WriteLine(context, "That's not a container.");
             return;

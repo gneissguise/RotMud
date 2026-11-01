@@ -169,7 +169,7 @@ public static class MoneyFactory
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (item.Prototype.ItemType != ItemTypes.Money || item.Value.Length < 3)
+        if (item.ItemType != ItemTypes.Money || item.Value.Length < 3)
         {
             return Currency.Zero;
         }

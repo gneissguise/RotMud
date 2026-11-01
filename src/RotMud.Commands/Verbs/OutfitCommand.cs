@@ -87,7 +87,7 @@ public static class OutfitCommand
         GameObject? wielded = ch.GetEquipment(WearSlots.Wield);
 
         bool twoHanded = wielded is not null
-            && wielded.Prototype.ItemType == ItemTypes.Weapon
+            && wielded.ItemType == ItemTypes.Weapon
             && ((WeaponFlags)wielded.Value[4] & WeaponFlags.TwoHands) != 0;
 
         if (!twoHanded && ch.GetEquipment(WearSlots.Shield) is null)

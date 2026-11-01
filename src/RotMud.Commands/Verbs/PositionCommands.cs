@@ -67,7 +67,7 @@ public static class PositionCommands
 
         if (furniture is not null)
         {
-            if ((furniture.Prototype.ItemType & ItemTypes.Furniture) == 0
+            if ((furniture.ItemType & ItemTypes.Furniture) == 0
                 || (furniture.Value[2]
                     & (FurnitureFlags.RestAt | FurnitureFlags.RestOn | FurnitureFlags.RestIn)) == 0)
             {
@@ -184,7 +184,7 @@ public static class PositionCommands
 
         if (furniture is not null)
         {
-            if ((furniture.Prototype.ItemType & ItemTypes.Furniture) == 0
+            if ((furniture.ItemType & ItemTypes.Furniture) == 0
                 || (furniture.Value[2]
                     & (FurnitureFlags.SitAt | FurnitureFlags.SitOn | FurnitureFlags.SitIn)) == 0)
             {
@@ -307,7 +307,7 @@ public static class PositionCommands
                     return;
                 }
 
-                if (furniture.Prototype.ItemType != ItemTypes.Furniture
+                if (furniture.ItemType != ItemTypes.Furniture
                     || (furniture.Value[2]
                         & (FurnitureFlags.SleepOn | FurnitureFlags.SleepIn | FurnitureFlags.SleepAt)) == 0)
                 {
@@ -418,7 +418,7 @@ public static class PositionCommands
                 return;
             }
 
-            if (furniture.Prototype.ItemType != ItemTypes.Furniture
+            if (furniture.ItemType != ItemTypes.Furniture
                 || (furniture.Value[2]
                     & (FurnitureFlags.StandAt | FurnitureFlags.StandOn | FurnitureFlags.StandIn)) == 0)
             {

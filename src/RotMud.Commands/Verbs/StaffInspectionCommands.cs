@@ -943,7 +943,7 @@ public static class StaffInspectionCommands
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Exit)
+        if (item.ItemType == ItemTypes.Exit)
         {
             SendToCharacter.WriteLine(context, StringExitObjectLine);
             return;

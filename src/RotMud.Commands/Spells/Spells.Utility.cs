@@ -724,7 +724,7 @@ public static partial class Spells
                     continue;
                 }
 
-                switch (item.Prototype.ItemType)
+                switch (item.ItemType)
                 {
                     case ItemTypes.Armor:
                         damage += ScaldArmor(context, victim, item, ref burned);

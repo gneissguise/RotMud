@@ -1,3 +1,4 @@
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 
 namespace RotMud.Core.Progression;
@@ -85,7 +86,39 @@ public static class LevelUp
         character.Practice += gain.Practice;
         character.Train += 1;
 
+        RefreshClanArmor(character);
+
         return gain;
+    }
+
+    /// <summary>
+    /// Rebuilds the armour slots of every clan-forged piece the character is wearing.
+    /// </summary>
+    /// <param name="character">Character who just gained a level.</param>
+    /// <remarks>
+    /// <c>apply_ac</c> gives a clan object <c>level / 6</c> and that figure moves every six
+    /// levels, so <c>advance_level</c> takes the old contribution back off and adds the new one.
+    /// The character's level has already been raised by the time this runs, which is the order
+    /// <c>gain_exp</c> and <c>do_advance</c> both use.
+    /// </remarks>
+    private static void RefreshClanArmor(Character character)
+    {
+        for (int slot = 0; slot < WearSlots.Count; slot++)
+        {
+            if (character.GetEquipment(slot) is not { } item || item.Clan == 0)
+            {
+                continue;
+            }
+
+            for (int armorSlot = 0; armorSlot < character.ArmorClass.Length; armorSlot++)
+            {
+                character.ArmorClass[armorSlot] +=
+                    CombatMath.ApplyArmorBonus(character.Level - 1, item, slot, armorSlot);
+
+                character.ArmorClass[armorSlot] -=
+                    CombatMath.ApplyArmorBonus(character.Level, item, slot, armorSlot);
+            }
+        }
     }
 
     /// <summary>Computes one level's vital gain without touching the character.</summary>

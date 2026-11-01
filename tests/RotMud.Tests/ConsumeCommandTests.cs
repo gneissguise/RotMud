@@ -61,6 +61,20 @@ public class ConsumeCommandTests
     }
 
     [Fact]
+    public void Eat_APartReclassifiedAsTrash_Refuses()
+    {
+        // death_cry turns a food item cut from a body that is not edible into trash, and the
+        // check reads the instance rather than the prototype, so the part cannot be eaten.
+        Fixture f = Setup();
+        GameObject part = f.Carry(Food(5204, "guts", fullness: 20, hunger: 10));
+
+        part.ItemType = ItemTypes.Trash;
+
+        Assert.Contains("That's not edible.", f.Run("eat guts"), StringComparison.Ordinal);
+        Assert.Same(f.Actor, part.CarriedBy);
+    }
+
+    [Fact]
     public void Eat_WhenTooFull_Refuses()
     {
         Fixture f = Setup();

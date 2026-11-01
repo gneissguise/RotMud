@@ -128,7 +128,7 @@ public static class GetCommand
             return;
         }
 
-        if (!ItemTypes.IsContainer(container.Prototype.ItemType))
+        if (!ItemTypes.IsContainer(container.ItemType))
         {
             SendToCharacter.WriteLine(context, "That's not a container.");
             return;
@@ -245,7 +245,7 @@ public static class GetCommand
 
         character.AddCarried(item);
 
-        if (item.Prototype.ItemType == ItemTypes.Money)
+        if (item.ItemType == ItemTypes.Money)
         {
             CollectMoney(context, character, item);
         }

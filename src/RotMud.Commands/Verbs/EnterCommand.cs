@@ -61,7 +61,7 @@ public static class EnterCommand
         bool knight = trust >= Levels.Knight;
         GateFlags gate = (GateFlags)portal.Value[2];
 
-        if (portal.Prototype.ItemType != ItemTypes.Portal
+        if (portal.ItemType != ItemTypes.Portal
             || (((ExitFlags)portal.Value[1] & ExitFlags.Closed) != 0 && !knight))
         {
             SendToCharacter.WriteLine(context, "You can't seem to find a way in.");

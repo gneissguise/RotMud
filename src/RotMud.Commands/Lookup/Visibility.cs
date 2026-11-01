@@ -288,7 +288,7 @@ public static class Visibility
     /// </remarks>
     public static bool CanSeeObject(Character viewer, GameObject item, MudWorld? world = null)
     {
-        if (item.Prototype.ItemType == ItemTypes.Exit)
+        if (item.ItemType == ItemTypes.Exit)
         {
             return false;
         }
@@ -306,12 +306,12 @@ public static class Visibility
         }
 
         if ((viewer.AffectedBy & AffectedBy.Blind) != 0
-            && item.Prototype.ItemType != ItemTypes.Potion)
+            && item.ItemType != ItemTypes.Potion)
         {
             return false;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Light
+        if (item.ItemType == ItemTypes.Light
             && item.Value.Length > 2
             && item.Value[2] != 0)
         {

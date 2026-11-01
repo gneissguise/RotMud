@@ -238,6 +238,56 @@ public class CombatCommandTests
     }
 
     [Fact]
+    public void Murder_MakesTheVictimYellForHelpInTheRoomAndTheNeighbour()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(
+            CommandFixtures.CreateRoomData(3001),
+            CommandFixtures.CreateRoomData(3002));
+
+        Room room = world.GetRoom(3001)!;
+        Room next = world.GetRoom(3002)!;
+        Character player = CommandFixtures.CreatePlayer(world, "Tester", room, level: 5);
+        Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", room);
+        Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", next, level: 5);
+
+        RecordingSink sink = new();
+        new Interpreter().Execute(new CommandContext(player, world, sink), "murder guard");
+
+        // The victim is the one yelling, and the cry names the attacker.
+        Assert.Contains(
+            "yells '{THelp!  I am being attacked by Tester!",
+            sink.TextFor(player),
+            StringComparison.Ordinal);
+
+        Assert.Contains(
+            "yells '{THelp!  I am being attacked by Tester!",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Murder_APlayerVictimYellsTheSameWay()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        Character player = CommandFixtures.CreatePlayer(world, "Tester", room, level: 10);
+        Character victim = CommandFixtures.CreatePlayer(world, "Victim", room, level: 10);
+        Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", room, level: 10);
+
+        // Two different player clans are what let the murder ladder be reached at all.
+        player.Clan = 1;
+        victim.Clan = 2;
+
+        RecordingSink sink = new();
+        new Interpreter().Execute(new CommandContext(player, world, sink), "murder victim");
+
+        Assert.Contains(
+            "yells '{THelp!  I am being attacked by Tester!",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Wimpy_DefaultsToAFifthOfTheMaximum()
     {
         (MudWorld world, Character player, _) = Setup();

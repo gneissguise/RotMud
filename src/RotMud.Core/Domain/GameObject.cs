@@ -44,6 +44,7 @@ public sealed class GameObject
         WearFlags = prototype.WearFlags;
         Clan = prototype.Clan;
         Class = prototype.Class;
+        ItemType = prototype.ItemType;
         Keywords = prototype.Name;
         ShortDescription = prototype.ShortDescription;
         Description = prototype.Description;
@@ -55,6 +56,19 @@ public sealed class GameObject
 
     /// <summary>Object vnum.</summary>
     public int Vnum => Prototype.Vnum;
+
+    /// <summary>
+    /// Item type of this instance, matching <c>obj-&gt;item_type</c> and always copied from the
+    /// prototype at creation.
+    /// </summary>
+    /// <remarks>
+    /// Per instance because one case changes it: a death cry that cuts a food item from a body
+    /// which is not edible reclassifies the part as trash before it hits the floor, which is
+    /// what <c>death_cry</c> does with <c>FORM_EDIBLE</c>. Nothing else writes it, and the save
+    /// document does not carry it yet, which is harmless while only ground objects are ever
+    /// reclassified.
+    /// </remarks>
+    public int ItemType { get; set; }
 
     /// <summary>
     /// Keyword list used for target matching, matching <c>obj-&gt;name</c>.
@@ -255,7 +269,7 @@ public sealed class GameObject
         get
         {
             int weight = Weight;
-            int multiplier = Prototype.ItemType == ItemTypes.Container && Value.Length > 4 ? Value[4] : 100;
+            int multiplier = ItemType == ItemTypes.Container && Value.Length > 4 ? Value[4] : 100;
 
             for (GameObject? item = Contains; item is not null; item = item.NextContent)
             {
@@ -302,7 +316,7 @@ public sealed class GameObject
     {
         get
         {
-            int number = Prototype.ItemType is ItemTypes.Container
+            int number = ItemType is ItemTypes.Container
                 or ItemTypes.Money
                 or ItemTypes.Gem
                 or ItemTypes.Jewelry

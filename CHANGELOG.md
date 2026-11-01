@@ -745,6 +745,19 @@ notice, or tagged by anyone below their level.
 - The weapon pick that ends creation. Only the weapons the character has the skill for are
   offered, the choice trains that weapon to forty percent, and a wrong answer lists the choices
   again.
+- `murder` now makes the victim call for help, so the room and its neighbours hear
+  `Help!  I am being attacked by <name>!` from the character who was attacked.
+- Wielding a weapon says where you stand with it, one of seven lines from
+  `$p feels like a part of you!` at a hundred skill down to `You don't even know which end is up
+  on $p.` below two. Hand to hand says nothing, as the source does.
+- A mobile in the room answers a social on a sixteen part roll: nine times it mirrors the
+  action, four times it slaps the speaker, and three times it ignores them. A charmed or sleeping
+  mobile never answers.
+- Clan armour keeps pace with the level it is worn at. A piece whose clan is set has its four
+  armour slots rebuilt on every level gain, so a suit of clan plate worn at five is worth more at
+  six.
+- A body part cut from something that is not edible is left as trash rather than food, which is
+  the one place an object's item type changes on the instance rather than on the prototype.
 
 ### Changed
 
@@ -2436,3 +2449,11 @@ which `GroupTable.Lookup` had wrong, so it is corrected and `gain`, `groups`, an
 same reach. The port has no `CON_READ_MOTD`, so the `motd` entry is written at the weapon pick and
 registration follows it. And the help entries are written whole rather than paged, because a pager
 would swallow the menu's next line. Test count 3079.
+
+2026-10-31: [Implemented] - Closed 2.90, the six tails no command row owns. `murder` yells as the victim,
+wielding a weapon prints the seven line skill verdict with a hand to hand early return, `check_social`
+lets a mobile mirror, slap, or ignore a social on a sixteen part roll, a clan piece has its four armour
+slots rebuilt on every level gain, and a body part cut from an inedible corpse becomes trash. The
+grocery shelves were already ported by `do_put` in 2.47, so that tail was a stale remark rather than
+missing code. The inedible part needed `GameObject.ItemType` on the instance, so the 109 reads that went
+through `Prototype.ItemType` were moved onto the new field, which is behaviour neutral. Test count 3104.

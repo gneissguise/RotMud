@@ -135,7 +135,7 @@ public static class PlayCommand
 
         for (GameObject? item = room.Contents; item is not null; item = item.NextContent)
         {
-            if (item.Prototype.ItemType == ItemTypes.Jukebox && Visibility.CanSeeObject(viewer, item))
+            if (item.ItemType == ItemTypes.Jukebox && Visibility.CanSeeObject(viewer, item))
             {
                 return item;
             }

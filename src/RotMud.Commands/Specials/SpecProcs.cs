@@ -1079,7 +1079,7 @@ public static class SpecProcs
 
         foreach (GameObject corpse in corpses)
         {
-            if (corpse.Prototype.ItemType != ItemTypes.CorpseNpc)
+            if (corpse.ItemType != ItemTypes.CorpseNpc)
             {
                 continue;
             }
@@ -1132,7 +1132,7 @@ public static class SpecProcs
                 continue;
             }
 
-            if (trash.Prototype.ItemType is ItemTypes.DrinkContainer or ItemTypes.Trash
+            if (trash.ItemType is ItemTypes.DrinkContainer or ItemTypes.Trash
                 || trash.Cost < 10)
             {
                 Act.Write(context.Commands, "$n picks up some trash.", ActTarget.ToRoom);

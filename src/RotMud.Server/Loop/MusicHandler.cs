@@ -141,7 +141,7 @@ public sealed class MusicHandler : IPulseHandler
     {
         foreach (GameObject item in _world.GameObjects)
         {
-            if (item.Prototype.ItemType != ItemTypes.Jukebox || item.Value[SongSlot] < 0)
+            if (item.ItemType != ItemTypes.Jukebox || item.Value[SongSlot] < 0)
             {
                 continue;
             }

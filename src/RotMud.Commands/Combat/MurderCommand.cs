@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/fight.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
@@ -25,8 +26,11 @@ namespace RotMud.Commands.Combat;
 /// two additions: a mobile will not murder, and a charmed character will not either.
 /// </para>
 /// <para>
-/// Deferred: the <c>yell</c> the source sends so the room hears the victim call for help,
-/// because the channel commands are not ported yet.
+/// The victim calls for help before the first blow lands, which is what gives the room and the
+/// neighbouring rooms a chance to react. The cry names the attacker: a mobile is named by its
+/// short description and a player by its name, with two spaces after <c>Help!</c> for the player
+/// and one for the mobile. Only the player spelling is reachable, because this row refuses a
+/// mobile attacker long before it gets here; the other is kept beside it for fidelity.
 /// </para>
 /// </remarks>
 public static class MurderCommand
@@ -98,6 +102,15 @@ public static class MurderCommand
         }
 
         ch.Wait = Math.Max(ch.Wait, Fight.PulseViolence);
+
+        // do_yell is run as the victim, so the area hears the call for help and the victim's
+        // own line goes nowhere when the victim is a mobile.
+        ReadOnlySpan<char> cry = ch.IsNpc
+            ? $"Help! I am being attacked by {ch.ShortDescription}!"
+            : $"Help!  I am being attacked by {ch.Name}!";
+
+        SpeakCommands.Yell(context.For(victim), cry);
+
         fight.MultiHit(ch, victim, AttackTable.TypeUndefined);
     }
 

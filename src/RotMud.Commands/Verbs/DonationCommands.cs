@@ -145,13 +145,13 @@ public static class DonationCommands
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Trash)
+        if (item.ItemType == ItemTypes.Trash)
         {
             SendToCharacter.WriteLine(context, NotATrashCanLine);
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Container && item.Value[4] != 100)
+        if (item.ItemType == ItemTypes.Container && item.Value[4] != 100)
         {
             SendToCharacter.WriteLine(context, BadIdeaLine);
             return;
@@ -191,7 +191,7 @@ public static class DonationCommands
     {
         foreach (GameObject item in world.GameObjects)
         {
-            if (item.Vnum == vnum && item.Prototype.ItemType == ItemTypes.Pit && item.InRoom is not null)
+            if (item.Vnum == vnum && item.ItemType == ItemTypes.Pit && item.InRoom is not null)
             {
                 return item;
             }

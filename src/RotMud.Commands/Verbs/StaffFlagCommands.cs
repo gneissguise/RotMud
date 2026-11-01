@@ -320,7 +320,7 @@ public static class StaffFlagCommands
             return;
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Exit)
+        if (item.ItemType == ItemTypes.Exit)
         {
             SendToCharacter.WriteLine(context, "You can not flag exit objects.");
             return;

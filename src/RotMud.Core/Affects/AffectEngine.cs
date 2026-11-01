@@ -158,7 +158,7 @@ public static class AffectEngine
                 break;
 
             case AffectWhere.Weapon:
-                if (item.Prototype.ItemType == ItemTypes.Weapon && item.Value.Length > 4)
+                if (item.ItemType == ItemTypes.Weapon && item.Value.Length > 4)
                 {
                     int bits = (int)affect.BitVector;
                     item.Value[4] = add ? item.Value[4] | bits : item.Value[4] & ~bits;

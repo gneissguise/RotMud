@@ -216,17 +216,23 @@ public static class CombatMath
     /// <remarks>
     /// Only armour contributes. A body covering counts triple, a head or an about-cloak
     /// double, and everything else face value, all read out of the object's own
-    /// <c>value[AC_*]</c> array. The clan branch is not ported: no object in this world knows
-    /// which clan may wear it yet.
+    /// <c>value[AC_*]</c> array. A clan-forged piece ignores its values and scales with the
+    /// wearer instead, which is how clan armour keeps pace with the level it is worn at.
     /// </remarks>
     public static int ApplyArmorBonus(int level, GameObject item, int wearSlot, int armorSlot)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (item.Prototype.ItemType != ItemTypes.Armor
+        if (item.ItemType != ItemTypes.Armor
             || (uint)armorSlot >= (uint)item.Value.Length)
         {
             return 0;
+        }
+
+        // A clan piece is worth the same on any body: five points a slot, four for exotic.
+        if (item.Clan != 0)
+        {
+            return armorSlot == ArmorExotic ? level / 6 : (level / 6) + 5;
         }
 
         int value = item.Value[armorSlot];
@@ -300,7 +306,7 @@ public static class CombatMath
 
         GameObject? wield = character.GetEquipment(WearSlots.Wield);
 
-        if (wield is null || wield.Prototype.ItemType != ItemTypes.Weapon)
+        if (wield is null || wield.ItemType != ItemTypes.Weapon)
         {
             return CombatSkills.HandToHand;
         }

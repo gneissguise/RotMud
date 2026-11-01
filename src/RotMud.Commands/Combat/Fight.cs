@@ -709,7 +709,7 @@ public sealed partial class Fight
         }
 
         GameObject? wield = ch.GetEquipment(secondary ? WearSlots.WieldSecondary : WearSlots.Wield);
-        bool wieldIsWeapon = wield is not null && wield.Prototype.ItemType == ItemTypes.Weapon;
+        bool wieldIsWeapon = wield is not null && wield.ItemType == ItemTypes.Weapon;
 
         int resolved = damageType == AttackTable.TypeUndefined
             ? AttackTable.TypeHit + (wieldIsWeapon ? wield!.Value[3] : ch.DamageType)
@@ -2314,11 +2314,11 @@ public sealed partial class Fight
             // cleared here rather than left on an object that now sits in a corpse.
             item.WearLoc = WearSlots.None;
 
-            if (item.Prototype.ItemType == ItemTypes.Potion)
+            if (item.ItemType == ItemTypes.Potion)
             {
                 item.Timer = Roll.Range(_random, 500, 1000);
             }
-            else if (item.Prototype.ItemType == ItemTypes.Scroll)
+            else if (item.ItemType == ItemTypes.Scroll)
             {
                 item.Timer = Roll.Range(_random, 1000, 2500);
             }
@@ -2411,11 +2411,9 @@ public sealed partial class Fight
     /// The line the room hears is picked from a table that depends on the body: a mobile with
     /// a body gets the full table, a player only past level nineteen, and everyone else hears
     /// the plain cry. The table often names a body part, which then lands on the floor as an
-    /// object, and neighbouring rooms hear a muffled version.
-    /// </para>
-    /// <para>
-    /// Deferred: the food-to-trash conversion for a body part cut from something inedible,
-    /// which needs a per-instance item type that <see cref="GameObject"/> does not carry.
+    /// object, and neighbouring rooms hear a muffled version. A part cut from a body that is
+    /// not edible is reclassified as trash, which is why the item type is read and written on
+    /// the instance rather than on the prototype.
     /// </para>
     /// </remarks>
     public void DeathCry(Character victim)
@@ -2511,10 +2509,18 @@ public sealed partial class Fight
         part.Keywords = Fill(part.Keywords, name);
         part.Value[4] = victim.IsNpc ? 0 : 1;
 
-        // A part cut from a poisonous body poisons whoever eats it.
-        if (part.Prototype.ItemType == ItemTypes.Food && (victim.Form & FormFlags.Poison) != 0)
+        // A part cut from a poisonous body poisons whoever eats it, and one cut from something
+        // that is not edible at all is only fit for the bin.
+        if (part.ItemType == ItemTypes.Food)
         {
-            part.Value[3] = 1;
+            if ((victim.Form & FormFlags.Poison) != 0)
+            {
+                part.Value[3] = 1;
+            }
+            else if ((victim.Form & FormFlags.Edible) == 0)
+            {
+                part.ItemType = ItemTypes.Trash;
+            }
         }
 
         _world.AddGameObject(part);
@@ -2529,11 +2535,11 @@ public sealed partial class Fight
         {
             GameObject? next = item.NextContent;
 
-            if (item.Prototype.ItemType == ItemTypes.Potion)
+            if (item.ItemType == ItemTypes.Potion)
             {
                 item.Timer = Roll.Range(_random, 500, 1000);
             }
-            else if (item.Prototype.ItemType == ItemTypes.Scroll)
+            else if (item.ItemType == ItemTypes.Scroll)
             {
                 item.Timer = Roll.Range(_random, 1000, 2500);
             }

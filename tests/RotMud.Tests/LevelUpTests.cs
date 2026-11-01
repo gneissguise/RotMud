@@ -1,4 +1,5 @@
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.Core.Progression;
 
 namespace RotMud.Tests;
@@ -16,6 +17,69 @@ public class LevelUpTests
         };
 
         return character;
+    }
+
+    [Fact]
+    public void Apply_RebuildsTheArmourOfAClanPiece()
+    {
+        Character character = CreateWarrior();
+        character.Clan = 1;
+        character.Level = 5;
+        character.ArmorClass = [0, 0, 0, 0];
+
+        GameObject armor = GameObject.FromPrototype(new ObjectData
+        {
+            Vnum = 3300,
+            Name = "plate mail",
+            ShortDescription = "a suit of plate",
+            Description = "A suit of plate lies here.",
+            ItemType = ItemTypes.Armor,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+            Clan = 1,
+            Value = [0, 0, 0, 0, 0],
+        });
+
+        character.AddCarried(armor);
+        Assert.True(character.Wear(armor, WearSlots.Body));
+
+        // apply_ac gives a clan piece five points a slot plus one every six levels, so at level
+        // five the four slots hold five, five, five, and nothing for exotic.
+        Assert.Equal([-5, -5, -5, 0], character.ArmorClass);
+
+        character.Level = 6;
+        LevelUp.Apply(character, new Random(1));
+
+        Assert.Equal([-6, -6, -6, -1], character.ArmorClass);
+    }
+
+    [Fact]
+    public void Apply_LeavesOrdinaryArmourAlone()
+    {
+        Character character = CreateWarrior();
+        character.Level = 5;
+        character.ArmorClass = [0, 0, 0, 0];
+
+        GameObject armor = GameObject.FromPrototype(new ObjectData
+        {
+            Vnum = 3301,
+            Name = "vest leather",
+            ShortDescription = "a leather vest",
+            Description = "A leather vest lies here.",
+            ItemType = ItemTypes.Armor,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+            Value = [2, 2, 2, 2, 0],
+        });
+
+        character.AddCarried(armor);
+        Assert.True(character.Wear(armor, WearSlots.Body));
+
+        // A body covering counts triple, so the four slots start at minus six.
+        Assert.Equal([-6, -6, -6, -6], character.ArmorClass);
+
+        character.Level = 6;
+        LevelUp.Apply(character, new Random(1));
+
+        Assert.Equal([-6, -6, -6, -6], character.ArmorClass);
     }
 
     [Fact]

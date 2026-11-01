@@ -284,7 +284,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType is ItemTypes.DrinkContainer or ItemTypes.Food)
+        if (target.ItemType is ItemTypes.DrinkContainer or ItemTypes.Food)
         {
             SendToCharacter.WriteLine(
                 context.For(caster),
@@ -985,7 +985,7 @@ public static partial class Spells
     /// <param name="target">Item to poison.</param>
     private static void PoisonObject(in SpellContext context, int skill, int level, Character caster, GameObject target)
     {
-        if (target.Prototype.ItemType is ItemTypes.Food or ItemTypes.DrinkContainer)
+        if (target.ItemType is ItemTypes.Food or ItemTypes.DrinkContainer)
         {
             bool protectedByBless = (target.ExtraFlags & (ExtraFlags.Bless | ExtraFlags.BurnProof)) != 0;
 
@@ -1004,7 +1004,7 @@ public static partial class Spells
             return;
         }
 
-        if (target.Prototype.ItemType == ItemTypes.Weapon)
+        if (target.ItemType == ItemTypes.Weapon)
         {
             WeaponFlags state = target.Value.Length > 4 ? (WeaponFlags)target.Value[4] : WeaponFlags.None;
             const WeaponFlags Blocked = WeaponFlags.Flaming

@@ -1078,7 +1078,7 @@ public sealed class Character
             }
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Light && item.Value[2] != 0 && InRoom is not null)
+        if (item.ItemType == ItemTypes.Light && item.Value[2] != 0 && InRoom is not null)
         {
             InRoom.Light++;
         }
@@ -1182,7 +1182,7 @@ public sealed class Character
             AffectEngine.Check(this, affect.Where, affect.BitVector);
         }
 
-        if (item.Prototype.ItemType == ItemTypes.Light
+        if (item.ItemType == ItemTypes.Light
             && item.Value[2] != 0
             && InRoom is { } room
             && room.Light > 0)
