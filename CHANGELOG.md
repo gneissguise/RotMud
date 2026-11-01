@@ -840,6 +840,12 @@ generator that keeps answering the same value.
   regeneration; and the whole display layer that `look`, `inventory`, `equipment`, `who`, and
   `score` share. A fifth gap came from diffing the prompt writer against `bust_a_prompt`: seven of
   its eighteen tokens are missing. They are scheduled as milestones 2.84 to 2.87 and 3.7.
+- The roadmap was audited a fourth time, with the two save documents and the `nanny` creation path
+  as its spine. Three character fields `fwrite_char` writes are never stored (`Cnd`, `Save`, and
+  `Wimp`), the whole instance half of an object is never stored (keywords, descriptions, extra
+  descriptions, affects, per-instance flags, clan, class, condition), no race receives the bonus
+  group its `pc_race_table` row grants, and the creation customization menu was never built. They
+  are scheduled as milestones 2.88 to 2.90 and 6.9 to 6.10.
 
 ### Fixed
 
@@ -2355,3 +2361,23 @@ a port invention. `do_who` gained the clan column, gated on the character having
 because row zero holds blanks, and `InformationCommands.ClanColumn` became `internal` so
 `who` and `whois` share one builder. `score` gained the practice, carrying, wimpy, condition,
 wizinvis, roll, alignment, quest point, and clan invitation lines. 3056 tests.
+2026-10-31: [Verified] - A fourth roadmap audit, with the save documents and the `nanny` creation
+path as its spine. Diffing `fwrite_char` against `CharacterSaveData` found three fields the port
+keeps in memory and never writes: `Cnd` with its four condition counters, `Save` with
+`saving_throw`, and `Wimp` with `wimpy`, so hunger, thirst, drunkenness, fullness, the wimpy
+threshold, and the saving throw all reset at every login. Diffing `fwrite_obj` against
+`ItemSaveData` found the instance half of an object missing: keywords, short and long descriptions,
+extra descriptions, affects, extra and wear flags, clan, class, cost, and weight, so a restringed
+piece loses its name, an enchanted weapon loses its bonuses while keeping its flag, and a
+`flag obj wear` edit vanishes. The creation diff found `pc_race_table[].skills[5]` unported, which
+is why an elf knows neither sneak nor hide and a giant neither bash nor fast healing, and the whole
+customization menu unbuilt: `CON_DEFAULT_CHOICE`, `CON_GEN_GROUPS`, `CON_PICK_WEAPON`,
+`list_group_costs`, `parse_gen_groups`, and the `deduct` branch of `group_add` that charges
+creation points. Six small tails whose remarks blame blockers that have since been built went in
+with them: `murder`'s yell, the wield skill comment, the mobile social reply, the clan armour
+adjustment, the grocery shelves, and the inedible body part.
+2026-10-31: [Modified] - Phase 2 is `[STATUS: IN PROGRESS]` again with milestones 2.88 to 2.90, and
+Phase 6 with 6.9 and 6.10. The remaining-work ledger gained a fourth subsection. Two remarks are
+recorded as wrong rather than pending: `AdvanceCommand` still defers the wizlist update its own
+file performs, and `CharacterCreation` still defers `do_pack`, the three map objects, and the move
+to the school room, all of which `NewbieEquipment` landed.
