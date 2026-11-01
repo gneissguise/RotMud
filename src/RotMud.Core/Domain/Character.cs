@@ -1005,8 +1005,9 @@ public sealed class Character
     /// what says so and drops it, because the source's zap writes to the room.
     /// </para>
     /// <para>
-    /// Deferred: the quest point award and the weapon-weight drop that <c>affect_modify</c>
-    /// performs when a strength affect changes under a wielded weapon.
+    /// An <c>ITEM_QUESTPOINT</c> object pays out here, before it is worn: the flag is cleared
+    /// and the point banked. The wearer and the room are told by the calling verb, for the same
+    /// reason the zap is.
     /// </para>
     /// </remarks>
     public bool Wear(GameObject item, int slot)
@@ -1023,6 +1024,12 @@ public sealed class Character
             || GetEquipment(slot) is not null)
         {
             return false;
+        }
+
+        if ((item.ExtraFlags & ExtraFlags.QuestPoint) != 0 && !IsNpc)
+        {
+            item.ExtraFlags &= ~ExtraFlags.QuestPoint;
+            QuestPoints++;
         }
 
         for (int armorSlot = 0; armorSlot < ArmorClass.Length; armorSlot++)
@@ -1063,6 +1070,43 @@ public sealed class Character
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Drops the wielded weapon when a strength change has left it too heavy, the check at the
+    /// end of <c>affect_modify</c> (<c>handler.c:1078</c>).
+    /// </summary>
+    /// <returns>The weapon that was dropped, or null when the character can still lift it.</returns>
+    /// <remarks>
+    /// <para>
+    /// The source runs this after every affect it applies, whatever the location, which is why a
+    /// plain strength change is enough to cost a warrior their weapon. The threshold is
+    /// <c>str_app[STR].wield * 10</c>, the same one <c>wear_obj</c> reads before a wield.
+    /// </para>
+    /// <para>
+    /// A mobile never drops anything and a character with empty hands has nothing to check. The
+    /// two lines the source writes need a sink, so the caller writes them and Core does not.
+    /// </para>
+    /// </remarks>
+    public GameObject? DropOverweightWeapon()
+    {
+        if (IsNpc)
+        {
+            return null;
+        }
+
+        GameObject? wield = GetEquipment(WearSlots.Wield);
+
+        if (wield is null
+            || wield.TotalWeight <= AttributeTables.WieldWeight(GetCurrentStat(Stats.Strength)) * 10)
+        {
+            return null;
+        }
+
+        Unwear(wield);
+        InRoom?.AddObject(wield);
+
+        return wield;
     }
 
     /// <summary>

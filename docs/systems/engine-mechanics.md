@@ -939,6 +939,15 @@ Removal re-checks the flag bits with `affect_check`, which is what keeps a bit a
 second source still provides it, and a lit light adjusts the room's light count on the way in
 and out.
 
+Three rules sit around that core. An object flagged `ITEM_QUESTPOINT` pays a quest point as it
+is put on, clearing the flag and telling the wearer and the room. A shield cannot be worn while
+a two-handed weapon is wielded, and a two-handed weapon cannot be wielded while a shield or a
+second weapon is held, unless the class is exempt: mage and wizard always are, and cleric,
+priest, and strider stop being refused at level 50, 25, and 50. An exempt character levitates
+the piece in front of them instead of wearing it. Finally, `affect_modify` ends with a weight
+check: when a strength change leaves the wielded weapon heavier than `wield * 10`, the weapon
+is dropped on the floor and both the holder and the room are told.
+
 ### Item decay
 
 `obj_update` runs on the same tick as `char_update`, after it. Each object ages twice.

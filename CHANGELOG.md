@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A two-handed weapon and a shield no longer fit together. A warrior wielding a great sword is
+  told their hands are tied up, and a shield already worn stops a two-hander being wielded. Mage
+  and wizard are exempt from the start, and cleric, priest, and strider grow out of it at level
+  50, 25, and 50; an exempt character levitates the piece in front of them instead of wearing it,
+  and a large enough body is exempt too.
+- Losing strength can cost you your weapon. When an affect leaves a character holding something
+  heavier than they can lift, it lands on the floor with the message the source writes.
+- A quest point object pays out when it is worn: the flag is cleared, the point is banked, and
+  the wearer and the room are told.
+- Fast healing and meditation now improve with use, which is the last of the two skill rolls the
+  regeneration tick was already rolling without training anything.
+- `save` costs four rounds of lag, and quitting twenty five, so neither is free.
 - Sneaking hides you. A character under a `sneak` affect now disappears from anyone who has not
   detected hidden things and is not fighting them, on a roll of their skill plus half again their
   dexterity against the viewer's intelligence and the level gap. Until now `sneak` changed what
@@ -2290,3 +2302,19 @@ or a chain gate could not be walked at all. One expectation moved with it: a gat
 is `$n leaves $p.` and `$p` asks `can_see_obj`, so `ChainGateTests` reads `Walker leaves something.`,
 which is what the source prints. `VisibilityTests` (17 cases) covers the sneak formula at its exact
 boundary plus the three room and object clauses; the suite stands at 3006.
+2026-10-31: [Implemented] - Milestone 2.86, the five loose ends the remarks still listed. The
+two-handed ladder is in `WearCommand` as `TryShield` plus `CheckTwoHandsForWield`, with
+`MayUseBothHands` for the class gate; the milestone gave both halves one message and the source
+uses two, so a shield around a two-hander says `Your hands are tied up with your weapon!` and a
+two-hander against a shield says `You need two hands free for that weapon.`. The shield slot is
+cleared before the hands are tested because the source does it in that order, `TryShield` exists
+so the ladder can reproduce it, and the exempt levitation lines and the `You cannot use a shield
+while using 2 weapons.` refusal came with it. The quest point award is `Character.Wear` plus the
+`$p` lines in `WearAndAnnounce`, because Core has no sink. The weapon drop is
+`Character.DropOverweightWeapon` with `WeaponCheck.DropIfTooHeavy` writing the two lines from four
+funnels (wear, remove, cast, tick), which replaces calling it from `AffectEngine.Modify`, where it
+could not speak. `Regeneration.HitGain` and `ManaGain` gained an `out bool improved` overload so
+the tick can spend it on `SkillImprove.Check` at the source's multiplier of 8, which is the one
+place the dependency runs Core to Commands rather than back. `save` now charges
+`4 * PULSE_VIOLENCE` and both quit paths charge `25 * PULSE_VIOLENCE`; the quit lag is inert
+because the session closes on the next line, and that is recorded rather than skipped. 3019 tests.

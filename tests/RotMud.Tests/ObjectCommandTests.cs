@@ -1,6 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -16,7 +17,8 @@ public class ObjectCommandTests
         WearFlags wear = WearFlags.Take,
         int weight = 1,
         ExtraFlags extra = ExtraFlags.None,
-        int level = 1) =>
+        int level = 1,
+        int[]? value = null) =>
         new()
         {
             Vnum = vnum,
@@ -28,6 +30,7 @@ public class ObjectCommandTests
             Weight = weight,
             Level = level,
             ExtraFlags = extra,
+            Value = value ?? new int[ObjectData.ValueCount],
         };
 
     private static MudWorld CreateWorld(params ObjectData[] objects)
@@ -60,6 +63,26 @@ public class ObjectCommandTests
 
     private static ObjectData Bread() =>
         Prototype(3103, "bread loaf", "a loaf of bread", ItemTypes.Food);
+
+    /// <summary>A weapon that needs both hands, from the <c>WEAPON_TWO_HANDS</c> value bit.</summary>
+    private static ObjectData GreatSword() =>
+        Prototype(
+            3110,
+            "sword great",
+            "a great sword",
+            ItemTypes.Weapon,
+            WearFlags.Take | WearFlags.Wield,
+            weight: 5,
+            value: [0, 0, 0, 0, (int)WeaponFlags.TwoHands]);
+
+    private static ObjectData Shield() =>
+        Prototype(
+            3111,
+            "shield round",
+            "a round shield",
+            ItemTypes.Armor,
+            WearFlags.Take | WearFlags.WearShield,
+            weight: 2);
 
     /// <summary>One ready world with a sword on the floor and a vest and pack carried.</summary>
     private sealed record Fixture(
@@ -476,6 +499,135 @@ public class ObjectCommandTests
         // can_carry_n = MAX_WEAR + 2 * dex + level; can_carry_w = str_app.carry * 10 + level * 25.
         Assert.Equal(WearSlots.Count + (2 * 13) + 10, actor.CarryCapacityNumber);
         Assert.Equal((AttributeTables.CarryCapacity(13) * 10) + (10 * 25), actor.CarryCapacityWeight);
+    }
+
+    [Fact]
+    public void Wear_AShieldWhileWieldingATwoHander_IsRefused()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, _, GameObject shield) = Armed();
+
+        Run(world, actor, sink, "wield great", "wear shield");
+
+        Assert.Null(actor.GetEquipment(WearSlots.Shield));
+        Assert.Same(actor, shield.CarriedBy);
+        Assert.Contains("Your hands are tied up with your weapon!", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wear_AShieldWhileWieldingATwoHander_IsAllowedWhenTheCharacterIsLarge()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, _, GameObject shield) = Armed();
+        actor.Size = Sizes.Large;
+
+        Run(world, actor, sink, "wield great", "wear shield");
+
+        Assert.Same(shield, actor.GetEquipment(WearSlots.Shield));
+        Assert.Contains("You wear a round shield as a shield.", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wear_AShieldWhileWieldingATwoHander_LevitatesForAMage()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, _, GameObject shield) = Armed(classIndex: 0);
+
+        Run(world, actor, sink, "wield great", "wear shield");
+
+        Assert.Same(shield, actor.GetEquipment(WearSlots.Shield));
+        Assert.Contains("You levitate a round shield in front of you.", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wield_ATwoHanderWhileWearingAShield_IsRefused()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, GameObject greatSword, GameObject shield) = Armed();
+
+        Run(world, actor, sink, "wear shield", "wield great");
+
+        Assert.Same(shield, actor.GetEquipment(WearSlots.Shield));
+        Assert.Null(actor.GetEquipment(WearSlots.Wield));
+        Assert.Same(actor, greatSword.CarriedBy);
+        Assert.Contains("You need two hands free for that weapon.", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wield_ATwoHanderWhileWearingAShield_LevitatesForAClericAtFifty()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, GameObject greatSword, GameObject shield) =
+            Armed(classIndex: 1, level: 50);
+
+        Run(world, actor, sink, "wear shield", "wield great");
+
+        Assert.Same(greatSword, actor.GetEquipment(WearSlots.Wield));
+        Assert.Same(shield, actor.GetEquipment(WearSlots.Shield));
+        Assert.Contains("You levitate a round shield in front of you.", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wield_ATwoHanderWhileWearingAShield_IsRefusedToAClericBelowFifty()
+    {
+        (MudWorld world, Character actor, RecordingSink sink, GameObject greatSword, _) =
+            Armed(classIndex: 1, level: 49);
+
+        Run(world, actor, sink, "wear shield", "wield great");
+
+        Assert.Null(actor.GetEquipment(WearSlots.Wield));
+        Assert.Same(actor, greatSword.CarriedBy);
+        Assert.Contains("You need two hands free for that weapon.", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void Wear_AnObjectCarryingAQuestPoint_PaysItAndClearsTheFlag()
+    {
+        ObjectData trinket = Prototype(
+            3112,
+            "trinket silver",
+            "a silver trinket",
+            ItemTypes.Clothing,
+            WearFlags.Take | WearFlags.WearNeck,
+            extra: ExtraFlags.QuestPoint);
+
+        MudWorld world = CreateWorld(trinket);
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+        actor.Race = RaceTable.Lookup("human")!.Index;
+        actor.Class = 3;
+        actor.PermStats = [13, 13, 13, 13, 13];
+
+        GameObject item = Spawn(world, world.GetObjectPrototype(3112)!);
+        actor.AddCarried(item);
+
+        RecordingSink sink = new();
+        Run(world, actor, sink, "wear trinket");
+
+        Assert.Equal(1, actor.QuestPoints);
+        Assert.Equal(ExtraFlags.None, item.ExtraFlags & ExtraFlags.QuestPoint);
+        Assert.Contains("You gained a {RQuest Point {Yfrom a silver trinket!{x", sink.TextFor(actor));
+    }
+
+    private static (MudWorld World, Character Actor, RecordingSink Sink, GameObject GreatSword, GameObject Shield)
+        Armed(int classIndex = 3, int level = 1)
+    {
+        MudWorld world = CreateWorld(GreatSword(), Shield());
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room, level);
+        actor.Race = RaceTable.Lookup("human")!.Index;
+        actor.Class = classIndex;
+        actor.PermStats = [13, 13, 13, 13, 13];
+
+        GameObject greatSword = Spawn(world, world.GetObjectPrototype(3110)!);
+        GameObject shield = Spawn(world, world.GetObjectPrototype(3111)!);
+        actor.AddCarried(greatSword);
+        actor.AddCarried(shield);
+
+        return (world, actor, new RecordingSink(), greatSword, shield);
+    }
+
+    private static void Run(MudWorld world, Character actor, RecordingSink sink, params string[] lines)
+    {
+        foreach (string line in lines)
+        {
+            new Interpreter().Execute(new CommandContext(actor, world, sink), line);
+        }
     }
 
     [Fact]

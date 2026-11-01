@@ -304,6 +304,10 @@ public static class CastCommand
         routine(in spell, skill, level, ch, victim, item);
         SkillImprove.Check(context, ch, skill, true, SpellImproveMultiplier);
 
+        // A spell that moved strength can leave the caster's weapon too heavy, which is the
+        // check affect_modify runs after every affect it applies.
+        WeaponCheck.DropIfTooHeavy(context, ch);
+
         Retaliate(context, fight, skill, ch, victim, target);
     }
 

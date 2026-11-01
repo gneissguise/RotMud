@@ -1,6 +1,7 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -22,10 +23,15 @@ namespace RotMud.Commands.Verbs;
 /// <c>wear all</c> is running, which is what <c>fReplace</c> means.
 /// </para>
 /// <para>
-/// Deferred with the systems they need: the two-handed and shield interaction, the weapon
-/// skill comment after a wield, the class and level proficiency ladder, <c>ITEM_NOREMOVE</c>
-/// on removal is kept, and shields report nothing special. The level check and the wield
-/// weight check are kept because they only need the tables the port already has.
+/// A shield and a two-handed weapon cannot share a body that needs two hands, and the class
+/// exemption is the source's: mage and wizard are never refused, and cleric, priest, and strider
+/// stop being refused at level 50, 25, and 50. An exempt character levitates the piece in front
+/// of them instead of wearing it.
+/// </para>
+/// <para>
+/// Deferred: the weapon skill comment after a wield. <c>ITEM_NOREMOVE</c> on removal is kept.
+/// The level check and the wield weight check are kept because they only need the tables the
+/// port already has.
 /// </para>
 /// </remarks>
 public static class WearCommand
@@ -124,7 +130,7 @@ public static class WearCommand
 
             Act.Write(context, "$n lights $p and holds it.", ActTarget.ToRoom, null, item);
             Act.Write(context, "You light $p and hold it.", ActTarget.ToChar, null, item);
-            character.Wear(item, WearSlots.Light);
+            WearAndAnnounce(context, character, item, WearSlots.Light);
             return;
         }
 
@@ -173,7 +179,7 @@ public static class WearCommand
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearShield, WearSlots.Shield, "as a shield", replace))
+        if (TryShield(context, character, item, flags, replace))
         {
             return;
         }
@@ -201,6 +207,11 @@ public static class WearCommand
                 return;
             }
 
+            if (!CheckTwoHandsForWield(context, character, item))
+            {
+                return;
+            }
+
             if (!ClearSlot(context, character, WearSlots.Wield, replace))
             {
                 return;
@@ -208,7 +219,7 @@ public static class WearCommand
 
             Act.Write(context, "$n wields $p.", ActTarget.ToRoom, null, item);
             Act.Write(context, "You wield $p.", ActTarget.ToChar, null, item);
-            character.Wear(item, WearSlots.Wield);
+            WearAndAnnounce(context, character, item, WearSlots.Wield);
             return;
         }
 
@@ -221,7 +232,7 @@ public static class WearCommand
 
             Act.Write(context, "$n holds $p in $s hand.", ActTarget.ToRoom, null, item);
             Act.Write(context, "You hold $p in your hand.", ActTarget.ToChar, null, item);
-            character.Wear(item, WearSlots.Hold);
+            WearAndAnnounce(context, character, item, WearSlots.Hold);
             return;
         }
 
@@ -234,7 +245,7 @@ public static class WearCommand
 
             Act.Write(context, "$n releases $p to float next to $m.", ActTarget.ToRoom, null, item);
             Act.Write(context, "You release $p and it floats next to you.", ActTarget.ToChar, null, item);
-            character.Wear(item, WearSlots.Float);
+            WearAndAnnounce(context, character, item, WearSlots.Float);
             return;
         }
 
@@ -243,6 +254,184 @@ public static class WearCommand
             SendToCharacter.WriteLine(context, "You can't wear, wield, or hold that.");
         }
     }
+
+    /// <summary>
+    /// Equips the piece and reports a quest point it paid out, the <c>ITEM_QUESTPOINT</c> block
+    /// at the top of <c>equip_char</c> (<c>handler.c:1731</c>).
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character wearing the piece.</param>
+    /// <param name="item">Object being worn.</param>
+    /// <param name="slot">Slot it goes into.</param>
+    /// <returns>Whether the object was equipped.</returns>
+    /// <remarks>
+    /// The award itself happens inside <see cref="Character.Wear"/>, because that is what
+    /// <c>equip_char</c> is. The two lines are written here, because Core has no sink, and the
+    /// banked point is what says the award happened.
+    /// </remarks>
+    private static bool WearAndAnnounce(
+        in CommandContext context,
+        Character character,
+        GameObject item,
+        int slot)
+    {
+        int before = character.QuestPoints;
+
+        if (!character.Wear(item, slot))
+        {
+            return false;
+        }
+
+        if (character.QuestPoints > before)
+        {
+            Act.Write(context, "{YYou gained a {RQuest Point {Yfrom $p!{x", ActTarget.ToChar, null, item);
+            Act.Write(context, "{Y$n gained a {RQuest Point {Yfrom $p!{x", ActTarget.ToRoom, null, item);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The shield branch of the ladder, with the two-handed and off-hand refusals.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character wearing the piece.</param>
+    /// <param name="item">Object being worn.</param>
+    /// <param name="flags">The object's wear bits.</param>
+    /// <param name="replace">Whether the player agreed to replace what is there.</param>
+    /// <returns>Whether the ladder handled the object.</returns>
+    /// <remarks>
+    /// The source clears the shield slot before it tests the hands, so a refused shield has
+    /// already cost the wearer the one they had. That order is kept. An exempt character does
+    /// not wear a shield around a two-handed weapon or a second weapon: it levitates in front of
+    /// them instead, which is the source's own wording.
+    /// </remarks>
+    private static bool TryShield(
+        in CommandContext context,
+        Character character,
+        GameObject item,
+        WearFlags flags,
+        bool replace)
+    {
+        if ((flags & WearFlags.WearShield) == 0)
+        {
+            return false;
+        }
+
+        if (!ClearSlot(context, character, WearSlots.Shield, replace))
+        {
+            return true;
+        }
+
+        GameObject? weapon = character.GetEquipment(WearSlots.Wield);
+        GameObject? offHand = character.GetEquipment(WearSlots.WieldSecondary);
+
+        bool tied = weapon is not null
+            && character.Size < Sizes.Large
+            && HasTwoHands(weapon);
+
+        if (tied && !MayUseBothHands(character))
+        {
+            SendToCharacter.WriteLine(context, "Your hands are tied up with your weapon!");
+            return true;
+        }
+
+        if (offHand is not null && !MayUseBothHands(character))
+        {
+            SendToCharacter.WriteLine(context, "You cannot use a shield while using 2 weapons.");
+            return true;
+        }
+
+        if ((tied || offHand is not null) && MayUseBothHands(character))
+        {
+            Act.Write(context, "$n levitates $p in front of $m.", ActTarget.ToRoom, null, item);
+            Act.Write(context, "You levitate $p in front of you.", ActTarget.ToChar, null, item);
+        }
+        else
+        {
+            Act.Write(context, "$n wears $p as a shield.", ActTarget.ToRoom, null, item);
+            Act.Write(context, "You wear $p as a shield.", ActTarget.ToChar, null, item);
+        }
+
+        WearAndAnnounce(context, character, item, WearSlots.Shield);
+        return true;
+    }
+
+    /// <summary>
+    /// The two-handed check on the wield branch, which refuses or levitates the shield.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character wielding.</param>
+    /// <param name="item">Weapon being wielded.</param>
+    /// <returns>Whether the wield may go ahead.</returns>
+    /// <remarks>
+    /// The source tests a mobile out of this ladder, so a mobile wielding through a reset is
+    /// never refused. A second held weapon is refused even for an exempt character, because two
+    /// hands cannot hold a two-hander and a second blade at once; an exempt character with only a
+    /// shield to unhand levitates the shield instead, which leaves it worn.
+    /// </remarks>
+    private static bool CheckTwoHandsForWield(in CommandContext context, Character character, GameObject item)
+    {
+        if (character.IsNpc
+            || character.Size >= Sizes.Large
+            || !HasTwoHands(item))
+        {
+            return true;
+        }
+
+        GameObject? shield = character.GetEquipment(WearSlots.Shield);
+        GameObject? offHand = character.GetEquipment(WearSlots.WieldSecondary);
+
+        if (shield is null && offHand is null)
+        {
+            return true;
+        }
+
+        if (!MayUseBothHands(character) || offHand is not null)
+        {
+            SendToCharacter.WriteLine(context, "You need two hands free for that weapon.");
+            return false;
+        }
+
+        Act.Write(context, "$n levitates $p in front of $m.", ActTarget.ToRoom, null, shield);
+        Act.Write(context, "You levitate $p in front of you.", ActTarget.ToChar, null, shield);
+        return true;
+    }
+
+    /// <summary>
+    /// The class and level exemption from the two-handed ladder.
+    /// </summary>
+    /// <param name="character">Character wielding or wearing.</param>
+    /// <returns>Whether the character may keep both hands busy.</returns>
+    /// <remarks>
+    /// Mage and wizard are exempt at any level, and cleric, priest, and strider stop being
+    /// refused at 50, 25, and 50. Every other class is refused outright, whatever its level.
+    /// </remarks>
+    private static bool MayUseBothHands(Character character)
+    {
+        ReadOnlySpan<char> name = ClassTable.NameOf(character.Class);
+
+        if (name.Equals("mage", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("wizard", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (name.Equals("cleric", StringComparison.OrdinalIgnoreCase))
+        {
+            return character.Level >= 50;
+        }
+
+        if (name.Equals("priest", StringComparison.OrdinalIgnoreCase))
+        {
+            return character.Level >= 25;
+        }
+
+        return name.Equals("strider", StringComparison.OrdinalIgnoreCase) && character.Level >= 50;
+    }
+
+    private static bool HasTwoHands(GameObject item) =>
+        item.Value.Length > 4 && ((WeaponFlags)item.Value[4] & WeaponFlags.TwoHands) != 0;
 
     private static bool TrySingle(
         in CommandContext context,
@@ -267,7 +456,7 @@ public static class WearCommand
 
         Act.Write(context, "$n wears $p " + where + ".", ActTarget.ToRoom, null, item);
         Act.Write(context, "You wear $p " + where + ".", ActTarget.ToChar, null, item);
-        character.Wear(item, slot);
+        WearAndAnnounce(context, character, item, slot);
         return true;
     }
 
@@ -302,7 +491,7 @@ public static class WearCommand
 
         Act.Write(context, "$n wears $p " + preposition + " $s " + side + " " + where + ".", ActTarget.ToRoom, null, item);
         Act.Write(context, "You wear $p " + preposition + " your " + side + " " + where + ".", ActTarget.ToChar, null, item);
-        character.Wear(item, slot);
+        WearAndAnnounce(context, character, item, slot);
         return true;
     }
 
@@ -358,6 +547,10 @@ public static class WearCommand
             Act.Write(context, "$N slowly fades away.", ActTarget.ToChar, pet);
             Followers.NukePet(context, character);
         }
+
+        // Losing a strength boost can leave the weapon in hand too heavy to lift, which
+        // affect_modify answers by dropping it.
+        WeaponCheck.DropIfTooHeavy(context, character);
 
         return true;
     }

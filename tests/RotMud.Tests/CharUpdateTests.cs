@@ -1,6 +1,8 @@
+using RotMud.Commands.Interp;
 using RotMud.Commands.World;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
 
 namespace RotMud.Tests;
 
@@ -184,6 +186,58 @@ public class CharUpdateTests
 
         Assert.Equal(Conditions.StartingValue, subject.Conditions[Conditions.Full]);
         Assert.Equal(Conditions.StartingValue, subject.Conditions[Conditions.Hunger]);
+    }
+
+    [Fact]
+    public void Tick_DropsAWeaponTheCharacterCanNoLongerLift()
+    {
+        (MudWorld world, Character subject, Room room) = Player(level: 20);
+
+        GameObject greatSword = new(new ObjectData
+        {
+            Vnum = 3400,
+            Name = "sword great",
+            ShortDescription = "a great sword",
+            Description = "",
+            ItemType = ItemTypes.Weapon,
+            WearFlags = WearFlags.Take | WearFlags.Wield,
+            Weight = 50,
+        });
+
+        world.AddGameObject(greatSword);
+        subject.AddCarried(greatSword);
+
+        Assert.True(subject.Wear(greatSword, WearSlots.Wield));
+
+        // Strength 13 can lift 130 weight; dropping it to the floor of 3 leaves 30, so the
+        // weapon in hand is now too heavy for the arm holding it.
+        subject.ModStats[Stats.Strength] = -10;
+
+        RecordingSink sink = new();
+        CharUpdate.Tick(world, sink, new ScriptedRandom(1));
+
+        Assert.Null(subject.GetEquipment(WearSlots.Wield));
+        Assert.Same(room, greatSword.InRoom);
+        Assert.Contains("You drop a great sword.", sink.TextFor(subject));
+    }
+
+    [Fact]
+    public void Regenerate_TrainsFastHealingWhenTheRollComesOff()
+    {
+        (MudWorld world, Character subject, Room _) = Player(level: 20);
+
+        subject.Class = 3;
+        subject.SetLearned(RegenSkills.FastHealing, 20);
+        subject.Vitals.Hit = 50;
+        subject.Position = Positions.Standing;
+
+        RecordingSink sink = new();
+        ScriptedRandom random = new(0);
+        CommandContext context = new(subject, world, sink, random);
+
+        CharUpdate.Regenerate(context, subject, random);
+
+        Assert.Equal(21, subject.GetLearned(RegenSkills.FastHealing));
     }
 
     private static (MudWorld World, Character Subject, Room Room) Mobile(int level)

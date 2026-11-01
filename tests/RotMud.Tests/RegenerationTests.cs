@@ -321,6 +321,51 @@ public class RegenerationTests
         Assert.Equal(1, subject.Conditions[Conditions.Hunger]);
     }
 
+    [Fact]
+    public void HitGain_ReportsTheFastHealingRollOnlyWhileHurt()
+    {
+        (MudWorld world, Character subject, Room _) = Player();
+
+        subject.SetLearned(RegenSkills.FastHealing, 100);
+
+        Regeneration.HitGain(subject, new ScriptedRandom(0), out bool hurt);
+        Assert.True(hurt);
+
+        // The same roll against a full pool still came off, but there is nothing to learn from
+        // a body that needed no healing.
+        subject.Vitals.Hit = subject.Vitals.MaxHit;
+
+        Regeneration.HitGain(subject, new ScriptedRandom(0), out bool full);
+        Assert.False(full);
+    }
+
+    [Fact]
+    public void ManaGain_ReportsTheMeditationRollOnlyWhileShort()
+    {
+        (MudWorld world, Character subject, Room _) = Player();
+
+        subject.SetLearned(RegenSkills.Meditation, 100);
+
+        Regeneration.ManaGain(subject, new ScriptedRandom(0), out bool shortOfMana);
+        Assert.True(shortOfMana);
+
+        subject.Vitals.Mana = subject.Vitals.MaxMana;
+
+        Regeneration.ManaGain(subject, new ScriptedRandom(0), out bool full);
+        Assert.False(full);
+    }
+
+    [Fact]
+    public void HitGain_ReportsNothingWhenTheRollMissesTheSkill()
+    {
+        (MudWorld world, Character subject, Room _) = Player();
+
+        subject.SetLearned(RegenSkills.FastHealing, 20);
+
+        Regeneration.HitGain(subject, new ScriptedRandom(50), out bool improved);
+        Assert.False(improved);
+    }
+
     private static (MudWorld World, Character Subject, Room Room) Mobile(int level, int healRate = 100)
     {
         MudWorld world = CommandFixtures.CreateWorld(

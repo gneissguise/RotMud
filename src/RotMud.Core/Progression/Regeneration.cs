@@ -25,8 +25,10 @@ namespace RotMud.Core.Progression;
 /// pushed past their maximum by an unusually good roll.
 /// </para>
 /// <para>
-/// Deferred: <c>check_improve</c> is not ported, so the two skill rolls grant the extra
-/// regeneration but do not train the skill.
+/// The fast healing and meditation rolls are reported rather than trained: the source calls
+/// <c>check_improve</c> from inside <c>hit_gain</c> and <c>mana_gain</c>, but the skill table
+/// lives in the command layer, so the tick that calls these two trains the skill when the
+/// overload says the roll came off.
 /// </para>
 /// </remarks>
 public static class Regeneration
@@ -41,10 +43,25 @@ public static class Regeneration
     /// <param name="random">Gameplay generator, rolled against fast healing.</param>
     /// <returns>The gain, between zero and the character's missing hit points.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
-    public static int HitGain(Character character, Random random)
+    public static int HitGain(Character character, Random random) => HitGain(character, random, out _);
+
+    /// <summary>
+    /// Hit points recovered in one tick, with the fast healing roll's outcome reported.
+    /// </summary>
+    /// <param name="character">Character to measure.</param>
+    /// <param name="random">Gameplay generator, rolled against fast healing.</param>
+    /// <param name="improved">
+    /// Whether fast healing rolled true while the character was hurt, which is when the source
+    /// trains the skill.
+    /// </param>
+    /// <returns>The gain, between zero and the character's missing hit points.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static int HitGain(Character character, Random random, out bool improved)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
+
+        improved = false;
 
         if (character.InRoom is null)
         {
@@ -82,6 +99,11 @@ public static class Regeneration
             if (roll < character.GetLearned(RegenSkills.FastHealing))
             {
                 gain += roll * gain / 100;
+
+                if (character.Vitals.Hit < character.Vitals.MaxHit)
+                {
+                    improved = true;
+                }
             }
 
             gain = character.Position switch
@@ -117,10 +139,25 @@ public static class Regeneration
     /// <param name="random">Gameplay generator, rolled against meditation.</param>
     /// <returns>The gain, between zero and the character's missing mana.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
-    public static int ManaGain(Character character, Random random)
+    public static int ManaGain(Character character, Random random) => ManaGain(character, random, out _);
+
+    /// <summary>
+    /// Mana recovered in one tick, with the meditation roll's outcome reported.
+    /// </summary>
+    /// <param name="character">Character to measure.</param>
+    /// <param name="random">Gameplay generator, rolled against meditation.</param>
+    /// <param name="improved">
+    /// Whether meditation rolled true while the character was short of mana, which is when the
+    /// source trains the skill.
+    /// </param>
+    /// <returns>The gain, between zero and the character's missing mana.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    public static int ManaGain(Character character, Random random, out bool improved)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
+
+        improved = false;
 
         if (character.InRoom is null)
         {
@@ -153,6 +190,11 @@ public static class Regeneration
             if (roll < character.GetLearned(RegenSkills.Meditation))
             {
                 gain += roll * gain / 100;
+
+                if (character.Vitals.Mana < character.Vitals.MaxMana)
+                {
+                    improved = true;
+                }
             }
 
             if (!ClassTable.GainsMana(character.Class))

@@ -3,6 +3,7 @@
 
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Progression;
 using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
@@ -73,6 +74,12 @@ public static class CharUpdate
     /// <summary>Ticks an abandoned pet survives, the <c>++timer &gt; 5</c> test.</summary>
     public const int DustAfter = 5;
 
+    /// <summary>
+    /// The <c>8</c> that <c>hit_gain</c> and <c>mana_gain</c> pass to <c>check_improve</c>, which
+    /// makes a regeneration tick one of the slower ways to learn the skill.
+    /// </summary>
+    public const int RegenLearnMultiplier = 8;
+
     /// <summary>Runs one tick for every character in the world.</summary>
     /// <param name="world">Live world.</param>
     /// <param name="sink">Text sink.</param>
@@ -104,7 +111,7 @@ public static class CharUpdate
                 continue;
             }
 
-            Regenerate(character, random);
+            Regenerate(context, character, random);
 
             if (character.Position == Positions.Stunned)
             {
@@ -119,6 +126,10 @@ public static class CharUpdate
             }
 
             AffectPulse.ExpireAffects(context, character, random);
+
+            // A strength affect that just wore off can leave the weapon too heavy to hold, which
+            // affect_modify answers by dropping it on the floor.
+            WeaponCheck.DropIfTooHeavy(context, character);
 
             // Plague, poison, and the death of the incapacitated are one else-if chain in the
             // source, so the first branch that applies ends the character's damage for the hour.
@@ -258,12 +269,15 @@ public static class CharUpdate
     /// </summary>
     /// <remarks>
     /// A character below the stunned position is unconscious or worse and regenerates nothing;
-    /// one already at their maximum is pinned to it rather than allowed to drift over.
+    /// one already at their maximum is pinned to it rather than allowed to drift over. A fast
+    /// healing or meditation roll that comes off trains the skill it came from, which is the
+    /// <c>check_improve</c> pair inside <c>hit_gain</c> and <c>mana_gain</c>.
     /// </remarks>
+    /// <param name="context">Command context of the character being regenerated.</param>
     /// <param name="character">Character to regenerate.</param>
     /// <param name="random">Gameplay generator, rolled against fast healing and meditation.</param>
     /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
-    public static void Regenerate(Character character, Random random)
+    public static void Regenerate(in CommandContext context, Character character, Random random)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
@@ -276,8 +290,13 @@ public static class CharUpdate
         if (character.Vitals.Hit < character.Vitals.MaxHit)
         {
             character.Vitals.Hit = (short)Math.Min(
-                character.Vitals.Hit + Regeneration.HitGain(character, random),
+                character.Vitals.Hit + Regeneration.HitGain(character, random, out bool healed),
                 character.Vitals.MaxHit);
+
+            if (healed)
+            {
+                SkillImprove.Check(context, character, RegenSkills.FastHealing, true, RegenLearnMultiplier);
+            }
         }
         else
         {
@@ -287,8 +306,13 @@ public static class CharUpdate
         if (character.Vitals.Mana < character.Vitals.MaxMana)
         {
             character.Vitals.Mana = (short)Math.Min(
-                character.Vitals.Mana + Regeneration.ManaGain(character, random),
+                character.Vitals.Mana + Regeneration.ManaGain(character, random, out bool meditated),
                 character.Vitals.MaxMana);
+
+            if (meditated)
+            {
+                SkillImprove.Check(context, character, RegenSkills.Meditation, true, RegenLearnMultiplier);
+            }
         }
         else
         {

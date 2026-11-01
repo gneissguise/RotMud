@@ -19,10 +19,11 @@ namespace RotMud.Commands.Verbs;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Deferred: <c>WAIT_STATE(ch, 25 * PULSE_VIOLENCE)</c>, because there is no lag
-/// counter yet. The save happens through <see cref="ICommandSink.SaveCharacter"/>,
-/// which snapshots the character on this thread and writes it in the background,
-/// so the farewell is not delayed by disk I/O.
+/// The farewell costs twenty five rounds of lag, <c>WAIT_STATE(ch, 25 * PULSE_VIOLENCE)</c>,
+/// which is inert here because the session ends on the next line: the port sets it anyway, so
+/// the two paths match the source and a future change to the close order does not lose it. The
+/// save happens through <see cref="ICommandSink.SaveCharacter"/>, which snapshots the character
+/// on this thread and writes it in the background, so the farewell is not delayed by disk I/O.
 /// </para>
 /// </remarks>
 public static class QuitCommand
@@ -170,6 +171,8 @@ public static class QuitCommand
         SendToCharacter.WriteLine(context, "{cYou hit Reality hard!{x");
         SendToCharacter.WriteLine(context, "{BReality's truth does UNSPEAKABLE things to you!{x");
         SendToCharacter.WriteBreak(context);
+
+        Comm.Comm.WaitState(character, 25 * PulseConstants.PulseViolence);
 
         Followers.NukePet(context, character);
 

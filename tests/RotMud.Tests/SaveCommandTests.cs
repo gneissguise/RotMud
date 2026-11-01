@@ -27,6 +27,16 @@ public class SaveCommandTests
     }
 
     [Fact]
+    public void Execute_ChargesFourRoundsOfLag()
+    {
+        (MudWorld world, Character actor, RecordingSink sink) = Setup();
+
+        SaveCommand.Execute(new CommandContext(actor, world, sink), "");
+
+        Assert.Equal(4 * PulseConstants.PulseViolence, actor.Wait);
+    }
+
+    [Fact]
     public void Execute_IgnoresAMobile()
     {
         (MudWorld world, _, RecordingSink sink) = Setup();

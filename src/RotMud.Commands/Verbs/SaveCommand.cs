@@ -1,3 +1,4 @@
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 
@@ -18,8 +19,8 @@ namespace RotMud.Commands.Verbs;
 /// and writes in the background, so the pulse loop never waits on disk.
 /// </para>
 /// <para>
-/// Deferred: <c>WAIT_STATE(ch, 4 * PULSE_VIOLENCE)</c>, because there is no lag
-/// counter yet.
+/// The save costs four rounds of lag, <c>WAIT_STATE(ch, 4 * PULSE_VIOLENCE)</c>, which a player
+/// feels because the character stays in the world while it is paid.
 /// </para>
 /// </remarks>
 public static class SaveCommand
@@ -41,5 +42,6 @@ public static class SaveCommand
 
         context.Sink.SaveCharacter(character);
         SendToCharacter.WriteLine(context, SavedMessage);
+        Comm.Comm.WaitState(character, 4 * PulseConstants.PulseViolence);
     }
 }
