@@ -500,6 +500,12 @@ reciprocal pair with its direction words, an old pair being dropped before a new
 object that happens to answer to the direction, the chain sentence in `look`, and a corpus probe
 that room 7914, both gate prototypes, and the drift itself all survive the shipped areas.
 
+`TickHousekeepingTests` covers the clock work on the pulse loop: the `TICK!` line reaching only the
+staff who subscribed to it, the noon rollover resetting the peak, expiring a stale note and queueing
+one board save, an afternoon `count` that only sets the flag, a second morning `count` that does not
+repeat the housekeeping, the sweep taking its count from the head rather than by age, and the four
+staff boards being left alone.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

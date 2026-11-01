@@ -49,7 +49,10 @@ public static class WiznetBroadcast
     /// Format with ROT brace colour tokens and <c>$</c> substitutions. <c>$N</c> is the
     /// speaker and <c>$p</c> an object they used.
     /// </param>
-    /// <param name="source">Character the line is about.</param>
+    /// <param name="source">
+    /// Character the line is about, or <see langword="null"/> when nobody is speaking, which is
+    /// how the tick announces itself.
+    /// </param>
     /// <param name="flag">Bit a reader must hold, or <see cref="WiznetFlags.None"/> for any.</param>
     /// <param name="skip">Bit that keeps a reader out, or <see cref="WiznetFlags.None"/>.</param>
     /// <param name="minimumTrust">Lowest trust that receives the line.</param>
@@ -57,13 +60,43 @@ public static class WiznetBroadcast
     public static void Send(
         in CommandContext context,
         ReadOnlySpan<char> format,
-        Character source,
+        Character? source,
+        WiznetFlags flag,
+        WiznetFlags skip,
+        int minimumTrust,
+        GameObject? obj = null) =>
+        Send(context.World, context.Sink, format, source, flag, skip, minimumTrust, obj);
+
+    /// <summary>
+    /// Sends one line to the staff who asked for it, without a command context behind it.
+    /// </summary>
+    /// <param name="world">World whose characters are the candidate readers.</param>
+    /// <param name="sink">Text sink every reader is written through.</param>
+    /// <param name="format">Format with ROT brace colour tokens and <c>$</c> substitutions.</param>
+    /// <param name="source">Character the line is about, or <see langword="null"/>.</param>
+    /// <param name="flag">Bit a reader must hold, or <see cref="WiznetFlags.None"/> for any.</param>
+    /// <param name="skip">Bit that keeps a reader out, or <see cref="WiznetFlags.None"/>.</param>
+    /// <param name="minimumTrust">Lowest trust that receives the line.</param>
+    /// <param name="obj">Object for <c>$p</c>, when the line names one.</param>
+    /// <remarks>
+    /// The pulse handlers have no character to build a context around, so this is the entry point
+    /// the tick uses for <c>TICK!</c> and the reset pass uses in 2.83. A null source is the
+    /// source's own <c>wiznet(..., NULL, NULL, ...)</c>: the <c>$N</c> slot expands to nothing and
+    /// nobody is excluded from the line.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">The world or the sink is null.</exception>
+    public static void Send(
+        MudWorld world,
+        ICommandSink sink,
+        ReadOnlySpan<char> format,
+        Character? source,
         WiznetFlags flag,
         WiznetFlags skip,
         int minimumTrust,
         GameObject? obj = null)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(sink);
 
         char[] scratch = ArrayPool<char>.Shared.Rent(format.Length + ColourOn.Length + ColourOff.Length);
 
@@ -71,14 +104,14 @@ public static class WiznetBroadcast
         {
             ReadOnlySpan<char> coloured = Colour(scratch, format);
 
-            foreach (Character reader in context.World.Characters)
+            foreach (Character reader in world.Characters)
             {
                 if (!Wants(reader, source, flag, skip, minimumTrust))
                 {
                     continue;
                 }
 
-                CommandContext readerContext = context.For(reader);
+                CommandContext readerContext = new(reader, world, sink);
 
                 if ((reader.Wiznet & WiznetFlags.Prefix) != 0)
                 {
@@ -96,18 +129,19 @@ public static class WiznetBroadcast
 
     /// <summary>Whether one reader should receive a line.</summary>
     /// <param name="reader">Candidate recipient.</param>
-    /// <param name="source">Character the line is about.</param>
+    /// <param name="source">Character the line is about, or null when nobody is.</param>
     /// <param name="flag">Bit a reader must hold, or none.</param>
     /// <param name="skip">Bit that keeps a reader out, or none.</param>
     /// <param name="minimumTrust">Lowest trust that receives the line.</param>
     /// <returns>Whether the reader qualifies.</returns>
     /// <remarks>
     /// Public so a staff command can ask the same question the broadcast asks, which keeps the
-    /// two from drifting apart.
+    /// two from drifting apart. A null source excludes nobody, which is the source's own
+    /// <c>d-&gt;character != ch</c> test when <c>ch</c> is NULL.
     /// </remarks>
     public static bool Wants(
         Character reader,
-        Character source,
+        Character? source,
         WiznetFlags flag,
         WiznetFlags skip,
         int minimumTrust)

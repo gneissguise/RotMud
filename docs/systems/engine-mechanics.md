@@ -1118,7 +1118,7 @@ on the pulse loop; readers outside the loop receive immutable snapshots.
 
 ### The clock and the weather
 
-`weather_update` runs first in the tick, so one real minute is one game hour. It advances
+`weather_update` runs first in the tick's own work, so one real minute is one game hour. It advances
 `WorldTime` and then walks the weather:
 
 | Hour | Sun phase | Line |
@@ -1148,6 +1148,27 @@ The port starts at six in the morning on the first day of the first year rather 
 from the host clock, so a restart never changes the world's date or its sun phase. `time` and
 `weather` report the clock and the sky, and a shopkeeper's opening and closing hours are read
 off it.
+
+### The tick and the noon rollover
+
+The tick is one pass of `update_handler` at 240 pulses, sixty seconds, and it runs in a fixed
+order: the `TICK!` line to the staff who asked for `ticks`, then `weather_update`, `char_update`,
+`obj_update`, and finally the chain drift. The staff line names nobody, so it reaches every
+subscriber, including a staff member who is the only one online.
+
+Separately from the game's own clock, `count` watches the **host** clock. ROT 1.4 keeps a file
+static, `is_pm`, and every `count` sets or clears it; the one moment it is cleared after having
+been set is the crossing back past noon, and that crossing is the only noon housekeeping the
+server has:
+
+1. The peak player counter resets to zero.
+2. The stale notes go, through the ten day sweep described with the boards.
+3. The clan hall gates are reshuffled.
+
+Because it hangs off a player typing `count`, the rollover is a side effect of the report rather
+than a scheduled job: a server nobody queries never rolls over, and a server that starts in the
+afternoon misses that first day. Both are the source's behaviour. The housekeeping runs once per
+crossing rather than once per call, so an afternoon of `count` calls does nothing at all.
 
 ### Area resets
 
@@ -1597,8 +1618,13 @@ the pulse loop, so a post or a removal snapshots the boards and queues the write
 worker performs it. The queued item carries the snapshot, so the file matches what the command saw
 rather than whatever the loop has done since.
 
-The ten day expiry sweep is not ported. The source runs it from `count` when the host clock passes
-noon, and `count` does not yet do any noon housekeeping.
+The ten day expiry sweep runs from `count`, which is the only thing in ROT 1.4 that watches the host
+clock cross noon. The sweep covers the `note` and `idea` boards only; the four staff and
+announcement boards are kept for ever. It also keeps the source's bug: it counts the notes older
+than 864000 seconds and then removes that many from the **head** of the board, so a board only
+loses its true oldest entries when the posting order happens to agree with the age order. A board
+with mixed ages therefore loses some young notes and keeps some old ones, which is what a running
+ROT 1.4 server has always done.
 
 ### The connection directory
 

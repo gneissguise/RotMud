@@ -321,9 +321,8 @@ the verb it points at.
   either the player count with the day's peak or the match count. The filters cover two
   level bounds, a class name, a race name, the `immortals` keyword, the bare word `clan` for
   clan members only, and a clan name for one clan. Deferred: quests, the player-set `who`
-  description, the ghost flag, the noon rollover of the peak counter (which the
-  source drives from the host clock, not from the game clock), and the pager.
-  `MudWorld.PeakPlayers` holds that counter.
+  description, the ghost flag, and the pager.
+  `MudWorld.PeakPlayers` holds that counter, and `count` is what rolls it over.
 - `score` is the `do_score` port: the title line, level and effective trust,
   race, sex, and class, the vitals, the five attributes at their current
   effective value, the three currency tiers, the experience line with the amount
@@ -576,7 +575,9 @@ the verb it points at.
   the rows a character may use and `wizhelp` the immortal and second-tier rows, both reading the
   `show` column and wrapping at six names a row. `whois` matches a name prefix and prints the
   source's line, which carries a sex column inside the brackets and the clan column after the
-  visibility flags. `count` reports the number of characters on and the day's peak.
+  visibility flags. `count` reports the number of characters on and the day's peak, and it is
+  also the one thing in the source that watches the host clock cross noon: that crossing clears
+  the peak, expires the stale notes, and reshuffles the clan gates.
 - `ImmortalTravelCommands` is `at`, `goto`, `transfer`, `teleport`, `poofin`, `poofout`, and
   `gset`. `at` runs a command from a target room and moves the character back afterwards, but
   only if the command did not remove them from the world, which is what the source's

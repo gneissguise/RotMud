@@ -4,6 +4,7 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.World;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -259,15 +260,19 @@ public static class InformationCommands
     /// <param name="context">Command context.</param>
     /// <param name="argument">Ignored.</param>
     /// <remarks>
-    /// The source also resets the peak at noon and runs the note expiry there.
-    /// The port updates the peak on every call and leaves the noon housekeeping
-    /// to the clock, because it depends on the board system.
+    /// The report is a side effect. <c>do_count</c> is also the only thing in ROT 1.4 that watches
+    /// the host clock cross noon, and on that one crossing it rolls the peak over, expires the
+    /// stale notes, and reshuffles the clan gates. It reads the host clock rather than the game's
+    /// own hour, which is why the port reads <see cref="MudWorld.Clock"/> here.
     /// </remarks>
     public static void Count(in CommandContext context, ReadOnlySpan<char> argument)
     {
         _ = argument;
 
         Character ch = context.Character;
+
+        RollOverAtNoon(context);
+
         int count = 0;
 
         foreach (Character candidate in context.World.Characters)
@@ -295,6 +300,42 @@ public static class InformationCommands
                 + VerbText.Number(context.World.PeakPlayers) + "{x.";
 
         SendToCharacter.WriteLine(context, line);
+    }
+
+    /// <summary>
+    /// The morning half of <c>do_count</c>: the one moment the host clock crosses back past
+    /// noon runs the day's housekeeping.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <remarks>
+    /// Afternoon only sets the flag, so the housekeeping runs once per day rather than on every
+    /// <c>count</c> an afternoon produces. A server that starts in the afternoon never sees the
+    /// rollover for that first day, which is the source's behaviour too.
+    /// </remarks>
+    private static void RollOverAtNoon(in CommandContext context)
+    {
+        MudWorld world = context.World;
+
+        if (world.Clock.GetLocalNow().Hour >= 12)
+        {
+            world.IsPm = true;
+            return;
+        }
+
+        if (!world.IsPm)
+        {
+            return;
+        }
+
+        world.IsPm = false;
+        world.PeakPlayers = 0;
+
+        if (NoteCommands.Expire(world, world.Clock.GetUtcNow().ToUnixTimeSeconds()) > 0)
+        {
+            context.Sink.SaveBoards(world.Boards);
+        }
+
+        Entrances.Randomize(world, Entrances.ClansCode, context.Generator);
     }
 
     /// <summary>

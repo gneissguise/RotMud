@@ -891,6 +891,71 @@ public static class NoteCommands
         context.World.Clock.GetUtcNow().ToUnixTimeSeconds();
 
     /// <summary>
+    /// The age at which a note is expired, the source's 864000 seconds: ten days.
+    /// </summary>
+    public const long ExpirySeconds = 864000;
+
+    /// <summary>
+    /// The <c>expire_notes</c> port from <c>note.c:1086</c>: drop the stale notes from the two
+    /// boards the sweep touches.
+    /// </summary>
+    /// <param name="world">World whose boards are swept.</param>
+    /// <param name="now">Current epoch seconds, the source's <c>current_time</c>.</param>
+    /// <returns>How many notes were removed, across both boards.</returns>
+    /// <remarks>
+    /// <para>
+    /// Only <c>note</c> and <c>idea</c> are swept. The other four boards, which are the staff and
+    /// announcement ones, are kept for ever, and that is the source's choice rather than an
+    /// omission here.
+    /// </para>
+    /// <para>
+    /// The source's bug is kept with it: the sweep counts the notes older than ten days and then
+    /// removes that many from the <b>head</b> of the board, so the board only loses its true
+    /// oldest entries when the posting order happens to agree with the age order. A board of
+    /// mixed-age notes therefore loses some young ones and keeps some old ones, which is what a
+    /// running ROT 1.4 server has always done.
+    /// </para>
+    /// <para>
+    /// The source saves the board file once per removed note; this returns the count instead, so
+    /// a caller with a sink can queue one board save for the lot.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
+    public static int Expire(MudWorld world, long now)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+
+        return Expire(world.Boards.Board(NoteKind.Note), now)
+            + Expire(world.Boards.Board(NoteKind.Idea), now);
+    }
+
+    /// <summary>Sweeps one board, the body the source writes twice.</summary>
+    /// <param name="board">Board to sweep.</param>
+    /// <param name="now">Current epoch seconds.</param>
+    /// <returns>How many notes were removed.</returns>
+    private static int Expire(NoteBoard board, long now)
+    {
+        int stale = 0;
+
+        for (int position = 0; position < board.Count; position++)
+        {
+            if (now - board.Notes[position].Stamp > ExpirySeconds)
+            {
+                stale++;
+            }
+        }
+
+        int removed = 0;
+
+        while (stale-- > 0 && board.RemoveAt(0))
+        {
+            removed++;
+        }
+
+        return removed;
+    }
+
+    /// <summary>
     /// The <c>smash_tilde</c> port: a tilde would terminate a note on the way out,
     /// so it becomes a hyphen on the way in.
     /// </summary>

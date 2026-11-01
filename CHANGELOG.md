@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The noon housekeeping. `count` watches the host clock, and the one moment it crosses back past
+  noon it rolls the day's peak over, expires the notes nobody has read in ten days, and reshuffles
+  the clan hall gates. The sweep keeps the original's quirk of dropping its count from the head of
+  the board, so the boards age out the way they always have.
+- The tick now announces itself on the staff `ticks` channel, once a game hour.
 - The huge chain. A chain now hangs over one of the castle's rooms and drifts to another every
   game hour or so, roughly half the time, announcing itself as it goes. Down from the top of it
   takes you with it, and whichever room it is over says so when you look.
@@ -2114,3 +2119,30 @@ sentence in `look`, and a corpus probe over room 7914 and both gate prototypes. 
 failures against the wrong polarity of the half roll, which is `number_range(0,1000) < 500` giving
 up, not proceeding. A live boot reset 62 areas and reported 2911 objects, two more than before,
 which is the gate in 7914 and the chain object at its landing, and `/healthz` answered 200.
+2026-10-31: [Implemented] - Milestone 2.80. Three pieces of clock work. The tick now opens with
+`wiznet("TICK!", NULL, NULL, WIZ_TICKS, 0, 0)`, which is where `update_handler` puts it and which
+2.29 dropped by omission. `do_count`'s noon branch lands as `InformationCommands.RollOverAtNoon`:
+the host clock's local hour is compared against `MudWorld.IsPm`, and the one crossing back past
+noon clears the peak, runs the note sweep, and calls `Entrances.Randomize` with the clan code.
+`NoteCommands.Expire` is `expire_notes` from `note.c:1086`, sweeping the `note` and `idea` boards
+only.
+2026-10-31: [Modified] - `WiznetBroadcast` grew a `Send(MudWorld, ICommandSink, ...)` entry point and
+a nullable speaker, because the pulse handlers have no character to build a `CommandContext`
+around. The context overload forwards to it, so every existing call site is unchanged. A null
+speaker is the source's own `wiznet(..., NULL, NULL, ...)`: `$N` expands to nothing and the
+`d->character != ch` exclusion never fires. The reader's context is now built per reader from the
+world and the sink rather than through `context.For`, which loses only the generator and the
+transport views that a wiznet line never reads.
+2026-10-31: [Architectural Decision] - The expiry sweep keeps the source's bug rather than fixing it.
+`expire_notes` counts the notes older than ten days and then removes that many from the **head** of
+the board, so a board of mixed ages loses young notes and keeps old ones. It is pinned by a test
+rather than corrected, because the milestone asks for the behaviour a running ROT 1.4 server has,
+and a server operator's expectations were built on it.
+2026-10-31: [Verified] - 6 new tests in `TickHousekeepingTests` take the suite to 2928: the `TICK!`
+line reaching a `ticks` subscriber and nobody else, the noon rollover resetting the peak, expiring
+a stale note and queueing exactly one board save, an afternoon `count` that only sets the flag, a
+second morning `count` that leaves a stale note posted after the first one alone, the head-not-age
+sweep, and the four staff boards being untouched. Two cases failed first for test-side reasons: the
+"stale" note had the current stamp rather than an old one, and the once-only case asserted a board
+save that an empty board cannot produce. A live boot reset 62 areas and answered `/healthz` with
+200.

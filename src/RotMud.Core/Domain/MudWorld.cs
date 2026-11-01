@@ -178,6 +178,17 @@ public sealed class MudWorld
     public int PeakPlayers { get; set; }
 
     /// <summary>
+    /// Whether the host clock was last seen in the afternoon, the <c>is_pm</c> static from
+    /// <c>act_info.c</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>count</c> sets it every time it runs and reads it to find the one moment the clock
+    /// crosses noon, which is when the peak counter rolls over. ROT keeps it in a file static; the
+    /// port keeps it on the world so a test can put it in either state.
+    /// </remarks>
+    public bool IsPm { get; set; }
+
+    /// <summary>
     /// The room the drifting chain currently hangs over, the <c>chain</c> global from <c>db.c</c>.
     /// </summary>
     /// <remarks>
