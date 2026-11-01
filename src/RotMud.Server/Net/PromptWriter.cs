@@ -1,6 +1,8 @@
 using System.Buffers.Text;
+using RotMud.Commands.Lookup;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
 using RotMud.IO.Ansi;
 
 namespace RotMud.Server.Net;
@@ -48,9 +50,23 @@ public sealed class PromptWriter
     /// <summary>Replaces the whole prompt while <c>COMM_AFK</c> is set.</summary>
     public const string AfkPrompt = "<AFK> ";
 
-    private const string ExitsNone = "none";
+    /// <summary>The word <c>bust_a_prompt</c> prints for an empty exit list and for a mobile's <c>%X</c>.</summary>
+    private const string NoneText = "none";
 
     private static readonly char[] DirectionLetters = ['N', 'E', 'S', 'W', 'U', 'D'];
+
+    private readonly MudWorld? _world;
+
+    /// <summary>Creates a prompt builder.</summary>
+    /// <param name="world">
+    /// World supplying the outdoor light phase <c>%r</c> reads, or null when the caller has none.
+    /// </param>
+    /// <remarks>
+    /// The host injects the running world, so the prompt and <c>look</c> agree about dusk. A unit
+    /// test that leaves it out keeps every other token identical and only loses the sun phase for
+    /// an outdoor room.
+    /// </remarks>
+    public PromptWriter(MudWorld? world = null) => _world = world;
 
     /// <summary>Appends one line of game text, terminated with a line break.</summary>
     /// <param name="session">Connection receiving the text.</param>
@@ -345,7 +361,7 @@ public sealed class PromptWriter
         return true;
     }
 
-    private static void ExpandPrompt(
+    private void ExpandPrompt(
         ReadOnlySpan<char> template,
         Character character,
         PooledBufferWriter staging,
@@ -385,7 +401,7 @@ public sealed class PromptWriter
         }
     }
 
-    private static bool TryExpandToken(
+    private bool TryExpandToken(
         char token,
         Character character,
         PooledBufferWriter staging,
@@ -424,7 +440,17 @@ public sealed class PromptWriter
                 return true;
 
             case 'X':
-                AnsiParser.Write("none", staging, state);
+                if (character.IsNpc)
+                {
+                    AnsiParser.Write(NoneText, staging, state);
+                }
+                else
+                {
+                    AppendNumber(
+                        staging,
+                        (character.Level + 1) * Experience.Cost(character) - character.Experience);
+                }
+
                 return true;
 
             case 'p':
@@ -456,31 +482,40 @@ public sealed class PromptWriter
                 return true;
 
             case 'e':
-                AppendExits(character, staging);
+                AppendExits(character, staging, state);
                 return true;
 
             case 'r':
-                AnsiParser.Write(RoomName(character), staging, state);
+                AppendRoomName(character, staging, state);
                 return true;
 
             case 'z':
-                if (character.Level >= Levels.Immortal)
+                if (Visibility.IsImmortal(character) && character.InRoom?.Area is Area area)
                 {
-                    AnsiParser.Write(character.InRoom?.Area?.Name ?? "nowhere", staging, state);
+                    AnsiParser.Write(area.Name, staging, state);
+                }
+                else
+                {
+                    AppendAscii(staging, ' ');
                 }
 
                 return true;
 
             case 'o':
-                if (character.Level >= Levels.Immortal)
-                {
-                    AppendNumber(staging, character.InRoom?.Vnum ?? 0);
-                }
-
+                AppendRoomVnum(character, staging);
                 return true;
 
             case 'O':
             case 'R':
+                // olc_ed_name and olc_ed_vnum answer an empty string outside an editor, and the
+                // port has no editor state yet, so an immortal gets nothing. A mortal gets the
+                // space the C leaves in `buf`: str_replace_c reuses the previous substitution
+                // when the branch that would overwrite it does not run.
+                if (!Visibility.IsImmortal(character))
+                {
+                    AppendAscii(staging, ' ');
+                }
+
                 return true;
 
             default:
@@ -495,40 +530,23 @@ public sealed class PromptWriter
         _ => "neutral",
     };
 
-    private static ReadOnlySpan<char> RoomName(Character character)
+    private static void AppendExits(Character character, PooledBufferWriter staging, in AnsiColorState state)
     {
-        Room? room = character.InRoom;
-
-        if (room is null)
+        if (character.InRoom is not Room room)
         {
-            return "nowhere";
-        }
-
-        if ((room.Flags & RoomFlags.Dark) != 0 && character.Level < Levels.Immortal)
-        {
-            return "darkness";
-        }
-
-        return room.Name;
-    }
-
-    private static void AppendExits(Character character, PooledBufferWriter staging)
-    {
-        Room? room = character.InRoom;
-
-        if (room is null)
-        {
-            AnsiParser.Write(ExitsNone, staging, AnsiColorState.Plain);
+            AnsiParser.Write(NoneText, staging, state);
             return;
         }
 
+        bool blind = (character.AffectedBy & AffectedBy.Blind) != 0;
         bool wroteAny = false;
 
-        for (int direction = 0; direction < room.Exits.Length && direction < DirectionLetters.Length; direction++)
+        for (int door = 0; door < ExitScan.DirectionCount; door++)
         {
-            Exit? exit = room.Exits[direction];
+            int outlet = ExitScan.OutletOf(character, room, door);
 
-            if (exit is null || exit.ToRoom is null || (exit.Flags & ExitFlags.Closed) != 0)
+            if (!ExitScan.IsVisibleExit(character, room, outlet, infraRed: true)
+                && (blind || ExitScan.FindGate(room, door) is null))
             {
                 continue;
             }
@@ -538,14 +556,46 @@ public sealed class PromptWriter
                 AppendAscii(staging, ' ');
             }
 
-            AppendAscii(staging, DirectionLetters[direction]);
+            AppendAscii(staging, DirectionLetters[door]);
             wroteAny = true;
         }
 
         if (!wroteAny)
         {
-            AnsiParser.Write(ExitsNone, staging, AnsiColorState.Plain);
+            AnsiParser.Write(NoneText, staging, state);
         }
+    }
+
+    private void AppendRoomName(Character character, PooledBufferWriter staging, in AnsiColorState state)
+    {
+        if (character.InRoom is not Room room)
+        {
+            AppendAscii(staging, ' ');
+            return;
+        }
+
+        bool holyLight = !character.IsNpc
+            && ((ulong)character.Act & (ulong)PlayerFlags.HolyLight) != 0;
+        bool blind = (character.AffectedBy & AffectedBy.Blind) != 0;
+
+        if (holyLight || (!blind && !Visibility.RoomIsDark(room, _world)))
+        {
+            AnsiParser.Write(room.Name, staging, state);
+            return;
+        }
+
+        AnsiParser.Write("darkness", staging, state);
+    }
+
+    private static void AppendRoomVnum(Character character, PooledBufferWriter staging)
+    {
+        if (Visibility.IsImmortal(character) && character.InRoom is Room room)
+        {
+            AppendNumber(staging, room.Vnum);
+            return;
+        }
+
+        AppendAscii(staging, ' ');
     }
 
     private static void WriteNormalized(ReadOnlySpan<char> text, PooledBufferWriter staging, in AnsiColorState state)

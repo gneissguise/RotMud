@@ -111,26 +111,40 @@ this order: `%e`, `%c`, then the numeric and single-character tokens.
 | `%v` | current movement |
 | `%V` | maximum movement |
 | `%x` | experience |
-| `%X` | experience to next level (PC), `none` for NPC || `%p` | platinum |
+| `%X` | `(level + 1) * exp_per_level - exp` for a player, `none` for a mobile |
+| `%p` | platinum |
 | `%g` | gold |
 | `%s` | silver |
 | `%a` | alignment number above level 9, otherwise `good`, `evil`, or `neutral` |
 | `%e` | available exits as `N E S W U D`, or `none` |
 | `%c` | newline, emitted as `\n\r` |
-| `%r` | room name, or `darkness` when the room is dark and the player lacks light |
-| `%o` | room vnum, immortal only |
-| `%O` | OLC editor name, immortal only |
-| `%R` | OLC editor vnum, immortal only |
-| `%z` | area name, immortal only |
+| `%r` | room name, `darkness` when the room is dark or the character is blind, a space outside a room |
+| `%o` | room vnum, immortal only, a space otherwise |
+| `%O` | OLC editor name, immortal only, a space for a mortal |
+| `%R` | OLC editor vnum, immortal only, a space for a mortal |
+| `%z` | area name, immortal only, a space otherwise |
 
-Source note: `.github/copilot-instructions.md` groups `%o` and `%R` as room
-vnum. `bust_a_prompt` in `comm.c` uses `%o` for the room vnum and `%R` for the
-OLC editor vnum. The source wins.
+Source note: `.github/copilot-instructions.md` grouped `%o` and `%R` as the room
+vnum. `bust_a_prompt` in `comm.c` uses `%o` for the room vnum, `%O` for the OLC
+editor name, `%R` for the OLC editor vnum, and `%z` for the area name. The source
+wins, and the instruction file was corrected with this port.
 
-Port note: `%X` renders `none` for every recipient until the per-level
-experience table is ported, and `%O` and `%R` emit nothing until OLC exists.
-`%e` and `%r` treat a dark room as unseen for anyone below
-`LEVEL_IMMORTAL`; full light and infravision rules arrive in Phase 4.
+Source notes on the three tokens that are less obvious than they look:
+
+- `%X` reserves `none` for a mobile. A player at or above their next level
+  threshold reads a negative number, which is what the arithmetic produces.
+- `%e` differs from `do_exits` in one clause. `bust_a_prompt` also accepts a
+  destination `can_see_room` refuses when the viewer is far-sighted and not
+  blind; `do_exits` does not. Everything else is the same six-slot walk, so both
+  callers share `ExitScan`.
+- `%r`, `%o`, `%O`, `%R`, and `%z` all read one `buf` that the C reuses between
+  substitutions, and the guards fail open. A mortal therefore gets the space
+  `%o` last wrote for `%O` and `%R`, while an immortal outside an editor gets the
+  empty string `olc_ed_name` and `olc_ed_vnum` return.
+
+Port note: `%O` and `%R` report nothing for an immortal until the descriptor
+carries OLC editor state (Phase 4.6); outside an editor that is exactly what the
+source prints, because both functions return an empty string.
 
 ## 5. Default prompt and gating
 

@@ -758,6 +758,16 @@ notice, or tagged by anyone below their level.
   six.
 - A body part cut from something that is not edible is left as trash rather than food, which is
   the one place an object's item type changes on the instance rather than on the prototype.
+- The last of the prompt tokens. `%X` reports the experience left to the next level, which is
+  `(level + 1) * exp_per_level - exp` for a player and `none` for a mobile. `%e` lists the exits
+  by the source's own rules: the evil-aligned underground door when there is one, a destination
+  the room flags allow or one a far-sighted, sighted character can see, and a gate object
+  standing in a direction with no open door unless the character is blind. `%r` says `darkness`
+  only when the room is dark or the character is blind, and holylight overrides both; outside a
+  room it is a single space rather than `nowhere`. `%o`, `%O`, `%R`, and `%z` pad with a space
+  for a mortal instead of rendering nothing, so a prompt built around them keeps its shape.
+- `ExitScan` in the command layer, so `exits`, `scan`, and the prompt read the same six exit
+  slots. A door one of them counts as an exit is a door all three count.
 
 ### Changed
 
@@ -2457,3 +2467,30 @@ slots rebuilt on every level gain, and a body part cut from an inedible corpse b
 grocery shelves were already ported by `do_put` in 2.47, so that tail was a stale remark rather than
 missing code. The inedible part needed `GameObject.ItemType` on the instance, so the 109 reads that went
 through `Prototype.ItemType` were moved onto the new field, which is behaviour neutral. Test count 3104.
+
+2026-11-01: [Implemented] - Closed 3.7, the prompt token set, which finishes `bust_a_prompt`. `%X` now
+computes `(level + 1) * exp_per_level - exp` and reserves `none` for a mobile, `%e` applies the
+underground preference, the `can_see_room`-or-infravision rule, and the gate fallback, `%r` reads
+`room_is_dark` with the holylight override and prints a space outside a room, and `%o`, `%O`, `%R`, and
+`%z` print the space the C leaves in `buf` for a mortal. `PromptWriter` takes the world as an optional
+constructor argument so `%r` can see the sun phase, which the host injects and a unit test omits. Phase
+3 is complete. Test count 3122.
+2026-11-01: [Architectural Decision] - The exit walk moved out of `RoomInfoCommands` into
+`RotMud.Commands.Lookup.ExitScan`, because three callers now need it and a second copy is how `exits`
+and the prompt would come to disagree. The one clause the callers do not share is the infrared
+fallback, which is `bust_a_prompt`'s alone (`do_exits` at `act_info.c:1572` tests `can_see_room` and
+nothing else), so it is a parameter rather than a flag both sides inherit. The milestone text said the
+verb already applied it; the source says otherwise.
+2026-11-01: [Verified] - `%O` and `%R` already agreed with the source for an immortal: `olc_ed_name`
+and `olc_ed_vnum` (`olc.c:65` and `:96`) reset a static buffer to `buf[0] = '\0'` and fill it only
+inside an editor, so outside 4.6 they are empty strings rather than missing code. The stale `buf` the C
+reuses is not so benign for a mortal, whose `%O` and `%R` print whatever `%o` last wrote, which is a
+space; that is reproduced and pinned by a test rather than tidied away.
+2026-11-01: [Fixed] - `%r` no longer exempts immortals from darkness. The source tests `room_is_dark`
+and `PLR_HOLYLIGHT` and never looks at the level, so an immortal standing in a dark room without
+holylight now reads `darkness`, and `nowhere` is gone because the source prints a single space when
+there is no room at all.
+2026-11-01: [Fixed] - `docs/reference/ansi-and-prompt.md` and `.github/copilot-instructions.md` section
+3 both grouped `%o` and `%R` as the room vnum and `%O`/`%z` as the editor tokens. `bust_a_prompt` has
+`%o` room vnum, `%O` editor name, `%R` editor vnum, and `%z` area name, and both documents now say so;
+the reference table's merged `%X`/`%p` row is split as well.

@@ -16,7 +16,10 @@ builder.Services.AddSingleton(sp => BindOptions(sp.GetRequiredService<IConfigura
 
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<IConnectionDirectory, SessionDirectory>();
-builder.Services.AddSingleton<PromptWriter>();
+
+// The prompt reads the world for one thing: room_is_dark's sun phase, which is what %r needs to
+// agree with look about dusk.
+builder.Services.AddSingleton(sp => new PromptWriter(sp.GetRequiredService<MudWorld>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton(sp => BuildWorld(

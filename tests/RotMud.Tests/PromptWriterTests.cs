@@ -266,6 +266,248 @@ public class PromptWriterTests
     }
 
     [Fact]
+    public void ExperienceToNextLevelUsesTheLevelCost()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Prompt = "%X";
+        character.Level = 4;
+        character.Experience = 0;
+
+        Assert.Equal("5000", FlushPrompt(session));
+
+        character.Level = Levels.Hero;
+        Assert.Equal("102000", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void ExperienceToNextLevelIsNoneForAnNpc()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Prompt = "%X";
+        character.Level = 4;
+        character.Act |= ActFlags.IsNpc;
+
+        Assert.Equal("none", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void ExitsTokenListsTheOpenDirections()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%e";
+        f.Here.Exits[Directions.East]!.Flags = ExitFlags.IsDoor | ExitFlags.Closed;
+
+        Assert.Equal("N", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void ExitsTokenSaysNoneWithoutAnExit()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%e";
+        f.Here.Exits[Directions.North] = null;
+        f.Here.Exits[Directions.East] = null;
+
+        Assert.Equal("none", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void ExitsTokenCountsAGateStandingInForAClosedDoor()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%e";
+        f.Here.Exits[Directions.North]!.Flags = ExitFlags.IsDoor | ExitFlags.Closed;
+        f.Here.Exits[Directions.East] = null;
+        f.PlaceGate(Directions.North);
+
+        Assert.Equal("N", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void ExitsTokenIgnoresAGateForABlindCharacter()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%e";
+        f.Here.Exits[Directions.North]!.Flags = ExitFlags.IsDoor | ExitFlags.Closed;
+        f.Here.Exits[Directions.East] = null;
+        f.PlaceGate(Directions.North);
+        f.Character.AffectedBy |= AffectedBy.Blind;
+
+        Assert.Equal("none", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void ExitsTokenLetsInfravisionReachARoomTheFlagsRefuse()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%e";
+        f.Here.Exits[Directions.East] = null;
+        f.Here.Exits[Directions.North]!.ToRoom!.Flags = RoomFlags.ImpOnly;
+
+        Assert.Equal("none", FlushPrompt(f.Session));
+
+        f.Character.AffectedBy |= AffectedBy.Infrared;
+        Assert.Equal("N", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomTokenShowsTheNameInALitRoom()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%r";
+
+        Assert.Equal("The Test Room", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomTokenSaysDarknessInADarkRoom()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%r";
+        f.Here.Flags = RoomFlags.Dark;
+
+        Assert.Equal("darkness", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomTokenHonoursHolyLight()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%r";
+        f.Here.Flags = RoomFlags.Dark;
+        f.Character.Act = (ActFlags)(ulong)PlayerFlags.HolyLight;
+
+        Assert.Equal("The Test Room", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomTokenSaysDarknessToABlindCharacter()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%r";
+        f.Character.AffectedBy |= AffectedBy.Blind;
+
+        Assert.Equal("darkness", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomTokenIsASpaceOutsideARoom()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Prompt = "%r";
+
+        Assert.Equal(" ", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void RoomVnumTokenIsASpaceForAMortal()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%o";
+
+        Assert.Equal(" ", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void RoomVnumTokenShowsTheVnumForAnImmortal()
+    {
+        RoomFixture f = CreateRoomSession(Levels.Immortal);
+        f.Character.Prompt = "%o";
+
+        Assert.Equal("3001", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void AreaTokenIsASpaceForAMortal()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "%z";
+
+        Assert.Equal(" ", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void AreaTokenShowsTheAreaNameForAnImmortal()
+    {
+        RoomFixture f = CreateRoomSession(Levels.Immortal);
+        f.Character.Prompt = "%z";
+
+        Assert.Equal("Test", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void EditorTokensAreSpacesForAMortal()
+    {
+        RoomFixture f = CreateRoomSession();
+        f.Character.Prompt = "[%O/%R]";
+
+        Assert.Equal("[ / ]", FlushPrompt(f.Session));
+    }
+
+    [Fact]
+    public void EditorTokensAreEmptyForAnImmortalOutsideAnEditor()
+    {
+        RoomFixture f = CreateRoomSession(Levels.Immortal);
+        f.Character.Prompt = "[%O/%R]";
+
+        Assert.Equal("[/]", FlushPrompt(f.Session));
+    }
+
+    private static RoomFixture CreateRoomSession(int level = 1)
+    {
+        MudWorld world = CommandFixtures.CreateWorld(
+            CommandFixtures.CreateRoomData(3001, "The Test Room"),
+            CommandFixtures.CreateRoomData(3002, "The Far Room"),
+            CommandFixtures.CreateRoomData(3003, "The Side Room"));
+
+        Room here = world.GetRoom(3001)!;
+
+        CommandFixtures.Link(here, Directions.North, world.GetRoom(3002)!);
+        CommandFixtures.Link(here, Directions.East, world.GetRoom(3003)!);
+
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Level = level;
+        character.MoveToRoom(here);
+
+        return new RoomFixture(world, session, character, here);
+    }
+
+    private sealed class RoomFixture
+    {
+        private readonly MudWorld _world;
+
+        public RoomFixture(MudWorld world, DescriptorData session, Character character, Room here)
+        {
+            _world = world;
+            Session = session;
+            Character = character;
+            Here = here;
+        }
+
+        public DescriptorData Session { get; }
+
+        public Character Character { get; }
+
+        public Room Here { get; }
+
+        public void PlaceGate(int direction)
+        {
+            GameObject gate = new(new ObjectData
+            {
+                Vnum = 5601,
+                Name = Directions.Name(direction),
+                ShortDescription = "a shimmering gate",
+                Description = "",
+                ItemType = ItemTypes.Exit,
+                Value = [3002, 0, 0, 0, 0],
+            });
+
+            _world.AddGameObject(gate);
+            Here.AddObject(gate);
+        }
+    }
+
+    [Fact]
     public void SteadyStatePromptDoesNotAllocate()
     {
         (DescriptorData session, _) = CreatePlayingSession();

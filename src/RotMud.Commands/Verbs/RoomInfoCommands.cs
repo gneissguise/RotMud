@@ -77,28 +77,19 @@ public static class RoomInfoCommands
 
         bool found = false;
 
-        for (int door = 0; door < 6; door++)
+        for (int door = 0; door < ExitScan.DirectionCount; door++)
         {
-            int outlet = door;
+            int outlet = ExitScan.OutletOf(ch, room, door);
 
-            if (ch.Alignment < 0 && room.Exits[door + 6] is not null)
-            {
-                outlet = door + 6;
-            }
-
-            Exit? exit = room.Exits[outlet];
-
-            if (exit?.ToRoom is not null
-                && Visibility.CanSeeRoom(ch, exit.ToRoom)
-                && (exit.Flags & ExitFlags.Closed) == 0)
+            if (ExitScan.IsVisibleExit(ch, room, outlet))
             {
                 found = true;
-                AppendEast(context, text, auto, outlet, exit.ToRoom);
+                AppendEast(context, text, auto, outlet, room.Exits[outlet]!.ToRoom!);
                 continue;
             }
 
             // A portal object named for the direction stands in for a missing exit.
-            if (FindExitObject(room, Directions.Name(door)) is not GameObject portal)
+            if (ExitScan.FindGate(room, door) is not GameObject portal)
             {
                 continue;
             }
@@ -156,9 +147,9 @@ public static class RoomInfoCommands
 
             ScanList(context, room, depth: 0, door: -1);
 
-            for (int door = 0; door < 6; door++)
+            for (int door = 0; door < ExitScan.DirectionCount; door++)
             {
-                int outlet = PreferUnderground(ch, room, door);
+                int outlet = ExitScan.OutletOf(ch, room, door);
 
                 if (room.Exits[outlet]?.ToRoom is Room ahead)
                 {
@@ -187,7 +178,7 @@ public static class RoomInfoCommands
 
         for (int depth = 1; depth < 4; depth++)
         {
-            int outlet = PreferUnderground(ch, cursor, direction);
+            int outlet = ExitScan.OutletOf(ch, cursor, direction);
 
             if (cursor.Exits[outlet]?.ToRoom is not Room ahead)
             {
@@ -258,17 +249,6 @@ public static class RoomInfoCommands
         _ => "right here.",
     };
 
-    /// <summary>
-    /// The evil-aligned preference for the underground exit slot, shared with movement and
-    /// <c>find_door</c>.
-    /// </summary>
-    /// <param name="ch">Character scanning.</param>
-    /// <param name="room">Room the exit is being read from.</param>
-    /// <param name="door">Standard slot, zero through five.</param>
-    /// <returns>The slot to read, six places later when the preference applies.</returns>
-    private static int PreferUnderground(Character ch, Room room, int door) =>
-        ch.Alignment < 0 && room.Exits[door + 6] is not null ? door + 6 : door;
-
     /// <summary>Appends one destination line for a real exit.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="text">Builder holding the listing.</param>
@@ -324,29 +304,6 @@ public static class RoomInfoCommands
         }
 
         text.Append('\n');
-    }
-
-    /// <summary>Finds an <c>ITEM_EXIT</c> object named for a direction, the <c>get_obj_exit</c> port.</summary>
-    /// <param name="room">Room to search.</param>
-    /// <param name="direction">Direction word to match.</param>
-    /// <returns>The object, or null.</returns>
-    /// <remarks>
-    /// <c>get_obj_exit</c> takes no character, so it does not consult <c>can_see_obj</c>, and it
-    /// could not: an exit object is invisible to everybody, which is what keeps a gate out of the
-    /// room's object list while still naming a direction.
-    /// </remarks>
-    private static GameObject? FindExitObject(Room room, string direction)
-    {
-        for (GameObject? item = room.Contents; item is not null; item = item.NextContent)
-        {
-            if (item.ItemType == ItemTypes.Exit
-                && KeywordResolver.IsName(direction, item.Keywords))
-            {
-                return item;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Maps a direction word to its slot, the same six words <c>find_door</c> takes.</summary>
