@@ -101,6 +101,13 @@ internal sealed class RecordingSink : ICommandSink
         return HasCredentialStore;
     }
 
+    /// <summary>Forgets every write, so one test can assert on a second command's output.</summary>
+    public void Reset()
+    {
+        _writes.Clear();
+        Paged.Clear();
+    }
+
     /// <summary>All text written to one character.</summary>
     /// <param name="target">Character to filter on.</param>
     /// <returns>Concatenated text.</returns>

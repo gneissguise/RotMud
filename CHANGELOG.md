@@ -799,6 +799,19 @@ notice, or tagged by anyone below their level.
   upper-case bit. `mreset` and `oreset` attach a mobile or object reset to the room and load a
   live copy of it, `rlist`, `mlist`, and `olist` list the area's records three to a row, and
   `commands` lists the rows that exist.
+- The mobile editor works: `medit` answers every row of `medit_table` except the two that bind a
+  MobProg. `name`, `short`, `long`, `desc`, `level`, `alignment`, `wealth`, `hitroll`, `material`,
+  `size`, and `sex` set their columns, `hitdice`, `manadice`, and `damdice` take a
+  `<count>d<sides>+<bonus>` expression, `act` and `affect` toggle their vectors while keeping
+  `ACT_IS_NPC` on, and `form`, `part`, `imm`, `res`, `vuln`, and `off` toggle theirs. `race` takes
+  any of the forty-four `race_table` names and folds that race's flags into the prototype, and
+  `race ?` lists them; `position` sets the start or default slot; `spec` binds or clears a special
+  procedure; `armor` sets one to four armour classes; `group` sets the group number and
+  `group show <n>` lists every mobile that shares it; `show` and an empty line dump the whole
+  record, including the race flags, the dice, the armour split, the shop block, and any bound
+  MobProg; and `create` builds an empty prototype and opens it. `medit shop` assigns, edits, and
+  removes a keeper's trade settings, and `redit mshow` prints a mobile record from inside the room
+  editor.
 
 ### Changed
 
@@ -2581,3 +2594,28 @@ different functions. The macro only builds the record, so the port's `create` ro
 and returns, and the walk into the new room belongs to `do_redit`'s own `create` branch in
 `OlcEditors.Room`. Putting the walk in the macro would also have moved the builder when `dig`
 called it from inside a door subcommand, which the source does not do.
+2026-11-01: [Implemented] - Closed 4.8, the mobile editor. `MobileEditor` ports the
+`medit_table` rows: the eleven scalar and string setters, the six flag togglers, the three dice
+pools behind one `<n>d<s>+<b>` parser, the race setter that folds a race's nine vectors into the
+prototype, the position pair, `spec`, `group` with its `show` listing, `create`, the record dump,
+and `medit shop` over the `ShopData` the world indexes by keeper. `medit` reads its record from
+the session's target vnum rather than from the builder's room, so unlike `redit` it keeps working
+while the builder walks around, and `TryBeforeTable` therefore intercepts only the empty line.
+2026-11-01: [Architectural Decision] - The `race_table` moved from `AreaLookups` in `RotMud.IO` to
+`RotMud.Core.Domain.Races`. The loader only needs a name to index, but `medit race` has to accept
+every row a mobile may name and `medit show` has to print it back, and a mobile prototyping a
+dragon is eleven rows past the last playable race. Commands references Core alone, so the table had
+to live below both layers; `AreaLookups.LookupRace` and `GetRace` now delegate to it and the IO
+copy is gone.
+2026-11-01: [Verified] - `medit_table` has no row for `shielded_by`. `medit_shield` is defined in
+`olc_act.c` and toggles the vector, but the table the dispatcher walks never names it, so the C can
+print the shield column and cannot edit it from `medit`; `flag mob <x> shd` is the only editor that
+can. The port keeps the gap and records it rather than adding a row the source does not have.
+2026-11-01: [Verified] - `medit_ac` writes stored armour values, not divided ones. The loader
+multiplies each `#MOBILES` armour column by ten and `medit_show` prints the stored figure, so a
+builder who types `armor 11` reads back `pierce: 11`, and the `help MOB_AC` hint in the syntax line
+is what tells them the reasonable range is in the hundreds.
+2026-11-01: [Fixed] - `medit shop type` resolves its item word through the whole `type_flags`
+table with `TryGetBit` rather than `TryLookup`. `flag_value` matches any row, settable or not, and
+the trade column is a plain item type, so the settable filter that the flag editors need would have
+refused words the source accepts.

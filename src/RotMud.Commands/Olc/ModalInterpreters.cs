@@ -82,7 +82,46 @@ public static class OlcCommandTable
         new("mlist", RoomEditor.ListMobiles),
         new("rlist", RoomEditor.ListRooms),
         new("olist", RoomEditor.ListObjects),
+        new("mshow", MobileEditor.Inspect),
         new("owner", RoomEditor.Owner),
+        new("?", ModalInterpreters.ShowHelp),
+        new("version", ModalInterpreters.ShowVersion),
+    ];
+
+    private static readonly OlcCommandRow[] Mobile =
+    [
+        new("alignment", MobileEditor.Alignment),
+        new("commands", ModalInterpreters.ShowCommands),
+        new("create", MobileEditor.Create),
+        new("desc", MobileEditor.Description),
+        new("level", MobileEditor.Level),
+        new("long", MobileEditor.Long),
+        new("name", MobileEditor.Name),
+        new("shop", MobileEditor.Shop),
+        new("short", MobileEditor.Short),
+        new("show", MobileEditor.Show),
+        new("spec", MobileEditor.Spec),
+        new("sex", MobileEditor.Sex),
+        new("act", MobileEditor.Act),
+        new("affect", MobileEditor.Affect),
+        new("armor", MobileEditor.ArmorClass),
+        new("form", MobileEditor.Form),
+        new("part", MobileEditor.Part),
+        new("imm", MobileEditor.Immunity),
+        new("res", MobileEditor.Resistance),
+        new("vuln", MobileEditor.Vulnerability),
+        new("material", MobileEditor.Material),
+        new("off", MobileEditor.Offense),
+        new("size", MobileEditor.Size),
+        new("hitdice", MobileEditor.HitDice),
+        new("manadice", MobileEditor.ManaDice),
+        new("damdice", MobileEditor.DamageDice),
+        new("race", MobileEditor.Race),
+        new("position", MobileEditor.Position),
+        new("wealth", MobileEditor.Wealth),
+        new("hitroll", MobileEditor.HitRoll),
+        new("damtype", MobileEditor.DamageType),
+        new("group", MobileEditor.Group),
         new("?", ModalInterpreters.ShowHelp),
         new("version", ModalInterpreters.ShowVersion),
     ];
@@ -100,6 +139,7 @@ public static class OlcCommandTable
     {
         OlcState.None => ReadOnlySpan<OlcCommandRow>.Empty,
         OlcState.Room => Room,
+        OlcState.Mobile => Mobile,
         _ => Shared,
     };
 
@@ -116,6 +156,8 @@ public static class OlcCommandTable
     /// <c>redit</c> prints the record on an empty line and toggles a room flag or sets a
     /// sector type from a bare word before it consults <c>redit_table</c>, so those three
     /// cases have to run ahead of the table or a builder could never type <c>dark</c>.
+    /// <c>medit</c> has only the empty line: every other word it answers is a table row, and the
+    /// two flag vectors it toggles are rows too, so there is nothing else to intercept.
     /// </remarks>
     public static bool TryBeforeTable(
         in CommandContext context,
@@ -123,6 +165,19 @@ public static class OlcCommandTable
         ReadOnlySpan<char> command,
         ReadOnlySpan<char> argument)
     {
+        if (session.State == OlcState.Mobile)
+        {
+            // medit has no pre-table flag words: its whole dispatcher is the empty-line dump,
+            // then medit_table.
+            if (!command.IsEmpty)
+            {
+                return false;
+            }
+
+            MobileEditor.Show(context, session, argument);
+            return true;
+        }
+
         if (session.State != OlcState.Room)
         {
             return false;

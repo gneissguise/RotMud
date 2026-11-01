@@ -317,6 +317,45 @@ public sealed class MudWorld
     /// </remarks>
     public ShopData? GetShop(int keeperVnum) => _shopsByKeeper.GetValueOrDefault(keeperVnum);
 
+    /// <summary>
+    /// Registers a keeper's shop, the <c>shop assign</c> half of the area editor's bookkeeping.
+    /// </summary>
+    /// <param name="area">Area that owns the keeper.</param>
+    /// <param name="shop">Shop record to add.</param>
+    /// <returns><see langword="false"/> when that keeper already trades.</returns>
+    public bool AddShop(Area area, ShopData shop)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(shop);
+
+        if (!_shopsByKeeper.TryAdd(shop.Keeper, shop))
+        {
+            return false;
+        }
+
+        area.Shops.Add(shop);
+        return true;
+    }
+
+    /// <summary>
+    /// Drops a keeper's shop, the <c>shop remove</c> half of the same bookkeeping.
+    /// </summary>
+    /// <param name="area">Area that owns the keeper.</param>
+    /// <param name="keeperVnum">Mobile prototype vnum that stops trading.</param>
+    /// <returns>The record that was removed, or null when that keeper kept no shop.</returns>
+    public ShopData? RemoveShop(Area area, int keeperVnum)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+
+        if (!_shopsByKeeper.Remove(keeperVnum, out ShopData? shop))
+        {
+            return null;
+        }
+
+        area.Shops.Remove(shop);
+        return shop;
+    }
+
     /// <summary>Looks up a room by vnum.</summary>
     /// <param name="vnum">Room vnum.</param>
     /// <param name="room">The room, or null when the vnum is unknown.</param>
@@ -408,6 +447,30 @@ public sealed class MudWorld
         area.Rooms.Add(prototype);
 
         return room;
+    }
+
+    /// <summary>
+    /// Registers a mobile prototype, the <c>medit create</c> path.
+    /// </summary>
+    /// <param name="area">Area that owns the mobile.</param>
+    /// <param name="prototype">Prototype to add.</param>
+    /// <returns>The prototype, or null when the vnum is taken.</returns>
+    /// <remarks>
+    /// A prototype is its own runtime record, so unlike <see cref="AddRoom"/> there is nothing to
+    /// instance: the mobile index entry is the record a builder then edits.
+    /// </remarks>
+    public MobileData? AddMobile(Area area, MobileData prototype)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        if (!_mobilesByVnum.TryAdd(prototype.Vnum, prototype))
+        {
+            return null;
+        }
+
+        area.Mobiles.Add(prototype);
+        return prototype;
     }
 
     /// <summary>Queues a delegate for the next pulse. Safe to call from any thread.</summary>

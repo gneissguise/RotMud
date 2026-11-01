@@ -8,6 +8,13 @@ namespace RotMud.Core.Domain;
 /// <c>#MOBOLD</c> columns; runtime counters, the shop link, and graph pointers
 /// are not part of the record.
 /// </summary>
+/// <remarks>
+/// Every column a builder writes is settable, because <c>medit</c> edits the index in place and
+/// the area writer serialises the same object back out. <see cref="Vnum"/> is the identity and
+/// stays fixed: the C editor cannot renumber a mobile, and neither can this one. The two MobProg
+/// fields and the say and death phrases belong to the loader and to <c>mpedit</c>, and
+/// <see cref="Killed"/> is runtime state, so all of them stay as the loader left them.
+/// </remarks>
 public sealed record MobileData
 {
     /// <summary>Armor class slots: pierce, bash, slash, and exotic.</summary>
@@ -17,113 +24,113 @@ public sealed record MobileData
     public required int Vnum { get; init; }
 
     /// <summary>Space-delimited keyword phrase used by <c>is_name</c>.</summary>
-    public required string PlayerName { get; init; }
+    public required string PlayerName { get; set; }
 
     /// <summary>Short description used in inventory and combat lines.</summary>
-    public required string ShortDescription { get; init; }
+    public required string ShortDescription { get; set; }
 
     /// <summary>Long description shown when the mobile is in a room.</summary>
-    public required string LongDescription { get; init; }
+    public required string LongDescription { get; set; }
 
     /// <summary>Description shown by <c>look</c> at the mobile.</summary>
-    public required string Description { get; init; }
+    public required string Description { get; set; }
 
     /// <summary>Race number from <c>race_lookup</c>.</summary>
-    public int Race { get; init; }
+    public int Race { get; set; }
 
     /// <summary><c>ACT_*</c> bits, including <c>ACT_IS_NPC</c> and race bits.</summary>
-    public ActFlags Act { get; init; }
+    public ActFlags Act { get; set; }
 
     /// <summary><c>AFF_*</c> bits plus race bits.</summary>
-    public AffectedBy AffectedBy { get; init; }
+    public AffectedBy AffectedBy { get; set; }
 
     /// <summary><c>SHD_*</c> bits plus race bits; ROT-only vector.</summary>
-    public ShieldFlags ShieldedBy { get; init; }
+    public ShieldFlags ShieldedBy { get; set; }
 
     /// <summary>Alignment, -1000 to 1000.</summary>
-    public int Alignment { get; init; }
+    public int Alignment { get; set; }
 
     /// <summary>Group number, 0 when ungrouped.</summary>
-    public int Group { get; init; }
+    public int Group { get; set; }
 
     /// <summary>Level.</summary>
-    public int Level { get; init; }
+    public int Level { get; set; }
 
     /// <summary>Hit roll bonus.</summary>
-    public int HitRoll { get; init; }
+    public int HitRoll { get; set; }
 
     /// <summary>Hit point dice. <c>Roll()</c> already adds the bonus.</summary>
-    public DiceRoll Hit { get; init; }
+    public DiceRoll Hit { get; set; }
 
     /// <summary>Mana dice.</summary>
-    public DiceRoll Mana { get; init; }
+    public DiceRoll Mana { get; set; }
 
     /// <summary>Damage dice.</summary>
-    public DiceRoll Damage { get; init; }
+    public DiceRoll Damage { get; set; }
 
     /// <summary>Attack type from <c>attack_lookup</c>.</summary>
-    public int DamageType { get; init; }
+    public int DamageType { get; set; }
 
     /// <summary>
     /// Armor class in pierce, bash, slash, and exotic order. The loader stores
     /// each file value multiplied by 10.
     /// </summary>
-    public int[] ArmorClass { get; init; } = new int[ArmorClassCount];
+    public int[] ArmorClass { get; set; } = new int[ArmorClassCount];
 
     /// <summary><c>OFF_*</c> and <c>ASSIST_*</c> bits plus race bits.</summary>
-    public OffenseFlags Offense { get; init; }
+    public OffenseFlags Offense { get; set; }
 
     /// <summary><c>IMM_*</c> bits plus race bits.</summary>
-    public ImmunityFlags Immunity { get; init; }
+    public ImmunityFlags Immunity { get; set; }
 
     /// <summary><c>RES_*</c> bits plus race bits.</summary>
-    public ResistanceFlags Resistance { get; init; }
+    public ResistanceFlags Resistance { get; set; }
 
     /// <summary><c>VULN_*</c> bits plus race bits.</summary>
-    public VulnerabilityFlags Vulnerability { get; init; }
+    public VulnerabilityFlags Vulnerability { get; set; }
 
     /// <summary>Start position from <c>position_lookup</c>.</summary>
-    public int StartPosition { get; init; }
+    public int StartPosition { get; set; }
 
     /// <summary>Default position from <c>position_lookup</c>.</summary>
-    public int DefaultPosition { get; init; }
+    public int DefaultPosition { get; set; }
 
     /// <summary>Sex from <c>sex_lookup</c>.</summary>
-    public int Sex { get; init; }
+    public int Sex { get; set; }
 
     /// <summary>Carried wealth in silver.</summary>
-    public long Wealth { get; init; }
+    public long Wealth { get; set; }
 
     /// <summary><c>FORM_*</c> bits plus race bits.</summary>
-    public FormFlags Form { get; init; }
+    public FormFlags Form { get; set; }
 
     /// <summary><c>PART_*</c> bits plus race bits.</summary>
-    public PartFlags Parts { get; init; }
+    public PartFlags Parts { get; set; }
 
     /// <summary>Size from <c>size_lookup</c>.</summary>
-    public int Size { get; init; }
+    public int Size { get; set; }
 
     /// <summary>Material word; legacy records use <c>none</c>.</summary>
-    public string Material { get; init; } = "none";
+    public string Material { get; set; } = "none";
 
     /// <summary>Aggregate of the triggers bound to this mobile.</summary>
-    public MobProgTrigger MobProgFlags { get; init; }
+    public MobProgTrigger MobProgFlags { get; set; }
 
     /// <summary>MobProg bindings from <c>M</c> blocks.</summary>
-    public List<MobProgBinding> MobProgs { get; init; } = [];
+    public List<MobProgBinding> MobProgs { get; set; } = [];
 
     /// <summary>Death cry from a <c>D</c> block.</summary>
-    public string DeathDescription { get; init; } = "";
+    public string DeathDescription { get; set; } = "";
 
     /// <summary>Say phrase from a <c>T</c> block.</summary>
-    public string SayDescription { get; init; } = "";
+    public string SayDescription { get; set; } = "";
 
     /// <summary>
     /// True for <c>#MOBILES</c> records and false for <c>#MOBOLD</c>. Legacy
     /// mobiles are already converted at load time; this flag records the source
     /// format only.
     /// </summary>
-    public bool NewFormat { get; init; }
+    public bool NewFormat { get; set; }
 
     /// <summary>
     /// Special procedure bound by the area's <c>#SPECIALS</c> block, the source's

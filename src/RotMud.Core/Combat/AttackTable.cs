@@ -105,6 +105,32 @@ public static class AttackTable
     }
 
     /// <summary>
+    /// Resolves an attack name the way <c>attack_lookup</c> does: a case-insensitive prefix
+    /// match with the first character required, in table order.
+    /// </summary>
+    /// <param name="name">Word read from an area file or typed by a builder.</param>
+    /// <returns>The attack index, or zero (<c>none</c>) when nothing matched.</returns>
+    public static int Lookup(ReadOnlySpan<char> name)
+    {
+        if (name.IsEmpty)
+        {
+            return 0;
+        }
+
+        for (int index = 0; index < Names.Length; index++)
+        {
+            if (Names[index].Length != 0
+                && char.ToLowerInvariant(Names[index][0]) == char.ToLowerInvariant(name[0])
+                && Names[index].AsSpan().StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return index;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>
     /// Resolves a damage type the way <c>one_hit</c> does when it builds a message: an
     /// undefined type takes the weapon's index, or the character's own, plus
     /// <see cref="TypeHit"/>.

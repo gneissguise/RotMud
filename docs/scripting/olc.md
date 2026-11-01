@@ -106,10 +106,10 @@ milestone are not bound yet, so `commands` lists only the shared four until they
 | `mshow`, `oshow` | Inspect a mobile or object |
 | `show` | Display the room |
 
-Every row above is bound except `mshow` and `oshow`, which print a mobile or object record and
-so wait for `medit show` and `oedit show` in 4.8 and 4.9. A word with no row falls through to
-the game interpreter, which is how the source handles it too, so `mshow` currently answers
-`Huh?` rather than printing anything.
+Every row above is bound except `oshow`, which prints an object record and so waits for
+`oedit show` in 4.9. `mshow` prints a mobile through the same dump `medit show` uses. A word
+with no row falls through to the game interpreter, which is how the source handles it too, so
+`oshow` currently answers `Huh?` rather than printing anything.
 
 Three details of `redit` are worth knowing before editing it:
 
@@ -153,6 +153,17 @@ Three details of `redit` are worth knowing before editing it:
 | `shop` | Shopkeeper data |
 | `addmprog`, `delmprog` | Bind or unbind a program |
 | `show` | Display the mobile |
+
+Every row above is bound except `addmprog` and `delmprog`, which bind and unbind a `#MOBPROGS`
+program and land with `mpedit` in Phase 5. Three details worth knowing:
+
+- `medit` edits the record the session's target vnum names, not the room the builder stands in,
+  so a builder can keep editing one mobile while walking around.
+- `medit_table` has no row for the shield vector. `medit_shield` exists in `olc_act.c` and
+  toggles `shielded_by`, but the table never names it, so `show` prints the column and
+  `flag mob <x> shd` is the editor that changes it.
+- `armor` writes the stored values the dump prints rather than tenths, which is why `show` reads
+  back what a builder typed even though the area file column is ten times larger.
 
 ### `mpedit` (MobProg)
 

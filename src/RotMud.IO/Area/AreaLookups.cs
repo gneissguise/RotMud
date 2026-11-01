@@ -14,17 +14,6 @@ internal static class AreaLookups
     internal readonly record struct NamedValue(string Name, int Value);
     internal readonly record struct SkillEntry(string Name, int Slot);
     internal readonly record struct TriggerEntry(string Name, MobProgTrigger Trigger);
-    internal readonly record struct RaceEntry(
-        string Name,
-        ActFlags Act,
-        AffectedBy Affected,
-        OffenseFlags Offense,
-        ImmunityFlags Immunity,
-        ResistanceFlags Resistance,
-        VulnerabilityFlags Vulnerability,
-        ShieldFlags Shielded,
-        FormFlags Form,
-        PartFlags Parts);
 
     /// <summary>Race index of <c>human</c> in the C race table.</summary>
     internal const int HumanRace = 1;
@@ -135,53 +124,6 @@ internal static class AreaLookups
         "water", "beer", "red wine", "ale", "dark ale", "whisky", "lemonade", "firebreather", "local specialty", "slime mold juice", "milk", "tea", "coffee", "blood", "salt water", "coke", "root beer", "elvish wine", "white wine", "champagne", "mead", "rose wine", "benedictine wine", "vodka", "cranberry juice", "orange juice", "absinthe", "brandy", "aquavit", "schnapps", "icewine", "amontillado", "sherry", "framboise", "rum", "cordial", "dr pepper",
     ];
 
-    private static readonly RaceEntry[] Races =
-    [
-        R("unique", "", "", "", "", "", "", "", "", ""),
-        R("human", "", "", "", "", "", "", "", "AHMV", "ABCDEFGHIJK"),
-        R("elf", "", "J", "", "", "B", "Z", "", "AHMV", "ABCDEFGHIJK"),
-        R("dwarf", "", "J", "", "", "LQ", "R", "", "AHMV", "ABCDEFGHIJK"),
-        R("giant", "", "", "", "", "HI", "PJ", "", "AHMV", "ABCDEFGHIJK"),
-        R("pixie", "", "TEJ", "", "", "BP", "Z", "", "AHMV", "ABCDEFGHIJKP"),
-        R("halfling", "", "U", "", "", "LQ", "S", "", "AHMV", "ABCDEFGHIJK"),
-        R("halforc", "", "a", "", "", "CD", "P", "", "AHMV", "ABCDEFGHIJK"),
-        R("goblin", "", "J", "", "", "P", "YSXN", "", "AHMV", "ABCDEFGHIJK"),
-        R("halfelf", "", "L", "", "", "", "", "", "AHMV", "ABCDEFGHIJK"),
-        R("avian", "", "TDFLJ", "", "", "J", "QL", "", "AHMV", "ABCDEFGHIJKP"),
-        R("gnome", "", "J", "", "", "P", "R", "", "AHMV", "ABCDEFGHIJK"),
-        R("draconian", "", "T", "", "LQ", "HI", "GFJ", "", "AHMV", "ABCDEFGHIJKPQ"),
-        R("centaur", "", "", "", "", "", "", "", "AHMV", "ABCDEFGHIJK"),
-        R("gnoll", "", "FZ", "", "", "", "Y", "", "AHMV", "ABCDEFGHIJKUV"),
-        R("heucuva", "", "Z", "", "MLQ", "D", "NSY", "", "AHMV", "ABCGHIJK"),
-        R("kenku", "", "LFJT", "", "", "I", "", "", "AHMV", "ABCDEFGHIJKP"),
-        R("minotaur", "", "L", "", "L", "", "E", "", "AHMV", "ABCDEFGHIJKW"),
-        R("satyr", "", "FCG", "", "H", "M", "NS", "", "AHMV", "ABCDEFGHIJK"),
-        R("titan", "", "Da", "", "B", "D", "", "", "AHMV", "ABCDEFGHIJK"),
-        R("bat", "", "TZ", "FH", "", "", "S", "", "AGV", "ACDEFHJKP"),
-        R("bear", "", "", "OED", "", "EI", "", "", "AGV", "ABCDEFHJKUV"),
-        R("cat", "", "Z", "HF", "", "", "", "", "AGV", "ACDEFHJKQUV"),
-        R("centipede", "", "Z", "", "", "FI", "E", "", "ABGO", "ACK"),
-        R("dog", "", "", "H", "", "", "", "", "AGV", "ACDEFHJKUV"),
-        R("doll", "", "", "", "ILNMPQR", "ES", "GHKJO", "", "EJMc", "ABCGHK"),
-        R("dragon", "", "JT", "", "", "HEB", "FI", "", "AHZ", "ACDEFGHIJKPQUVX"),
-        R("fido", "", "", "FR", "", "", "C", "", "ABGV", "ACDEFHJKQV"),
-        R("fox", "", "Z", "HF", "", "", "", "", "AGV", "ACDEFHJKQV"),
-        R("hobgoblin", "", "J", "", "", "QL", "", "", "AHMV", "ABCDEFGHIJKY"),
-        R("kobold", "", "J", "", "", "L", "C", "", "ABHMV", "ABCDEFGHIJKQ"),
-        R("lizard", "", "", "", "", "L", "I", "", "AGXc", "ACDEFHKQV"),
-        R("modron", "", "J", "RQ", "BQPNM", "HIK", "", "", "H", "ABCGHJK"),
-        R("orc", "", "J", "", "", "Q", "S", "", "AHMV", "ABCDEFGHIJK"),
-        R("pig", "", "", "", "", "", "", "", "AGV", "ACDEFHJK"),
-        R("rabbit", "", "", "FH", "", "", "", "", "AGV", "ACDEFHJK"),
-        R("school monster", "U", "", "", "BA", "", "C", "", "AMV", "ABCDEFHJKQU"),
-        R("snake", "", "", "", "", "L", "I", "", "AGXYc", "ADEFKLQVX"),
-        R("song bird", "", "T", "HF", "", "", "", "", "AGW", "ACDEFHKP"),
-        R("troll", "", "cJF", "D", "", "BE", "HK", "", "ABHMV", "ABCDEFGHIJKUV"),
-        R("water fowl", "", "bT", "", "", "R", "", "", "AGW", "ACDEFHKP"),
-        R("wolf", "", "Z", "HF", "", "", "", "", "AGV", "ACDEFJKQV"),
-        R("wyvern", "", "TDF", "CHF", "L", "", "S", "", "ABGZ", "ACDEFHJKQVX"),
-        R("unique", "", "", "", "", "", "", "", "", ""),
-    ];
 
     private static readonly string[] Classes =
     [
@@ -404,22 +346,10 @@ internal static class AreaLookups
     internal static int LookupClan(ReadOnlySpan<char> name) => LookupIndex(name, Clans, 0);
 
     /// <summary>Looks up a race; unknown names fall back to 0 (<c>unique</c>).</summary>
-    internal static int LookupRace(ReadOnlySpan<char> name)
-    {
-        for (int i = 0; i < Races.Length; i++)
-        {
-            if (Matches(Races[i].Name, name))
-            {
-                return i;
-            }
-        }
-
-        return 0;
-    }
+    internal static int LookupRace(ReadOnlySpan<char> name) => Races.Lookup(name);
 
     /// <summary>Returns the race entry at <paramref name="index"/>, or the first entry when out of range.</summary>
-    internal static RaceEntry GetRace(int index)
-        => index >= 0 && index < Races.Length ? Races[index] : Races[0];
+    internal static RaceEntry GetRace(int index) => Races.At(index);
 
     /// <summary>Looks up a skill by name; returns -1 when unknown.</summary>
     internal static int LookupSkill(ReadOnlySpan<char> name)
@@ -500,29 +430,4 @@ internal static class AreaLookups
            && char.ToLowerInvariant(candidate[0]) == char.ToLowerInvariant(name[0])
            && candidate.AsSpan().StartsWith(name, StringComparison.OrdinalIgnoreCase);
 
-    private static ulong Flags(string letters)
-        => letters.Length == 0 ? 0UL : FlagParser.Parse(letters);
-
-    private static RaceEntry R(
-        string name,
-        string act,
-        string affected,
-        string offense,
-        string immunity,
-        string resistance,
-        string vulnerability,
-        string shielded,
-        string form,
-        string parts)
-        => new(
-            name,
-            (ActFlags)Flags(act),
-            (AffectedBy)Flags(affected),
-            (OffenseFlags)Flags(offense),
-            (ImmunityFlags)Flags(immunity),
-            (ResistanceFlags)Flags(resistance),
-            (VulnerabilityFlags)Flags(vulnerability),
-            (ShieldFlags)Flags(shielded),
-            (FormFlags)Flags(form),
-            (PartFlags)Flags(parts));
 }

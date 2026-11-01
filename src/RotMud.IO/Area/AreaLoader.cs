@@ -325,7 +325,7 @@ public static class AreaLoader
                 string longDescr = UpperFirst(ReadString(ref lexer));
                 string description = UpperFirst(ReadString(ref lexer));
                 int race = AreaLookups.LookupRace(ReadString(ref lexer));
-                AreaLookups.RaceEntry raceEntry = AreaLookups.GetRace(race);
+                RaceEntry raceEntry = AreaLookups.GetRace(race);
 
                 ulong act = lexer.ReadFlag() | (ulong)ActFlags.IsNpc | (ulong)raceEntry.Act;
                 ulong affected = lexer.ReadFlag() | (ulong)raceEntry.Affected;
@@ -588,7 +588,7 @@ public static class AreaLoader
                 }
                 else
                 {
-                    AreaLookups.RaceEntry raceEntry = AreaLookups.GetRace(race);
+                    RaceEntry raceEntry = AreaLookups.GetRace(race);
                     offense = OffenseFlags.Dodge | OffenseFlags.Disarm | OffenseFlags.Trip | OffenseFlags.AssistRace | raceEntry.Offense;
                     immunity = raceEntry.Immunity;
                     resistance = raceEntry.Resistance;

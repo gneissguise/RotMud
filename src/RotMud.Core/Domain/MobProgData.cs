@@ -27,6 +27,48 @@ public enum MobProgTrigger : ulong
 }
 
 /// <summary>
+/// The trigger names of <c>mprog_type_to_name</c>, in the order the C switch lists them.
+/// </summary>
+public static class MobProgTriggers
+{
+    private static readonly (MobProgTrigger Trigger, string Name)[] Rows =
+    [
+        (MobProgTrigger.Act, "act"),
+        (MobProgTrigger.Bribe, "bribe"),
+        (MobProgTrigger.Death, "death"),
+        (MobProgTrigger.Entry, "entry"),
+        (MobProgTrigger.Fight, "fight"),
+        (MobProgTrigger.Give, "give"),
+        (MobProgTrigger.Greet, "greet"),
+        (MobProgTrigger.Grall, "grall"),
+        (MobProgTrigger.Kill, "kill"),
+        (MobProgTrigger.Hpcnt, "hpcnt"),
+        (MobProgTrigger.Random, "random"),
+        (MobProgTrigger.Speech, "speech"),
+        (MobProgTrigger.Exit, "exit"),
+        (MobProgTrigger.Exall, "exall"),
+        (MobProgTrigger.Delay, "delay"),
+        (MobProgTrigger.Surr, "surr"),
+    ];
+
+    /// <summary>The word a binding's trigger prints as.</summary>
+    /// <param name="trigger">Trigger bit.</param>
+    /// <returns>The name, or an empty span for <see cref="MobProgTrigger.None"/>.</returns>
+    public static ReadOnlySpan<char> NameOf(MobProgTrigger trigger)
+    {
+        foreach ((MobProgTrigger candidate, string name) in Rows)
+        {
+            if (candidate == trigger)
+            {
+                return name;
+            }
+        }
+
+        return default;
+    }
+}
+
+/// <summary>
 /// MPROG_CODE: one <c>#MOBPROGS</c> record.
 /// </summary>
 public sealed record MobProgData

@@ -27,9 +27,8 @@ namespace RotMud.Commands.Olc;
 /// <para>
 /// Two paths are refused rather than ported because they need work another milestone owns:
 /// <c>aedit create</c> needs the area writer (4.9) and <c>redit reset</c> needs the reset
-/// walk. <c>oedit create</c> and <c>medit create</c> arrive with their editors.
-/// The refusal is a plain line rather than the source's silence, so a builder is never left
-/// wondering whether the command worked.
+/// walk. <c>oedit create</c> arrives with its editor. The refusal is a plain line rather than
+/// the source's silence, so a builder is never left wondering whether the command worked.
 /// </para>
 /// </remarks>
 public static class OlcEditors
@@ -287,7 +286,9 @@ public static class OlcEditors
                 return;
             }
 
-            SendToCharacter.WriteLine(context, "Creating a mobile from the editor is not available yet.");
+            // medit_create builds the prototype and points pEdit at it, which is what opens the
+            // editor on the record just created.
+            MobileEditor.Create(context, session, rest);
             return;
         }
 
