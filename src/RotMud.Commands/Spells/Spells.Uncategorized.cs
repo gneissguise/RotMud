@@ -48,9 +48,6 @@ public static partial class Spells
     /// <summary><c>MOB_VNUM_ANIMATE</c>: the mobile a body part becomes.</summary>
     private const int MobAnimate = 3175;
 
-    /// <summary><c>MOB_VNUM_DEMON</c>: the mobile <c>conjure</c> calls up.</summary>
-    private const int MobDemon = 3181;
-
     /// <summary>
     /// How much of a description the source keeps when it rebuilds one for a pet. It is the
     /// length of <c>"lies here.\n\r"</c>, so the arithmetic below removes that and nothing else
@@ -634,7 +631,7 @@ public static partial class Spells
             return;
         }
 
-        if (MakePet(context, caster, MobDemon, "{GThe mark of %s is on it's forehead.{x.") is not Character pet)
+        if (MakePet(context, caster, MobVnums.Demon, "{GThe mark of %s is on it's forehead.{x.") is not Character pet)
         {
             return;
         }

@@ -26,7 +26,8 @@ namespace RotMud.Commands.Combat;
 /// Five bits of the weapon's <c>value[4]</c>, each with its own shape. Poison is the only one
 /// that changes the weapon itself: it envenoms the victim and wears the charge on the blade
 /// down, so a poisoned weapon is a resource that runs out. Vampiric drains the attacker one
-/// point of alignment and hands them half the damage back. The three elemental bits hand off to
+/// point of alignment, drags the attacker's pet along with it, and hands them half the damage
+/// back. The three elemental bits hand off to
 /// <see cref="Effects"/>, which is where the blindness, the chill, the daze, and the burning
 /// belongings live.
 /// </para>
@@ -169,7 +170,11 @@ public sealed partial class Fight
 
         ch.Alignment = Math.Max(-1000, ch.Alignment - 1);
 
-        // The source also drags a pet's alignment along; the port has no pets yet.
+        if (ch.Pet is Character pet)
+        {
+            pet.Alignment = ch.Alignment;
+        }
+
         ch.Vitals.Hit = (short)Math.Clamp(ch.Vitals.Hit + (damage / 2), Vitals.MinValue, Vitals.MaxValue);
     }
 }

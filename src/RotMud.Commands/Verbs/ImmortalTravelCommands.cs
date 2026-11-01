@@ -140,6 +140,10 @@ public static class ImmortalTravelCommands
         Character ch = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
+        // The recall point is reached by the bare form, and that is the only form that drags a
+        // pet along.
+        bool toRecallPoint = name.IsEmpty;
+
         if (name.IsEmpty)
         {
             if (ch.GotoPoint == 0)
@@ -182,6 +186,15 @@ public static class ImmortalTravelCommands
         location.AddCharacter(ch);
 
         AnnouncePoof(context, ch.BamfIn, ArrivalLine);
+
+        // char_from_room and char_to_room on the pet, in the source's own order and only for
+        // the bare form: goto <room> leaves the pet behind, goto to the recall point does not.
+        if (toRecallPoint && ch.Pet is Character pet)
+        {
+            pet.LeaveRoom();
+            location.AddCharacter(pet);
+        }
+
         LookCommand.Execute(context, "auto");
     }
 

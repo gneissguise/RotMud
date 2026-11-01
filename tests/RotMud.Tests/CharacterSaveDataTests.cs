@@ -225,4 +225,33 @@ public class CharacterSaveDataTests
         Assert.All(reloaded.ModStats, value => Assert.Equal(0, value));
         Assert.Contains("\"nameNormalized\":\"ameroth\"", json, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Json_RoundTripsTheNestedPetBody()
+    {
+        Character character = BuildCharacter();
+
+        character.Pet = new Character(9, "puppy")
+        {
+            ShortDescription = "a puppy",
+            Level = 5,
+            Act = ActFlags.IsNpc | ActFlags.Pet,
+            AffectedBy = AffectedBy.Charm,
+        };
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(character, StoredAt);
+
+        Assert.Equal(0, save.PetVnum);
+        Assert.Equal("puppy", save.Pet!.Name);
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.NotNull(reloaded.Pet);
+        Assert.Equal("puppy", reloaded.Pet!.Name);
+        Assert.Equal(5, reloaded.Pet.Level);
+        Assert.Null(reloaded.Pet.Pet);
+        Assert.Contains("\"pet\":{", json, StringComparison.Ordinal);
+    }
 }

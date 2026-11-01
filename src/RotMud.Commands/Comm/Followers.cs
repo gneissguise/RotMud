@@ -8,6 +8,7 @@ using RotMud.Commands.Verbs;
 using RotMud.Core.Affects;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Commands.Comm;
 
@@ -25,8 +26,8 @@ namespace RotMud.Commands.Comm;
 /// anyone else first.
 /// </para>
 /// <para>
-/// Deferred: the pet half of <c>stop_follower</c>, which clears <c>ACT_PET</c> and starts a decay
-/// timer, because the port has no pets yet.
+/// The pet half of <c>stop_follower</c> lives here too, with <c>nuke_pets</c> and the record
+/// that rebuilds a pet on the next login.
 /// </para>
 /// </remarks>
 public static class Followers
@@ -61,8 +62,15 @@ public static class Followers
     /// <param name="context">Command context.</param>
     /// <param name="ch">Character that stops following.</param>
     /// <remarks>
+    /// <para>
     /// A charmed follower loses the charm on the way out, which is what makes a
     /// <c>charm person</c> end when the master releases it rather than leaving the affect behind.
+    /// </para>
+    /// <para>
+    /// A pet loses <c>ACT_PET</c> instead, and is stamped with the dust timer from 2.76, so an
+    /// abandoned pet fades away over the next few hours rather than standing in the world for
+    /// ever.
+    /// </para>
     /// </remarks>
     public static void Stop(in CommandContext context, Character ch)
     {
@@ -77,14 +85,124 @@ public static class Followers
             AffectEngine.Strip(ch, SpellSlots.CharmPerson);
         }
 
+        if (ch.IsNpc && (ch.Act & ActFlags.Pet) != 0)
+        {
+            ch.Act &= ~ActFlags.Pet;
+            ch.Timer = 0;
+            ch.Hastimer = true;
+        }
+
         if (Visibility.CanSee(master, ch, context.World) && ch.InRoom is not null)
         {
             Act.Write(context.For(ch), "$n stops following you.", ActTarget.ToVictim, master);
             Act.Write(context.For(ch), "You stop following $N.", ActTarget.ToChar, master);
         }
 
+        if (ReferenceEquals(master.Pet, ch))
+        {
+            master.Pet = null;
+        }
+
         ch.Master = null;
         ch.Leader = null;
+    }
+
+    /// <summary>
+    /// Destroys a character's pet, the <c>nuke_pets</c> port from <c>act_comm.c:2775</c>.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Character whose pet is destroyed.</param>
+    /// <remarks>
+    /// The source calls this from <c>extract_char</c>, so a pet dies with its owner at logout,
+    /// and from <c>remove_obj</c> when a demon stone comes off. It is a no-op for a character
+    /// with no pet, which is why both call sites run it unconditionally.
+    /// </remarks>
+    public static void NukePet(in CommandContext context, Character ch)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if (ch.Pet is not Character pet)
+        {
+            return;
+        }
+
+        Stop(context.For(pet), pet);
+
+        if (pet.InRoom is not null)
+        {
+            Act.Write(context.For(ch), "$N slowly fades away.", ActTarget.ToNotVictim, pet);
+        }
+
+        Extract(context, pet);
+        ch.Pet = null;
+    }
+
+    /// <summary>
+    /// Rebuilds a pet from a save document, the <c>fread_pet</c> section.
+    /// </summary>
+    /// <param name="context">Command context of the owner.</param>
+    /// <param name="owner">Character the pet belongs to.</param>
+    /// <param name="vnum">Mobile prototype to clone.</param>
+    /// <param name="saved">The pet's stored body.</param>
+    /// <returns>The restored pet, or null when the prototype is gone.</returns>
+    /// <remarks>
+    /// ROT 1.4 writes the record but never reads it back into the world: <c>fread_pet</c>
+    /// creates the mobile and leaves it in no room, pointing at nothing. The port completes
+    /// the intent, because a pet that silently evaporates on every login is a bug rather than
+    /// a rule. Two details are the source's own: the position is coerced out of the fighting
+    /// slot, which is what <c>fwrite_pet</c>'s always-true assignment effectively does, and a
+    /// prototype the world no longer loads costs the player the pet rather than the login.
+    /// </remarks>
+    public static Character? RestorePet(
+        in CommandContext context,
+        Character owner,
+        int vnum,
+        CharacterSaveData saved)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(saved);
+
+        if (context.World.GetMobilePrototype(vnum) is not MobileData prototype
+            || owner.InRoom is not Room room)
+        {
+            return null;
+        }
+
+        Character pet = Character.FromPrototype(prototype, context.World.NewCharacterId(), context.Generator);
+
+        saved.ApplyTo(pet);
+        pet.Act |= ActFlags.Pet;
+        pet.AffectedBy |= AffectedBy.Charm;
+
+        if (pet.Position == Positions.Fighting)
+        {
+            pet.Position = Positions.Standing;
+        }
+
+        context.World.AddCharacter(pet);
+        room.AddCharacter(pet);
+
+        Followers.Add(context.For(pet), pet, owner);
+        pet.Leader = owner;
+        owner.Pet = pet;
+
+        return pet;
+    }
+
+    /// <summary>Removes a pet from the world with everything it carried.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="pet">Pet to remove.</param>
+    private static void Extract(in CommandContext context, Character pet)
+    {
+        pet.LeaveRoom();
+        context.World.RemoveCharacter(pet);
+
+        while (pet.Carrying is GameObject item)
+        {
+            pet.RemoveCarried(item);
+            item.Detach();
+            context.World.RemoveGameObject(item);
+        }
     }
 
     /// <summary>

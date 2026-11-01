@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using RotMud.Commands.Combat;
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;
@@ -12,6 +13,7 @@ using RotMud.Core.Commerce;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Money;
 
 namespace RotMud.Commands.Commerce;
 
@@ -29,7 +31,9 @@ namespace RotMud.Commands.Commerce;
 /// retyping the name.
 /// </para>
 /// <para>
-/// Deferred: the pet shop branch of <c>buy</c> and <c>list</c>.
+/// A pet shop is the exception. There is no keeper to argue with: the room flag
+/// <c>ROOM_PET_SHOP</c> turns <c>list</c> and <c>buy</c> into a view of the mobiles one room
+/// up, and the price is a formula rather than a shop's rate.
 /// </para>
 /// </remarks>
 public static class ShopCommands
@@ -37,12 +41,24 @@ public static class ShopCommands
     /// <summary>Learning multiplier for a price that was haggled down.</summary>
     private const int HaggleMultiplier = 4;
 
+    /// <summary><c>act_obj.c:3386</c>'s hardcoded New Thalos pet shop room.</summary>
+    private const int NewThalosPetShop = 9621;
+
+    /// <summary>The stock room the New Thalos pet shop points at instead of the next vnum.</summary>
+    private const int NewThalosPetStock = 9706;
+
     /// <summary>Runs <c>list</c>, the <c>do_list</c> port from <c>act_obj.c:3638</c>.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Optional keyword filter.</param>
     public static void List(in CommandContext context, ReadOnlySpan<char> argument)
     {
         Character ch = context.Character;
+
+        if ((ch.InRoom?.Flags & RoomFlags.PetShop) != 0)
+        {
+            ListPets(context, ch);
+            return;
+        }
 
         if (Shop.FindKeeper(context, ch) is not Character keeper
             || context.World.GetShop(keeper.Prototype!.Vnum) is not ShopData shop)
@@ -111,6 +127,12 @@ public static class ShopCommands
         if (text.IsEmpty)
         {
             SendToCharacter.WriteLine(context, "Buy what?");
+            return;
+        }
+
+        if ((ch.InRoom?.Flags & RoomFlags.PetShop) != 0)
+        {
+            BuyPet(context, ch, text);
             return;
         }
 
@@ -490,4 +512,194 @@ public static class ShopCommands
                 " ] ",
                 shortDescription));
     }
+
+    /// <summary>
+    /// Lists the pets for sale, the <c>ROOM_PET_SHOP</c> branch of <c>do_list</c>
+    /// (<c>act_obj.c:3642</c>).
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Customer.</param>
+    /// <remarks>
+    /// The stock is not on a shelf: it is a room full of charmed mobiles one vnum up, and the
+    /// customer is shown that room's occupants. The price is the same formula the sale uses.
+    /// </remarks>
+    private static void ListPets(in CommandContext context, Character ch)
+    {
+        if (PetShopStock(context, ch) is not Room stock)
+        {
+            SendToCharacter.WriteLine(context, "You can't do that here.");
+            return;
+        }
+
+        bool found = false;
+
+        for (Character? pet = stock.People; pet is not null; pet = pet.NextInRoom)
+        {
+            if ((pet.Act & ActFlags.Pet) == 0)
+            {
+                continue;
+            }
+
+            if (!found)
+            {
+                found = true;
+                SendToCharacter.WriteLine(context, "Pets for sale:");
+            }
+
+            int cost = PetPrice(pet);
+
+            SendToCharacter.WriteLine(
+                context,
+                string.Concat(
+                    "[",
+                    pet.Level.ToString("00", CultureInfo.InvariantCulture),
+                    "] ",
+                    cost.ToString("00000000", CultureInfo.InvariantCulture),
+                    " - ",
+                    pet.ShortDescription));
+        }
+
+        if (!found)
+        {
+            SendToCharacter.WriteLine(context, "Sorry, we're out of pets right now.");
+        }
+    }
+
+    /// <summary>
+    /// Sells one pet, the <c>ROOM_PET_SHOP</c> branch of <c>do_buy</c>
+    /// (<c>act_obj.c:3372</c>).
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Buyer.</param>
+    /// <param name="argument">Pet keyword list, then an optional name for the pet.</param>
+    private static void BuyPet(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
+    {
+        if (ch.IsNpc)
+        {
+            return;
+        }
+
+        ReadOnlySpan<char> keyword = ArgumentReader.Word(argument, out ReadOnlySpan<char> second);
+
+        if (PetShopStock(context, ch) is not Room stock)
+        {
+            SendToCharacter.WriteLine(context, "Sorry, you can't buy that here.");
+            return;
+        }
+
+        Character? pet = null;
+
+        for (Character? candidate = stock.People; candidate is not null; candidate = candidate.NextInRoom)
+        {
+            if ((candidate.Act & ActFlags.Pet) != 0
+                && KeywordResolver.IsName(keyword, candidate.Name))
+            {
+                pet = candidate;
+                break;
+            }
+        }
+
+        if (pet is null)
+        {
+            SendToCharacter.WriteLine(context, "Sorry, you can't buy that here.");
+            return;
+        }
+
+        if (ch.Pet is not null)
+        {
+            SendToCharacter.WriteLine(context, "You already own a pet.");
+            return;
+        }
+
+        int cost = PetPrice(pet);
+
+        if (!ch.Currency.CanAfford(cost))
+        {
+            SendToCharacter.WriteLine(context, "You can't afford it.");
+            return;
+        }
+
+        if (ch.Level < pet.Level)
+        {
+            SendToCharacter.WriteLine(context, "You're not powerful enough to master this pet.");
+            return;
+        }
+
+        int roll = Roll.Percent(context.Generator);
+
+        if (roll < CombatMath.SkillPercent(ch, ShopSkills.Haggle))
+        {
+            cost -= cost / 2 * roll / 100;
+            SendToCharacter.WriteLine(
+                context,
+                string.Concat(
+                    "You haggle the price down to {g",
+                    cost.ToString(CultureInfo.InvariantCulture),
+                    "{x coins."));
+
+            SkillImprove.Check(context, ch, ShopSkills.Haggle, true, HaggleMultiplier);
+        }
+
+        ch.Currency = ch.Currency.Subtract(Currency.FromSilver(cost)).Normalize();
+
+        Character bought = Character.FromPrototype(
+            pet.Prototype!,
+            context.World.NewCharacterId(),
+            context.Generator);
+
+        bought.Act |= ActFlags.Pet;
+        bought.AffectedBy |= AffectedBy.Charm;
+        bought.Comm = CommFlags.NoTell | CommFlags.NoShout | CommFlags.NoChannels;
+
+        // A second word becomes part of the pet's keywords, which is how a player names it.
+        if (!second.IsEmpty)
+        {
+            bought.Name = string.Concat(bought.Name, " ", second);
+        }
+
+        bought.Description = string.Concat(
+            bought.Description,
+            "A neck tag says '{cI belong to ",
+            ch.Name,
+            "{x'.\n\r");
+
+        if (ch.InRoom is Room here)
+        {
+            context.World.AddCharacter(bought);
+            here.AddCharacter(bought);
+        }
+
+        Followers.Add(context.For(bought), bought, ch);
+        bought.Leader = ch;
+        ch.Pet = bought;
+        bought.Alignment = ch.Alignment;
+
+        SendToCharacter.WriteLine(context, "Enjoy your pet.");
+        Act.Write(context, "$n bought $N as a pet.", ActTarget.ToRoom, bought);
+    }
+
+    /// <summary>The room whose occupants are the pet shop's stock.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Customer.</param>
+    /// <returns>The stock room, or null when the shop is misconfigured.</returns>
+    /// <remarks>
+    /// The room one vnum up, except at New Thalos, where <c>act_obj.c:3386</c> hardcodes the
+    /// jump from 9621 to 9706.
+    /// </remarks>
+    private static Room? PetShopStock(in CommandContext context, Character ch)
+    {
+        if (ch.InRoom is not Room here)
+        {
+            return null;
+        }
+
+        int vnum = here.Vnum == NewThalosPetShop ? NewThalosPetStock : here.Vnum + 1;
+
+        return context.World.GetRoom(vnum);
+    }
+
+    /// <summary>What a pet costs, the source's <c>10 * level * level</c>.</summary>
+    /// <param name="pet">Pet for sale.</param>
+    /// <returns>Price in silver.</returns>
+    private static int PetPrice(Character pet) => 10 * pet.Level * pet.Level;
 }

@@ -318,6 +318,30 @@ public sealed record CharacterSaveData
     /// <summary>Room the character stood in, or 0 when nowhere.</summary>
     public int RoomVnum { get; init; }
 
+    /// <summary>Mobile prototype the pet was cloned from, or 0 when there is no pet.</summary>
+    /// <remarks>
+    /// The pet's identity, in the same spirit as <c>#PET</c>'s first line: a vnum the world
+    /// must still load. A document whose vnum no longer resolves logs in without a pet rather
+    /// than failing, which is what a deleted area file means.
+    /// </remarks>
+    public int PetVnum { get; init; }
+
+    /// <summary>The pet's own body, or null when the character has none.</summary>
+    /// <remarks>
+    /// <para>
+    /// A pet is a character, so it rides this same document: the capture and the rehydration
+    /// are the ones the staff mobile clone and the login path already use, instead of the
+    /// source's forty hand-written fields.
+    /// </para>
+    /// <para>
+    /// The applied document is always null here, because nothing can give a mobile a pet. Two
+    /// fields are deliberately blank in the nested body: <see cref="Items"/>, because
+    /// <c>fwrite_pet</c> does not write the pet's inventory, and <see cref="RoomVnum"/>,
+    /// because a pet stands where its owner stands.
+    /// </para>
+    /// </remarks>
+    public CharacterSaveData? Pet { get; init; }
+
     /// <summary>ISO 8601 UTC timestamp of the save.</summary>
     public DateTimeOffset SavedAt { get; init; }
 
@@ -409,9 +433,20 @@ public sealed record CharacterSaveData
             NoteReadStamps = character.NoteReadStamps,
             Items = CaptureItems(character),
             RoomVnum = character.InRoom?.Vnum ?? 0,
+            PetVnum = character.Pet?.Prototype?.Vnum ?? 0,
+            Pet = CapturePet(character, savedAt),
             SavedAt = savedAt,
         };
     }
+
+    /// <summary>Captures the pet as a nested body, the <c>fwrite_pet</c> section.</summary>
+    /// <param name="character">Character whose pet is written.</param>
+    /// <param name="savedAt">Timestamp to record.</param>
+    /// <returns>The pet's body, or null when the character has no pet.</returns>
+    private static CharacterSaveData? CapturePet(Character character, DateTimeOffset savedAt) =>
+        character.Pet is Character pet
+            ? FromCharacter(pet, savedAt) with { Items = [], RoomVnum = 0 }
+            : null;
 
     private static byte[] CaptureChannelColours(Character character)
     {

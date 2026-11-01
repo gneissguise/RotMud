@@ -255,6 +255,13 @@ public sealed partial class LoginFlow
         _world.AddCharacter(character);
         room?.AddCharacter(character);
 
+        // The `#PET` section, in the source's order: the pet is rebuilt after its owner is in
+        // the world, so it lands in the same room and follows them from the first pulse.
+        if (save is { PetVnum: > 0, Pet: CharacterSaveData pet })
+        {
+            Followers.RestorePet(new CommandContext(character, _world, _sink), character, save.PetVnum, pet);
+        }
+
         return character;
     }
 

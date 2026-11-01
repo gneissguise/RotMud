@@ -1,4 +1,5 @@
 using RotMud.Commands.Combat;
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;
@@ -156,6 +157,11 @@ public static class QuitCommand
 
     /// <summary>The farewell both quit paths share: the three lines, the save, and the close.</summary>
     /// <param name="context">Command context of the departing character.</param>
+    /// <remarks>
+    /// A pet is destroyed before the save, because <c>extract_char</c> runs <c>nuke_pets</c>,
+    /// so the record written here already describes a character who has no pet. That keeps a
+    /// dismissed pet from coming back on the next login.
+    /// </remarks>
     private static void Leave(in CommandContext context)
     {
         Character character = context.Character;
@@ -164,6 +170,8 @@ public static class QuitCommand
         SendToCharacter.WriteLine(context, "{cYou hit Reality hard!{x");
         SendToCharacter.WriteLine(context, "{BReality's truth does UNSPEAKABLE things to you!{x");
         SendToCharacter.WriteBreak(context);
+
+        Followers.NukePet(context, character);
 
         Act.Write(context, "$n has left the game.", ActTarget.ToRoom);
 

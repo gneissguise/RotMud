@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The pet shop. A room flagged as a pet shop turns `list` and `buy` into a view of the mobiles
+  in the room one vnum up, so Midgaard's shop now sells what it always said it did. A purchase
+  charges `10 * level * level` through the haggle, refuses a second pet and a pet above the
+  buyer's level, and hands over a charmed, channel-muted clone that follows its new owner and
+  wears a neck tag with their name on it.
+- Pets that last. A pet is saved with its owner and rebuilt on the next login, following the
+  same character it did before.
+- Pets that end. Taking a demon stone off sends the demon home, an abandoned pet decays into
+  dust a few hours later, and quitting destroys the pet along with everything it carried.
+- The vampire's bite now drags the attacker's pet's alignment along with its own.
 - The idle timer. A player who types nothing for twelve game hours is taken by the void: the room
   is remembered, any fight is released, and the character is parked in limbo. Thirty quiet hours
   after that the server quits them for it. Any line brings them back to the room they left, and
@@ -2000,3 +2010,30 @@ exemption and the fight it releases), `stop_idling` from both sides, the autoqui
 quit handler's refusal to take a fighter, the immortal exemption, both `force_quit` penalties, the
 dupe sweep, and both halves of the link-dead tell hold. A live boot reset 2803 mobiles and ran the
 tick with no error logged.
+2026-10-31: [Implemented] - The pet lifecycle, milestone 2.77. `Followers.Stop` gained the
+`ACT_PET` branch (clear the bit, reset the timer, stamp `hastimer`), and `Followers` grew
+`NukePet` and `RestorePet`. `QuitCommand.Leave` runs `NukePet` before the snapshot, because
+`extract_char` does; `WearCommand.Unwear` runs it when a demon stone comes off a player whose pet
+is `MOB_VNUM_DEMON` (3181, now `MobVnums.Demon` with `MobVnums.Fido` beside it). `ShopCommands`
+gained the `ROOM_PET_SHOP` branches of `list` and `buy`. `CharacterSaveData` gained `PetVnum` and a
+nested `Pet` body, captured and rehydrated by the same code the staff mobile clone uses, and
+`LoginFlow.Attach` restores it. `Fight.Procs` drags the pet's alignment with the vampire's bite.
+Course corrections against the milestone text: the carry caps already returned 0 for a pet since
+2.17, `do_transfer` never moves a pet at all, and `do_order` has no pet clause either, because a
+shop pet is charmed and the charm bit is all `order` asks for. Only `do_goto`'s bare form carries
+a pet, and only that form does.
+2026-10-31: [Architectural Decision] - ROT 1.4's `fread_pet` never finishes its own record: it
+calls `create_mobile` and then leaves the mobile in no room, with no `ch->pet` and no follower, so
+a saved pet evaporates on every login and leaks a character. The port completes the intent and
+rebuilds the follower, which is recorded as a deviation. The pet's inventory is still not written,
+because `fwrite_pet` does not write it, and the nested body is additive so the document version
+stays 1: an older build reads the row as it always did.
+2026-10-31: [Verified] - 17 new tests take the suite to 2899: `PetTests` (16) covers the shop
+listing and its empty case, the purchase with its name, neck tag, charm, channel muting, price and
+following, the four refusals, the abandonment stamp, `nuke_pets` from the quit handler and from the
+demon stone, the carry caps, the save round trip and the missing-prototype case, and the vampiric
+alignment drag; `CharacterSaveDataTests` gains the nested-pet JSON round trip, which is what proves
+the recursive document serialises through the source-generated context. The last `PetTests` case
+buys a pet from the real Midgaard shop (room 3031, stock 3032), serialises the owner, and rebuilds
+the pet in a second world assembled from the same area files. A live boot reset 2803 mobiles and
+ran with no error logged.

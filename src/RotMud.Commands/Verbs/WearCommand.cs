@@ -1,3 +1,4 @@
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Core.Domain;
@@ -346,6 +347,18 @@ public static class WearCommand
         character.Unwear(worn);
         Act.Write(context, "$n stops using $p.", ActTarget.ToRoom, null, worn);
         Act.Write(context, "You stop using $p.", ActTarget.ToChar, null, worn);
+
+        // A demon stone is the demon's anchor: taking it off sends the creature home. The
+        // source only checks this for a player, so a mobile wearing one keeps its demon.
+        if (!character.IsNpc
+            && worn.Prototype.ItemType == ItemTypes.DemonStone
+            && character.Pet is Character pet
+            && pet.Prototype?.Vnum == MobVnums.Demon)
+        {
+            Act.Write(context, "$N slowly fades away.", ActTarget.ToChar, pet);
+            Followers.NukePet(context, character);
+        }
+
         return true;
     }
 

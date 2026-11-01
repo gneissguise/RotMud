@@ -617,6 +617,27 @@ anything up. An immortal needs no stone and spends nothing.
 makes it portable, with ten pounds of capacity and five pounds per item per level of the caster
 and a timer of twice the level less a random half.
 
+### Pets
+
+`ACT_PET` is read in six places, and a character owns exactly one pet at a time, held in
+`Character.Pet` while the mobile points back through `Master` and `Leader`.
+
+| Rule | What it does |
+| --- | --- |
+| The carry caps | `can_carry_n` and `can_carry_w` both return 0 for a pet, so a pet carries nothing of its own |
+| `stop_follower` | A pet that stops following loses `ACT_PET`, has its timer reset, and is stamped with `hastimer`, which is the dust countdown from `char_update` |
+| `nuke_pets` | Ends the pet outright: it stops following, the room hears `$N slowly fades away.`, and it leaves the world with what it carried. `extract_char` runs it, so a pet dies with its owner at quit, and `remove_obj` runs it when a demon stone comes off a player whose pet is the demon |
+| The pet shop | `ROOM_PET_SHOP` turns `list` and `buy` into a view of the mobiles in the room one vnum up (New Thalos jumps 9621 to 9706 instead). A purchase charges `10 * level * level` through the haggle, refuses a second pet and a pet above the buyer's level, then clones the mobile with `ACT_PET`, the charm bit, and the three channel refusals, names it with the second word of the command, brands its description with `A neck tag says '{cI belong to <name>{x'.`, and makes it a follower |
+| `goto` | The bare form, which walks to the recall point, drags the pet along; `goto <room>` does not. `transfer` never moves a pet, and `order` needs only the charm bit the shop sets |
+
+The record is a nested body in the save document, captured and rehydrated by the same code the
+staff mobile clone and the login path use. Two things are the source's own. A pet's inventory is
+not written, so anything it picked up is gone at logout. And `fread_pet` in ROT 1.4 creates the
+mobile and then leaves it in no room, pointing at nothing, so the source's own pets evaporate on
+every login; the port completes the intent and rebuilds the follower, which is recorded as a
+deviation rather than a rule. A document whose vnum the world no longer loads drops the pet and
+keeps the login, the same way a missing object prototype drops an item.
+
 Two rows complete the table and neither does what its name suggests. `general purpose` and
 `high explosive` are two spells from `mega1.are` that fire a flat 25 to 100 and 30 to 120 points
 of piercing damage with no regard for the cast level or the caster's hit points, halved on a

@@ -711,7 +711,9 @@ the verb it points at.
   the haggle; `sell` the refusal for an item the shop will not take, the keeper's own purse
   limit, the resale discount for a twin, the trash and extract destruction, and the decay timer.
   Every keeper line is anchored on the keeper and sets the customer's reply address, and a
-  price that was haggled trains the haggle skill. Deferred: the pet shop.
+  price that was haggled trains the haggle skill. A `ROOM_PET_SHOP` room has no keeper: `list`
+  and `buy` read the mobiles in the room one vnum up instead, and a sale charges
+  `10 * level * level` for a charmed, channel-muted clone that follows the buyer.
 - `GiveCommand` now answers a money changer: ROT 1.4 disabled the service, so the branch
   refuses and hands the coins straight back.
 
