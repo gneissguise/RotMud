@@ -320,9 +320,12 @@ the verb it points at.
   name, a race name, and the `immortals` keyword, and the footer that reports
   either the player count with the day's peak or the match count. The filters cover two
   level bounds, a class name, a race name, the `immortals` keyword, the bare word `clan` for
-  clan members only, and a clan name for one clan. Deferred: quests, the player-set `who`
-  description, the ghost flag, and the pager.
-  `MudWorld.PeakPlayers` holds that counter, and `count` is what rolls it over.
+  clan members only, and a clan name for one clan. A player on a quest carries a `[{GQ{x] `
+  marker ahead of the flag column, a player with a `who` description set shows that string in
+  place of the race and class columns, and a running global quest adds its own line above the
+  count. `who` runs the same noon housekeeping `count` does. Deferred: the clan bracket between
+  the quest marker and the flags, and the pager.
+  `MudWorld.PeakPlayers` holds that counter, and `count` and `who` are what roll it over.
 - `score` is the `do_score` port: the title line, level and effective trust,
   race, sex, and class, the vitals, the five attributes at their current
   effective value, the three currency tiers, the experience line with the amount
@@ -342,7 +345,8 @@ the verb it points at.
   with the take, capacity, loot-rights, and closed-lid refusals in the source's
   wording. A taken object is detached from the room or container first, so it is
   never listed twice. Coin objects are banked into the purse and destroyed, and
-  `PLR_AUTOSPLIT` shares them with the group. Deferred: quest and pit rules, forced
+  `PLR_AUTOSPLIT` shares them with the group. A quest item is refused while the taker already
+  carries one, which is the source's one-quest-at-a-time rule. Deferred: the pit rules, forced
   wear, and the voodoo timer.
 - `DropCommand` is the `do_drop` port: `drop <obj>`, `drop all`, `drop all.<obj>`,
   and the coin form `drop <n> coins`, which builds a money object on the floor. The

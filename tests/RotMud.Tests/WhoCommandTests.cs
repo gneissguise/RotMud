@@ -207,6 +207,69 @@ public class WhoCommandTests
     }
 
     [Fact]
+    public void Execute_MarksAPlayerWhoIsOnAQuest()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+        Character questing = CreatePlayer(world, room, "Ameroth", 3);
+
+        questing.OnQuest = true;
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        Assert.Contains("[{GQ{x] Ameroth the Tester", sink.TextFor(viewer), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Execute_ShowsTheWhoDescriptionInPlaceOfRaceAndClass()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+        Character described = CreatePlayer(world, room, "Ameroth", 3, classIndex: 0);
+
+        described.WhoDescription = "the shadow";
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        // The description stands where the race and class columns would be, so the whole
+        // rendered prefix exists only if the swap happened.
+        Assert.Contains("[  3 the shadow] Ameroth the Tester", sink.TextFor(viewer), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Execute_ReportsTheGlobalQuestFlag()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+
+        world.GlobalQuest = true;
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        string text = sink.TextFor(viewer);
+
+        Assert.Contains("{GThe global quest flag is on.{x", text, StringComparison.Ordinal);
+        Assert.True(
+            text.IndexOf("global quest", StringComparison.Ordinal)
+                < text.IndexOf("Players found", StringComparison.Ordinal),
+            "the flag line comes before the count line");
+    }
+
+    [Fact]
+    public void Execute_LeavesMobilesOutOfTheCount()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = CreateWorld();
+        Character viewer = CreatePlayer(world, room, "Watcher", 5);
+
+        CommandFixtures.CreateMobile(world, "guard", "the city guard", room);
+
+        WhoCommand.Execute(new CommandContext(viewer, world, sink), "");
+
+        Assert.Contains("Players found: {W1", sink.TextFor(viewer), StringComparison.Ordinal);
+        Assert.Equal(1, world.PeakPlayers);
+    }
+
+    [Fact]
     public void InterpreterDispatchesWho()
     {
         (MudWorld world, Room room, _) = CreateWorld();

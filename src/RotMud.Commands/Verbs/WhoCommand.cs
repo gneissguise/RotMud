@@ -20,15 +20,16 @@ namespace RotMud.Commands.Verbs;
 /// when any immortal matches, an immortal section above it.
 /// </para>
 /// <para>
-/// Each line is <c>[level race class] flags name title</c>. The level badge shortens
+/// Each line is <c>[level race class] quest flags name title</c>. The level badge shortens
 /// to three letters near the top of the table, the class code is red for the first
 /// tier and blue for the second, and <c>(Wizi)</c>, <c>(Incog)</c>, <c>[AFK]</c>, and
-/// <c>(TWIT)</c> flags appear exactly where the source puts them.
+/// <c>(TWIT)</c> flags appear exactly where the source puts them. A character with a
+/// <c>who_descr</c> set replaces its race and class columns with that string, which is the
+/// source's own swap rather than an addition.
 /// </para>
 /// <para>
-/// Deferred: clans (no clan table yet, so a clan word is refused as an invalid
-/// type), quests, the player-set <c>who_descr</c>, the ghost flag, the noon rollover
-/// of the peak count, and the pager.
+/// Deferred: the clan bracket between the quest marker and the flags, which no milestone has
+/// owned, and the pager.
 /// </para>
 /// </remarks>
 public static class WhoCommand
@@ -68,6 +69,13 @@ public static class WhoCommand
 
         foreach (Character candidate in context.World.Characters)
         {
+            // The source walks the descriptor list, so a mobile is never listed and never
+            // counted.
+            if (candidate.IsNpc)
+            {
+                continue;
+            }
+
             if (!ReferenceEquals(candidate, viewer) && !Visibility.CanSee(viewer, candidate, context.World))
             {
                 continue;
@@ -109,17 +117,26 @@ public static class WhoCommand
 
         int total = immortals.Count + mortals.Count;
 
+        // do_who carries the same host-clock housekeeping as do_count, so a staff member who
+        // never types count still rolls the day over by reading the list.
+        InformationCommands.RollOverAtNoon(context);
+
+        if (visible > context.World.PeakPlayers)
+        {
+            context.World.PeakPlayers = visible;
+        }
+
+        if (context.World.GlobalQuest)
+        {
+            SendToCharacter.WriteLine(context, "{GThe global quest flag is on.{x");
+        }
+
         if (matches != visible || filter.IsRestricted)
         {
             SendToCharacter.WriteLine(
                 context,
                 "{BMatches found: {W" + VerbText.Number(matches) + "{x");
             return;
-        }
-
-        if (visible > context.World.PeakPlayers)
-        {
-            context.World.PeakPlayers = visible;
         }
 
         SendToCharacter.WriteLine(
@@ -168,9 +185,13 @@ public static class WhoCommand
 
     private static string Format(Character viewer, Character candidate)
     {
-        string level = LevelBadge(candidate.Level);
+        string level = LevelColumn(candidate.Level);
         string race = RaceTable.At(candidate.Race)?.WhoName ?? "     ";
         string className = ClassCode(candidate.Class);
+
+        // The quest marker sits between the bracket and the flags, which is where the source
+        // puts it and where the clan bracket would follow.
+        string quest = candidate.OnQuest ? "[{GQ{x] " : "";
 
         // The ghost tag is the only badge that depends on who is reading: a character hidden in
         // the mist shows a tag to a reader at or above their own level, and to nobody else.
@@ -183,10 +204,29 @@ public static class WhoCommand
 
         string title = candidate.IsNpc ? "" : candidate.Title;
 
-        // [%3d %-6s %s] from the source. The level badge is already padded by the
-        // colour codes, so a plain level is padded to three characters instead.
-        return "[" + VerbText.Pad(level, 3) + " " + race.PadRight(6, ' ') + " " + className + "] "
-            + flags + candidate.Name + title;
+        // A player-set who description stands in for the race and class columns, which is the
+        // source's [%s %s] branch rather than a suffix on the title.
+        if (candidate.WhoDescription.Length > 0)
+        {
+            return "[" + level + " " + candidate.WhoDescription + "] "
+                + quest + flags + candidate.Name + title;
+        }
+
+        // [%3d %-6s %s] from the source: the level is right aligned and the race left aligned.
+        return "[" + level + " " + race.PadRight(6, ' ') + " " + className + "] "
+            + quest + flags + candidate.Name + title;
+    }
+
+    /// <summary>
+    /// The level column, the source's <c>%3d</c> field or a three letter badge in its place.
+    /// </summary>
+    /// <param name="level">Character level.</param>
+    /// <returns>The column, right aligned to three characters when it is a number.</returns>
+    private static string LevelColumn(int level)
+    {
+        string text = LevelBadge(level);
+
+        return text.Length >= 3 ? text : text.PadLeft(3, ' ');
     }
 
     internal static string LevelBadge(int level)

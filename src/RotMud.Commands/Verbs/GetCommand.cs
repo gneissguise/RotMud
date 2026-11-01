@@ -220,6 +220,16 @@ public static class GetCommand
             return;
         }
 
+        // One quest item at a time, which is the source's own guard against collecting a whole
+        // quest's fetch list at once.
+        if ((item.ExtraFlags & ExtraFlags.Quest) != 0
+            && character.Level <= Levels.Hero
+            && !LootRights.CanQuest(character))
+        {
+            SendToCharacter.WriteLine(context, item.ShortDescription + ": You already have a quest item.");
+            return;
+        }
+
         if (container is null)
         {
             SendToCharacter.WriteLine(context, "You get " + item.ShortDescription + ".");

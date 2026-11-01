@@ -506,6 +506,15 @@ one board save, an afternoon `count` that only sets the flag, a second morning `
 repeat the housekeeping, the sweep taking its count from the head rather than by age, and the four
 staff boards being left alone.
 
+The quest rules add cases to three existing classes. `CombatCommandTests` gains a `Duel` fixture, two
+players in different fighting clans at the same level, and pins `IsSafe`'s two quest refusals,
+`IsSafeSpell`'s silent pair, and the voodoo doll that still wins over both. `LootTests` pins
+`LootRights.CanQuest` and the one-quest-item rule on `get`: a second quest item refused, an ordinary
+item taken alongside one, a first quest item allowed, and a mobile passing through because it has no
+descriptor. `WhoCommandTests` pins the `[{GQ{x] ` marker, the `who` description replacing the race
+and class columns, the global quest line above the count, and a mobile being left out of the count
+that the source takes from the descriptor list.
+
 The offensive layer adds `OffensiveSpellTests`, which resolves every new slot through
 `Spells.Find` and then pins each routine: the acid blast that starts a fight and halves on a
 save, the lightning bolt ladder and its silent first rungs, colour spray's two branches (blind

@@ -287,6 +287,18 @@ public sealed partial class Fight
             return true;
         }
 
+        if (ch.OnQuest)
+        {
+            SendToCharacter.WriteLine(context, "Not while you are on a quest.");
+            return true;
+        }
+
+        if (victim.OnQuest)
+        {
+            SendToCharacter.WriteLine(context, "They are on a quest, leave them alone.");
+            return true;
+        }
+
         if (!ClanTable.IsClan(ch))
         {
             SendToCharacter.WriteLine(context, "Join a clan if you want to fight players.");
@@ -452,6 +464,8 @@ public sealed partial class Fight
         if (!ClanTable.IsClan(ch)
             || !ClanTable.IsPlayerKill(ch)
             || (victim.InRoom.Flags & RoomFlags.Safe) != 0
+            || ch.OnQuest
+            || victim.OnQuest
             || !ClanTable.IsClan(victim)
             || !ClanTable.IsPlayerKill(victim)
             || ClanTable.IsSameClan(ch, victim))

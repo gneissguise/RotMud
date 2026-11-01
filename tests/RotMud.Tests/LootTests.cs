@@ -1,5 +1,6 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -410,6 +411,77 @@ public class LootTests
     }
 
     [Fact]
+    public void Get_ASecondQuestItem_IsRefused()
+    {
+        MudWorld world = World();
+        Room room = world.GetRoom(3001)!;
+        Character taker = Player(world);
+
+        QuestItem(world, taker, 5000, "writ", "a quest writ");
+
+        GameObject seal = QuestItem(world, room, 5001, "seal", "a quest seal");
+
+        Assert.Contains(
+            "a quest seal: You already have a quest item.",
+            CommandFixtures.Run(world, taker, "get seal"));
+        Assert.Same(room, seal.InRoom);
+    }
+
+    [Fact]
+    public void Get_AnOrdinaryItemAlongsideAQuestItem_IsAllowed()
+    {
+        MudWorld world = World();
+        Room room = world.GetRoom(3001)!;
+        Character taker = Player(world);
+
+        QuestItem(world, taker, 5000, "writ", "a quest writ");
+
+        GameObject gem = new(new ObjectData
+        {
+            Vnum = 3132,
+            Name = "gem",
+            ShortDescription = "a gem",
+            Description = "",
+            WearFlags = WearFlags.Take,
+        });
+
+        world.AddGameObject(gem);
+        room.AddObject(gem);
+
+        CommandFixtures.Run(world, taker, "get gem");
+
+        Assert.Same(gem, taker.Carrying);
+    }
+
+    [Fact]
+    public void Get_AQuestItemWithNoneCarried_IsAllowed()
+    {
+        MudWorld world = World();
+        Room room = world.GetRoom(3001)!;
+        Character taker = Player(world);
+
+        GameObject writ = QuestItem(world, room, 5000, "writ", "a quest writ");
+
+        CommandFixtures.Run(world, taker, "get writ");
+
+        Assert.Same(writ, taker.Carrying);
+    }
+
+    [Fact]
+    public void CanQuest_AMobileHasNoDescriptorAndIsAllowedThrough()
+    {
+        MudWorld world = World();
+        Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", world.GetRoom(3001)!);
+        Character taker = Player(world);
+
+        QuestItem(world, mobile, 5000, "writ", "a quest writ");
+        QuestItem(world, taker, 5001, "seal", "a quest seal");
+
+        Assert.True(LootRights.CanQuest(mobile));
+        Assert.False(LootRights.CanQuest(taker));
+    }
+
+    [Fact]
     public void DeathCry_ReachesTheNeighbouringRooms()
     {
         MudWorld world = World();
@@ -436,6 +508,68 @@ public class LootTests
 
     private static Character Player(MudWorld world) =>
         CommandFixtures.CreatePlayer(world, "Tester", world.GetRoom(3001)!, level: 10);
+
+    /// <summary>Puts one quest item into a character's hands or a room's floor.</summary>
+    /// <param name="world">World to register the instance in.</param>
+    /// <param name="holder">Room to drop it in.</param>
+    /// <param name="vnum">Instance vnum.</param>
+    /// <param name="name">Keyword list.</param>
+    /// <param name="shortDescription">Short description.</param>
+    /// <returns>The instance.</returns>
+    private static GameObject QuestItem(
+        MudWorld world,
+        Room holder,
+        int vnum,
+        string name,
+        string shortDescription) => Place(world, holder, vnum, name, shortDescription);
+
+    private static GameObject QuestItem(
+        MudWorld world,
+        Character holder,
+        int vnum,
+        string name,
+        string shortDescription) => Place(world, holder, vnum, name, shortDescription);
+
+    private static GameObject Place(
+        MudWorld world,
+        Room holder,
+        int vnum,
+        string name,
+        string shortDescription)
+    {
+        GameObject item = Build(vnum, name, shortDescription);
+
+        world.AddGameObject(item);
+        holder.AddObject(item);
+
+        return item;
+    }
+
+    private static GameObject Place(
+        MudWorld world,
+        Character holder,
+        int vnum,
+        string name,
+        string shortDescription)
+    {
+        GameObject item = Build(vnum, name, shortDescription);
+
+        world.AddGameObject(item);
+        holder.AddCarried(item);
+
+        return item;
+    }
+
+    private static GameObject Build(int vnum, string name, string shortDescription) =>
+        new(new ObjectData
+        {
+            Vnum = vnum,
+            Name = name,
+            ShortDescription = shortDescription,
+            Description = "",
+            WearFlags = WearFlags.Take,
+            ExtraFlags = ExtraFlags.Quest,
+        });
 
     /// <summary>
     /// A world with the limbo prototypes the money and corpse code needs: the seven coin

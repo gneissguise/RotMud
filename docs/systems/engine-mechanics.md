@@ -262,6 +262,33 @@ at or above twenty, so the roll is 0 to 19. A zero always misses and a nineteen
 always hits; that is what makes a scripted test generator able to force either
 outcome without touching thac0 or armour.
 
+### Who may be attacked
+
+`is_safe` answers whether a blow is refused, and `is_safe_spell` is its silent twin for a spell.
+Both split on what the victim is. A mobile is protected by a safe room, a shopkeeper, a service
+role, and, from anybody but its owner, by being a pet or a charmed monster. A player is protected
+by a ladder that runs in this order, and the order matters because a refusal ends the question:
+
+1. A victim already fighting the attacker, or the attacker themselves, is fair game.
+2. An immortal attacker may hit anybody.
+3. A `PLR_TWIT` victim is fair game.
+4. A voodoo doll naming the attacker makes a victim above level nineteen fair game, whatever
+   follows.
+5. A safe room refuses.
+6. Either side being on a quest refuses, with `Not while you are on a quest.` for the attacker
+   and `They are on a quest, leave them alone.` for the victim.
+7. Both must be in clans, both clans must allow player killing, and the clans must differ.
+8. Both must be in the same class tier, and their levels must be within ten of each other.
+
+`is_safe_spell` runs the same ladder with two differences: it puts the attacker's clan checks
+ahead of the safe room, and it refuses silently, which is what lets a room-wide spell ask it about
+every occupant without printing a reason for each.
+
+One quest rule sits outside combat. `can_quest` refuses a second quest item to a character who
+already carries one, which is `get`'s guard rather than a fight rule: the check is on the item
+being taken and on what the taker carries, and a mobile forced to run `get` has no descriptor so
+the source lets it through.
+
 ### Deferred in combat
 
 - The weight drop `affect_modify` performs when a strength affect changes under a wielded

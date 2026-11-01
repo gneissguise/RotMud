@@ -310,9 +310,10 @@ public static class InformationCommands
     /// <remarks>
     /// Afternoon only sets the flag, so the housekeeping runs once per day rather than on every
     /// <c>count</c> an afternoon produces. A server that starts in the afternoon never sees the
-    /// rollover for that first day, which is the source's behaviour too.
+    /// rollover for that first day, which is the source's behaviour too. <c>do_who</c> carries the
+    /// same code, which is why this is shared rather than private.
     /// </remarks>
-    private static void RollOverAtNoon(in CommandContext context)
+    internal static void RollOverAtNoon(in CommandContext context)
     {
         MudWorld world = context.World;
 

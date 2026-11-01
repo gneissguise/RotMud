@@ -104,6 +104,91 @@ public class CombatCommandTests
     }
 
     [Fact]
+    public void IsSafe_RefusesAnAttackerWhoIsOnAQuest()
+    {
+        (MudWorld world, Character player, Character victim) = Duel();
+
+        player.OnQuest = true;
+
+        RecordingSink sink = new();
+
+        Assert.True(new Fight(world, sink, new ScriptedRandom(0)).IsSafe(player, victim));
+        Assert.Contains("Not while you are on a quest.", sink.TextFor(player));
+    }
+
+    [Fact]
+    public void IsSafe_RefusesAVictimWhoIsOnAQuest()
+    {
+        (MudWorld world, Character player, Character victim) = Duel();
+
+        victim.OnQuest = true;
+
+        RecordingSink sink = new();
+
+        Assert.True(new Fight(world, sink, new ScriptedRandom(0)).IsSafe(player, victim));
+        Assert.Contains("They are on a quest, leave them alone.", sink.TextFor(player));
+    }
+
+    [Fact]
+    public void IsSafeSpell_RefusesBothQuestFlagsSilently()
+    {
+        (MudWorld world, Character player, Character victim) = Duel();
+        Fight fight = new(world, new RecordingSink(), new ScriptedRandom(0));
+
+        Assert.False(fight.IsSafeSpell(player, victim, area: false));
+
+        player.OnQuest = true;
+
+        Assert.True(fight.IsSafeSpell(player, victim, area: false));
+
+        player.OnQuest = false;
+        victim.OnQuest = true;
+
+        Assert.True(fight.IsSafeSpell(player, victim, area: false));
+    }
+
+    [Fact]
+    public void IsSafe_AVoodooDollBeatsTheQuestRules()
+    {
+        (MudWorld world, Character player, Character victim) = Duel();
+
+        player.OnQuest = true;
+
+        // A doll naming the attacker is the one clause that comes before the quest flags, so the
+        // victim stays fair game even with both sides marked.
+        GameObject doll = new(new ObjectData
+        {
+            Vnum = ObjectVnums.Voodoo,
+            Name = "Tester doll",
+            ShortDescription = "a voodoo doll of Tester",
+            Description = "",
+        });
+
+        world.AddGameObject(doll);
+        victim.AddCarried(doll);
+
+        Assert.False(new Fight(world, new RecordingSink(), new ScriptedRandom(0)).IsSafe(player, victim));
+    }
+
+    /// <summary>
+    /// Two players who may legally fight each other: different fighting clans, same tier, same
+    /// level.
+    /// </summary>
+    /// <returns>The world and the pair.</returns>
+    private static (MudWorld World, Character Player, Character Victim) Duel()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        Character player = CommandFixtures.CreatePlayer(world, "Tester", room, level: 20);
+        Character victim = CommandFixtures.CreatePlayer(world, "Victim", room, level: 20);
+
+        player.Clan = 1;
+        victim.Clan = 2;
+
+        return (world, player, victim);
+    }
+
+    [Fact]
     public void Kill_SomeoneElsesFight_IsKillStealing()
     {
         (MudWorld world, Character player, Character mobile) = Setup();

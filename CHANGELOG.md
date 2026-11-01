@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The quest rules. A player on a quest cannot start a fight and cannot be attacked, and a spell
+  skips both quietly. Carrying a quest item also stops you picking up a second one, which is the
+  one-quest-at-a-time rule the source enforces on `get`.
+- `who` now shows a `[{GQ{x] ` marker beside anyone on a quest, prints a player's `who`
+  description in place of their race and class, and announces a running global quest above the
+  count. It also rolls the day's peak over at noon like `count` does.
 - The noon housekeeping. `count` watches the host clock, and the one moment it crosses back past
   noon it rolls the day's peak over, expires the notes nobody has read in ten days, and reshuffles
   the clan hall gates. The sweep keeps the original's quirk of dropping its count from the head of
@@ -2146,3 +2152,38 @@ sweep, and the four staff boards being untouched. Two cases failed first for tes
 "stale" note had the current stamp rather than an old one, and the once-only case asserted a board
 save that an empty board cannot produce. A live boot reset 62 areas and answered `/healthz` with
 200.
+2026-10-31: [Implemented] - Milestone 2.81, the quest rules. `Fight.IsSafe` gains the source's two
+refusals between the safe-room check and the clan ladder: `Not while you are on a quest.` when the
+attacker carries the flag and `They are on a quest, leave them alone.` when the victim does, and
+`Fight.IsSafeSpell` gains the same pair as silent refusals, placed after the safe-room term inside
+the collapsed condition, which is where `is_safe_spell` tests them.
+2026-10-31: [Implemented] - `LootRights.CanQuest` is the `can_quest` port from `act_obj.c:4052`,
+called from `GetCommand.Take` behind the source's own guard: the item being taken is an
+`ITEM_QUEST` object and the taker is at or below hero level. The refusal is
+`<short descr>: You already have a quest item.` A mobile passes, because the source's first test is
+a null descriptor and a forced `get` is the only way that can happen here.
+2026-10-31: [Implemented] - The three `who` columns. A player on a quest shows `[{GQ{x] ` between
+the bracket and the flag column, a player with a `who` description set has that string printed
+**in place of** the race and class columns, and a running global quest adds
+`{GThe global quest flag is on.{x` above the count line.
+2026-10-31: [Modified] - Two `who` defects found while wiring the columns. The command walked
+`MudWorld.Characters` where the source walks the descriptor list, so a mobile in the room was
+listed and counted; mobiles are now skipped. The level column was left aligned through
+`VerbText.Pad` where the source's `%3d` right aligns, so a plain level now pads on the left and a
+three letter badge is left as it is. `do_who` also carries the same host-clock housekeeping as
+`do_count`, so `WhoCommand.Execute` now calls the new internal
+`InformationCommands.RollOverAtNoon` and updates the peak before the branch, which is the source's
+order.
+2026-10-31: [Architectural Decision] - `can_quest` is a `get` rule, not a loot rule. The milestone
+described it as a gate on looting a player corpse; the source calls it from `get_obj` for an
+`ITEM_QUEST` object the taker is picking up, and `can_loot` is untouched. Recorded because the two
+readings disagree about which command to touch.
+2026-10-31: [Verified] - 12 new tests across three existing classes take the suite to 2940:
+`CombatCommandTests` gains a `Duel` fixture and covers both `IsSafe` refusals, the silent
+`IsSafeSpell` pair and the voodoo doll that still wins over the quest flags; `LootTests` covers
+`CanQuest` and the four `get` cases; `WhoCommandTests` covers the marker, the description swap, the
+global line's position above the count, and a mobile being left out. Three cases failed first for
+test-side reasons: a fresh player was asked to carry the first quest item, the doll's first keyword
+was `doll` rather than the attacker's name, and the description case asserted a prefix that the
+left-aligned level column could not produce. That last failure is what exposed the alignment defect.
+A live boot reset 62 areas and answered `/healthz` with 200.

@@ -79,6 +79,45 @@ public static class LootRights
         return CombatMath.IsSameGroup(ch, owner);
     }
 
+    /// <summary>
+    /// The <c>can_quest</c> port from <c>act_obj.c:4052</c>: whether a character may pick up
+    /// another quest item.
+    /// </summary>
+    /// <param name="ch">Character reaching for the item.</param>
+    /// <returns>Whether the take is allowed.</returns>
+    /// <remarks>
+    /// <para>
+    /// One quest item at a time is the rule, and it is enforced by looking at what the character
+    /// already carries rather than by a counter, so an item dropped and picked up again is still
+    /// the same quest.
+    /// </para>
+    /// <para>
+    /// The source's first test is <c>ch-&gt;desc == NULL</c>, which passes a mobile forced to run
+    /// <c>get</c>. The port has no descriptor on the character, and every player command arrives
+    /// down a session, so a mobile is the only case that can reach it.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="ch"/> is null.</exception>
+    public static bool CanQuest(Character ch)
+    {
+        ArgumentNullException.ThrowIfNull(ch);
+
+        if (ch.IsNpc || ch.Level > Levels.Hero)
+        {
+            return true;
+        }
+
+        for (GameObject? item = ch.Carrying; item is not null; item = item.NextContent)
+        {
+            if ((item.ExtraFlags & ExtraFlags.Quest) != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static Character? FindByName(MudWorld world, string name)
     {
         foreach (Character character in world.Characters)
