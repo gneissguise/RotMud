@@ -25,6 +25,13 @@ public sealed class Area
     /// <summary>Area header, including the vnum range.</summary>
     public AreaHeader Header { get; }
 
+    /// <summary>
+    /// OLC number of the area, from <c>area_data.vnum</c>. The source assigns it as areas
+    /// load, so the first file in <c>area.lst</c> is zero. Only the builders' editors and
+    /// <c>areas</c> read it; a room's vnum range says nothing about it.
+    /// </summary>
+    public int Vnum { get; internal set; }
+
     /// <summary>Area name.</summary>
     public string Name => Header.Name;
 

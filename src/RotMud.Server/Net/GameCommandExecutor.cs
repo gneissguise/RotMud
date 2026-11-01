@@ -53,7 +53,14 @@ public sealed class GameCommandExecutor : ICommandExecutor
     }
 
     /// <inheritdoc />
-    public void Execute(DescriptorData session, ReadOnlySpan<char> command)
+    public void Execute(DescriptorData session, ReadOnlySpan<char> command) =>
+        Run(session, command, substitute: true);
+
+    /// <inheritdoc />
+    public void ExecuteLiteral(DescriptorData session, ReadOnlySpan<char> command) =>
+        Run(session, command, substitute: false);
+
+    private void Run(DescriptorData session, ReadOnlySpan<char> command, bool substitute)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -65,7 +72,16 @@ public sealed class GameCommandExecutor : ICommandExecutor
         }
 
         CommandContext context = new(
-            character, _world, _sink, random: null, _connections, _serverControl, _bans, _archive);
-        _interpreter.Execute(context, command);
+            character, _world, _sink, random: null, _connections, _serverControl, _bans, _archive,
+            session.Olc);
+
+        if (substitute)
+        {
+            _interpreter.Execute(context, command);
+        }
+        else
+        {
+            _interpreter.ExecuteLiteral(context, command);
+        }
     }
 }

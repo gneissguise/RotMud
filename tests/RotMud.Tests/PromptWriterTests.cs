@@ -445,12 +445,12 @@ public class PromptWriterTests
     }
 
     [Fact]
-    public void EditorTokensAreEmptyForAnImmortalOutsideAnEditor()
+    public void EditorTokensAreSpacesForAnImmortalOutsideAnEditor()
     {
         RoomFixture f = CreateRoomSession(Levels.Immortal);
         f.Character.Prompt = "[%O/%R]";
 
-        Assert.Equal("[/]", FlushPrompt(f.Session));
+        Assert.Equal("[ / ]", FlushPrompt(f.Session));
     }
 
     private static RoomFixture CreateRoomSession(int level = 1)

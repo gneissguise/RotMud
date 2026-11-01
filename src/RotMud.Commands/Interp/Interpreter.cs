@@ -75,6 +75,20 @@ public sealed class Interpreter
         }
     }
 
+    /// <summary>
+    /// Runs one line the way a second <c>interpret</c> call does, with no prefix or alias
+    /// rewrite.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="line">Canonical command line without its terminator.</param>
+    /// <remarks>
+    /// An editor body in the source ends in <c>interpret(ch, arg)</c>, and
+    /// <c>substitute_alias</c> is never called on a line that reached an editor, so an alias
+    /// does not expand inside one. This is that path.
+    /// </remarks>
+    public void ExecuteLiteral(in CommandContext context, ReadOnlySpan<char> line) =>
+        ExecuteExpanded(context, line);
+
     private void ExecuteExpanded(in CommandContext context, ReadOnlySpan<char> line)
     {
         if (line.IndexOf('~') < 0)

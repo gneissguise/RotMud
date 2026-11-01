@@ -257,6 +257,7 @@ public sealed class MudWorld
     {
         ArgumentNullException.ThrowIfNull(area);
 
+        area.Vnum = _areas.Count;
         _areas.Add(area);
 
         foreach (RoomData prototype in area.Rooms)

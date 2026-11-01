@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Progression;
@@ -244,17 +245,17 @@ public sealed class PromptWriter
 
         if (character.Prompt.Length == 0)
         {
-            ExpandPrompt(DefaultPrompt, character, session.Staging, state);
+            ExpandPrompt(DefaultPrompt, character, session.Olc, session.Staging, state);
         }
         else
         {
             if ((character.Comm & CommFlags.Afk) != 0)
             {
-                ExpandPrompt(AfkPrompt, character, session.Staging, state);
+                ExpandPrompt(AfkPrompt, character, session.Olc, session.Staging, state);
                 return;
             }
 
-            ExpandPrompt(character.Prompt, character, session.Staging, state);
+            ExpandPrompt(character.Prompt, character, session.Olc, session.Staging, state);
         }
 
         if (character.Prefix.Length > 0)
@@ -364,6 +365,7 @@ public sealed class PromptWriter
     private void ExpandPrompt(
         ReadOnlySpan<char> template,
         Character character,
+        OlcSession editor,
         PooledBufferWriter staging,
         in AnsiColorState state)
     {
@@ -393,7 +395,7 @@ public sealed class PromptWriter
             char token = template[0];
             template = template[1..];
 
-            if (!TryExpandToken(token, character, staging, state))
+            if (!TryExpandToken(token, character, editor, staging, state))
             {
                 AppendAscii(staging, '%');
                 AppendAscii(staging, token);
@@ -404,6 +406,7 @@ public sealed class PromptWriter
     private bool TryExpandToken(
         char token,
         Character character,
+        OlcSession editor,
         PooledBufferWriter staging,
         in AnsiColorState state)
     {
@@ -506,12 +509,27 @@ public sealed class PromptWriter
                 return true;
 
             case 'O':
+                // olc_ed_name reads a static buffer the C resets to buf[0] = '\0' and fills
+                // only for an editor; its default branch writes a single space. A mortal keeps
+                // the space %o left behind, because str_replace_c reuses that buffer when the
+                // branch that would overwrite it does not run.
+                if (Visibility.IsImmortal(character) && editor.IsEditing)
+                {
+                    AnsiParser.Write(editor.EditorName, staging, state);
+                }
+                else
+                {
+                    AppendAscii(staging, ' ');
+                }
+
+                return true;
+
             case 'R':
-                // olc_ed_name and olc_ed_vnum answer an empty string outside an editor, and the
-                // port has no editor state yet, so an immortal gets nothing. A mortal gets the
-                // space the C leaves in `buf`: str_replace_c reuses the previous substitution
-                // when the branch that would overwrite it does not run.
-                if (!Visibility.IsImmortal(character))
+                if (Visibility.IsImmortal(character) && editor.TryGetEditorVnum(character, out int record))
+                {
+                    AppendNumber(staging, record);
+                }
+                else
                 {
                     AppendAscii(staging, ' ');
                 }

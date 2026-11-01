@@ -36,11 +36,11 @@ public class InterpreterTests
             world.GetRoom(3001)!,
             level: Levels.Immortal);
 
-        // redit is an OLC row with no handler yet. Every player row is bound now, so the
-        // example has to be one of the immortal editors to be reachable at all.
+        // mpedit is an OLC row with no handler yet, because the MobProg editor lands
+        // with Phase 5. Every other editor row is bound now.
         Assert.Equal(
             "That command is not available yet.\n",
-            CommandFixtures.Run(world, character, "redit"));
+            CommandFixtures.Run(world, character, "mpedit"));
     }
 
     [Theory]

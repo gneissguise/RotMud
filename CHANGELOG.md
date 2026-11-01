@@ -768,6 +768,26 @@ notice, or tagged by anyone below their level.
   for a mortal instead of rendering nothing, so a prompt built around them keeps its shape.
 - `ExitScan` in the command layer, so `exits`, `scan`, and the prompt read the same six exit
   slots. A door one of them counts as an exit is a door all three count.
+- OLC works, in the sense that a builder can now enter an editor and leave it. `edit area`,
+  `edit room`, `edit object`, `edit mobile`, and `edit mpcode` reach the five entry points, the
+  four direct rows `aedit`, `redit`, `oedit`, and `medit` reach the same ones, and each checks
+  the area's security and builder list before it opens. Inside an editor a line means what the
+  editor says it means: `done` leaves, `commands` lists what the editor answers, `?` lists the
+  values of any flag table by word, `version` prints the OLC banner, and a line no editor
+  claims still runs as a game command, alias expansion included or not, exactly as before.
+- The multi-line description editor. `string_edit` and `string_append` put a builder into a
+  capture, `@` on a line of its own ends it, `.c`, `.s`, `.r`, `.f`, and `.h` clear, show,
+  replace, reformat, and explain, and every line is appended as typed with a tilde turned into
+  a hyphen. Nothing typed during a capture reaches a command, and a line too long for a
+  string is refused and ends the capture.
+- `format_string`, the wrapper every editor runs a description through before it stores one:
+  runs of spaces collapse, a full stop gets two spaces after it and capitalises the next
+  sentence, a quote after punctuation keeps its spacing, and the text wraps at seventy-seven
+  columns.
+- The prompt's `%O` and `%R` now report the editor a builder has open: its name (`AEdit`,
+  `REdit`, `OEdit`, `MEdit`, `MPEdit`) and the record's vnum, with a room editor reporting the
+  room the builder is standing in. Outside an editor both are a space, for a mortal as well as
+  an immortal, which is what the source prints.
 
 ### Changed
 
@@ -2494,3 +2514,33 @@ there is no room at all.
 3 both grouped `%o` and `%R` as the room vnum and `%O`/`%z` as the editor tokens. `bust_a_prompt` has
 `%o` room vnum, `%O` editor name, `%R` editor vnum, and `%z` area name, and both documents now say so;
 the reference table's merged `%X`/`%p` row is split as well.
+
+2026-11-01: [Implemented] - Closed 4.6, the OLC modal stack and the string editor, which is the half
+of the interpreter Phase 4 had never built. `OlcSession` on the descriptor holds the source's
+`editor`, `pEdit`, and `pString`; `ModalInterpreters.Run` sits between the pager and the game
+interpreter; `OlcEditors` holds the five entry points and the `IS_BUILDER` gate; `OlcCommand` binds
+`edit` and the four direct rows; and `StringEditor` plus `OlcText` port `string.c` whole, including
+`format_string`. `%O` and `%R` now read a live editor. The five editor command sets, the area writer,
+and `mpedit` stay with 4.7 to 4.9 and 5.7, so those four rows are the only unbound OLC ones left.
+3168 tests.
+2026-11-01: [Architectural Decision] - There is no modal stack, because the source has none:
+`run_olc_editor` switches on one `editor` field per descriptor, so the port keeps one editor per
+connection and a second `edit` replaces it. `docs/scripting/olc.md` proposed a stack of typed edit
+sessions; that proposal is withdrawn in the document rather than left to mislead the next reader.
+Likewise `pEdit` is stored as a vnum, not as an untyped pointer: every editor either looks its record
+up again or reads the builder's room, and `EDIT_ROOM` never touched `pEdit` at all.
+2026-11-01: [Verified] - The string editor's tilde terminator is dead in ROT 1.4. `string_add` calls
+`smash_tilde(argument)` on its first line and only then asks whether the line starts with `~`, so the
+branch can never fire: only `@` ends a capture, and a typed tilde becomes a hyphen in the text. The
+port keeps the order, the behaviour, and the banner that advertises the tilde, and a test pins it so
+nobody "fixes" it back.
+2026-11-01: [Fixed] - 3.7 recorded that `%O` and `%R` are empty for an immortal outside an editor.
+They are a single space: `olc_ed_name` and `olc_ed_vnum` write `buf[0] = '\0'` and then have a
+`default:` branch that writes `" "`, so both always produce at least a space. With a live editor the
+prompt now prints the name and the vnum the source prints, and `PromptWriterTests` re-baselines the
+outside-an-editor case.
+2026-11-01: [Architectural Decision] - `format_string` pads two spaces after a full stop and never
+trims the tail, because its trailing-whitespace loop in the C can never run: it starts on the
+terminator. The text a builder types therefore comes back ending in spaces before the newline.
+That is what the source stores in every room description it was given, so the port stores it too
+rather than tidying text the original wrote.

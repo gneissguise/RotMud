@@ -2,6 +2,7 @@ using RotMud.Commands.Combat;
 using RotMud.Commands.Commerce;
 using RotMud.Commands.Comm;
 using RotMud.Commands.Money;
+using RotMud.Commands.Olc;
 using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
 using RotMud.Commands.World;
@@ -350,14 +351,14 @@ public static class CommandTable
 
         // OLC. The C rows supply six initializers, so tier, log, and show come
         // from zero fill except for the explicit LOG_NORMAL log column.
-        new("edit", null, Positions.Dead, 0, 0, LogAlways, false),
+        new("edit", OlcCommand.Edit, Positions.Dead, 0, 0, LogAlways, false),
         new("asave", null, Positions.Dead, 0, 0, LogAlways, false),
         new("alist", null, Positions.Dead, 0, 0, LogAlways, false),
         new("resets", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("redit", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("medit", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("aedit", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("oedit", null, Positions.Dead, 0, 0, LogAlways, false),
+        new("redit", OlcCommand.Room, Positions.Dead, 0, 0, LogAlways, false),
+        new("medit", OlcCommand.Mobile, Positions.Dead, 0, 0, LogAlways, false),
+        new("aedit", OlcCommand.Area, Positions.Dead, 0, 0, LogAlways, false),
+        new("oedit", OlcCommand.Object, Positions.Dead, 0, 0, LogAlways, false),
         new("mpedit", null, Positions.Dead, 0, 0, LogAlways, false),
 
         // Commands needed last on the list.

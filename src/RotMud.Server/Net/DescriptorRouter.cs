@@ -1,4 +1,5 @@
 using RotMud.Commands.Interp;
+using RotMud.Commands.Olc;
 using RotMud.Commands.World;
 using RotMud.Core.Domain;
 
@@ -18,6 +19,13 @@ namespace RotMud.Server.Net;
 /// page, then the masked password prompts, then the command table. The first two consume the
 /// line, which is why nothing typed reaches the interpreter while a page or a password prompt
 /// is outstanding.
+/// </para>
+/// <para>
+/// An OLC string capture and an open OLC editor sit between the pager and the command table,
+/// which is the source's own order, so a description being typed never reaches a game command
+/// and a line an editor takes never reaches the command table. A line an editor does not
+/// recognise goes to the interpreter without alias substitution, because the C only calls
+/// <c>substitute_alias</c> on a line that no editor saw.
 /// </para>
 /// <para>
 /// A line from a player also wakes them before any of that. <c>read_from_buffer</c> calls
@@ -89,11 +97,36 @@ public sealed class DescriptorRouter
         {
             if (session.Character is Character character)
             {
-                CharUpdate.StopIdling(new CommandContext(character, _world, _sink), character);
-            }
+                CommandContext context = new(character, _world, _sink, editor: session.Olc);
+                CharUpdate.StopIdling(context, character);
 
-            if (_pager.Step(session, line) || _passwords.Handle(session, line))
-            {
+                if (_pager.Step(session, line) || _passwords.Handle(session, line))
+                {
+                    session.PromptPending = true;
+                    return;
+                }
+
+                if (session.Olc.IsEditingText)
+                {
+                    StringEditorCommands.Add(session.Olc, context, line);
+                    session.PromptPending = true;
+                    return;
+                }
+
+                if (session.Olc.IsEditing)
+                {
+                    session.PromptPending = true;
+
+                    if (ModalInterpreters.Run(session.Olc, context, line) == OlcOutcome.Consumed)
+                    {
+                        return;
+                    }
+
+                    _executor.ExecuteLiteral(session, line);
+                    return;
+                }
+
+                _executor.Execute(session, line);
                 session.PromptPending = true;
                 return;
             }

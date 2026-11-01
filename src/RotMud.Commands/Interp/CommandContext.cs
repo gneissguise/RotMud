@@ -1,3 +1,4 @@
+using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Interp;
@@ -37,6 +38,10 @@ public readonly struct CommandContext
     /// Stored character records, or null when the caller has no store behind it. Only
     /// <c>finger</c> reads it.
     /// </param>
+    /// <param name="editor">
+    /// The connection's OLC state, or null when the caller has no descriptor. Only the OLC
+    /// rows read it, and a missing slot is the REPL and unit-test case.
+    /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
     public CommandContext(
         Character character,
@@ -46,7 +51,8 @@ public readonly struct CommandContext
         IConnectionDirectory? connections = null,
         IServerControl? serverControl = null,
         IBanControl? bans = null,
-        ICharacterArchive? archive = null)
+        ICharacterArchive? archive = null,
+        OlcSession? editor = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -60,6 +66,7 @@ public readonly struct CommandContext
         ServerControl = serverControl;
         Bans = bans;
         Archive = archive;
+        Editor = editor;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -118,6 +125,17 @@ public readonly struct CommandContext
     public ICharacterArchive? Archive { get; }
 
     /// <summary>
+    /// The connection's OLC state, or null when this context has no descriptor.
+    /// </summary>
+    /// <remarks>
+    /// The editors live on the connection rather than on the character, so a REPL session and a
+    /// unit test have none, and every OLC row answers that it cannot open an editor instead of
+    /// faulting. The type itself lives in the command layer, which is why this slot is a plain
+    /// reference rather than an interface.
+    /// </remarks>
+    public OlcSession? Editor { get; }
+
+    /// <summary>
     /// The same world, sink, and generator, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
@@ -127,5 +145,5 @@ public readonly struct CommandContext
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
     public CommandContext For(Character character) =>
-        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive);
+        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive, Editor);
 }

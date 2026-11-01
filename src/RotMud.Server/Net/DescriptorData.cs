@@ -1,3 +1,4 @@
+using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
@@ -86,6 +87,15 @@ public sealed class DescriptorData : IDisposable
     /// bodies keeps the snoop, which is what the C pointer does. Pulse thread only.
     /// </remarks>
     public DescriptorData? SnoopBy { get; set; }
+
+    /// <summary>
+    /// This connection's OLC state, the <c>descriptor_data.editor</c> and <c>pEdit</c> pair.
+    /// </summary>
+    /// <remarks>
+    /// One editor per connection, and it dies with the connection, which is what makes a
+    /// dropped session leave no modal state behind for the next login to inherit.
+    /// </remarks>
+    public OlcSession Olc { get; } = new();
 
     /// <summary>What the browser reported about itself.</summary>
     public ClientInfo Client { get; set; } = ClientInfo.Unknown;

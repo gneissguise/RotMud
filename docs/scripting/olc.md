@@ -1,8 +1,9 @@
 # OLC Editors
 
-**Status:** reference manual and design contract. OLC is not scheduled in
-`ROADMAP.md`; this document records the ROT 1.4 behavior so the decision can be
-made with the facts in hand.
+**Status:** the modal stack and the string editor are in place (milestone 4.6); the four
+editor command sets, the area writer, and the MobProg program editor are milestones 4.7 to
+4.9 and 5.7. This document is both the reference for the ROT 1.4 behavior and the record of
+the port's own design decisions.
 
 OLC (online creation) edits areas, rooms, objects, mobiles, and MobProgs while
 the server runs. The source is `ROT1_4Src/src/olc.c`, `olc_act.c`,
@@ -43,22 +44,35 @@ The C descriptor stores:
 `run_olc_editor` dispatches to the matching interpreter before the normal
 command interpreter runs. `done` clears both fields.
 
-Port design:
+Port design, as built in 4.6:
 
-- Replace the untyped pointer with a typed `IEditSession` (`AreaEditSession`,
-  `RoomEditSession`, and so on).
-- Push the session onto the descriptor's modal stack. Input goes to the top
-  session; `done` pops it and restores normal commands.
-- One session per descriptor. A second `edit` while a session is open is
-  rejected or replaces the session after confirmation.
-- All edits mutate live records on the pulse loop. Long saves are snapshotted
-  and written off-loop.
+- `OlcSession` on the descriptor holds `editor` and `pEdit`, and `StringEditor` holds
+  `pString`. The session hangs off the connection, so a dropped session leaves no modal
+  state behind.
+- One editor per descriptor, as in the source: a second `edit` replaces rather than nests.
+  The `IEditSession` stack sketched earlier was not needed, because nothing in the source
+  keeps a modal stack.
+- `pEdit` is stored as a vnum rather than as an untyped pointer. Every editor either looks
+  the record up again (area, object, mobile) or reads the room the builder stands in
+  (`EDIT_ROOM` ignores `pEdit`), so a vnum is enough and cannot dangle.
+- `ModalInterpreters.Run` runs before the game interpreter, after a waiting page and after a
+  string capture. A line it does not recognise is handed to the interpreter with no alias
+  substitution, which is what the source does.
+- All edits mutate live records on the pulse loop. Long saves are snapshotted and written
+  off the loop, which is the area writer's job in 4.7.
+- Every editor carries the three shared rows this milestone can serve: `commands`, `?`, and
+  `version`, plus the `done` its interpreter compares before it reaches the table. Each
+  editor's field words arrive with its own milestone and are listed by `commands` when they
+  do.
 
 ## 3. Editor commands
 
-Every editor supports `commands` and `?`. All except `mpedit` also support
-`version`. Unknown commands fall through to the normal interpreter, so a
-builder can still `look` or `say` while editing.
+Every editor supports `commands`, `?`, and `version`, and its own `done`. All except
+`mpedit` also support `version`. Unknown commands fall through to the normal interpreter, so
+a builder can still `look` or `say` while editing.
+
+The tables below are the source's full command sets. The rows marked with an editor
+milestone are not bound yet, so `commands` lists only the shared four until they land.
 
 ### `aedit` (area)
 
@@ -178,11 +192,15 @@ After a save, the area can be reloaded without a restart:
 
 ## 7. Tests
 
-- Entry gating: builder by security, builder by name, `All`, switched immortal
-  rejected.
-- `aedit create` requires security 9; `mpedit` requires security 7.
-- `done` pops the session and restores normal commands.
-- Each editor's `show` renders without throwing on a minimal record.
+- Entry gating: builder by security, builder by name substring, the literal `All`, a switched
+  immortal rejected.
+- `done` pops the session and never reaches the game interpreter.
+- A word no editor claims falls through to the game interpreter and leaves the editor open.
+- A string capture takes every line, and only `@` ends it: the source smashes `~` before it
+  tests for one, so the tilde terminator it advertises can never fire.
+- `format_string` collapses whitespace, pads two spaces after a full stop, capitalises each
+  sentence, and wraps at 77 columns.
+- Each editor's `show` renders without throwing on a minimal record, once it exists.
 - Save roundtrip: load, edit, save, reload, compare.
 - Validation rejects a reset that points at a missing vnum.
 - Area swap keeps player characters valid.
