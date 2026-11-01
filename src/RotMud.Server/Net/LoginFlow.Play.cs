@@ -1,5 +1,6 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Progression;
@@ -53,6 +54,10 @@ public sealed partial class LoginFlow
             NewbieEquipment.GiveStartingEquipment(_world, character);
             _executor.Execute(session, "help newbie info");
         }
+
+        // nanny dismisses any of the entering player's own alternate characters that are
+        // already in play, so only one of them can hold the world at a time.
+        QuitCommand.DismissDuplicates(new CommandContext(character, _world, _sink));
 
         // nanny announces a mortal arrival before the look, and gives an immortal only
         // the wiznet line, which this port does not send yet.

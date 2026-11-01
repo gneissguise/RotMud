@@ -760,6 +760,36 @@ in `value[2]` falls, `a torch flickers.` is sent while five or fewer remain, and
 at zero the room's light count falls, the object is extracted, and the holder and
 the room are told the light went out.
 
+### The idle timer and the void
+
+`char_data.timer` is one field with two jobs. A player below immortal advances it
+once a tick, and an abandoned pet counts down to dust on it as well.
+
+| Timer | What happens |
+| --- | --- |
+| 12 | The void opens. The room is remembered in `was_in_room`, any fight is released, the room hears `$n disappears into the void.`, the player is told `You disappear into the void.`, is saved if above level one, and is moved to limbo |
+| 30 | The player is remembered, and after the loop `char_update` runs `do_quit(ch, "")` on them |
+| 6 (`hastimer`) | A pet that lost its master decays into dust and is extracted with what it carries |
+
+Every input line calls `stop_idling` before anything is parsed, page and password
+prompts included: the counter returns to zero, `was_in_room` is cleared, and the
+room hears `$n has returned from the void.` An immortal never reaches the counter,
+so staff are never collected; the source carries a second `IS_IMMORTAL` test that
+pins the counter to zero but sits inside the guard that already excludes them, so
+it can never fire.
+
+The tick also dismisses the entering player's own alternates: `nanny` sweeps
+`pcdata->dupes` through `get_char_mortal` and runs `force_quit` on any that are
+already playing, which costs 25 experience for a connected fighter and 50 for an
+incapacitated one, twice that for a link-dead copy. Until a line arrives, a tell to
+a player whose link has gone is held in their tell buffer rather than lost.
+
+One branch of `char_update` is not ported. The wander-home test reads `ch->zone`,
+and nothing in ROT 1.4 ever assigns that field anything but NULL: `char_to_room`
+does not touch it, `alloc_perm` hands out zeroed memory, and the only three writers
+clear it. The branch cannot fire and is recorded as dead code rather than given a
+home-zone concept the source does not have.
+
 
 ### Travel cost
 

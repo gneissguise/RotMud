@@ -11,9 +11,10 @@ using RotMud.Core.Progression;
 namespace RotMud.Commands.World;
 
 /// <summary>
-/// The whole <c>char_update</c> from <c>update.c:698</c>: regeneration, standing back up, a
-/// burning torch, the four condition counters, and then the affect half that
-/// <see cref="AffectPulse"/> owns.
+/// The whole <c>char_update</c> from <c>update.c:698</c>: the decay of an abandoned pet,
+/// regeneration, standing back up, a burning torch, the idle timer with the void it opens,
+/// the four condition counters, and then the affect half that <see cref="AffectPulse"/>
+/// owns, with the forced quit at the end.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,9 +29,19 @@ namespace RotMud.Commands.World;
 /// back above zero.
 /// </para>
 /// <para>
-/// Deferred, all of them needing the connection lifecycle or object decay: the wander-home
-/// branch for a mobile whose area has reset away, the five-tick decay of a <c>hastimer</c>
-/// mobile, the void timer for a link-dead player, and the autoquit sweep that follows it.
+/// The idle timer is what empties the world of players who stopped typing. Twelve hours of
+/// silence opens the void, which parks them in limbo; thirty runs the <c>quit</c> handler on
+/// them, which is the source's <c>do_quit(ch, "")</c>. Every input line calls
+/// <see cref="StopIdling"/> first, so a player who comes back is returned to the room they
+/// left before their line is even parsed.
+/// </para>
+/// <para>
+/// One branch of the source is not here. The wander-home test in <c>char_update</c> reads
+/// <c>ch-&gt;zone</c>, and nothing in ROT 1.4 ever assigns that field anything but NULL:
+/// <c>char_to_room</c> does not touch it, <c>alloc_perm</c> hands out zeroed memory, and the
+/// only three writers (<c>flags.c:428</c>, <c>act_wiz.c:4317</c>, <c>act_wiz.c:4743</c>) clear
+/// it, so <c>ch-&gt;zone != NULL</c> can never hold. The branch is dead code and is deliberately
+/// unported rather than given a home-zone concept the source does not have.
 /// </para>
 /// </remarks>
 public static class CharUpdate
@@ -53,6 +64,15 @@ public static class CharUpdate
     /// <summary>How much fullness is lost per tick for a character above medium size.</summary>
     public const int LargeFullLossPerTick = -4;
 
+    /// <summary>Idle hours before the void opens, the source's <c>timer &gt;= 12</c>.</summary>
+    public const int VoidAfter = 12;
+
+    /// <summary>Idle hours before the character is forced to quit, the <c>timer &gt; 30</c>.</summary>
+    public const int AutoQuitAfter = 30;
+
+    /// <summary>Ticks an abandoned pet survives, the <c>++timer &gt; 5</c> test.</summary>
+    public const int DustAfter = 5;
+
     /// <summary>Runs one tick for every character in the world.</summary>
     /// <param name="world">Live world.</param>
     /// <param name="sink">Text sink.</param>
@@ -66,10 +86,23 @@ public static class CharUpdate
 
         Fight fight = new(world, sink, random);
         Character[] characters = [.. world.Characters];
+        Character? quitting = null;
 
         foreach (Character character in characters)
         {
             CommandContext context = new(character, world, sink, random);
+
+            // The source remembers the last character past the limit and runs do_quit on it
+            // after the whole loop, which is why only one is collected per hour.
+            if (character.Timer > AutoQuitAfter)
+            {
+                quitting = character;
+            }
+
+            if (Decay(context, world, character))
+            {
+                continue;
+            }
 
             Regenerate(character, random);
 
@@ -81,6 +114,7 @@ public static class CharUpdate
             if (!character.IsNpc && character.Level < Levels.Immortal)
             {
                 BurnLight(context, world, character);
+                Idle(context, fight, character);
                 DriftConditions(context, character);
             }
 
@@ -94,6 +128,129 @@ public static class CharUpdate
                 AffectPulse.ApplyWounds(context, fight, character, random);
             }
         }
+
+        if (quitting is not null)
+        {
+            QuitCommand.Execute(new CommandContext(quitting, world, sink, random), default);
+        }
+    }
+
+    /// <summary>
+    /// Ages an abandoned pet, the <c>hastimer</c> branch at the top of <c>char_update</c>.
+    /// </summary>
+    /// <param name="context">Command context of the character.</param>
+    /// <param name="world">World the character leaves.</param>
+    /// <param name="character">Character to test.</param>
+    /// <returns><see langword="true"/> when the character was extracted.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    /// <remarks>
+    /// <c>stop_follower</c> stamps the flag when it clears <c>ACT_PET</c>, and the countdown
+    /// reuses the idle timer, so a pet is not saved by its master standing still. Nothing sets
+    /// the flag until the pet half of <c>stop_follower</c> lands; the branch is ported now
+    /// because it shares the timer with the void below.
+    /// </remarks>
+    public static bool Decay(in CommandContext context, MudWorld world, Character character)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (!character.IsNpc || !character.Hastimer)
+        {
+            return false;
+        }
+
+        if (++character.Timer <= DustAfter)
+        {
+            return false;
+        }
+
+        Act.Write(context, "$n decays into dust.", ActTarget.ToRoom);
+        Extract(character, world);
+        return true;
+    }
+
+    /// <summary>
+    /// Advances a player's idle timer and opens the void, the <c>timer</c> block of
+    /// <c>char_update</c>.
+    /// </summary>
+    /// <param name="context">Command context of the player.</param>
+    /// <param name="fight">Combat engine used to release a fight the player had started.</param>
+    /// <param name="character">Player to age.</param>
+    /// <returns><see langword="true"/> when the void swallowed the player this hour.</returns>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    /// <remarks>
+    /// The source guards the counter with <c>level &lt; LEVEL_IMMORTAL</c> and then pins it to
+    /// zero with a second <c>IS_IMMORTAL</c> test that can never fire from inside that guard.
+    /// The dead pin is not reproduced: an immortal simply never reaches here, which is the same
+    /// answer and keeps staff from being collected.
+    /// </remarks>
+    public static bool Idle(in CommandContext context, Fight fight, Character character)
+    {
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(character);
+
+        character.Timer++;
+
+        if (character.Timer < VoidAfter
+            || character.WasInRoom is not null
+            || character.InRoom is not Room here
+            || context.World.GetRoom(RoomVnums.Limbo) is not Room limbo)
+        {
+            return false;
+        }
+
+        // The room is remembered before the move, because that is the only record of where a
+        // link-dead player goes back to.
+        character.WasInRoom = here;
+
+        if (character.Fighting is not null)
+        {
+            fight.StopFighting(character, true);
+        }
+
+        Act.Write(context, "$n disappears into the void.", ActTarget.ToRoom);
+        SendToCharacter.WriteLine(context, "You disappear into the void.");
+
+        if (character.Level > 1)
+        {
+            context.Sink.SaveCharacter(character);
+        }
+
+        character.MoveToRoom(limbo);
+        return true;
+    }
+
+    /// <summary>
+    /// Brings a player back out of the void, the <c>stop_idling</c> port from
+    /// <c>comm.c:2871</c>.
+    /// </summary>
+    /// <param name="context">Command context of the player.</param>
+    /// <param name="character">Player who just typed something.</param>
+    /// <returns><see langword="true"/> when the player was returned to their room.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    /// <remarks>
+    /// The source also demands an open descriptor in <c>CON_PLAYING</c>; the caller owns that
+    /// test, because only the transport knows the state, and it runs before the pager and the
+    /// credential prompts so a page or a password prompt wakes the player too.
+    /// </remarks>
+    public static bool StopIdling(in CommandContext context, Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if (character.WasInRoom is not Room origin
+            || !ReferenceEquals(character.InRoom, context.World.GetRoom(RoomVnums.Limbo)))
+        {
+            return false;
+        }
+
+        character.Timer = 0;
+        character.MoveToRoom(origin);
+
+        // char_from_room stamps was_in_room again, so it is cleared after the move, exactly as
+        // stop_idling does.
+        character.WasInRoom = null;
+        Act.Write(context, "$n has returned from the void.", ActTarget.ToRoom);
+        return true;
     }
 
     /// <summary>
@@ -243,5 +400,48 @@ public static class CharUpdate
         character.Unwear(item);
         item.Detach();
         world.RemoveGameObject(item);
+    }
+
+    /// <summary>
+    /// Removes a character from the world and destroys what it carried, the <c>extract_char</c>
+    /// half of the source's decay branches.
+    /// </summary>
+    /// <param name="character">Character to remove.</param>
+    /// <param name="world">World the character leaves.</param>
+    /// <remarks>
+    /// The source pulls the inventory with <c>fPull</c>, so a mobile that turns to dust does not
+    /// leave its loot on the floor. The instances also leave the world's object index, which is
+    /// what keeps a scavenger's hoard from outliving it.
+    /// </remarks>
+    private static void Extract(Character character, MudWorld world)
+    {
+        character.LeaveRoom();
+        world.RemoveCharacter(character);
+
+        while (character.Carrying is GameObject item)
+        {
+            character.RemoveCarried(item);
+            Extract(world, item);
+        }
+    }
+
+    /// <summary>Drops an object tree from the world's object list.</summary>
+    /// <param name="world">World the objects leave.</param>
+    /// <param name="item">Head of the tree.</param>
+    private static void Extract(MudWorld world, GameObject? item)
+    {
+        while (item is not null)
+        {
+            GameObject? next = item.NextContent;
+
+            if (item.Contains is GameObject contained)
+            {
+                Extract(world, contained);
+            }
+
+            item.Detach();
+            world.RemoveGameObject(item);
+            item = next;
+        }
     }
 }

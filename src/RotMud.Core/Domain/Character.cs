@@ -716,10 +716,26 @@ public sealed class Character
     public bool Attacker { get; set; }
 
     /// <summary>
-    /// Idle timer in pulses, matching <c>char_data.timer</c>. <c>damage</c> reads it before
-    /// it moves a victim into the fighting position.
+    /// Idle timer in ticks, matching <c>char_data.timer</c>. <c>char_update</c> advances it
+    /// once an hour and empties it again the moment the player types; <c>damage</c> reads it
+    /// before it moves a victim into the fighting position.
     /// </summary>
+    /// <remarks>
+    /// One field serves two unrelated counters, exactly as in the source: a player's idle
+    /// time, which reaches the void at twelve and a forced quit at thirty, and an abandoned
+    /// pet's countdown to dust. Neither is saved.
+    /// </remarks>
     public int Timer { get; set; }
+
+    /// <summary>
+    /// Whether an abandoned pet is counting down to dust, matching <c>char_data.hastimer</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>stop_follower</c> stamps it when it clears <c>ACT_PET</c>, which is why a pet that
+    /// loses its master fades instead of standing in the world for ever. Runtime only:
+    /// neither <c>fwrite_char</c> nor <c>fwrite_pet</c> mentions it.
+    /// </remarks>
+    public bool Hastimer { get; set; }
 
     /// <summary>
     /// The four <c>COND_*</c> counters, matching <c>pcdata-&gt;condition</c>. Order is

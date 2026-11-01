@@ -21,11 +21,11 @@ namespace RotMud.Commands.Comm;
 /// <para>
 /// The delivery core is shared because the source duplicates it: <c>reply</c> differs only in
 /// who the target is, which two sentences go out, and that it does not check the sender for
-/// deafness. Everything else, including the AFK hold and the fight hold, is the same.
+/// deafness. Everything else, including the AFK hold, the fight hold, and the link-dead hold,
+/// is the same.
 /// </para>
 /// <para>
-/// Deferred: the link-dead hold, which needs a descriptor notion the command layer does not
-/// have, and the forget list, which needs the <c>forget</c> command.
+/// Deferred: the forget list, which needs the <c>forget</c> command.
 /// </para>
 /// </remarks>
 public static class TellCommand
@@ -133,6 +133,22 @@ public static class TellCommand
         string selfFormat,
         string otherFormat)
     {
+        // The source tests for a missing descriptor before anything else, because a player
+        // whose link has gone is still in the world and still has a name to tell.
+        if (!victim.IsNpc
+            && context.Connections is { } connections
+            && !connections.HasSession(victim))
+        {
+            Act.Write(
+                context,
+                "$N seems to have misplaced $S link...try again later.",
+                ActTarget.ToChar,
+                victim);
+
+            Comm.BufferTell(ch, victim, text);
+            return;
+        }
+
         if ((victim.Comm & (CommFlags.Quiet | CommFlags.Deaf)) != 0 && !ch.IsImmortal)
         {
             Act.Write(context, "$E is not receiving tells.", ActTarget.ToChar, victim);

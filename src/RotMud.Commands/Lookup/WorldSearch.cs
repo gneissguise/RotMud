@@ -70,9 +70,41 @@ public static class WorldSearch
         return null;
     }
 
+    /// <summary>
+    /// Finds a mortal player anywhere in the world by exact name, the
+    /// <c>get_char_mortal</c> port from <c>handler.c:2214</c>.
+    /// </summary>
+    /// <param name="context">Command context, supplying the world.</param>
+    /// <param name="name">Character name, matched with <c>str_cmp</c> semantics.</param>
+    /// <returns>The matching character, or <see langword="null"/> when absent.</returns>
+    /// <remarks>
+    /// Unlike <see cref="FindCharacter"/> this ignores the room, the count prefix, and
+    /// visibility: it exists for the duplicate-account sweep, which has to reach a player it
+    /// cannot see. Mobiles and immortals are refused, which is what keeps a staff name in
+    /// somebody's list from being used to log the staff member out.
+    /// </remarks>
+    public static Character? FindMortal(in CommandContext context, ReadOnlySpan<char> name)
+    {
+        if (name.IsEmpty)
+        {
+            return null;
+        }
+
+        foreach (Character candidate in context.World.Characters)
+        {
+            if (!candidate.IsNpc
+                && candidate.Level < Levels.Immortal
+                && candidate.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Finds an object in hand or in the room first, then anywhere in the world.</summary>
-    /// <param name="context">Command context, supplying the searcher and the world.</param>
-    /// <param name="argument">Keyword list, optionally prefixed with <c>count.</c>.</param>
+    /// <param name="context">Command context, supplying the searcher and the world.</param>    /// <param name="argument">Keyword list, optionally prefixed with <c>count.</c>.</param>
     /// <returns>The matching object, or <see langword="null"/> when absent.</returns>
     public static GameObject? FindObject(in CommandContext context, ReadOnlySpan<char> argument)
     {

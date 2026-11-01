@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The idle timer. A player who types nothing for twelve game hours is taken by the void: the room
+  is remembered, any fight is released, and the character is parked in limbo. Thirty quiet hours
+  after that the server quits them for it. Any line brings them back to the room they left, and
+  staff are never collected.
+- The decay of an abandoned pet. A pet that loses its master turns to dust six hours later and
+  is destroyed with everything it carried.
+- The duplicate-account sweep at login. A player whose alternate characters are already playing
+  has them dismissed, with the experience penalty the source charges for a fighter or an
+  incapacitated character.
+- The link-dead tell hold. A tell to a player whose connection has gone is kept in their tell
+  buffer and `replay` can deliver it, instead of being dropped.
 - Aggressive monsters. A mobile carrying `ACT_AGGRESSIVE` now notices a player who walks
   into its room and starts a fight, once every pulse. It ignores a safe room, a player it
   cannot see, anyone more than five levels above it, and it stands still while calm,
@@ -1964,3 +1975,28 @@ charm, the safe-room refusal, and the group sample. The last `AggressionTests` c
 shipped corpus, resets it, walks a player into the first room holding an awake aggressive mobile,
 and asserts the mobile engages, so the pass is proven against real area data. A live boot reset
 2803 mobiles and ran the pass with no error logged.
+2026-10-31: [Implemented] - The character lifecycle, milestone 2.76: the `hastimer` decay, the idle
+timer with its void, the autoquit that follows it, `stop_idling`, `force_quit`, and the link-dead
+tell hold. `Character` gained `Hastimer`, and `CharUpdate` grew `Decay`, `Idle`, and `StopIdling`
+around the same `char_data.timer` the source overloads. `QuitCommand` grew `Force` and
+`DismissDuplicates` over a shared farewell, `WorldSearch` grew `FindMortal` for the
+`get_char_mortal` lookup the dupe sweep needs, and `DescriptorRouter` calls `StopIdling` on every
+line from a playing session before the pager and the password prompts, which is where
+`read_from_buffer` puts it.
+2026-10-31: [Architectural Decision] - The wander-home branch of `char_update` is not ported, and it
+is now recorded as the sixth piece of confirmed dead C code. The test reads `ch->zone`, and nothing
+in ROT 1.4 ever assigns that field anything but NULL: `char_to_room` does not touch it, `alloc_perm`
+returns `calloc`ed memory, and the only three writers (`flags.c:428`, `act_wiz.c:4317`,
+`act_wiz.c:4743`) clear it. Porting the branch would have meant inventing a home-zone concept the
+source does not have, so the branch is documented in `docs/systems/engine-mechanics.md` and left
+out. Milestone 2.76's text still names it, because history is not rewritten.
+2026-10-31: [Modified] - The idle timer is a behavioural change for players who leave a session
+open, not just new machinery: twelve silent game hours park them in limbo and thirty quit them.
+The port keeps its own autosave rotation (every player each tick) rather than the source's
+`descriptor % 30` key, which is the deviation 6.x already recorded.
+2026-10-31: [Verified] - 18 new tests take the suite to 2882: `CharLifecycleTests` covers the dust
+decay and the objects it takes with it, the void at twelve hours (including the level-one save
+exemption and the fight it releases), `stop_idling` from both sides, the autoquit at thirty and the
+quit handler's refusal to take a fighter, the immortal exemption, both `force_quit` penalties, the
+dupe sweep, and both halves of the link-dead tell hold. A live boot reset 2803 mobiles and ran the
+tick with no error logged.
