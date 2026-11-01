@@ -20,8 +20,8 @@ namespace RotMud.Core.Affects;
 /// An affect does two things: it sets a flag bit on one of the character's vectors, and it
 /// adds a modifier to one field. Both happen on the way in and are undone on the way out, so
 /// the character's live numbers always reflect the affects currently on them. That is why
-/// <c>CombatMath</c> reads <see cref="Character.HitRoll"/> and the armour array directly
-/// rather than looking for affects itself.
+/// <c>CombatMath.HitRoll</c>, <c>CombatMath.DamRoll</c>, and <c>CombatMath.ArmorRating</c>
+/// read the fields directly rather than looking for affects themselves.
 /// </para>
 /// <para>
 /// An object carries affects the same way, in <see cref="GameObject.Affects"/> for the ones a

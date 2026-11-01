@@ -62,8 +62,8 @@ public static class ConsiderCommand
         int ownArmor = -CombatMath.ArmorTotal(ch);
 
         difference += victimArmor - ownArmor;
-        difference += victim.DamRoll - ch.DamRoll;
-        difference += victim.HitRoll - ch.HitRoll;
+        difference += CombatMath.DamRoll(victim) - CombatMath.DamRoll(ch);
+        difference += CombatMath.HitRoll(victim) - CombatMath.HitRoll(ch);
         difference += victim.GetCurrentStat(Stats.Strength) - ch.GetCurrentStat(Stats.Strength);
 
         Verbs.Act.Write(context, Verdict(difference), Verbs.ActTarget.ToChar, victim);

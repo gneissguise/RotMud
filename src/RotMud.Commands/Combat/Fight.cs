@@ -723,7 +723,7 @@ public sealed partial class Fight
         int weaponSkill = CombatMath.WeaponSkillSlot(ch);
 
         int thac0 = CombatMath.Thac0(ch);
-        thac0 -= ch.HitRoll * skill / 100;
+        thac0 -= CombatMath.HitRoll(ch) * skill / 100;
         thac0 += 5 * (100 - skill) / 100;
 
         if (damageType == CombatSkills.Backstab)
@@ -874,7 +874,7 @@ public sealed partial class Fight
                 : 2 + (ch.Level / 12);
         }
 
-        damage += ch.DamRoll * Math.Min(100, skill) / 100;
+        damage += CombatMath.DamRoll(ch) * Math.Min(100, skill) / 100;
 
         if (damage <= 0)
         {

@@ -398,12 +398,15 @@ public static class StaffInspectionCommands
 
         SendToCharacter.WriteLine(
             context,
-            $"Armor: pierce: {victim.ArmorClass[0]}  bash: {victim.ArmorClass[1]}"
-            + $"  slash: {victim.ArmorClass[2]}  magic: {victim.ArmorClass[3]}");
+            $"Armor: pierce: {CombatMath.ArmorRating(victim, CombatMath.ArmorPierce)}"
+            + $"  bash: {CombatMath.ArmorRating(victim, CombatMath.ArmorBash)}"
+            + $"  slash: {CombatMath.ArmorRating(victim, CombatMath.ArmorSlash)}"
+            + $"  magic: {CombatMath.ArmorRating(victim, CombatMath.ArmorExotic)}");
 
         SendToCharacter.WriteLine(
             context,
-            $"Hit: {victim.HitRoll}  Dam: {victim.DamRoll}  Saves: {victim.SavingThrow}"
+            $"Hit: {CombatMath.HitRoll(victim)}  Dam: {CombatMath.DamRoll(victim)}"
+            + $"  Saves: {victim.SavingThrow}"
             + $"  Size: {SizeName(victim.Size)}  Position: {PositionName(victim.Position)}"
             + $"  Wimpy: {victim.Wimpy}");
 

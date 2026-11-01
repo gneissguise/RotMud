@@ -1,4 +1,5 @@
 using RotMud.Commands.Interp;
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Progression;
 
@@ -166,11 +167,11 @@ public static class ScoreCommand
 
     private static void WriteArmour(in CommandContext context, Character character)
     {
-        int[] armour = character.ArmorClass;
+        int[] armour = new int[ArmourNames.Length];
 
-        if (armour.Length < ArmourNames.Length)
+        for (int slot = 0; slot < ArmourNames.Length; slot++)
         {
-            return;
+            armour[slot] = CombatMath.ArmorRating(character, slot);
         }
 
         if (character.Level >= 25)

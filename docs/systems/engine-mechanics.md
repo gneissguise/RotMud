@@ -230,6 +230,14 @@ and `AttackTable` in the domain.
 | `aggr_update` | `Aggression` (gates), `Fight.AggressionUpdate`, `AggressionHandler` | Per pulse rather than per phase, because `update_handler` calls it after the whole phase block. The nine state refusals, the five level window, the one-in-two roll, and a reservoir sample over the room |
 | `check_assist` | `Fight.CheckAssist` | The seven ladders, the safe-room refusal on the player branches, and the group sample the mobile branches end in |
 
+Three of the numbers that round reads are not raw fields. `CombatMath.HitRoll` and
+`CombatMath.DamRoll` add the `str_app[STR].tohit` and `str_app[STR].todam` columns to the
+character's own rolls, and `CombatMath.ArmorRating` adds `dex_app[DEX].defensive` to a slot
+while the defender is awake. The source keeps those terms in the `GET_HITROLL`,
+`GET_DAMROLL`, and `GET_AC` macros (`merc.h:2178`), which is why the dexterity term is added
+before the caller divides the rating by ten, and why `consider`, which sums four `GET_AC`
+terms by hand, counts it four times.
+
 ### The eleven skills
 
 `bash`, `dirt`, `trip`, `kick`, `disarm`, `backstab`, `circle`, `berserk`, `gouge`,

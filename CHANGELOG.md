@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A strong arm lands more blows and a quick one dodges them. The attack roll now carries the
+  strength column of `str_app`, the damage roll carries its second column, and every armour
+  rating carries the dexterity column of `dex_app` while the defender is awake, which is what
+  `GET_HITROLL`, `GET_DAMROLL`, and `GET_AC` have always done. `score` and `stat` print the
+  same numbers the fight uses, so a 25 strength character finally reads the bonus they fight
+  with and a 25 dexterity character finally pays for it.
 - The last of the staff announcements. Staff who subscribe to `resets` now hear each area
   repopulate, `levels` hears a player reach a new level, `penalties` hears both halves of
   `noclan`, `flags` hears a failed theft against another player, and `saccing` hears what was
@@ -2252,3 +2258,12 @@ gap came from diffing `PromptWriter` against `bust_a_prompt`: `%X` prints `none`
 2026-10-31: [Modified] - Phase 2 is `[STATUS: IN PROGRESS]` again with milestones 2.84 to 2.87, and
 Phase 3 with 3.7. The remaining-work ledger gained a third subsection that records where in the port
 each gap is admitted, because the remark blocks are what made them invisible to a C-side diff.
+2026-10-31: [Implemented] - Milestone 2.84, the attribute application columns. `AttributeTables`
+gained `str_app[].tohit`, `str_app[].todam`, and the whole `dex_app[].defensive` column from
+`const.c:2707` and `:2803`, and `CombatMath` gained `HitRoll` and `DamRoll` while `ArmorRating` folded
+the dexterity term in. Two readers outside the milestone's file list were routed as well: `do_score`
+(`act_info.c:1839`, `:1862`) and `do_mstat` (`act_wiz.c:2015`, `:2021`) read `GET_AC`, `GET_HITROLL`,
+and `GET_DAMROLL` in the source, so `ScoreCommand` and `StaffInspectionCommands` now agree with the
+fight instead of printing raw fields. No figure needed re-baselining because every existing test sits
+on the default 13, where all three columns are zero; `AttributeApplicationTests` covers the tables
+across their reachable range and the asleep and truncation-order cases. 2989 tests.

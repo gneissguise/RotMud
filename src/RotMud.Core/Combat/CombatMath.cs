@@ -33,9 +33,13 @@ public enum DamageResponse
 /// <c>get_weapon_sn</c>/<c>get_weapon_skill</c> (<c>handler.c:525</c>).
 /// </para>
 /// <para>
-/// Deferred: the <c>APPLY_*</c> modifiers that <c>GET_HITROLL</c>, <c>GET_DAMROLL</c>, and
-/// <c>GET_AC</c> fold in from affects and equipment. The port reads the base fields, so an
-/// affect that raises hitroll will need these accessors, not the call sites, to change.
+/// <see cref="HitRoll"/>, <see cref="DamRoll"/>, and <see cref="ArmorRating"/> are the
+/// <c>GET_HITROLL</c>, <c>GET_DAMROLL</c>, and <c>GET_AC</c> macros of <c>merc.h:2178</c>.
+/// <c>affect_modify</c> writes <c>APPLY_HITROLL</c>, <c>APPLY_DAMROLL</c>, and
+/// <c>APPLY_AC</c> straight into <c>ch-&gt;hitroll</c>, <c>ch-&gt;damroll</c>, and
+/// <c>ch-&gt;armor[]</c>, so <see cref="Character.HitRoll"/>, <see cref="Character.DamRoll"/>,
+/// and <see cref="Character.ArmorClass"/> already carry equipment and spells; what the macros
+/// add on top is the strength and dexterity column of <c>str_app</c> and <c>dex_app</c>.
 /// </para>
 /// </remarks>
 public static class CombatMath
@@ -141,12 +145,47 @@ public static class CombatMath
     }
 
     /// <summary>
-    /// One armour slot as a hit roll tests it, the <c>GET_AC</c> half of <c>one_hit</c>.
+    /// The attack roll bonus a character swings with, the <c>GET_HITROLL</c> macro from
+    /// <c>merc.h:2181</c>: the character's own hit roll plus <c>str_app[STR].tohit</c>.
+    /// </summary>
+    /// <param name="attacker">Character swinging.</param>
+    /// <returns>The hit roll, strength included.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attacker"/> is null.</exception>
+    public static int HitRoll(Character attacker)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+
+        return attacker.HitRoll + AttributeTables.HitRollBonus(attacker.GetCurrentStat(Stats.Strength));
+    }
+
+    /// <summary>
+    /// The damage roll bonus a character swings with, the <c>GET_DAMROLL</c> macro from
+    /// <c>merc.h:2183</c>: the character's own damage roll plus <c>str_app[STR].todam</c>.
+    /// </summary>
+    /// <param name="attacker">Character swinging.</param>
+    /// <returns>The damage roll, strength included.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attacker"/> is null.</exception>
+    public static int DamRoll(Character attacker)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+
+        return attacker.DamRoll + AttributeTables.DamageRollBonus(attacker.GetCurrentStat(Stats.Strength));
+    }
+
+    /// <summary>
+    /// One armour slot as a hit roll tests it, the <c>GET_AC</c> macro and the
+    /// <c>victim_ac</c> half of <c>one_hit</c>.
     /// </summary>
     /// <param name="victim">Character being hit.</param>
     /// <param name="slot">Slot from <see cref="ArmorPierce"/> to <see cref="ArmorExotic"/>.</param>
     /// <returns>The armour rating, or the exotic slot when the index is unknown.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="victim"/> is null.</exception>
+    /// <remarks>
+    /// The dexterity term is added here rather than by the caller because the source adds it
+    /// before the <c>/10</c> the caller applies, and the two orders differ across the
+    /// truncation on a negative rating. A sleeping or otherwise unaware defender loses the
+    /// term, which is <c>IS_AWAKE</c> in <c>merc.h:2177</c>.
+    /// </remarks>
     public static int ArmorRating(Character victim, int slot)
     {
         ArgumentNullException.ThrowIfNull(victim);
@@ -156,7 +195,12 @@ public static class CombatMath
             slot = ArmorExotic;
         }
 
-        return (uint)slot < (uint)victim.ArmorClass.Length ? victim.ArmorClass[slot] : StartingArmor;
+        int armor = (uint)slot < (uint)victim.ArmorClass.Length
+            ? victim.ArmorClass[slot]
+            : StartingArmor;
+
+        return armor
+            + (victim.IsAwake ? AttributeTables.DefensiveBonus(victim.GetCurrentStat(Stats.Dexterity)) : 0);
     }
 
     /// <summary>
@@ -227,6 +271,10 @@ public static class CombatMath
     /// <param name="character">Character to evaluate.</param>
     /// <returns>The sum of the four ratings.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    /// <remarks>
+    /// <c>do_consider</c> writes the four <c>GET_AC</c> terms out by hand, so the dexterity
+    /// term lands four times in its answer. That is the source's arithmetic, not a slip here.
+    /// </remarks>
     public static int ArmorTotal(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
