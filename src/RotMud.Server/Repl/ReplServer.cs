@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
+using RotMud.Core.Domain;
 using RotMud.Scripting.Repl;
 
 namespace RotMud.Server.Repl;
@@ -18,15 +19,16 @@ namespace RotMud.Server.Repl;
 /// and <see cref="ReplService"/> is what turns it on for the host.
 /// </para>
 /// <para>
-/// The bind address is the security boundary, because there is no authentication on the socket. The
-/// listener asks for <see cref="IPAddress.Loopback"/> explicitly and every accepted peer is checked
-/// again, so a misconfigured bind address still cannot serve a stranger. Never widen it: an open
+/// The bind address is the first boundary and <see cref="ReplLogin"/> is the second: the listener
+/// asks for <see cref="IPAddress.Loopback"/> explicitly and every accepted peer is checked again, so
+/// a misconfigured bind address still cannot serve a stranger, and then a name and password at
+/// <see cref="Levels.Immortal"/> are required before a host exists. Never widen the address: an open
 /// REPL is remote code execution against the game.
 /// </para>
 /// <para>
-/// Each session compiles and runs on the thread pool through
-/// <see cref="ScriptHost.SubmitAsync"/>, so a slow submission never stalls the pulse loop or
-/// another session.
+/// Each session queues its submissions on the pulse loop through
+/// <see cref="ScriptHost.SubmitOnPulseAsync"/>, so the C# it runs belongs to the same thread as the
+/// commands and cannot race the world it is editing.
 /// </para>
 /// </remarks>
 public sealed class ReplServer : IAsyncDisposable
@@ -44,11 +46,17 @@ public sealed class ReplServer : IAsyncDisposable
     /// <summary>Last line written when the session ends on request.</summary>
     public const string Farewell = "Session closed.";
 
+    /// <summary>
+    /// Last line written when the operator's character leaves the world while the session is open.
+    /// </summary>
+    public const string OperatorLeft = "Your character has left the world, so the session is closed.";
+
     /// <summary>How long a stop waits for the sessions to notice it.</summary>
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly ReplOptions _options;
-    private readonly Func<ScriptHost> _sessionFactory;
+    private readonly Func<Character, ScriptHost> _sessionFactory;
+    private readonly ReplLogin _login;
     private readonly ILogger<ReplServer> _logger;
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _stopping = new();
@@ -60,15 +68,22 @@ public sealed class ReplServer : IAsyncDisposable
 
     /// <summary>Creates the listener. Nothing is bound until <see cref="Start"/>.</summary>
     /// <param name="sessionFactory">Builds one host per client, over the same world.</param>
-    /// <param name="options">Port and session cap.</param>
+    /// <param name="login">The name and password gate in front of every session.</param>
+    /// <param name="options">Port, session cap, and the login limits.</param>
     /// <param name="logger">Where the listening line and every refusal are written.</param>
-    public ReplServer(Func<ScriptHost> sessionFactory, ReplOptions options, ILogger<ReplServer> logger)
+    public ReplServer(
+        Func<Character, ScriptHost> sessionFactory,
+        ReplLogin login,
+        ReplOptions options,
+        ILogger<ReplServer> logger)
     {
         ArgumentNullException.ThrowIfNull(sessionFactory);
+        ArgumentNullException.ThrowIfNull(login);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
         _sessionFactory = sessionFactory;
+        _login = login;
         _options = options;
         _logger = logger;
         _listener = new TcpListener(IPAddress.Loopback, options.Port);
@@ -208,11 +223,21 @@ public sealed class ReplServer : IAsyncDisposable
             }
 
             (TextReader reader, TextWriter writer) = ReplSession.Open(client.GetStream());
+            string peer = Describe(client);
 
             using (reader)
             using (writer)
             {
-                ReplSession session = new(_sessionFactory(), reader, writer);
+                Character? operatorCharacter = await _login
+                    .RunAsync(reader, writer, peer, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (operatorCharacter is null)
+                {
+                    return;
+                }
+
+                ReplSession session = new(_sessionFactory(operatorCharacter), reader, writer);
 
                 try
                 {
@@ -241,6 +266,9 @@ public sealed class ReplServer : IAsyncDisposable
             await writer.FlushAsync().ConfigureAwait(false);
         }
     }
+
+    private static string Describe(TcpClient client) =>
+        client.Client.RemoteEndPoint?.ToString() ?? "an unknown address";
 
     private static bool IsLoopback(TcpClient client)
     {

@@ -2,8 +2,8 @@ namespace RotMud.Server.Repl;
 
 /// <summary>Settings for the loopback C# session, bound from <c>RotMud:Repl</c>.</summary>
 /// <remarks>
-/// It is off by default. The listener evaluates C# inside the running world and has no
-/// authentication beyond the loopback bind, so an operator turns it on deliberately rather than
+/// It is off by default. The listener evaluates C# inside the running world and only admits an
+/// immortal who proves the account password, so an operator turns it on deliberately rather than
 /// inheriting it with a deployment. <c>docs/operations/runbook.md</c> records that.
 /// </remarks>
 public sealed class ReplOptions
@@ -22,4 +22,10 @@ public sealed class ReplOptions
 
     /// <summary>How many sessions may be open at once.</summary>
     public int MaxSessions { get; set; } = 4;
+
+    /// <summary>How many name and password attempts one connection gets before it is closed.</summary>
+    public int MaxLoginAttempts { get; set; } = 3;
+
+    /// <summary>How long one connection may sit at the name and password prompts.</summary>
+    public TimeSpan LoginTimeout { get; set; } = TimeSpan.FromSeconds(30);
 }

@@ -63,14 +63,21 @@ builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddSingleton<Pager>();
 builder.Services.AddSingleton<PasswordFlow>();
 
-// The loopback C# session. Each client gets its own ScriptHost over the one world, and its
-// Announce global reaches the staff channel through the wiznet broadcaster, because this is the
-// only layer that can see both.
+// The loopback C# session. Each client logs in with an immortal account, gets its own ScriptHost
+// over the one world, and its Announce global reaches the staff channel through the wiznet
+// broadcaster, because this is the only layer that can see both.
 builder.Services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Repl);
+builder.Services.AddSingleton(sp => new ReplLogin(
+    sp.GetRequiredService<ILoginAuthenticator>(),
+    sp.GetRequiredService<SessionRegistry>(),
+    sp.GetRequiredService<ReplOptions>(),
+    sp.GetRequiredService<ILogger<ReplLogin>>()));
 builder.Services.AddSingleton(sp => new ReplServer(
-    () => ScriptSessions.Create(
+    operatorCharacter => ScriptSessions.Create(
         sp.GetRequiredService<MudWorld>(),
-        sp.GetRequiredService<ICommandSink>()),
+        sp.GetRequiredService<ICommandSink>(),
+        operatorCharacter),
+    sp.GetRequiredService<ReplLogin>(),
     sp.GetRequiredService<ReplOptions>(),
     sp.GetRequiredService<ILogger<ReplServer>>()));
 builder.Services.AddHostedService<ReplService>();

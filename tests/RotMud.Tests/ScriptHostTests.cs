@@ -299,14 +299,36 @@ public class ScriptHostTests
     }
 
     [Fact]
-    public async Task SubmitAsyncRunsTheSameSubmissionAwayFromTheCaller()
+    public async Task SubmitOnPulseAsyncAnswersOnceThePulseHasRunTheLine()
     {
         ScriptHost host = Build();
 
-        ScriptResult result = await host.SubmitAsync("2 * 3");
+        ValueTask<ScriptResult> pending = host.SubmitOnPulseAsync("2 * 3");
+
+        Assert.False(pending.IsCompleted);
+
+        host.World.DrainActions();
+
+        ScriptResult result = await pending;
 
         Assert.True(result.Success);
         Assert.Equal("6", result.Value);
+    }
+
+    [Fact]
+    public async Task ASubmissionCancelledBeforeThePulseNeverRuns()
+    {
+        ScriptHost host = Build();
+        using CancellationTokenSource abandoned = new();
+
+        await abandoned.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => host.SubmitOnPulseAsync("1 + 1", abandoned.Token).AsTask());
+
+        host.World.DrainActions();
+
+        Assert.Equal(0, host.Submissions);
     }
 
     [Fact]

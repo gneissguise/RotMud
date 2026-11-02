@@ -1,18 +1,75 @@
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
-using RotMud.Core.Domain;
 using RotMud.Scripting.Repl;
 using RotMud.Server.Repl;
 
 namespace RotMud.Tests;
 
 /// <summary>
-/// Behavioral tests for the loopback C# session: the line protocol, the state chain across
-/// connections, the continuation prompt, the session commands, and the shutdown path.
+/// Behavioral tests for the loopback C# session: the login gate, the line protocol, the state chain
+/// across connections, the continuation prompt, the session commands, and the shutdown path.
 /// </summary>
+/// <remarks>
+/// Each case runs a pulse of its own, because a session queues its submissions on the world's action
+/// queue rather than compiling them on the socket's thread.
+/// </remarks>
 public class ReplServerTests
 {
+    [Fact]
+    public async Task TheBannerWaitsForTheLogin()
+    {
+        await using Harness session = await Harness.ConnectAsync();
+
+        Assert.Equal(ReplLogin.NamePrompt, await session.ReadPromptAsync(ReplLogin.NamePrompt.Length));
+    }
+
+    [Fact]
+    public async Task TheSessionIsTheCharacterThatSignedIn()
+    {
+        await using Harness session = await Harness.OpenAsync();
+
+        await session.SendAsync("Self!.Name");
+
+        Assert.Equal($"\"{session.Fixture.Immortal.Name}\"", await session.ReadLineAsync());
+        Assert.Equal(ReplServer.Prompt, await session.ReadLineAsync());
+    }
+
+    [Fact]
+    public async Task ThreeFailuresCloseTheConnection()
+    {
+        await using Harness session = await Harness.ConnectAsync();
+
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            await session.SendAsync(ReplFixtures.AccountName);
+            await session.SendAsync("wrong");
+        }
+
+        string last = "";
+        string? line;
+
+        while ((line = await session.ReadLineAsync()) is not null)
+        {
+            last = line;
+        }
+
+        Assert.Contains(ReplLogin.TooManyAttempts, last, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LeavingTheWorldEndsTheSession()
+    {
+        await using Harness session = await Harness.OpenAsync();
+
+        session.Fixture.Room.RemoveCharacter(session.Fixture.Immortal);
+
+        await session.SendAsync("1 + 1");
+
+        Assert.Equal(ReplServer.OperatorLeft, await session.ReadLineAsync());
+        Assert.Null(await session.ReadLineAsync());
+    }
+
     [Fact]
     public async Task AnExpressionIsEvaluated()
     {
@@ -133,26 +190,30 @@ public class ReplServerTests
         Assert.Equal(1, session.Server.SessionCount);
     }
 
-    /// <summary>One listener and one connected client, torn down together.</summary>
+    /// <summary>One listener, one client, and the pulse that runs their submissions.</summary>
     private sealed class Harness : IAsyncDisposable
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
+        private readonly CancellationTokenSource _pulseStopping = new();
+        private readonly Task _pulse;
+
         private Harness(
+            ReplFixtures fixture,
             ReplServer server,
             TcpClient client,
             StreamReader reader,
-            StreamWriter writer,
-            string banner,
-            string firstPrompt)
+            StreamWriter writer)
         {
+            Fixture = fixture;
             Server = server;
             Client = client;
             Reader = reader;
             Writer = writer;
-            Banner = banner;
-            FirstPrompt = firstPrompt;
+            _pulse = Task.Run(PumpAsync);
         }
+
+        public ReplFixtures Fixture { get; }
 
         public ReplServer Server { get; }
 
@@ -163,16 +224,18 @@ public class ReplServerTests
         public StreamWriter Writer { get; }
 
         /// <summary>The banner the server wrote before the first prompt.</summary>
-        public string Banner { get; }
+        public string Banner { get; private set; } = "";
 
-        /// <summary>The prompt that followed the banner, which every test starts past.</summary>
-        public string FirstPrompt { get; }
+        /// <summary>The prompt that followed the banner, which every signed-in test starts past.</summary>
+        public string FirstPrompt { get; private set; } = "";
 
-        public static async Task<Harness> OpenAsync()
+        /// <summary>Connects without signing in, for the cases that watch the gate itself.</summary>
+        public static async Task<Harness> ConnectAsync()
         {
-            MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+            ReplFixtures fixture = new();
             ReplServer server = new(
-                () => new ScriptHost(world),
+                operatorCharacter => ScriptSessions.Create(fixture.World, new RecordingSink(), operatorCharacter),
+                fixture.CreateLogin(),
                 new ReplOptions { Port = 0, MaxSessions = 4 },
                 NullLogger<ReplServer>.Instance);
 
@@ -182,13 +245,36 @@ public class ReplServerTests
             await client.ConnectAsync(IPAddress.Loopback, server.Port);
 
             NetworkStream stream = client.GetStream();
-            StreamReader reader = new(stream);
-            StreamWriter writer = new(stream) { AutoFlush = true, NewLine = "\n" };
 
-            string banner = await Read(reader) ?? string.Empty;
-            string firstPrompt = await Read(reader) ?? string.Empty;
+            return new Harness(
+                fixture,
+                server,
+                client,
+                new StreamReader(stream),
+                new StreamWriter(stream) { AutoFlush = true, NewLine = "\n" });
+        }
 
-            return new Harness(server, client, reader, writer, banner, firstPrompt);
+        /// <summary>Connects and signs in with the fixture's immortal.</summary>
+        public static async Task<Harness> OpenAsync()
+        {
+            Harness harness = await ConnectAsync();
+
+            await harness.SignInAsync();
+
+            return harness;
+        }
+
+        /// <summary>
+        /// Sends the fixture's credentials and reads past the banner. The prompts carry no line
+        /// terminator, so they can only be read back as part of the first line that ends.
+        /// </summary>
+        public async Task SignInAsync()
+        {
+            await SendAsync(ReplFixtures.AccountName);
+            await SendAsync(ReplFixtures.Password);
+
+            Banner = await ReadLineAsync() ?? "";
+            FirstPrompt = await ReadLineAsync() ?? "";
         }
 
         public async Task SendAsync(string line)
@@ -199,6 +285,30 @@ public class ReplServerTests
 
         public Task<string?> ReadLineAsync() => Read(Reader);
 
+        /// <summary>Reads a prompt, which is written without a line terminator.</summary>
+        public async Task<string> ReadPromptAsync(int length)
+        {
+            char[] buffer = new char[length];
+            int total = 0;
+
+            while (total < length)
+            {
+                int read = await Reader
+                    .ReadAsync(buffer.AsMemory(total, length - total))
+                    .AsTask()
+                    .WaitAsync(Timeout);
+
+                if (read == 0)
+                {
+                    break;
+                }
+
+                total += read;
+            }
+
+            return new string(buffer, 0, total);
+        }
+
         public async ValueTask DisposeAsync()
         {
             Writer.Dispose();
@@ -206,6 +316,36 @@ public class ReplServerTests
             Client.Dispose();
 
             await Server.DisposeAsync();
+            await _pulseStopping.CancelAsync();
+
+            try
+            {
+                await _pulse;
+            }
+            catch (OperationCanceledException)
+            {
+                // The pulse was asked to stop, which is what disposing means.
+            }
+
+            _pulseStopping.Dispose();
+        }
+
+        private async Task PumpAsync()
+        {
+            try
+            {
+                while (!_pulseStopping.IsCancellationRequested)
+                {
+                    if (Fixture.World.DrainActions() == 0)
+                    {
+                        await Task.Delay(2, _pulseStopping.Token);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Disposal, as above.
+            }
         }
 
         private static async Task<string?> Read(StreamReader reader)

@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `HighImmortal` and above. The answer arrives on the next pulse as an ordinary game line, a
   definition made in one `eval` is still there in the next, a compile error costs only that line,
   and a line that is still waiting for the rest of a block is refused rather than buffered.
+- The C# session asks who it is talking to. A socket opens with `Name: ` and `Password: `, checked
+  against the same Argon2id store the game uses, and the session it opens belongs to that
+  character: `Self` is the operator, the prompt answers for them, and only a character at
+  `Immortal` and above who is already in play gets that far. Three failures, or thirty seconds at
+  the prompts, close the connection; a refusal is one line whatever went wrong; and a character
+  who leaves the world takes the session with them.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -1100,6 +1106,16 @@ its line break, so the first object below it was printed on the same line.
   the version it carried. A body this build does not understand is now refused whole, with the
   stored row untouched so the build that wrote it can still load it, and a body with no version
   is stepped forward from the oldest shape instead of being guessed at.
+
+### Security
+
+- The loopback C# session is no longer open to any local process. Reaching the port is not
+  enough: a staff account password is required, the same password the game checks. A wrong
+  password, an unused name, a mortal, a document this build cannot read, and a staff character
+  who is not in play all answer with the same `Login refused.` line, so the prompt cannot be used
+  to enumerate accounts or to find out who is staff. Attempts are capped at three per connection
+  with a thirty-second timeout, and a refusal is logged with the peer, the name, and the attempt
+  number, never with the password.
 
 ## [0.1.0] - 2026-10-25
 
@@ -3106,3 +3122,47 @@ whose password comes from `ADMIN_PASS` in a `.env` file that startup now reads, 
 before a developer has an immortal character; it is refused when the variable is absent, empty, or the
 host is not in Development, and it is backed by a transient character that is never saved, so no `admin`
 row can survive into a deployment that would honour it.
+2026-11-02: [Implemented] - The loopback C# session asks for a name and a password before it writes
+anything. `ReplLogin` writes `Name: ` and `Password: `, both with no line terminator the way the
+game's own prompts are written, and nothing else follows until the pair verifies: no banner, no
+prompt, and no `ScriptHost`. Verification is `ILoginAuthenticator`, which is the same Argon2id
+store the game checks, run on the session's own task so the sixty-four mebibyte hash never lands on
+a pulse. The session then attaches to the character that is already in play under that name, found
+through `SessionRegistry.TryGetPlayingByCharacterName`, and refuses a mobile, a body below
+`Levels.Immortal` (102), and a name with no live session with the same single line a wrong password
+gets, so the prompt cannot enumerate accounts or reveal who is staff. Three failures close the
+connection, a login that has not completed in thirty seconds is closed, a blank name or password
+counts as an attempt, and each refusal is logged at warning level with the peer, the name, and the
+attempt number and never with the password. `ReplServer` takes the gate and a session factory that
+takes the operator, so `Self` is set at login instead of staying null, and `ReplOptions` gains
+`MaxLoginAttempts` and `LoginTimeout`.
+2026-11-02: [Modified] - A socket submission now runs inside the pulse drain, which is the second
+half of 7.5 and the end of 7.4's split. `ScriptHost.SubmitAsync` is gone, because the session it
+served could only read the world; `SubmitOnPulseAsync` queues the whole submission through
+`MudWorld.EnqueueAction` and awaits a completion source the drain fills, so the socket and `eval`
+share one threading rule and section 3.1 of the guide is one table again. A cancellation is
+honoured before the queue reaches the line, so a caller that gave up never runs its code, and a
+submission that blocks now costs a pulse on either path, which the guide says plainly instead of
+promising the socket could not stall the loop. The listener's test harness grew a pulse of its own,
+because a session that queues a submission and awaits it otherwise waits forever: `ReplServerTests`
+drains the world's action queue on a background task, and its socket-path threading cases in
+`ScriptThreadingTests` now assert the queue rather than the pool.
+2026-11-02: [Implemented] - A session ends when the operator leaves the world. The character a
+session is bound to is a live reference, so once it has been taken out of its room a submission
+would be editing a detached body; the session answers `Your character has left the world, so the
+session is closed.` and stops instead. The check costs one property read per line and runs before
+anything is queued.
+2026-11-02: [Verified] - `ReplLoginTests`, 11 cases: the right password and an immortal name open
+the session, nothing but the prompts is written before a credential is accepted, an unused name and
+a wrong password are indistinguishable, a mortal with the right password is refused, a credential
+that verifies but is not in play is refused, the third failure closes the connection, a blank name
+is an attempt and never reaches the authenticator, the password is never written back, a failure
+can be followed by a success, a login that sits at the prompt times out, and a shutdown during the
+login closes without blaming the clock. `ReplServerTests` grows to 14 cases with the banner waiting
+for the login, `Self` bound to the character that signed in, three failures closing the connection,
+and a character who leaves the world ending the session. A live probe on a real server: the port
+answers `Name: ` and nothing else, an unknown name gets one `Login refused.`, and the third attempt
+gets `Too many attempts. Session closed.` followed by EOF, with each refusal in the log carrying
+the peer and the attempt number. The positive half of the probe is still owed, because the
+development character store holds no staff account to attach to; 7.6's `admin` account is what
+makes it reachable. The suite stands at 3602, build clean with no warnings.

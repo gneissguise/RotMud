@@ -23,7 +23,7 @@ Two entry points hand out the same kind of session:
 
 | Entry point | How | Gate |
 | --- | --- | --- |
-| Loopback TCP | `nc 127.0.0.1 4040` | Local process access only |
+| Loopback TCP | `nc 127.0.0.1 4040`, then a name and password | An immortal account (`Levels.Immortal`, 102) whose character is already in play |
 | In-game command | `eval <expression>` | `Levels.HighImmortal` (105) |
 
 Both are built by `RotMud.Server.Repl.ScriptSessions`, so neither can drift from
@@ -32,9 +32,10 @@ ownership: a socket session belongs to the connection and is thrown away when it
 closes, while an `eval` session belongs to the character and outlives one
 command.
 
-The listener binds `127.0.0.1` explicitly. Never bind `0.0.0.0`; there is no
-authentication on the socket, and every accepted peer is checked against
+The listener binds `127.0.0.1` explicitly. Never bind `0.0.0.0`; the bind address
+is the first boundary, and every accepted peer is checked against
 `IPAddress.IsLoopback` again so a widened bind address still refuses strangers.
+`ReplLogin` is the second boundary, and section 2.1 is what it asks for.
 
 It is also **off by default**. The socket evaluates C# inside the running world,
 so an operator turns it on rather than inheriting it:
@@ -49,11 +50,63 @@ default); the fifth connection is answered with a refusal and closed. A port
 already in use is logged and the game starts anyway, because a taken port must
 not cost an outage.
 
-## 2.1 The wire protocol
+## 2.1 Signing in
 
-One line per write, in both directions:
+The listener asks for the same credentials the game checks, before it writes
+anything else:
 
 ```
+Name: tester
+Password: ********
+RotMud C# session over the live world. :help lists the session commands, :quit closes it.
+> 
+```
+
+Both prompts are written without a line terminator, so a client sees them as they
+arrive rather than after a newline. The password is not echoed back, because the
+socket is not a terminal and there is no echo to switch off.
+
+Rules the gate keeps:
+
+1. **Nothing is written and no `ScriptHost` exists until the credentials are
+   accepted.** The banner is the first line of an open session, not of a
+   connection.
+2. **The check is the game's own.** `ReplLogin` calls `ILoginAuthenticator`, which
+   is `PersistentAuthenticator` (Argon2id over the `characters` table) in a
+   normal deployment, on the session's own task rather than the pulse.
+3. **Only staff get a session.** The character behind the name must hold
+   `Levels.Immortal` (102) or more. `admin` is `Levels.Implementor` (110); there
+   is no separate operator bit.
+4. **A refusal says nothing.** A wrong password, an unused name, a document this
+   build cannot read, a mortal, and a staff character who is not in play are all
+   answered with the same `Login refused.` line. The prompt cannot be used to
+   learn who is online or who is staff.
+5. **Attempts are bounded.** Three failures close the connection, and a login
+   that has not completed in thirty seconds is closed with `The login timed out.
+   Session closed.` A blank name or password counts as an attempt. Both limits are
+   `RotMud:Repl:MaxLoginAttempts` and `RotMud:Repl:LoginTimeout`.
+6. **The session attaches to a character already in play**, rather than hydrating
+   one: the port has no way to attach a character outside the login flow, and a
+   submission that names `Self` needs a body the loop is already driving. Sign in
+   to the game first, then open the session as that character.
+7. **The session ends when the character leaves the world.** A character who
+   quits or is taken out of their room leaves `Self` pointing at a detached body,
+   so the session answers `Your character has left the world, so the session is
+   closed.` and stops.
+
+An operator with `RotMud:AllowAnyLogin` set is a special case worth knowing: the
+password is no longer the boundary there, because that authenticator accepts any
+password and returns a transient character. The rank gate and the in-play rule
+still apply, so a development session can only attach to a staff character who is
+already logged in.
+
+## 2.2 The wire protocol
+
+One line per write, once the session is open:
+
+```
+Name: tester
+Password: <the account password, which the server never writes back>
 RotMud C# session over the live world. :help lists the session commands, :quit closes it.
 > 1 + 1
 2
@@ -89,15 +142,15 @@ read staff output.
   carries state forward only through `ScriptState<object>.ContinueWithAsync`,
   which compiles and runs in one step; a `Script` built with `ContinueWith` and
   then run re-executes every earlier submission in its chain. The caller
-  therefore picks the thread: `SubmitAsync` moves the whole submission to the
-  thread pool, and `Submit` runs it inline on the calling thread.
-- **The two entry points pick differently, which is what section 3.1 is about.**
-  `eval` queues the whole submission through `MudWorld.EnqueueAction`, so it runs
-  inside the pulse drain. The loopback session calls `SubmitAsync`, so its
-  submission compiles and runs on the thread pool, beside the loop.
-- `eval`'s compile therefore runs on the pulse. A single expression is a few
-  milliseconds, but it is a real cost and it is the reason `eval` is gated rather
-  than offered to every immortal.
+  therefore picks the thread: `Submit` runs a line inline, and
+  `SubmitOnPulseAsync` queues the whole submission on the world's action queue.
+- **Both entry points reach the loop the same way.** `eval` queues through
+  `MudWorld.EnqueueAction` and delivers the result as game lines on a later
+  pulse; the loopback session calls `SubmitOnPulseAsync`, which queues the same
+  way and awaits the answer on its own task. Section 3.1 has the detail.
+- A compile therefore runs on the pulse whichever entry point asked for it. A
+  single expression is a few milliseconds, but it is a real cost and it is the
+  reason both paths are gated.
 - `eval` keeps one session per character rather than one per command, so a
   definition survives into the next `eval` and dies when the character quits. The
   sessions are held in a table keyed on the character weakly, so a logout drops
@@ -134,27 +187,26 @@ submission and does not count towards `ScriptHost.Submissions`.
 The pulse loop has no thread of its own. `GameLoop` is a hosted service over a
 `PeriodicTimer`, so the drain lands on a thread-pool thread and can move from one
 pulse to the next; "on the loop" means "inside `DrainActions`", not "on one
-particular thread". Two consequences follow, and they are the whole of this
-section.
+particular thread". Every submission from either entry point therefore runs
+inside the drain, and the two paths differ only in who waits for it.
 
-| Entry point | Where the submission runs | What that means |
+| Entry point | How it reaches the drain | Who waits |
 | --- | --- | --- |
-| `eval` | Inside `DrainActions`, queued by `EnqueueAction` | Its mutations are the loop's own, and it cannot run beside a pulse |
-| Loopback socket | On the thread pool, through `SubmitAsync` | It runs beside the loop, so reading the world is best effort and changing it is unsupported |
+| `eval` | `EvalConsole.Submit` queues the line and returns | Nobody; the result arrives as game lines on a later pulse |
+| Loopback socket | `ScriptHost.SubmitOnPulseAsync` queues the line and awaits it | The session's own task, which holds no world state while it waits |
 
-So `eval` is the path that changes state, and the socket is the path that reads
-it. The socket is also the one to reach for when a submission might be slow: a
-slow submission there costs a prompt, while the same submission under `eval`
-costs a pulse for every player. A repair made from the socket is racing the loop
-even when it appears to have worked, because the order of the two sets of
-mutations is not defined.
+Compiling is the expensive part of a submission, and both paths now pay for it
+inside a pulse. That is a deliberate trade. A socket session is bound to a live
+character, so running its C# beside the loop rather than inside it produced two
+sets of mutations with no defined order between them: the operator could not tell
+whether a repair landed before or after the pulse that overwrote it. A
+submission that blocks now costs a pulse on either path, which is the rule in
+section 7 and not a property of the entry point.
 
-Three things keep that model from leaking:
+Three things keep the model from leaking:
 
 - `Announce` is queued by `ScriptSessions`, whichever entry point called it, so
-the broadcast itself always happens inside the drain. Without that, a socket
-submission would walk the character list and stage text into other players'
-outbound buffers while the loop was flushing those same buffers.
+the broadcast itself always happens inside the drain.
 - One submission runs at a time per host, behind an interlocked flag, so two
 lines can never interleave their variables in one `ScriptState`.
 - The two entry points never share a host: a socket session belongs to its
@@ -266,15 +318,14 @@ Rules:
 
 ## 7. Safety rules
 
-- **Never block the loop.** A submission that runs inside the pulse step stalls
-  the entire world if it calls `Thread.Sleep`, makes a synchronous network call,
-  or loops for long, and `eval` is that path. The loopback session compiles and
-  runs on the thread pool and cannot stall a pulse, which is why a long
-  measurement belongs there.
-- **Mutate from `eval`.** The world is single-threaded by design, so a change
-  written from a socket submission runs beside the pulse instead of inside it.
-  Read from the socket, write from `eval`; section 3.1 has the table and the
-  reason.
+- **Never block the loop.** Both entry points run their submission inside the
+  pulse step, so a submission that calls `Thread.Sleep`, makes a synchronous
+  network call, or loops for long stalls the entire world. Keep a measurement on
+  a scratch object and out of the world.
+- **Mutate only what you own.** The world is single-threaded by design and a
+  submission now runs inside that single thread, so a change made from either
+  path is the loop's own. It is still ordered against one pulse, not against the
+  game design: a repair that fights a reset handler will lose on the next tick.
 - **Restrict references.** The compilation references exactly the core library,
   `System.Linq`, `RotMud.Core`, `RotMud.IO`, and `RotMud.Scripting`, so
   `System.IO` and `System.Diagnostics.Process` cannot be named. `RotMud.IO` is
@@ -284,21 +335,30 @@ Rules:
 - **No process exit, within reason.** The reference allow-list cannot take
   `Environment.Exit` away, because `Environment` is defined in the core library
   that every compilation must reference. The gate is therefore the loopback bind
-  and the immortal level, not the compiler, and this guide will not pretend
-  otherwise.
-- **Loopback only.** The listener must reject non-loopback peers even if the
-  bind address is misconfigured.
+  and the authenticated immortal, not the compiler, and this guide will not
+  pretend otherwise.
+- **Loopback only.** The listener must reject non-loopback peers even if the bind
+  address is misconfigured.
+- **Credentials before code.** No `ScriptHost` exists until `ReplLogin` has
+  accepted a name and password and found that character in play at
+  `Levels.Immortal` or above. A refusal is one generic line, and three of them
+  close the connection.
 - **Session isolation.** A fault in one submission must not tear down another
   session. Each host catches its own compile errors and exceptions and reports
   them as lines.
-- **Audit.** Log the remote address, the operator character name (for `eval`),
-  the submission text, and the outcome at wiznet level.
+- **Audit.** Log the remote address, the operator character name, the attempt
+  number, and the outcome at warning level for refusals. Never log the password.
 
 ## 8. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `nc` connects but nothing prints | Server not built with the REPL listener, or listener bound to a different port | Check the startup log for `REPL listening on 127.0.0.1:4040` |
+| `Name: ` appears and nothing else | That is the gate, not a hang: type the account name and press Enter | Nothing to fix; the banner follows the password |
+| `Login refused.` for a name you know | Wrong password, a character below `Levels.Immortal` (102), or the character is not in play | Sign the character in to the game first, or raise the rank |
+| `Too many attempts. Session closed.` | Three failures on one connection | Reconnect; the counter is per connection |
+| `The login timed out. Session closed.` | Thirty seconds passed at the prompts | Set `RotMud:Repl:LoginTimeout` higher if a person needs longer |
+| A session closes right after a command | The operator's character left the world | Sign the character back in and open a new session |
 | Nothing listens on 4040 at all | `RotMud:Repl:Enabled` is unset, which is the default | Set it and restart, or check for `The REPL could not bind` in the log if the port was taken |
 | The fifth connection is closed at once | `RotMud:Repl:MaxSessions` is reached | Close a stale session and reconnect |
 | Submission accepted but no effect | The action was enqueued while the loop is paused, so it has not drained yet | Check that `GameLoop` is running; the queue drains at the start of each pulse |
@@ -317,12 +377,24 @@ Rules:
   quotes strings and bounds the world, an unbalanced block asks for more, the
   completeness scan's truth table, each of the four session commands, and the
   empty, unknown, and line-order cases.
-- `ReplServerTests` (10 cases, 7.2): an expression is evaluated, the banner greets
-  the operator, state carries across lines in one connection while two connections
-  keep separate state, an unfinished block asks for more, a compile error is
-  reported and the session survives, a session command is answered, `:quit`
-  closes the connection, stopping the server closes an open session, and the
-  listener reports the port it bound.
+- `ReplServerTests` (14 cases, 7.2 and 7.5): the banner waits for the login, the
+  session belongs to the character that signed in, three failures close the
+  connection, a character who leaves the world ends the session, an expression is
+  evaluated, the banner greets the operator, state carries across lines in one
+  connection while two connections keep separate state, an unfinished block asks
+  for more, a compile error is reported and the session survives, a session
+  command is answered, `:quit` closes the connection, stopping the server closes
+  an open session, and the listener reports the port it bound. Each case runs a
+  pulse of its own, because a session queues its submissions on the world's
+  action queue rather than compiling them on the socket's thread.
+- `ReplLoginTests` (11 cases, 7.5): the right password and an immortal name open
+  the session, nothing but the prompts is written before a credential is
+  accepted, an unused name and a wrong password are indistinguishable, a mortal
+  with the right password is refused, a credential that verifies but is not in
+  play is refused, the third failure closes the connection, a blank name is an
+  attempt and never reaches the authenticator, the password is never written
+  back, a failure can be followed by a success, a login that sits at the prompt
+  times out, and a shutdown during the login closes without blaming the clock.
 - `EvalCommandTests` (16 cases, 7.3): nothing runs until the pulse drains, an
   expression prints its value on the next pulse, a definition prints nothing,
   state survives from one `eval` to the next, a compile error and a faulting line
@@ -331,15 +403,23 @@ Rules:
   politely, `Self` is the acting character, `Dump` reaches the sink, two
   characters keep separate sessions, the interpreter passes the rest of the line
   through, the row is gated at 105, and it reaches a sleeping immortal.
-- `ScriptThreadingTests` (8 cases, 7.4): `eval` runs its submission on the thread
-  that drains the queue and not on the caller's; `eval` queues rather than runs
-  at the command; the socket path compiles off the pulse thread; `Announce` from
-  the socket is queued and reaches the staff only after a drain; `Announce` from
-  `eval` does not run at the command either; a second submission is refused while
-  one is running; the socket and `eval` sessions do not share state; and one
-  character's `eval` session is not another's. The affinity cases read the thread
-  id on the thread itself and compare against a dedicated thread, which is never
-  a pool thread, so they do not depend on how the runner schedules its work.
+- `ScriptThreadingTests` (8 cases, 7.4 and revised in 7.5): `eval` runs its
+  submission on the thread that drains the queue and not on the caller's; `eval`
+  queues rather than runs at the command; the socket path queues its submission
+  onto the pulse and answers only once the pulse has run it; `Announce` from the
+  socket reaches the staff only through the pulse; `Announce` from `eval` does not
+  run at the command either; a second submission is refused while one is running;
+  the socket and `eval` sessions do not share state; and one character's `eval`
+  session is not another's. The affinity cases read the thread id on the thread
+  itself and compare against a dedicated thread, which is never a pool thread, so
+  they do not depend on how the runner schedules its work.
+- Live probe (7.5): a loopback connection is answered with `Name: ` and nothing
+  else, an unknown name and a wrong password get the same single refusal, and the
+  third attempt gets `Too many attempts. Session closed.` before the socket
+  closes. The positive half, an accepted login evaluating a line, is covered by
+  the unit tests only: the development store holds no staff account, so there is
+  no character in play to attach to. Milestone 7.6's development `admin` account
+  is what makes that probe possible.
 - Integration probe: with the corpus loaded, a level-110 listener subscribed to
   `wiznet`, a loopback session that captured the pulse drain's thread id, and the
   same id read back through `eval`. The announcement made from the socket reached

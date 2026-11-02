@@ -1,7 +1,8 @@
 # Security Model
 
-**Status:** implemented core with open items. The transport, login flow, and
-SQLite persistence exist; the REPL lands in Phase 7. Constants are from
+**Status:** implemented core with open items. The transport, login flow, SQLite
+persistence, and the loopback C# session exist, and the session is behind an
+authenticated immortal gate since milestone 7.5. Constants are from
 `ROT1_4Src/src/merc.h`, and the password and token rules in section 4 are live
 code in `RotMud.Server/Security`.
 
@@ -12,12 +13,13 @@ code in `RotMud.Server/Security`.
 | Browser to Kestrel | Untrusted commands, floods, spoofed origins | WSS, origin allowlist, size and rate limits |
 | Kestrel to pulse loop | Concurrent mutation, reordering | Per-connection channels, single-threaded authority |
 | Application to SQLite | Injection, corruption | Parameterized SQL, single writer, WAL |
-| Operator to REPL | Arbitrary code execution | Loopback bind, immortal gate, reference allowlist |
+| Operator to REPL | Arbitrary code execution | Loopback bind, account password, immortal gate, reference allowlist |
 | Area files to runtime | Malicious or malformed content | Treat as trusted input, but validate and size-limit |
 | Logs | Leaking credentials | Never log passwords, hashes, or salts |
 
 The first three are the production attack surface. The REPL is a local operator
-tool, not a remote feature.
+tool, not a remote feature, so it is off by default and admits only a staff
+character that is already in play.
 
 ## 2. Authentication
 
@@ -41,6 +43,27 @@ Rules:
 - Rehash on successful login when the stored parameters are below policy.
 - Clear the password buffer after use. Do not put it in a `string` that lives
   until GC if a `Span<char>` will do.
+
+### The C# session
+
+The loopback session asks for a name and password before it writes anything, and
+it checks them with `ILoginAuthenticator`, which is the same Argon2id store the
+game uses. Because a socket line reader hands back a `string`, `ReplLogin` copies
+the password into a pooled `char` buffer for the check and clears it afterwards;
+the string the reader built is the one copy that cannot be zeroed, and the buffer
+exists to keep that from being the copy an authenticator might hold.
+
+Rules the gate keeps:
+
+- The character behind the name must be in play and hold `LEVEL_IMMORTAL` (102)
+  or more. A mobile never authenticates.
+- A wrong password, an unused name, an unreadable document, a mortal, and a staff
+  character who is not in play all answer with one line, so the prompt cannot
+  enumerate accounts or reveal who is staff.
+- Three failures close the connection and a login that has not finished in thirty
+  seconds is closed. A blank name or password counts as an attempt.
+- Refusals are logged with the peer, the name, and the attempt number. The
+  password is never logged, echoed, or written back.
 
 ## 3. Authorization
 
@@ -95,14 +118,21 @@ behavior.
 
 ### REPL
 
-- Loopback bind only.
-- In-game `eval` gated at `LEVEL_IMMORTAL` (102). `ROADMAP.md` milestone 7.3
-  currently says 105+, and the two must agree before implementation.
+- Loopback bind only, and every peer is re-checked with `IPAddress.IsLoopback`
+  so a widened bind address still refuses strangers.
+- Authenticated before a `ScriptHost` exists: an account password plus a
+  character at `LEVEL_IMMORTAL` (102) or above that is already in play. Section 2
+  has the rules.
+- In-game `eval` is gated at `Levels.HighImmortal` (105), which is the source's
+  own `IMMORTAL` macro (`MAX_LEVEL - 5`). The socket session takes the lower
+  `LEVEL_IMMORTAL` (102) because it asks for a password first.
 - Reference allowlist: `RotMud.Core`, `RotMud.IO`, and a small BCL subset.
   No `System.IO`, process APIs, or reflection escape hatches by default.
-- Reject submissions that can terminate the process.
-- Run submissions on the pulse loop, but bound compile time and catch every
-  exception per submission.
+- Reject submissions that can terminate the process. The allowlist cannot remove
+  `Environment.Exit`, so the gate is the credential and the loopback bind.
+- Run submissions on the pulse loop, one at a time per session, and catch every
+  exception per submission. A blocking submission stalls the world, which is why
+  the gate exists at all.
 
 ## 4. Transport
 

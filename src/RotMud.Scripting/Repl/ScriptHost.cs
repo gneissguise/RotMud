@@ -28,10 +28,10 @@ namespace RotMud.Scripting.Repl;
 /// Compilation and execution cannot be separated. Roslyn's public scripting API carries state
 /// forward only through <see cref="ScriptState{T}.ContinueWithAsync"/>, which compiles and runs in
 /// one step, and running a <see cref="Script{T}"/> built with <c>ContinueWith</c> re-executes every
-/// earlier submission in its chain. The caller therefore chooses the thread: <see cref="SubmitAsync"/>
-/// moves the whole submission to the thread pool, which is what the loopback session wants, and
-/// <see cref="Submit"/> runs inline, which is what <c>eval</c> needs because the world it touches
-/// belongs to the pulse loop.
+/// earlier submission in its chain. The caller therefore chooses the thread: <see cref="Submit"/>
+/// runs inline, which is what a caller inside the pulse step wants, and
+/// <see cref="SubmitOnPulseAsync"/> queues the whole submission on the world's action queue, which
+/// is what the loopback session wants because a submission can name a live character.
 /// </para>
 /// <para>
 /// One submission runs at a time per session. A second caller that arrives while one is running is
@@ -153,14 +153,39 @@ public sealed class ScriptHost
         }
     }
 
-    /// <summary>Runs one line on the thread pool, so a caller is never blocked by the compile.</summary>
+    /// <summary>
+    /// Queues one line on the world's pulse loop and answers with the result it produced there.
+    /// </summary>
     /// <param name="code">A submission, or a session command beginning with <c>:</c>.</param>
-    /// <param name="cancellationToken">Cancels the submission before it starts.</param>
-    public async ValueTask<ScriptResult> SubmitAsync(string code, CancellationToken cancellationToken = default)
+    /// <param name="cancellationToken">Abandons the wait, and the queued submission with it.</param>
+    /// <remarks>
+    /// A submission can read and write the character it was given, and every character belongs to
+    /// the pulse loop, so this is the only safe way for a socket thread to reach one. Queuing in
+    /// the chunk that already carries commands also means the session's output is ordered with
+    /// everyone else's.
+    /// </remarks>
+    public async ValueTask<ScriptResult> SubmitOnPulseAsync(
+        string code,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(code);
 
-        return await Task.Run(() => Submit(code), cancellationToken).ConfigureAwait(false);
+        TaskCompletionSource<ScriptResult> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        using CancellationTokenRegistration registration = cancellationToken.Register(
+            static state => ((TaskCompletionSource<ScriptResult>)state!).TrySetCanceled(),
+            completion);
+
+        World.EnqueueAction(() =>
+        {
+            // A caller that gave up before the pulse reached the line must not run it afterwards.
+            if (!completion.Task.IsCompleted)
+            {
+                completion.TrySetResult(Submit(code));
+            }
+        });
+
+        return await completion.Task.ConfigureAwait(false);
     }
 
     /// <summary>Discards the session's variables, so the next submission starts a fresh state.</summary>

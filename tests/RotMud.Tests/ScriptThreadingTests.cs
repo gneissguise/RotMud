@@ -45,31 +45,39 @@ public class ScriptThreadingTests
     }
 
     [Fact]
-    public async Task TheSocketPathCompilesOffThePulseThread()
+    public async Task TheSocketPathQueuesItsSubmissionOntoThePulse()
     {
         Fixture f = Setup();
-        int pulseThread = RunOnItsOwnThread(f.World, action: null);
+        int callerThread = Environment.CurrentManagedThreadId;
 
-        ScriptResult result = await f.Socket.SubmitAsync("Environment.CurrentManagedThreadId");
+        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Environment.CurrentManagedThreadId");
+
+        Assert.False(pending.IsCompleted);
+        Assert.Equal(1, f.World.PendingActionCount);
+
+        int drainedOn = RunOnItsOwnThread(f.World, action: null);
+
+        ScriptResult result = await pending;
 
         Assert.True(result.Success);
-        Assert.NotEqual(pulseThread.ToString(), result.Value);
+        Assert.Equal(drainedOn.ToString(), result.Value);
+        Assert.NotEqual(callerThread.ToString(), result.Value);
     }
 
     [Fact]
-    public async Task AnnounceFromTheSocketPathIsQueuedRatherThanBroadcastInPlace()
+    public async Task AnnounceFromTheSocketPathReachesTheStaffOnlyThroughThePulse()
     {
         Fixture f = Setup();
         Character reader = f.Immortal("watcher");
 
-        ScriptResult result = await f.Socket.SubmitAsync("Announce(\"a probe line\");");
+        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Announce(\"a probe line\");");
 
-        Assert.True(result.Success);
-        Assert.Equal(1, f.World.PendingActionCount);
         Assert.Equal("", f.Sink.TextFor(reader));
+        Assert.Equal(1, f.World.PendingActionCount);
 
         f.World.DrainActions();
 
+        Assert.True((await pending).Success);
         Assert.Contains("a probe line", f.Sink.TextFor(reader), StringComparison.Ordinal);
     }
 

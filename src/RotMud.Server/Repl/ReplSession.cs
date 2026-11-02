@@ -16,6 +16,11 @@ namespace RotMud.Server.Repl;
 /// prompt and is buffered, so a submission may span as many lines as it needs. The buffer is
 /// capped: a session that never closes its block cannot grow the process's memory.
 /// </para>
+/// <para>
+/// The host is the operator's, and every finished submission is queued on the pulse loop rather
+/// than run on the socket's thread. Reading a line and writing an answer still happen here, because
+/// a compile can take a second and the socket must not care.
+/// </para>
 /// </remarks>
 internal sealed class ReplSession
 {
@@ -89,7 +94,17 @@ internal sealed class ReplSession
             return true;
         }
 
-        ScriptResult result = await _host.SubmitAsync(_pending.ToString(), cancellationToken).ConfigureAwait(false);
+        // The operator's character is a live reference into the world. Once it has been taken out of
+        // it, a submission would be editing a detached body, so the session says so and stops rather
+        // than answering with stale state.
+        if (_host.Self is { InRoom: null })
+        {
+            _pending.Clear();
+            await WriteLineAsync(ReplServer.OperatorLeft).ConfigureAwait(false);
+            return false;
+        }
+
+        ScriptResult result = await _host.SubmitOnPulseAsync(_pending.ToString(), cancellationToken).ConfigureAwait(false);
 
         if (result.Incomplete)
         {

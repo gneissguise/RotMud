@@ -36,8 +36,10 @@ in containers:
 ASPNETCORE_URLS=http://0.0.0.0:5000
 ```
 
-Never expose port 4040. It has no authentication and is intended for local
-operators.
+Never expose port 4040. It is bound to `127.0.0.1`, it refuses non-loopback peers
+even if the bind address is widened, and since 7.5 it also asks for an immortal
+account and password, but it evaluates C# inside the running world: reachable is
+reachable, so keep it local.
 
 ## 3. Configuration
 
@@ -56,6 +58,8 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Repl:Enabled` | `false` | Start the loopback C# session |
 | `RotMud:Repl:Port` | `4040` | Port the session listens on, on `127.0.0.1` |
 | `RotMud:Repl:MaxSessions` | `4` | Sessions the listener allows at once |
+| `RotMud:Repl:MaxLoginAttempts` | `3` | Name and password tries per connection before it is closed |
+| `RotMud:Repl:LoginTimeout` | `00:00:30` | How long a connection may sit at the login prompts |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
@@ -70,6 +74,15 @@ RotMud__Repl__Enabled=true \
 RotMud__Repl__Port=4040 \
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
+
+Opening the port is not the same as opening a session. The listener asks for
+`Name:` and `Password:` and checks them against the same Argon2id store the game
+uses, then attaches to that character only if it is already in play at
+`Levels.Immortal` (102) or above. Three failures close the connection, thirty
+seconds at the prompts close it too, and a refusal is always the single line
+`Login refused.` Sign the character in to the game first; there is no way to
+hydrate a character from the socket. Refusals are logged at warning level with
+the peer, the name, and the attempt number, never with the password.
 
 Relative area paths are resolved against the repository root, found by walking up
 from the content root until `RotMud.slnx` is present.
@@ -177,7 +190,7 @@ has read, and the board files record what was posted.
 | Database locked | Confirm a single writer task. Increase `busy_timeout` only after fixing the cause |
 | Slow consumer | The connection closes with code 4002. Check the client or network |
 | Disk full | Stop writes, free space, verify SQLite integrity, restart |
-| Suspected credential leak | Rotate the affected accounts, force resets, audit login logs |
+| Suspected credential leak | Rotate the affected accounts, force resets, audit login logs. A leaked immortal password also opens the C# session, so turn `RotMud:Repl:Enabled` off until the account is reset |
 
 ## 10. Security posture
 
@@ -186,7 +199,8 @@ See [the security model](../architecture/security.md) and
 
 - Argon2id only, no legacy hashes.
 - No world mutation outside the pulse loop.
-- REPL on loopback only.
+- REPL on loopback only, behind an immortal login that is checked against the
+  same password store.
 - WSS in production, origin allowlist on the WebSocket.
 - No secrets in logs or the JSON character document.
 
