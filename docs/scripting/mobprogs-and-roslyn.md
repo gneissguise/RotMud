@@ -2,7 +2,8 @@
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
 5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), `MobProgTranspiler`
-(5.3), and `MobProgCompiler` (5.4) are in. The collectible load context is not.
+(5.3), `MobProgCompiler` (5.4), and the collectible load context (5.5) are in.
+Wiring an area's programs into the world is not.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -317,11 +318,27 @@ Implementation notes:
 4. Emit to a `MemoryStream` with `EmitOptions`. A failed emit is reported as
    `MobProgCompileResult.Errors`, never thrown, because a bad program must not
    take the boot down.
-5. Load the image into a new `AssemblyLoadContext(isCollectible: true)`.
-6. Resolve each program type with `MobProgCompiler.Bind` and create
-   `Action<ProgContext>`.
-7. On area reload, drop the delegates, unload the context, and collect. Never
-   keep a delegate or a `Type` from an unloaded context alive.
+5. Load the image into a new `AssemblyLoadContext(isCollectible: true)`:
+   `MobProgAssembly.Load(name, image)`.
+6. Resolve each program type with `MobProgAssembly.Bind(vnum)`, which caches
+   the `Action<ProgContext>` it creates.
+7. On area reload, `Unload` the handle and drop it. The unload clears the
+   delegate cache first, because a live delegate pins its method's assembly; a
+   context that still has one bound can never be collected. Never keep a
+   delegate or a `Type` from an unloaded image alive.
+
+The context resolves nothing itself. `Load` answers null for every reference,
+so the generated image falls back to the default context for `ProgContext`,
+`IProgRuntime`, and the check enums. That is required, not a shortcut: a second
+copy of `RotMud.Core` loaded into this context would be a different
+`ProgContext` type, and the delegate could not be called with the instance the
+host passes. Only the generated image lives in the collectible context, which is
+also the only part that changes on a reload.
+
+A `WeakReference` to the `AssemblyLoadContext` proves nothing about an unload:
+the context object is ordinary garbage and is collected with or without one.
+Watch the loaded `Assembly` instead, and pair the probe with a control that keeps
+a delegate alive and asserts the image stays alive.
 
 Compilation diagnostics are logged with the area file, mob vnum, and program
 vnum. A failed program is disabled for that area; other programs still load.
@@ -358,8 +375,10 @@ Failures never take down the loop.
   output and state changes. `MobProgCompilerTests` runs a program against a
   recording `IProgRuntime`, so a test states what the program asked for rather
   than what it printed.
-- Reload tests: load, unload, force GC, verify the context is collectible and
-  no strong references remain.
+- Reload tests: load, unload, force GC, verify the image is collectible and no
+  strong references remain. `MobProgAssemblyLoadContextTests` pairs the unload
+  probe with a control that holds a delegate and asserts the image survives, so
+  the probe cannot pass by measuring nothing.
 - Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
   throwing, and report the programs that use unsupported checks.
 

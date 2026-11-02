@@ -2832,3 +2832,26 @@ cached between calls, so an area reload cannot observe a tree from a previous bu
 2026-11-01: [Verified] - `MobProgCompilerTests` runs fourteen cases over emitted assemblies, including
 an assertion that the image is a real PE file and one that binding a vnum the image does not hold throws
 by name. Build clean, 3431 tests.
+2026-11-01: [Implemented] - `MobProgAssemblyLoadContext` and `MobProgAssembly` close the loading
+half of the transpiler chain. A compiled image goes into a context of its own with
+`isCollectible: true`, `Bind(vnum)` hands back the program's delegate from a per-image cache, and
+`Unload` drops that cache and the context so a reload can replace it. `MobProgAssemblyLoadContextTests`
+runs an image through the context against the host's own types and proves the image is collected
+after an unload.
+2026-11-01: [Architectural Decision] - The collectible context resolves nothing. `Load` answers null
+for every reference, which hands `ProgContext`, `IProgRuntime`, and the check enums to the default
+context. Only the generated image lives in the collectible one, and that is deliberate: a second copy
+of `RotMud.Core` in this context would be a different `ProgContext` type, and the delegate the host
+binds would not be callable with the context the host passes. The unload is worth having only for the
+part that changes on every reload.
+2026-11-01: [Architectural Decision] - Unloading belongs to a handle, not to the context. A bound
+delegate keeps its method's assembly alive, so a context that still has one can never be collected;
+`MobProgAssembly.Unload` therefore clears the delegate cache before unloading the context, and
+`Bind` refuses to answer afterwards. This is the object 5.6 drops when an area is reloaded, rather
+than a raw `AssemblyLoadContext` that a caller could unload while still holding delegates into it.
+2026-11-01: [Verified] - The unload probe had to be rebuilt, and the finding is worth more than the
+test. A `WeakReference` to the `AssemblyLoadContext` is no evidence at all: the context object is
+ordinary garbage and is collected with or without an unload, so the first probe passed, and its
+control failed, with no unload involved. The tests now watch the loaded `Assembly`, which a live
+delegate does pin, and pair the probe with a control that keeps a delegate alive and asserts the
+image stays alive; nine cases, run repeatedly without a flake. Build clean, 3440 tests.
