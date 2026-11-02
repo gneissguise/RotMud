@@ -71,6 +71,39 @@ Run the benchmarks (always in Release):
 dotnet run -c Release --project benchmarks/RotMud.Benchmarks
 ```
 
+### The local `.env` file
+
+A server started from `src/RotMud.Server` (which is the content root, so that is where the file
+goes) reads a `.env` beside it at startup. Every `KEY=VALUE` line sets a process variable that is
+not already defined, so a real environment always wins. It is git-ignored: copy the committed
+`.env.example` from the repository root and fill in what you need.
+
+```
+cp .env.example src/RotMud.Server/.env
+```
+
+The one key it ships with is `ADMIN_PASS`, the password of a development-only `admin` account for
+the C# session:
+
+```
+ASPNETCORE_ENVIRONMENT=Development \
+RotMud__Repl__Enabled=true \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+
+# other terminal
+nc 127.0.0.1 4040
+Name: admin
+Password: <whatever ADMIN_PASS holds>
+> Self!.Level
+110
+```
+
+That account exists only in the Development environment, only while `ADMIN_PASS` is set, and only
+for the session: it is a transient Implementor that joins the world on login and leaves it on quit,
+so nothing is written to the character store. Anywhere else it is refused exactly as an unknown
+name is, and a startup warning says the value is being ignored. `docs/operations/runbook.md` has the
+operator side, and `docs/scripting/repl-guide.md` the session itself.
+
 ## VS Code tasks
 
 Run `Tasks: Run Task` and pick one of:

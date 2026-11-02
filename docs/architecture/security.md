@@ -65,6 +65,14 @@ Rules the gate keeps:
 - Refusals are logged with the peer, the name, and the attempt number. The
   password is never logged, echoed, or written back.
 
+One exception exists, and it is narrow on purpose: when `ADMIN_PASS` is set and
+`IHostEnvironment.IsDevelopment()` is true, the name `admin` opens a session with
+that password and gets a transient Implementor that is built at login and released
+when the session ends. Staging and Production refuse it, the value is never
+stored, and a stored or in-play character of that name is never shadowed. The
+rules above are otherwise unchanged, which is what keeps the exception from
+becoming a second code path a deployment could inherit.
+
 ## 3. Authorization
 
 ### Trust and levels

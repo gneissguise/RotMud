@@ -10,7 +10,12 @@ namespace RotMud.Tests;
 /// A world with characters already in play, which is what a REPL login has to find: the session
 /// attaches to a live character rather than hydrating one.
 /// </summary>
-internal sealed class ReplFixtures
+/// <remarks>
+/// The fixture drains the world's action queue on a background task, because the development account
+/// is built on the pulse loop and a session queues its submissions there too. Without it, a login
+/// that queues and awaits would wait forever.
+/// </remarks>
+internal sealed class ReplFixtures : IDisposable
 {
     /// <summary>The account name the fixture's immortal signs in with.</summary>
     public const string AccountName = "tester";
@@ -19,6 +24,8 @@ internal sealed class ReplFixtures
     public const string Password = "correct horse";
 
     private readonly List<DescriptorData> _descriptors = [];
+    private readonly CancellationTokenSource _pulseStopping = new();
+    private readonly Task _pulse;
 
     public ReplFixtures()
     {
@@ -34,6 +41,8 @@ internal sealed class ReplFixtures
         Authenticator.Add(AccountName, Password);
         Authenticator.Add("mortal", Password);
         Authenticator.Add("offline", Password);
+
+        _pulse = Task.Run(PumpAsync);
     }
 
     public MudWorld World { get; }
@@ -53,13 +62,66 @@ internal sealed class ReplFixtures
 
     public FakeAuthenticator Authenticator { get; } = new();
 
-    /// <summary>Builds the gate a listener would use.</summary>
+    /// <summary>Builds the gate a listener would use, with the development account inert.</summary>
     /// <param name="timeout">Login timeout, defaulted to the shipped one.</param>
-    public ReplLogin CreateLogin(TimeSpan? timeout = null) => new(
+    public ReplLogin CreateLogin(TimeSpan? timeout = null) =>
+        CreateLogin(DevelopmentAccount(password: null), timeout);
+
+    /// <summary>Builds the gate around a given development account.</summary>
+    /// <param name="admin">The development account the gate consults.</param>
+    /// <param name="timeout">Login timeout, defaulted to the shipped one.</param>
+    public ReplLogin CreateLogin(DevelopmentAdmin admin, TimeSpan? timeout = null) => new(
         Authenticator,
         Sessions,
+        admin,
         new ReplOptions { LoginTimeout = timeout ?? TimeSpan.FromSeconds(30) },
         NullLogger<ReplLogin>.Instance);
+
+    /// <summary>Builds the development account, disabled unless a password is given.</summary>
+    /// <param name="password">Configured password, or null to leave the account off.</param>
+    /// <param name="isDevelopment">Whether the host environment is Development.</param>
+    public DevelopmentAdmin DevelopmentAccount(string? password, bool isDevelopment = true) =>
+        new(World, Room.Vnum, password, isDevelopment);
+
+    /// <summary>Puts a staff character named <c>admin</c> in play, for the shadowing case.</summary>
+    public Character PlayAdmin() => Play(DevelopmentAdmin.Name, Levels.Implementor);
+
+    /// <summary>Runs the queued work the way a pulse would.</summary>
+    public int Drain() => World.DrainActions();
+
+    public void Dispose()
+    {
+        _pulseStopping.Cancel();
+
+        try
+        {
+            _pulse.GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            // The pulse was asked to stop, which is what disposing means.
+        }
+
+        _pulseStopping.Dispose();
+    }
+
+    private async Task PumpAsync()
+    {
+        try
+        {
+            while (!_pulseStopping.IsCancellationRequested)
+            {
+                if (World.DrainActions() == 0)
+                {
+                    await Task.Delay(2, _pulseStopping.Token).ConfigureAwait(false);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Disposal, as above.
+        }
+    }
 
     /// <summary>Places a character, gives it a connection, and puts both in play.</summary>
     private Character Play(string name, int level)

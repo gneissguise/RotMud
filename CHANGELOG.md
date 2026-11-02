@@ -40,6 +40,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Immortal` and above who is already in play gets that far. Three failures, or thirty seconds at
   the prompts, close the connection; a refusal is one line whatever went wrong; and a character
   who leaves the world takes the session with them.
+- A development-only `admin` account opens that session before anyone has an immortal character.
+  It needs `ADMIN_PASS`, and it works only in the Development environment: the login builds a
+  transient Implementor, joins it to the world, and drops it when the session ends, so nothing is
+  saved and no `admin` row can outlive the run. Anywhere else the name is refused like any other
+  unknown account, and the startup log says the value is being ignored.
+- A local `.env` file beside the server is read at startup. Each `KEY=VALUE` line sets a variable
+  that is not already defined, so a real environment always wins; `#` lines, blank lines, `export`,
+  and quotes are understood, and a malformed line is reported by line number without its content.
+  `.env` is git-ignored and `.env.example` shows the shape.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -3166,3 +3175,55 @@ gets `Too many attempts. Session closed.` followed by EOF, with each refusal in 
 the peer and the attempt number. The positive half of the probe is still owed, because the
 development character store holds no staff account to attach to; 7.6's `admin` account is what
 makes it reachable. The suite stands at 3602, build clean with no warnings.
+2026-11-02: [Implemented] - A `.env` beside the content root is read at startup, before any option
+binds. `DotEnv.Load` sets each `KEY=VALUE` only when that variable is not already defined, so a real
+environment always wins and a container or CI secret is never shadowed by a file that happens to be
+lying beside the binary. Blank lines and whole-line `#` comments are skipped, a leading `export ` is
+tolerated because half the shell examples in the world write it, one layer of matching quotes is
+stripped, and a value may be empty because `.env.example` documents `ADMIN_PASS=` that way. A line
+that cannot be read is a startup warning that names the line number and never the content: a value
+leaked into a log line would defeat the file's only purpose. `.gitignore` gains `.env` and a
+committed `.env.example` shows the shape without a secret in the tree.
+2026-11-02: [Implemented] - The development-only `admin` account. A developer usually has no
+immortal character and the store they are working against has none, so one environment gets an
+exception: with `ADMIN_PASS` set and `IHostEnvironment.IsDevelopment()` true, the name `admin` opens
+a REPL session with that password and nothing else. `DevelopmentAdmin` builds a transient
+`Levels.Implementor` in `RotMud:StartRoomVnum`, joins it to the world the way a login does, and
+releases it when the session ends, so no `admin` document can survive to be honoured by a later
+deployment; the health endpoint shows the world count 2803 to 2804 and back to 2803 across one
+session. The character is attached on the pulse loop through `EnqueueAction` rather than on the
+socket thread, because building it there would race every handler that walks the character list. A
+stored or in-play character named `admin` is never shadowed, two development sessions cannot
+overlap, and the password is compared with `TokenComparer` and never written to a log or exposed to
+`ScriptGlobals`. `ReplLogin` now hands back a `ReplOperator` record instead of a bare character,
+because only the caller knows when the session ends and only the gate knows whether the character
+was made for it; `ReplServer` releases it in a `finally`.
+2026-11-02: [Architectural Decision] - The environment name is the boundary for the development
+account, not a configuration flag. `ADMIN_PASS` is honoured only in exactly `Development`, so
+Staging counts as deployed even though it is not Production, and a host that sets the value anyway
+gets a startup warning saying it is ignored. The alternative, a `RotMud:AllowAdminLogin` switch,
+would have let a deployment opt in by accident with one line of configuration; keying on the
+environment name means it cannot be enabled by anything but the operator's deliberate choice of
+environment. Second decision: the account is a transient character rather than a stored one. A
+persisted `admin` row would be a staff account with a configuration password, which is the worst of
+both worlds: no rotation, no audit, and it would survive into a deployment that honours the
+setting. A character built at login and dropped at logout cannot outlive the run that made it.
+Third: `ADMIN_PASS` is mapped onto `RotMud:AdminPassword` in `Program.cs` rather than read directly
+by the login, and only when that option is empty, so the `.env` name stays short while a deployment
+that uses `RotMud__AdminPassword` remains in charge of its own configuration.
+2026-11-02: [Verified] - `DotEnvTests`, six cases: a pair is read into the environment, comments and
+blanks and `export` and quotes are all understood (including the trailing `#` that is part of a
+value, because only whole lines are comments), an absent file changes nothing, a malformed line is
+reported by number with neither its content nor the file's other values in the warning, a variable
+the environment already defines wins, and an empty value is still a pair. `ReplLoginTests` grows to
+20 cases with the development account: a transient Implementor opens in Development and is placed
+in the start room, an unset or empty password enables nothing and falls through to the ordinary
+path, only the Development environment name may open it (Staging and Production refuse it), a near
+miss in the password is refused, the character leaves the world and the slot frees on release, a
+second development session is refused while one is open, and a staff character named `admin` is not
+shadowed. A live probe on a real server, in three halves: `admin` with the environment's
+`ADMIN_PASS` opened a session whose `Self!.Level` answered 110 and whose world count went from 2803
+to 2804 and back on `:quit` while `storedCharacters` stayed 0; with that variable removed, the file
+supplied the password and the startup log said `Loaded 1 variables from .env.`; and the same build
+under `ASPNETCORE_ENVIRONMENT=Production` refused `admin` and warned that the value was being
+ignored. The suite stands at 3617, build clean with no warnings.

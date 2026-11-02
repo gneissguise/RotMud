@@ -44,6 +44,16 @@ public sealed class ServerOptions
     public int StartRoomVnum { get; set; } = 3001;
 
     /// <summary>
+    /// Password of the development-only <c>admin</c> REPL account, from <c>ADMIN_PASS</c>.
+    /// </summary>
+    /// <remarks>
+    /// Empty means the account does not exist. It is honoured only when the host environment is
+    /// Development, so a deployment that sets it anyway is refused and told so at startup.
+    /// <c>docs/operations/runbook.md</c> records the rule.
+    /// </remarks>
+    public string AdminPassword { get; set; } = "";
+
+    /// <summary>
     /// The loopback C# session, bound from <c>RotMud:Repl</c>. Off unless an operator asks for it,
     /// because the listener evaluates code inside the running world.
     /// </summary>

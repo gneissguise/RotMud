@@ -190,13 +190,10 @@ public class ReplServerTests
         Assert.Equal(1, session.Server.SessionCount);
     }
 
-    /// <summary>One listener, one client, and the pulse that runs their submissions.</summary>
+    /// <summary>One listener and one client, over a fixture that drains the world's queue.</summary>
     private sealed class Harness : IAsyncDisposable
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
-
-        private readonly CancellationTokenSource _pulseStopping = new();
-        private readonly Task _pulse;
 
         private Harness(
             ReplFixtures fixture,
@@ -210,7 +207,6 @@ public class ReplServerTests
             Client = client;
             Reader = reader;
             Writer = writer;
-            _pulse = Task.Run(PumpAsync);
         }
 
         public ReplFixtures Fixture { get; }
@@ -316,36 +312,9 @@ public class ReplServerTests
             Client.Dispose();
 
             await Server.DisposeAsync();
-            await _pulseStopping.CancelAsync();
 
-            try
-            {
-                await _pulse;
-            }
-            catch (OperationCanceledException)
-            {
-                // The pulse was asked to stop, which is what disposing means.
-            }
-
-            _pulseStopping.Dispose();
-        }
-
-        private async Task PumpAsync()
-        {
-            try
-            {
-                while (!_pulseStopping.IsCancellationRequested)
-                {
-                    if (Fixture.World.DrainActions() == 0)
-                    {
-                        await Task.Delay(2, _pulseStopping.Token);
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Disposal, as above.
-            }
+            // The fixture owns the pulse that ran the sessions' submissions, so it outlives them.
+            Fixture.Dispose();
         }
 
         private static async Task<string?> Read(StreamReader reader)

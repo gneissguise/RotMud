@@ -29,6 +29,9 @@ BenchmarkDotNet.Artifacts/
 *.db-wal
 *.db-shm
 
+# Local secrets read at startup. .env.example is committed and shows the shape.
+.env
+
 # ROT runtime data (original C engine)
 ROT1_4Src/player/
 ROT1_4Src/log/

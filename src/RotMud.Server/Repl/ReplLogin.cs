@@ -6,6 +6,11 @@ using RotMud.Server.Net;
 
 namespace RotMud.Server.Repl;
 
+/// <summary>The character a session was opened for, and whether it exists only for the session.</summary>
+/// <param name="Character">The operator's character.</param>
+/// <param name="Transient">True for the development account, whose character is built and dropped.</param>
+public readonly record struct ReplOperator(Character Character, bool Transient);
+
 /// <summary>
 /// The name and password gate in front of a loopback C# session.
 /// </summary>
@@ -52,27 +57,32 @@ public sealed class ReplLogin
 
     private readonly ILoginAuthenticator _authenticator;
     private readonly SessionRegistry _sessions;
+    private readonly DevelopmentAdmin _admin;
     private readonly ReplOptions _options;
     private readonly ILogger<ReplLogin> _logger;
 
     /// <summary>Creates the gate.</summary>
     /// <param name="authenticator">The same password check the game's login flow uses.</param>
     /// <param name="sessions">Where the live character behind a name is found.</param>
+    /// <param name="admin">The development account, which is inert unless it was configured.</param>
     /// <param name="options">Attempt limit and timeout.</param>
     /// <param name="logger">Where attempts and refusals are recorded.</param>
     public ReplLogin(
         ILoginAuthenticator authenticator,
         SessionRegistry sessions,
+        DevelopmentAdmin admin,
         ReplOptions options,
         ILogger<ReplLogin> logger)
     {
         ArgumentNullException.ThrowIfNull(authenticator);
         ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(admin);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
         _authenticator = authenticator;
         _sessions = sessions;
+        _admin = admin;
         _options = options;
         _logger = logger;
     }
@@ -83,7 +93,7 @@ public sealed class ReplLogin
     /// <param name="peer">The client's address, for the log only.</param>
     /// <param name="cancellationToken">Stops the wait when the host shuts down.</param>
     /// <returns>The character the session belongs to, or null when it must not open.</returns>
-    public async ValueTask<Character?> RunAsync(
+    public async ValueTask<ReplOperator?> RunAsync(
         TextReader reader,
         TextWriter writer,
         string peer,
@@ -110,27 +120,19 @@ public sealed class ReplLogin
 
                 string trimmed = name.Trim();
 
-                if (trimmed.Length == 0
-                    || password.Length == 0
-                    || !await VerifyAsync(trimmed, password, phase.Token).ConfigureAwait(false))
+                if (trimmed.Length == 0 || password.Length == 0)
                 {
                     await RefuseAsync(writer, peer, trimmed, attempt).ConfigureAwait(false);
                     continue;
                 }
 
-                if (Resolve(trimmed) is not Character operatorCharacter)
+                if (await SignInAsync(writer, peer, trimmed, password, attempt, phase.Token).ConfigureAwait(false)
+                    is not ReplOperator signedIn)
                 {
-                    await RefuseAsync(writer, peer, trimmed, attempt).ConfigureAwait(false);
                     continue;
                 }
 
-                _logger.LogInformation(
-                    "REPL session opened for {Name} at trust {Trust} from {Peer}.",
-                    operatorCharacter.Name,
-                    TrustResolver.Resolve(operatorCharacter),
-                    peer);
-
-                return operatorCharacter;
+                return signedIn;
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -158,6 +160,80 @@ public sealed class ReplLogin
         await WriteLineAsync(writer, TooManyAttempts).ConfigureAwait(false);
 
         return null;
+    }
+
+    /// <summary>Releases a session's character, when it was made for the session alone.</summary>
+    /// <param name="operatorRef">What <see cref="RunAsync"/> returned.</param>
+    public void Release(ReplOperator operatorRef)
+    {
+        if (operatorRef.Transient)
+        {
+            _admin.Release(operatorRef.Character);
+        }
+    }
+
+    /// <summary>Reads one attempt and answers with the operator, or with a refusal.</summary>
+    private async ValueTask<ReplOperator?> SignInAsync(
+        TextWriter writer,
+        string peer,
+        string name,
+        string password,
+        int attempt,
+        CancellationToken cancellationToken)
+    {
+        if (_admin.IsEnabled && name.Equals(DevelopmentAdmin.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            return await SignInAsDevelopmentAdminAsync(writer, peer, name, password, attempt, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (!await VerifyAsync(name, password, cancellationToken).ConfigureAwait(false)
+            || Resolve(name) is not Character character)
+        {
+            await RefuseAsync(writer, peer, name, attempt).ConfigureAwait(false);
+            return null;
+        }
+
+        _logger.LogInformation(
+            "REPL session opened for {Name} at trust {Trust} from {Peer}.",
+            character.Name,
+            TrustResolver.Resolve(character),
+            peer);
+
+        return new ReplOperator(character, Transient: false);
+    }
+
+    /// <summary>Reads one attempt against the development account.</summary>
+    private async ValueTask<ReplOperator?> SignInAsDevelopmentAdminAsync(
+        TextWriter writer,
+        string peer,
+        string name,
+        string password,
+        int attempt,
+        CancellationToken cancellationToken)
+    {
+        if (!_admin.Matches(name, password))
+        {
+            await RefuseAsync(writer, peer, name, attempt).ConfigureAwait(false);
+            return null;
+        }
+
+        // A staff character of that name is never shadowed: the development account is refused
+        // rather than the player being made invisible to it.
+        if (_sessions.TryGetPlayingByCharacterName(name, out _)
+            || await _admin.OpenAsync(cancellationToken).ConfigureAwait(false) is not Character character)
+        {
+            await RefuseAsync(writer, peer, name, attempt).ConfigureAwait(false);
+            return null;
+        }
+
+        _logger.LogWarning(
+            "REPL session opened for the development account {Name} at trust {Trust} from {Peer}; its character is never saved.",
+            character.Name,
+            TrustResolver.Resolve(character),
+            peer);
+
+        return new ReplOperator(character, Transient: true);
     }
 
     /// <summary>Finds the live character behind a name, when it is staff.</summary>

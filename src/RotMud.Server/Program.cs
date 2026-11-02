@@ -11,6 +11,24 @@ using RotMud.Server.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+// A .env beside the content root is the developer's way to hand the process a secret without
+// putting it in a shell profile or the repository. It is read before anything binds, and it never
+// overwrites a variable the environment already defines.
+DotEnvResult dotEnv = DotEnv.Load(builder.Environment.ContentRootPath);
+
+if (dotEnv.Applied > 0)
+{
+    builder.Configuration.AddEnvironmentVariables();
+}
+
+// .env spells the development password ADMIN_PASS. The options surface stays under RotMud, so the
+// one name is joined to the other here rather than in the binder.
+if (builder.Configuration["ADMIN_PASS"] is { Length: > 0 } adminPass
+    && string.IsNullOrEmpty(builder.Configuration[$"{ServerOptions.SectionName}:AdminPassword"]))
+{
+    builder.Configuration[$"{ServerOptions.SectionName}:AdminPassword"] = adminPass;
+}
+
 // The options are resolved from the finished configuration rather than bound here, because
 // sources a test host adds are merged after CreateBuilder returns. A singleton rather than a
 // bound copy keeps one instance for the whole process.
@@ -65,11 +83,18 @@ builder.Services.AddSingleton<PasswordFlow>();
 
 // The loopback C# session. Each client logs in with an immortal account, gets its own ScriptHost
 // over the one world, and its Announce global reaches the staff channel through the wiznet
-// broadcaster, because this is the only layer that can see both.
+// broadcaster, because this is the only layer that can see both. The development account is a
+// transient character in Development, and it is inert everywhere else.
 builder.Services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Repl);
+builder.Services.AddSingleton(sp => new DevelopmentAdmin(
+    sp.GetRequiredService<MudWorld>(),
+    sp.GetRequiredService<ServerOptions>().StartRoomVnum,
+    sp.GetRequiredService<ServerOptions>().AdminPassword,
+    builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton(sp => new ReplLogin(
     sp.GetRequiredService<ILoginAuthenticator>(),
     sp.GetRequiredService<SessionRegistry>(),
+    sp.GetRequiredService<DevelopmentAdmin>(),
     sp.GetRequiredService<ReplOptions>(),
     sp.GetRequiredService<ILogger<ReplLogin>>()));
 builder.Services.AddSingleton(sp => new ReplServer(
@@ -138,10 +163,36 @@ builder.Services.AddHostedService<PulseLoopService>();
 
 WebApplication app = builder.Build();
 
-if (app.Services.GetRequiredService<ServerOptions>().AllowAnyLogin && !app.Environment.IsDevelopment())
+foreach (string warning in dotEnv.Warnings)
+{
+    app.Logger.LogWarning("{Warning}", warning);
+}
+
+if (dotEnv.Applied > 0)
+{
+    app.Logger.LogInformation("Loaded {Count} variables from {File}.", dotEnv.Applied, DotEnv.FileName);
+}
+
+ServerOptions options = app.Services.GetRequiredService<ServerOptions>();
+
+if (options.AllowAnyLogin && !app.Environment.IsDevelopment())
 {
     app.Logger.LogWarning(
         "RotMud:AllowAnyLogin is enabled outside Development; every login is accepted with a transient character that is never saved.");
+}
+
+if (options.AdminPassword.Length > 0)
+{
+    if (app.Environment.IsDevelopment())
+    {
+        app.Logger.LogWarning(
+            "The development admin account is enabled: `admin` opens a C# session as a transient Implementor that is never saved.");
+    }
+    else
+    {
+        app.Logger.LogWarning(
+            "RotMud:AdminPassword is set outside Development, where the admin account is refused; the value is being ignored. Unset it unless this host is meant to be Development.");
+    }
 }
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebConstants.PingInterval });

@@ -228,16 +228,16 @@ public sealed class ReplServer : IAsyncDisposable
             using (reader)
             using (writer)
             {
-                Character? operatorCharacter = await _login
+                ReplOperator? signedIn = await _login
                     .RunAsync(reader, writer, peer, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (operatorCharacter is null)
+                if (signedIn is not ReplOperator operatorRef)
                 {
                     return;
                 }
 
-                ReplSession session = new(_sessionFactory(operatorCharacter), reader, writer);
+                ReplSession session = new(_sessionFactory(operatorRef.Character), reader, writer);
 
                 try
                 {
@@ -250,6 +250,12 @@ public sealed class ReplServer : IAsyncDisposable
                 catch (IOException failure)
                 {
                     _logger.LogDebug(failure, "A REPL session ended with a socket fault.");
+                }
+                finally
+                {
+                    // The development account's character exists for this session alone, so it
+                    // leaves the world with it. A real operator's character stays where it is.
+                    _login.Release(operatorRef);
                 }
             }
         }

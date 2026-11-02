@@ -60,6 +60,7 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Repl:MaxSessions` | `4` | Sessions the listener allows at once |
 | `RotMud:Repl:MaxLoginAttempts` | `3` | Name and password tries per connection before it is closed |
 | `RotMud:Repl:LoginTimeout` | `00:00:30` | How long a connection may sit at the login prompts |
+| `RotMud:AdminPassword` | empty | Password of the development-only `admin` account; from `ADMIN_PASS` |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
@@ -83,6 +84,45 @@ seconds at the prompts close it too, and a refusal is always the single line
 `Login refused.` Sign the character in to the game first; there is no way to
 hydrate a character from the socket. Refusals are logged at warning level with
 the peer, the name, and the attempt number, never with the password.
+
+### The local `.env` file and the development `admin` account
+
+A `.env` in the content root (`src/RotMud.Server` when started with `dotnet run`)
+is read at startup, before the options bind. Each `KEY=VALUE` line sets a process
+variable that is not already defined, so a real environment always wins and a
+container or CI secret is never overwritten. Blank lines and `#` lines are
+skipped, a leading `export ` is tolerated, one layer of quotes is stripped, and a
+malformed line is warned about by line number and never by content. `.env` is
+git-ignored; `.env.example` at the repository root shows the shape.
+
+The one key it ships with is `ADMIN_PASS`, which turns on a development-only
+`admin` account for the C# session:
+
+```bash
+# .env
+ADMIN_PASS=a password nobody else has
+```
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development RotMud__Repl__Enabled=true \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+
+nc 127.0.0.1 4040        # Name: admin, then the password
+```
+
+It is honoured only when three things hold: `ADMIN_PASS` is set and non-empty, the
+host environment is exactly `Development`, and the listener is enabled. Staging
+counts as deployed, so it is refused there just as it is in Production, and a
+startup warning says the value is being ignored. The password is compared with
+`TokenComparer`, never written to a log, and never readable from inside a
+session.
+
+The account is not a stored character. Login builds a transient Implementor named
+`admin` in `RotMud:StartRoomVnum`, joins it to the world the way a login does, and
+drops it when the session ends, so no `admin` row can survive to be honoured by a
+later deployment. A stored or in-play character of that name is never shadowed:
+the development login is refused instead, and only one development session may be
+open at a time.
 
 Relative area paths are resolved against the repository root, found by walking up
 from the content root until `RotMud.slnx` is present.

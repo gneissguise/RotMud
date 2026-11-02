@@ -100,6 +100,30 @@ password and returns a transient character. The rank gate and the in-play rule
 still apply, so a development session can only attach to a staff character who is
 already logged in.
 
+### 2.1.1 The development `admin` account
+
+A developer usually has no immortal character, so one environment gets an
+exception. With `ADMIN_PASS` set (in a `.env` beside the content root, or in the
+environment) **and** the host environment exactly `Development`, the name `admin`
+opens a session with that password and nothing else:
+
+- The character is a transient `Levels.Implementor` (110) built in
+  `RotMud:StartRoomVnum`, joined to the world the way a login joins one, and
+  released when the session ends. It is never saved, so no `admin` row can survive
+  to be honoured by a deployment that would accept it.
+- A stored or in-play character named `admin` is never shadowed; the development
+  login is refused instead. One development session at a time.
+- Staging counts as deployed: any environment name other than `Development`
+  refuses the account exactly as it refuses an unknown name, and the startup log
+  says the value is being ignored.
+- The password is compared with `TokenComparer`, so a guess costs the same however
+  wrong it is, and it never reaches a log line or anything `ScriptGlobals` can
+  read.
+
+Everything else about the session is unchanged: same gate, same attempts, same
+timeout, same pulse-bound submissions. The point is to exercise the production
+path, not to take a shortcut around it.
+
 ## 2.2 The wire protocol
 
 One line per write, once the session is open:
@@ -387,14 +411,22 @@ Rules:
   an open session, and the listener reports the port it bound. Each case runs a
   pulse of its own, because a session queues its submissions on the world's
   action queue rather than compiling them on the socket's thread.
-- `ReplLoginTests` (11 cases, 7.5): the right password and an immortal name open
+- `ReplLoginTests` (20 cases, 7.5 and 7.6): the right password and an immortal name open
   the session, nothing but the prompts is written before a credential is
   accepted, an unused name and a wrong password are indistinguishable, a mortal
   with the right password is refused, a credential that verifies but is not in
   play is refused, the third failure closes the connection, a blank name is an
   attempt and never reaches the authenticator, the password is never written
   back, a failure can be followed by a success, a login that sits at the prompt
-  times out, and a shutdown during the login closes without blaming the clock.
+  times out, a shutdown during the login closes without blaming the clock, and
+  the development account's cases: a transient Implementor in the start room,
+  nothing when the password is unset or empty, only the Development environment
+  name, a near miss refused, the character released and the slot freed, a second
+  development session refused, and a staff `admin` never shadowed.
+- `DotEnvTests` (6 cases, 7.6): a pair is read into the environment, comments and
+  blanks and `export` and quotes are understood, an absent file changes nothing, a
+  malformed line is reported by number without its content, a variable the
+  environment already defines wins, and an empty value is still a pair.
 - `EvalCommandTests` (16 cases, 7.3): nothing runs until the pulse drains, an
   expression prints its value on the next pulse, a definition prints nothing,
   state survives from one `eval` to the next, a compile error and a faulting line
@@ -413,13 +445,15 @@ Rules:
   session is not another's. The affinity cases read the thread id on the thread
   itself and compare against a dedicated thread, which is never a pool thread, so
   they do not depend on how the runner schedules its work.
-- Live probe (7.5): a loopback connection is answered with `Name: ` and nothing
+- Live probe (7.5 and 7.6): a loopback connection is answered with `Name: ` and nothing
   else, an unknown name and a wrong password get the same single refusal, and the
   third attempt gets `Too many attempts. Session closed.` before the socket
-  closes. The positive half, an accepted login evaluating a line, is covered by
-  the unit tests only: the development store holds no staff account, so there is
-  no character in play to attach to. Milestone 7.6's development `admin` account
-  is what makes that probe possible.
+  closes. The positive half came with 7.6's development account: `admin` opened a
+  session whose `Self!.Level` answered 110, joined the world for the length of
+  that session and left it on `:quit` with `storedCharacters` still zero; the
+  file's `ADMIN_PASS` worked once the environment's copy was removed; and the same
+  build under `ASPNETCORE_ENVIRONMENT=Production` refused the account and warned
+  that the value was ignored.
 - Integration probe: with the corpus loaded, a level-110 listener subscribed to
   `wiznet`, a loopback session that captured the pulse drain's thread id, and the
   same id read back through `eval`. The announcement made from the socket reached
