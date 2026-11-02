@@ -53,6 +53,9 @@ public class CharacterSaveDataTests
             Group = 5,
             InvisLevel = 0,
             IncogLevel = 0,
+            Conditions = [12, 30, 48, 7],
+            Wimpy = 25,
+            SavingThrow = -10,
             Currency = new Currency(2, 35, 90),
         };
 
@@ -105,6 +108,9 @@ public class CharacterSaveDataTests
         Assert.Equal("Ameroth fades into the shadows.", save.BamfOut);
         Assert.Equal(3502, save.GotoPoint);
         Assert.Equal(Character.RerollTier, save.Tier);
+        Assert.Equal([12, 30, 48, 7], save.Conditions);
+        Assert.Equal(25, save.Wimpy);
+        Assert.Equal(-10, save.SavingThrow);
         Assert.Equal(StoredAt, save.SavedAt);
     }
 
@@ -142,6 +148,9 @@ public class CharacterSaveDataTests
         Assert.Equal(original.BamfIn, restored.BamfIn);
         Assert.Equal(original.BamfOut, restored.BamfOut);
         Assert.Equal(original.GotoPoint, restored.GotoPoint);
+        Assert.Equal(original.Conditions, restored.Conditions);
+        Assert.Equal(original.Wimpy, restored.Wimpy);
+        Assert.Equal(original.SavingThrow, restored.SavingThrow);
         Assert.Equal(99, restored.Id);
     }
 
@@ -224,6 +233,51 @@ public class CharacterSaveDataTests
         Assert.Equal(save.PermStats, reloaded.PermStats);
         Assert.All(reloaded.ModStats, value => Assert.Equal(0, value));
         Assert.Contains("\"nameNormalized\":\"ameroth\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Json_RoundTripsTheConditionCountersAndTheCombatSettings()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt);
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.Equal([12, 30, 48, 7], reloaded.Conditions);
+        Assert.Equal(25, reloaded.Wimpy);
+        Assert.Equal(-10, reloaded.SavingThrow);
+        Assert.Contains("\"conditions\":[12,30,48,7]", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ApplyTo_ReplacesAConditionArrayOfTheWrongLength()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            Conditions = [5],
+        };
+
+        Character restored = new(1, "Ameroth");
+        save.ApplyTo(restored);
+
+        // The slots the body did not carry keep a new character's counters, so a short array
+        // cannot log somebody in starving.
+        Assert.Equal([5, Conditions.StartingValue, Conditions.StartingValue, Conditions.StartingValue], restored.Conditions);
+    }
+
+    [Fact]
+    public void ApplyTo_ClampsStoredCountersToTheDomainRange()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            Conditions = [70, -3, 48, 20],
+        };
+
+        Character restored = new(1, "Ameroth");
+        save.ApplyTo(restored);
+
+        Assert.Equal([Conditions.Maximum, Conditions.Minimum, 48, 20], restored.Conditions);
     }
 
     [Fact]

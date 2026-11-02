@@ -36,9 +36,11 @@ public sealed record CharacterSaveData
     /// <summary>Current schema version of the document body.</summary>
     /// <remarks>
     /// Version 2 is the first real shape change: it records when the race bonus groups
-    /// became part of creation, so a body written before that gains them on load.
+    /// became part of creation, so a body written before that gains them on load. Version 3
+    /// carries the four condition counters that <c>Cnd</c> writes, which is the body that
+    /// predates <see cref="Conditions"/> here.
     /// </remarks>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
@@ -283,6 +285,31 @@ public sealed record CharacterSaveData
     /// <summary>Staff ghost level.</summary>
     public int GhostLevel { get; init; }
 
+    /// <summary>
+    /// The four condition counters, the <c>Cnd</c> key (<c>save.c:296</c>).
+    /// </summary>
+    /// <remarks>
+    /// Written as the source writes it, one number per <see cref="Conditions"/> slot in that
+    /// order: drunk, full, thirst, hunger. An absent array is a body that predates the key, and
+    /// <see cref="ApplyTo(Character)"/> reads it as a brand new character's counters rather than
+    /// as four zeroes, which would make every login hungry. The source-generated reader leaves an
+    /// absent member null despite the initialiser, so every reader pattern-matches instead of
+    /// dereferencing.
+    /// </remarks>
+    public int[] Conditions { get; init; } = [];
+
+    /// <summary>Wimp-out threshold, the <c>Wimp</c> key (<c>save.c:311</c>).</summary>
+    public int Wimpy { get; init; }
+
+    /// <summary>
+    /// Saving throw modifier, the <c>Save</c> key (<c>save.c:352</c>).
+    /// </summary>
+    /// <remarks>
+    /// A lower value is better, so the sign is the character's rather than an inverted one: the
+    /// document stores what <c>set char save</c> and a bless affect leave behind.
+    /// </remarks>
+    public int SavingThrow { get; init; }
+
     /// <summary>Current hit points.</summary>
     public short Hit { get; init; }
 
@@ -445,6 +472,9 @@ public sealed record CharacterSaveData
             InvisLevel = character.InvisLevel,
             IncogLevel = character.IncogLevel,
             GhostLevel = character.GhostLevel,
+            Conditions = [.. character.Conditions],
+            Wimpy = character.Wimpy,
+            SavingThrow = character.SavingThrow,
             Hit = character.Vitals.Hit,
             MaxHit = character.Vitals.MaxHit,
             Mana = character.Vitals.Mana,
@@ -652,6 +682,9 @@ public sealed record CharacterSaveData
         character.InvisLevel = InvisLevel;
         character.IncogLevel = IncogLevel;
         character.GhostLevel = GhostLevel;
+        character.Conditions = NormalizeConditions(Conditions);
+        character.Wimpy = Wimpy;
+        character.SavingThrow = SavingThrow;
 
         ref Vitals vitals = ref character.Vitals;
         vitals.Hit = Hit;
@@ -735,6 +768,35 @@ public sealed record CharacterSaveData
     /// </summary>
     /// <param name="character">Character being hydrated.</param>
     private void ApplyLearned(Character character) => character.LoadLearned(Learned);
+
+    /// <summary>
+    /// Pads, truncates, and clamps the stored counters to the four slots the domain keeps.
+    /// </summary>
+    /// <param name="conditions">Counters as they were stored, or null when the body has no key.</param>
+    /// <returns>An array of <see cref="RotMud.Core.Domain.Conditions.Count"/> counters.</returns>
+    /// <remarks>
+    /// Anything the array does not carry keeps the value a new character starts at, so a body
+    /// written before the key existed logs in full and slaked rather than starving.
+    /// </remarks>
+    private static int[] NormalizeConditions(int[]? conditions)
+    {
+        int[] normalized = RotMud.Core.Domain.Conditions.CreateDefault();
+
+        if (conditions is null)
+        {
+            return normalized;
+        }
+
+        for (int index = 0; index < normalized.Length && index < conditions.Length; index++)
+        {
+            normalized[index] = Math.Clamp(
+                conditions[index],
+                RotMud.Core.Domain.Conditions.Minimum,
+                RotMud.Core.Domain.Conditions.Maximum);
+        }
+
+        return normalized;
+    }
 
     /// <summary>
     /// Normalises a name into the login key: trimmed, then lowercased with the

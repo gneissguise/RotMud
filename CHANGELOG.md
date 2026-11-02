@@ -951,6 +951,10 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- Hunger, thirst, drunkenness, fullness, the wimp-out threshold, and the saving
+  throw now survive a logout. The save document carried none of the six, so a
+  character who ate until full logged back in hungry, a wimpy of twenty came back
+  at zero, and a saving throw the staff had set came back at its default.
 - Backstab and circle dealt a fraction of their damage. `one_hit` never applied the backstab
   and circle multipliers the source applies after the victim's state, so both skills landed as
   an ordinary blow. The figure is now the source's: two plus a level divisor, and a dagger
@@ -2692,3 +2696,18 @@ version numbers but no longer carries Spanish. `Modificado para uso en ROM 2.4b4
 Birdie (itoledo@ramses.centic.utem.cl)` read `Modified for use with ROM 2.4b4a` and `By Birdie
 (itoledo@ramses.centic.utem.cl)`, and `Version actual : 1.5a - Mar 9, 1997` reads `Current
 version : 1.5a - Mar 9, 1997`. The banner's own remark records why.
+2026-11-01: [Implemented] - `CharacterSaveData` carries the three `char_data` fields `fwrite_char`
+writes and the port never did: `Conditions` (`Cnd`, the four counters in the source's drunk, full,
+thirst, hunger order), `Wimpy` (`Wimp`), and `SavingThrow` (`Save`). `CurrentVersion` is 3.
+2026-11-01: [Implemented] - `SaveDataMigrator` gained its third step, which seeds the condition
+counters on a body that has none. A body that already carries them keeps them, because the counters
+are live state rather than a missing column: a character who logs in hungry stays hungry.
+2026-11-01: [Modified] - The condition array is read with a pattern rather than a dereference
+everywhere it is touched. `System.Text.Json`'s source-generated reader leaves an absent array
+member null even though the property initialises to an empty one, which is the same trap the
+absent `version` member has; a null or short array keeps the counters a new character starts at for
+the slots it does not fill, and each counter is clamped to the domain's 0 to 48 range.
+2026-11-01: [Verified] - A second login restores what the character logged out with.
+`LoginPersistenceTests.ASecondSessionRestoresTheHungerTheWimpAndTheSavingThrow` saves a hungry
+character with a wimp-out of twenty and a saving throw of minus fifteen, logs in again over a real
+SQLite file, and reads all three back. 3358 tests.

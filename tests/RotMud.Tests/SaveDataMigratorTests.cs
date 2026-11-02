@@ -97,6 +97,33 @@ public class SaveDataMigratorTests
     }
 
     [Fact]
+    public void AVersionTwoBodyGainsTheCountersANewCharacterStartsAt()
+    {
+        // A body written before the Cnd key existed carries no array at all, which must not load
+        // as a character who has never eaten.
+        CharacterSaveData document = Document(2) with { Conditions = [] };
+
+        Assert.True(SaveDataMigrator.TryPrepare(document, out CharacterSaveData prepared, out SaveDataRefusal refusal));
+
+        Assert.Equal(SaveDataRefusal.None, refusal);
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+        Assert.Equal(Conditions.CreateDefault(), prepared.Conditions);
+    }
+
+    [Fact]
+    public void ASteppedBodyKeepsTheCountersItAlreadyCarries()
+    {
+        // The counters are live state rather than a missing column, so a character who logs in
+        // hungry stays hungry however old the body is.
+        CharacterSaveData document = Document(2) with { Conditions = [0, 12, 0, 3] };
+
+        Assert.True(SaveDataMigrator.TryPrepare(document, out CharacterSaveData prepared, out SaveDataRefusal refusal));
+
+        Assert.Equal(SaveDataRefusal.None, refusal);
+        Assert.Equal([0, 12, 0, 3], prepared.Conditions);
+    }
+
+    [Fact]
     public void TheSourceGeneratedWriterStampsTheCurrentVersion()
     {
         string json = JsonSerializer.Serialize(

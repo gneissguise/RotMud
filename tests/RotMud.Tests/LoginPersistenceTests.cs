@@ -581,6 +581,36 @@ public class LoginPersistenceTests
     }
 
     [Fact]
+    public async Task ASecondSessionRestoresTheHungerTheWimpAndTheSavingThrow()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            Character character = first.Session.Character!;
+            character.Conditions = [0, 9, 0, 3];
+            character.Wimpy = 20;
+            character.SavingThrow = -15;
+
+            CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
+            Assert.True(await first.Repository.SaveAsync(save));
+        }
+
+        using Harness second = new(database, 3001);
+        await second.LoginAsync("Ameroth", "hunter2");
+
+        Character restored = second.Session.Character!;
+
+        // Hungry, thirsty, and a wimp-out they set: all three were reset at every login before
+        // the document carried them.
+        Assert.Equal([0, 9, 0, 3], restored.Conditions);
+        Assert.Equal(20, restored.Wimpy);
+        Assert.Equal(-15, restored.SavingThrow);
+    }
+
+    [Fact]
     public async Task ASecondSessionWithAWrongPasswordStaysAtTheNamePrompt()
     {
         using TempDatabase database = new();

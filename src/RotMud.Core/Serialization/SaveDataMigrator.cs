@@ -63,11 +63,19 @@ public static class SaveDataMigrator
     /// instead: a body written before the column existed lacks the skills a race grants, and
     /// stepping the document once is enough because the grant is written back on the next save.
     /// </para>
+    /// <para>
+    /// Version 3 carries the four condition counters, the <c>Cnd</c> key. A body that predates it
+    /// has no array at all, and an empty array would load as a starving character, so the step
+    /// seeds the counters a new character starts at. The wimpy threshold and the saving throw
+    /// landed in the same version and need no step, because zero is both the source's default and
+    /// what an absent member reads as.
+    /// </para>
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
         (1, StampVersionOne),
         (2, GrantRaceSkills),
+        (3, SeedConditionCounters),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -172,4 +180,23 @@ public static class SaveDataMigrator
             Learned = granted ? learned : document.Learned,
         };
     }
+
+    /// <summary>
+    /// Seeds the condition counters on a body that predates the <c>Cnd</c> key.
+    /// </summary>
+    /// <param name="document">Document being stepped.</param>
+    /// <returns>The document at version 3.</returns>
+    /// <remarks>
+    /// A body that carries a full array is left alone, because the counters are live state rather
+    /// than a missing column: a character who logs in hungry should stay hungry. Only an absent or
+    /// short array is replaced, and with the counters a brand new character starts at.
+    /// </remarks>
+    private static CharacterSaveData SeedConditionCounters(CharacterSaveData document) =>
+        document with
+        {
+            Version = 3,
+            Conditions = document.Conditions is { Length: Conditions.Count }
+                ? document.Conditions
+                : Conditions.CreateDefault(),
+        };
 }
