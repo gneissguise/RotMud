@@ -16,9 +16,13 @@ namespace RotMud.Core.Domain;
 /// The C interpreter takes <c>(pvnum, source, mob, ch, arg1, arg2)</c> and reads the rest of
 /// what a statement needs from the engine: the mobile's room, and <c>number_percent()</c> for
 /// the <c>rand</c> check. This record is the same set in one place, so a compiled program
-/// receives everything it may touch as a parameter instead of reaching for a global. Nothing
-/// here is a command: the statement library (<c>mpecho</c>, <c>mpkill</c>, and the rest of
-/// <c>mob_cmds.c</c>) arrives with 5.7 and is not part of this type.
+/// receives everything it may touch as a parameter instead of reaching for a global.
+/// </para>
+/// <para>
+/// The statements themselves are not here. A transpiled program reaches the world through
+/// <see cref="Runtime"/>, an <see cref="IProgRuntime"/> the command layer implements, because
+/// <c>mpecho</c>, <c>mpkill</c>, and the rest of <c>mob_cmds.c</c> need the interpreter and the
+/// descriptors that Core must not know about.
 /// </para>
 /// <para>
 /// It is a record rather than a class so a nested call can copy it: <c>mpcall</c> re-enters a
@@ -82,4 +86,32 @@ public sealed record ProgContext
     /// <see cref="System.Security.Cryptography.RandomNumberGenerator"/>.
     /// </remarks>
     public Random Generator { get; init; } = Random.Shared;
+
+    /// <summary>
+    /// What a transpiled program calls to test the world and to run a command in it.
+    /// </summary>
+    /// <remarks>
+    /// Null until a host supplies one, which a test may deliberately leave out when it is only
+    /// interested in the data. The three members below are the generated code's whole vocabulary,
+    /// so a program cannot reach anything the host did not hand it.
+    /// </remarks>
+    public IProgRuntime? Runtime { get; init; }
+
+    /// <summary>Evaluates one if-check. See <see cref="IProgRuntime.Test"/>.</summary>
+    public bool Test(int check, int actor, string operand, int comparison, int value) =>
+        Require().Test(this, check, actor, operand, comparison, value);
+
+    /// <summary>Runs one game command as the mobile. See <see cref="IProgRuntime.Command"/>.</summary>
+    public void Command(string line) => Require().Command(this, line);
+
+    /// <summary>Runs one mob-only command as the mobile. See <see cref="IProgRuntime.MobCommand"/>.</summary>
+    public void MobCommand(string line) => Require().MobCommand(this, line);
+
+    /// <summary>
+    /// The runtime, or a fault. A compiled program that runs without one would silently do nothing,
+    /// which is worse than the throw: the source logs a bug where the port can name the mistake.
+    /// </summary>
+    private IProgRuntime Require() =>
+        Runtime ?? throw new InvalidOperationException(
+            "A MobProg needs an IProgRuntime to test the world or act in it; this ProgContext has none.");
 }

@@ -33,7 +33,8 @@ public sealed record MobProgAction : MobProgStatement
     /// <summary>
     /// True when the line carries the <c>mob</c> prefix, which sends it to <c>mob_interpret</c>
     /// instead of the ordinary interpreter. The prefix is still part of <see cref="Text"/>; the
-    /// statement library strips it, exactly as the source's driver does before the call.
+    /// transpiler drops it, because it is a constant and there is no reason to make the statement
+    /// library strip it on every call.
     /// </summary>
     public bool MobOnly { get; init; }
 }

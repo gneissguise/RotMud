@@ -1,8 +1,8 @@
 # MobProgs and the Roslyn Pipeline
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
-5.1 to 5.6). `ProgContext` (5.1) and `MobProgParser` (5.2) are in. The
-transpiler is not implemented yet.
+5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), and
+`MobProgTranspiler` (5.3) are in. The compiler is not implemented yet.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -242,20 +242,31 @@ earlier `$r` or `$R` set it; otherwise it falls back to `someone`. `$K` and
 
 ## 6. AST to C# mapping
 
-The transpiler emits a class per program:
+The transpiler emits a static class per program. This is verbatim what
+`MobProgTranspiler` produces for `if ispc $n` / `say Hello, $N.` / `endif`:
 
 ```csharp
-public sealed class MobProg_1001
+using RotMud.Core.Domain;
+using RotMud.Scripting.MobProg;
+
+public static class MobProg_1001
 {
     public static void Run(ProgContext ctx)
     {
-        if (ctx.Victim is { IsNpc: false })
+        if (ctx.Test((int)MobProgCheck.IsPc, (int)MobProgActor.Actor, "", (int)MobProgComparison.None, 0))
         {
-            ctx.Act("say Hello, $N.");
+            ctx.Command("say Hello, $N.");
         }
     }
 }
 ```
+
+Nothing is inlined. A check is one `ctx.Test` call and a command is one
+`ctx.Command` or `ctx.MobCommand` call, so every lookup, every world read, and
+every `$` expansion happens when the program runs, not when it compiles. Core
+owns the contract as `IProgRuntime`, which the command layer implements in 5.7;
+the check, actor, and comparison arrive as `int` because those enums live in
+`RotMud.Scripting` and Core cannot reference them.
 
 The legacy parser is whitespace based. Design notes sometimes write
 `rand(50)` or `level($n)`; the canonical forms are `rand 50` and `level $n`,
@@ -265,27 +276,29 @@ Representative mappings:
 
 | MobProg | C# |
 | --- | --- |
-| `if ispc($n)` | `if (!ctx.Actor.IsNpc)` |
-| `if isnpc($I)` | `if (ctx.Mob.IsNpc)` |
-| `if level($n) < 10` | `if (ctx.Actor.Level < 10)` |
-| `if hpcnt($i) > 30` | `if (ctx.Mob.HitPercent > 30)` |
-| `if rand 50` | `if (ctx.Random.Percent() > 50)` |
-| `if affected($n, blind)` | `if (ctx.Actor.AffectedBy.HasFlag(AffectedBy.Blind))` |
-| `if carries($n, sword)` | `if (ctx.Actor.Carries("sword"))` |
-| `and isgood($n)` | `if (cond && ctx.Actor.Alignment >= 350)` |
+| `if ispc $n` | `if (ctx.Test((int)MobProgCheck.IsPc, (int)MobProgActor.Actor, "", (int)MobProgComparison.None, 0))` |
+| `if level $n < 10` | `ctx.Test((int)MobProgCheck.Level, (int)MobProgActor.Actor, "", (int)MobProgComparison.Less, 10)` |
+| `if carries $n sword` | `ctx.Test((int)MobProgCheck.Carries, (int)MobProgActor.Actor, "sword", (int)MobProgComparison.None, 0)` |
+| `if rand 50` | `ctx.Test((int)MobProgCheck.Rand, (int)MobProgActor.None, "50", (int)MobProgComparison.None, 50)` |
+| `and isgood $n` | `... & ctx.Test(...)`, inside parentheses |
+| `or isgood $n` | `... \| ctx.Test(...)`, inside parentheses |
 | `else` | `else` |
 | `endif` | closing brace |
-| `mob say hi` | `ctx.MobAct("say hi")` |
-| `say hi` | `ctx.Act("say hi")` |
+| `mob say hi` | `ctx.MobCommand("say hi")`, prefix dropped |
+| `say hi` | `ctx.Command("say hi")` |
 | `break` | `return;` |
 
 Implementation notes:
 
 - Build the tree with `SyntaxFactory`, not string concatenation. String
   templating reopens injection and escaping risks.
-- Emit `if/else` blocks from the same nesting stack used by the parser.
-  `or`/`and` become `||`/`&&` in the same condition expression, preserving
-  short-circuit order.
+- `or`/`and` become `|` and `&`, not `||` and `&&`. The legacy driver evaluates
+  every test of an open condition even after the answer is settled, so a
+  `rand` or a `$r` draw on the right-hand side still happens; the
+  short-circuiting operators would skip it.
+- The fold is parenthesised at every step, because the legacy condition has no
+  operator precedence: `a or b and c` is `(a | b) & c`, and a bare `a | b & c`
+  would be re-read by C# as `a | (b & c)`.
 - Keep `$` token expansion as a runtime call, not a compile-time string
   substitution, because names and visibility are dynamic.
 - Do not inline `rand` as a constant. It must call the world RNG each time.
@@ -295,7 +308,8 @@ Implementation notes:
 1. Parse all `#MOBPROGS` blocks of an area into ASTs.
 2. Transpile each AST to a `SyntaxTree`.
 3. Create one `CSharpCompilation` per area with the shared references:
-   `RotMud.Core`, `System.Runtime`, and `System.Linq.Expressions` if needed.
+   `RotMud.Core` (for `ProgContext`), `RotMud.Scripting` (for the check, actor,
+   and comparison enums the generated calls cast), and `System.Runtime`.
    No reference to the server assembly is required.
 4. Emit to a `MemoryStream` with `EmitOptions`.
 5. Load the image into a new `AssemblyLoadContext(isCollectible: true)`.
@@ -311,9 +325,10 @@ Failures never take down the loop.
 
 - `ProgContext` is the only ambient state a program sees. It exposes the mobile
   (`Character`), the character the program acts on (`Victim`), the room the
-  mobile started in (`Room`), the trigger's raw argument text (`Argument`), and
-  the gameplay generator (`Generator`). The statement library that turns that
-  state into output and world changes is section 7's work, not the record's.
+  mobile started in (`Room`), the trigger's raw argument text (`Argument`), the
+  gameplay generator (`Generator`), and the `Runtime` seam. The statement
+  library that turns that state into output and world changes is section 6's
+  sibling work, not the record's.
 - Delegates are synchronous and return `void`. They cannot spawn tasks, await,
   or capture the context beyond the call.
 - All commands emitted by a program go through the same interpreter and output
@@ -330,6 +345,9 @@ Failures never take down the loop.
   covers each of the five `cmd_eval` argument shapes, every actor code, every
   comparison, all 52 check names, and one case per fault.
 - Transpiler tests: compare generated syntax text against expected snippets.
+  `MobProgTranspilerTests` compares whole programs verbatim, then pins the
+  pieces a whole-program diff would hide: the parenthesised fold, the absence
+  of `&&`/`||`, escaping, and an empty syntax-diagnostic list.
 - Compiler tests: emit, load, invoke with a synthetic `ProgContext`, assert
   output and state changes.
 - Reload tests: load, unload, force GC, verify the context is collectible and

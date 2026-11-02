@@ -2782,3 +2782,29 @@ at both sides of the boundary. A corpus guard loads the 62 files of `area.lst` a
 bind. They bind nothing: the shipped corpus carries 59 `#MOBPROGS` sections and not one program, so
 5.6 and 5.7 have no reference program to work from and the samples in `ROT1_4Src/doc/mobprogs.txt` are
 the only ones that exist. Build clean, 3405 tests.
+2026-11-01: [Implemented] - `MobProgTranspiler` turns a parsed program into one static class per
+program, `MobProg_<vnum>`, with a `public static void Run(ProgContext ctx)` whose body is the program:
+an `if` block becomes a C# `if`, `else` a C# `else`, `break` a `return`, and a statement line a call on
+the invocation. Nothing is inlined, so no lookup, no world read, and no `$` expansion happens at
+compile time. The tree is built from `SyntaxFactory` nodes rather than a string, so a description with
+a quote or a backslash cannot become code; a test pins the escaping.
+2026-11-01: [Architectural Decision] - A transpiled program has to call something, and Core is the only
+assembly the generator (`RotMud.Scripting`) and the answerer (`RotMud.Commands`, in 5.7) both
+reference. So `RotMud.Core.Domain.IProgRuntime` is the contract: `Test`, `Command`, and `MobCommand`,
+carried on `ProgContext.Runtime` with three forwarders. The check, actor, and comparison travel as
+`int` because `MobProgCheck`, `MobProgActor`, and `MobProgComparison` live in `RotMud.Scripting`; the
+generated code casts the enum members, so a dumped program still reads `MobProgCheck.IsPc`. A context
+without a runtime throws when a program tests or acts rather than silently doing nothing. This amends
+5.1's "data only" note: the record still holds no behaviour, but it now carries the seam that has it.
+2026-11-01: [Architectural Decision] - The condition fold is `|` and `&`, parenthesised at every step,
+not `||` and `&&`. Two separate source facts force both halves. The driver evaluates every test of an
+open condition even once the answer is settled, so a `rand` or a `$r` draw on the right-hand side still
+happens; the short-circuiting operators would skip it. And a legacy condition has no operator
+precedence, so `a or b and c` is `(a | b) & c` while a bare `a | b & c` would be re-read by C# as
+`a | (b & c)`, which is a different program. The parentheses are part of the tree, not formatting,
+because the text is what a reader, a printer, or a test re-parses.
+2026-11-01: [Verified] - `MobProgTranspilerTests` compares two whole programs verbatim, then pins what a
+whole-program diff would hide: the parenthesised fold and the absence of `&&`/`||`, a single test left
+unparenthesised, nested braces, the `mob` prefix dropped, quote and backslash escaping, the vnum in the
+class name, and an empty syntax-diagnostic list for the design notes' shopkeeper sample. Build clean,
+3417 tests.
