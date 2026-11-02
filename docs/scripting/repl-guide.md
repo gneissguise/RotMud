@@ -112,7 +112,9 @@ opens a session with that password and nothing else:
   released when the session ends. It is never saved, so no `admin` row can survive
   to be honoured by a deployment that would accept it.
 - A stored or in-play character named `admin` is never shadowed; the development
-  login is refused instead. One development session at a time.
+  login is refused instead. One development session at a time, and the name is
+  reserved in the game as well, in any letter case, so no player can create a
+  character that the account would have to sit on top of.
 - Staging counts as deployed: any environment name other than `Development`
   refuses the account exactly as it refuses an unknown name, and the startup log
   says the value is being ignored.

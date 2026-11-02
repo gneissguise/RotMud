@@ -4,6 +4,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
+using RotMud.Server.Repl;
 using RotMud.Server.Security;
 
 namespace RotMud.Server.Net;
@@ -44,6 +45,29 @@ public sealed partial class LoginFlow
 
     /// <summary>Shown when a name is rejected, before the name prompt is repeated.</summary>
     public const string IllegalNameMessage = "Illegal name, try another.";
+
+    /// <summary>
+    /// Shown when a name is reserved, before the name prompt is repeated.
+    /// </summary>
+    /// <remarks>
+    /// ROT 1.4 keeps a reserved list of its own in <c>check_parse_name</c> (<c>comm.c:2672</c>):
+    /// <c>all auto immortal immortals self someone something the you demise balance circle loner
+    /// honor</c>. The port does not carry that list, but it does reserve the development account's
+    /// name, which the source has no equivalent for.
+    /// </remarks>
+    public const string ReservedNameMessage = "That name is reserved.";
+
+    /// <summary>
+    /// Whether a name belongs to the development account and may not be taken by a player.
+    /// </summary>
+    /// <param name="name">Name as typed.</param>
+    /// <returns>True for <see cref="DevelopmentAdmin.Name"/>, in any letter case.</returns>
+    /// <remarks>
+    /// The comparison is exact rather than a prefix, so <c>adminx</c> is still an ordinary name
+    /// while <c>Admin</c> and <c>aDmIn</c> are not.
+    /// </remarks>
+    public static bool IsReservedName(ReadOnlySpan<char> name) =>
+        name.Equals(DevelopmentAdmin.Name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Shortest accepted password, matching the <c>strlen(argument) &lt; 5</c> check in <c>nanny</c>.</summary>
     public const int MinPasswordLength = 5;
@@ -232,6 +256,16 @@ public sealed partial class LoginFlow
             // nanny rejects the name and asks again rather than truncating it, which
             // would quietly log the player in under a different name.
             _writer.WriteLine(session, IllegalNameMessage);
+            _writer.WriteText(session, NamePrompt);
+            return;
+        }
+
+        if (IsReservedName(trimmed))
+        {
+            // The development account answers to this name, so no player may hold it. Refusing
+            // here covers both halves: a new character cannot take it, and a stored character
+            // that somehow has it cannot log in to sit on top of the account.
+            _writer.WriteLine(session, ReservedNameMessage);
             _writer.WriteText(session, NamePrompt);
             return;
         }

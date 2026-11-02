@@ -167,6 +167,37 @@ public class LoginFlowTests
         Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("Admin")]
+    [InlineData("ADMIN")]
+    [InlineData("aDmIn")]
+    public void TheDevelopmentAccountsNameIsNeverAvailableToAPlayer(string name)
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle(name);
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        Assert.Equal("", harness.Session.PendingName);
+        Assert.Contains(LoginFlow.ReservedNameMessage, harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANameThatOnlyStartsWithTheReservedOneIsStillAllowed()
+    {
+        // The rule is exact, so the reservation costs a player nothing else.
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        harness.Handle("adminx");
+
+        Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
+        Assert.Equal("Adminx", harness.Session.PendingName);
+    }
+
     [Fact]
     public void BlankNameClosesTheConnection()
     {

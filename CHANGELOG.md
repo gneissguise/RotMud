@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It needs `ADMIN_PASS`, and it works only in the Development environment: the login builds a
   transient Implementor, joins it to the world, and drops it when the session ends, so nothing is
   saved and no `admin` row can outlive the run. Anywhere else the name is refused like any other
-  unknown account, and the startup log says the value is being ignored.
+  unknown account, and the startup log says the value is being ignored. The name is reserved at the
+  game's own prompt too, in any letter case, so no player can create a character that the account
+  would have to sit on top of; `adminx` and every other longer name stay available.
 - A local `.env` file beside the server is read at startup. Each `KEY=VALUE` line sets a variable
   that is not already defined, so a real environment always wins; `#` lines, blank lines, `export`,
   and quotes are understood, and a malformed line is reported by line number without its content.
@@ -3227,3 +3229,16 @@ to 2804 and back on `:quit` while `storedCharacters` stayed 0; with that variabl
 supplied the password and the startup log said `Loaded 1 variables from .env.`; and the same build
 under `ASPNETCORE_ENVIRONMENT=Production` refused `admin` and warned that the value was being
 ignored. The suite stands at 3617, build clean with no warnings.
+2026-11-02: [Modified] - No player may take the name `admin`. `LoginFlow.HandleName` refuses it in
+any letter case with `That name is reserved.` and repeats the prompt, which covers both halves of
+the problem in one place: a new character cannot be created with the name, and a stored character
+that somehow carries it cannot log in to sit on top of the development account. The comparison is
+exact rather than a prefix, so `adminx` is still an ordinary name, and the check runs on every host
+rather than only in Development, because a name taken on a developer's machine must not arrive as a
+surprise in a deployment. It is a port addition rather than a reading: `check_parse_name`
+(`comm.c:2672`) keeps a reserved list of its own, eleven words that do not include this one, and
+the constant says so.
+2026-11-02: [Verified] - `LoginFlowTests` gains five cases: the four spellings `admin`, `Admin`,
+`ADMIN`, and `aDmIn` are each refused, leave the session at the name prompt, and set no pending
+name, and `adminx` still reaches the masked password prompt as `Adminx`. The suite stands at 3622,
+build clean with no warnings.

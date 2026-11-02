@@ -124,6 +124,12 @@ later deployment. A stored or in-play character of that name is never shadowed:
 the development login is refused instead, and only one development session may be
 open at a time.
 
+The name is also reserved in the game itself, in any letter case: the name prompt
+answers `That name is reserved.` and asks again, and that refusal applies whether
+or not this host is a Development one, so a name taken on a developer's machine
+cannot become a surprise in a deployment. Only the exact word is reserved;
+`adminx` and the rest of the alphabet are ordinary names.
+
 Relative area paths are resolved against the repository root, found by walking up
 from the content root until `RotMud.slnx` is present.
 
