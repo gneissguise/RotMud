@@ -397,7 +397,7 @@ does not use.
 
 ## Phase 5: Roslyn CIL MobProg Engine
 
-[STATUS: NOT STARTED]
+[STATUS: IN PROGRESS]
 
 Four more rows live here as well as the transpiler chain: `mob` (`do_mob`, the mob command
 interpreter in `mob_cmds.c`), `mpedit` (the program editor in `olc_mpcode.c`), and the two
@@ -407,7 +407,7 @@ transpiler chain, because the statement library and the seven triggers are behav
 plumbing: nothing in 5.1 to 5.5 compiles without them, and nothing in 5.1 to 5.5 exercises them
 either.
 
-- [ ] **5.1** ProgContext. File: `src/RotMud.Core/Domain/ProgContext.cs`. Namespace: `RotMud.Core.Domain`. Ambient `ch`, `victim`, `room`, `args`, `rnd`. Verify: compile. Depends: 2.3.
+- [x] **5.1** ProgContext. File: `src/RotMud.Core/Domain/ProgContext.cs`. Namespace: `RotMud.Core.Domain`. Ambient `ch`, `victim`, `room`, `args`, `rnd`. Verify: compile. Depends: 2.3. Done, with 2 corrections: the five ambient names are the record's `Character`, `Victim`, `Room`, `Argument`, and `Generator` (the C reached `ch`, `in_room`, and `number_percent()` through parameters, `arg1`/`arg2`, and a global, so the port puts all five in one place); and the program vnum is not a member because it belongs to the delegate rather than the invocation. Output and the statement library stay in 5.7 so Core gains no Commands dependency.
 - [ ] **5.2** MobProg parser. Files: `src/RotMud.Scripting/MobProg/MobProgAst.cs`, `src/RotMud.Scripting/MobProg/MobProgParser.cs`. Namespace: `RotMud.Scripting.MobProg`. Parse `if ispc($n)`, `level($n) < 10`, `rand(50)`, else/endif, actions. Verify: xUnit `MobProgParserTests`. Depends: 5.1.
 - [ ] **5.3** Transpiler. File: `src/RotMud.Scripting/MobProg/MobProgTranspiler.cs`. Namespace: `RotMud.Scripting.MobProg`. AST to C# `SyntaxTree` via Roslyn `SyntaxFactory`. Verify: xUnit `MobProgTranspilerTests`. Depends: 5.2.
 - [ ] **5.4** Compiler + emit. File: `src/RotMud.Scripting/MobProg/MobProgCompiler.cs`. Namespace: `RotMud.Scripting.MobProg`. `CSharpCompilation` in-memory emit; strongly typed `Action<ProgContext>` delegates. Verify: xUnit `MobProgCompilerTests`. Depends: 5.3.

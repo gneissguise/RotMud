@@ -236,7 +236,7 @@ public sealed class MobProg_1001
 {
     public static void Run(ProgContext ctx)
     {
-        if (!ctx.Actor.IsNpc)
+        if (ctx.Victim is { IsNpc: false })
         {
             ctx.Act("say Hello, $N.");
         }
@@ -296,8 +296,11 @@ Failures never take down the loop.
 
 ## 8. Determinism and safety
 
-- `ProgContext` is the only ambient state a program sees. It exposes the mobile,
-  actor, victim, room, arguments, and RNG.
+- `ProgContext` is the only ambient state a program sees. It exposes the mobile
+  (`Character`), the character the program acts on (`Victim`), the room the
+  mobile started in (`Room`), the trigger's raw argument text (`Argument`), and
+  the gameplay generator (`Generator`). The statement library that turns that
+  state into output and world changes is section 7's work, not the record's.
 - Delegates are synchronous and return `void`. They cannot spawn tasks, await,
   or capture the context beyond the call.
 - All commands emitted by a program go through the same interpreter and output

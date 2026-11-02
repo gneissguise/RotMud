@@ -2735,3 +2735,21 @@ member instead of falling back; a save record with defaults cannot.
 description was rewritten and whose instance carries an `APPLY_AC` affect, logs in again over a real
 SQLite file, and reads all three back; `ObjectCommandTests` covers the whole field set, the prototype
 fallback for a body written before version 4, and the JSON round trip. 3364 tests.
+2026-11-01: [Implemented] - `ProgContext` is the ambient state one MobProg invocation runs against,
+and `src/RotMud.Core/Domain/ProgContext.cs` is where 5.1 put it. The five fields are the C's
+`program_flow` parameter list plus the two things it read from globals: the mobile (`Character`, the
+`mob` and the `ch` of every statement), the character the program acts on (`Victim`, the `ch`
+argument), the room the mobile started in (`Room`), the trigger's raw text (`Argument`), and the
+gameplay generator (`Generator`, `Random.Shared` unless a test seeds one). It is a record so a nested
+`mpcall` can copy it with a new argument and leave everything else alone, and the room is captured
+once rather than read back through `Character.InRoom` so a `mpgoto` mid-program does not move the rest
+of the program's speech. The program's own vnum deliberately stays out: it belongs to the emitted
+delegate, so it is known before the program runs.
+2026-11-01: [Architectural Decision] - `ProgContext` carries data only. The output sink and the 31
+statements of `mob_cmds.c` are 5.7's work in `RotMud.Commands`, so the record cannot grow a command
+dependency and `RotMud.Core` keeps its place at the bottom of the reference graph. A compiled program
+still receives everything it may touch as a parameter, which is the property that made the type
+necessary.
+2026-11-01: [Verified] - `ProgContextTests` covers the defaults on a context built from a mobile
+alone, the `with` copy that replaces only the argument (`mpcall`'s shape), and a seeded generator
+being the one a `rand` check draws from. Build clean, 3367 tests.
