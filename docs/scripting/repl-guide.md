@@ -1,16 +1,17 @@
 # Admin REPL and Debugging Guide
 
-**Status:** operator guide for the live C# REPL planned in Phase 7
-(`RotMud.Scripting.Repl.ScriptHost` and `RotMud.Server.Repl.ReplServer`). The
-commands and ambient objects below are the design contract; confirm names
-against `MudWorld` and `Character`, which landed in Phase 2.
+**Status:** operator guide for the live C# REPL. `RotMud.Scripting.Repl.ScriptHost`
+and its globals (milestone 7.1) are in; the loopback listener (7.2) and the
+in-game `eval` command (7.3) are not. Nothing in `ROT1_4Src/` answers this:
+RoT 1.4 has no evaluator, so the REPL is a port addition rather than a port,
+and the contract below is the design rather than a citation.
 
 ## 1. What the REPL is for
 
 The REPL evaluates C# against the live world. It exists for operators who need
 to inspect or repair state without restarting the server: finding a stuck
-mobile, repairing a room, checking a player's flags, or forcing a pulse phase
-while diagnosing a bug.
+mobile, repairing a room, checking a player's flags, or measuring a figure the
+combat pipeline just produced.
 
 It is not a scripting surface for untrusted users. It binds to loopback only
 and requires immortal access in game.
@@ -35,108 +36,162 @@ assumes 102.
 
 ## 3. Session model
 
-- Each connection owns a Roslyn `ScriptState<object>`. Definitions and `using`
-  directives persist for that session.
-- A submission is compiled on a background thread. On success, invocation is
-  enqueued with `MudWorld.EnqueueAction` and runs inside the next pulse.
+- Each connection owns a `ScriptHost`, and each host owns one Roslyn
+  `ScriptState<object>`. Definitions and `using` directives persist for that
+  session.
+- **Compilation and execution cannot be split.** Roslyn's public scripting API
+  carries state forward only through `ScriptState<object>.ContinueWithAsync`,
+  which compiles and runs in one step; a `Script` built with `ContinueWith` and
+  then run re-executes every earlier submission in its chain. The caller
+  therefore picks the thread: `SubmitAsync` moves the whole submission to the
+  thread pool, and `Submit` runs it inline on the calling thread.
+- `eval` uses `Submit` inside `MudWorld.EnqueueAction`, because the world it
+  touches belongs to the pulse loop. That also means its compile runs on the
+  pulse. A single expression is a few milliseconds, but it is a real cost and it
+  is the reason `eval` is gated rather than offered to every immortal.
+- One submission runs at a time per host. A second caller that arrives mid-run
+  is refused with `A submission is already running in this session.` rather
+  than queued, because two lines sharing one `ScriptState` would interleave
+  their variables.
+- A submission that fails to compile leaves the state untouched, so a typo never
+  costs the operator the session. A submission that compiles and then throws
+  keeps the variables it defined before the fault, which is what an interactive
+  prompt does, and reports the exception as a diagnostic line.
+- An unfinished line comes back with `Incomplete` set instead of a compile
+  error. `ScriptHost.IsComplete` answers the same question on its own, so a
+  listener can decide whether to keep buffering before it calls the host.
 - Output is written back to the originating connection, framed as normal text.
-- `:reset` discards the session state and starts a fresh `ScriptState`.
-- `:quit` closes the connection. It does not stop the server.
-- Submissions can span lines. An incomplete submission returns a continuation
-  prompt instead of a compile error.
+  `ScriptResult.Lines()` gives the caller the exact order: `Dump` output, then
+  diagnostics, then the value.
 
-Proposed session verbs (Phase 7.1): `:help`, `:reset`, `:quit`, `:globals`.
-The exact spelling is a scripting-layer decision and must be covered by
-`ScriptHostTests`.
+Session commands, matched case-insensitively against the whole line:
+
+| Command | Effect |
+| --- | --- |
+| `:help` | Lists the four commands and says anything else is C# |
+| `:reset` | Discards the state, so the next submission starts fresh |
+| `:globals` | Describes the ambient names |
+| `:quit` | Returns `Exits`, which asks the session's owner to close |
+
+Anything else that begins with `:` is refused by name. A directive is not a
+submission and does not count towards `ScriptHost.Submissions`.
 
 ## 4. Ambient globals
 
 | Global | Type | Purpose |
 | --- | --- | --- |
-| `World` | `MudWorld` | Rooms, characters, objects, area list, pulse counters |
-| `Self` | `Character` | The operator's character when invoked from `eval`; a synthetic avatar for a TCP session |
-| `Dump(object)` | `void` | Pretty-print an object graph to the REPL output |
-| `Announce(string)` | `void` | Send a line to every connected immortal with wiznet on |
+| `World` | `MudWorld` | Rooms, characters, objects, area list, clock, and weather |
+| `Self` | `Character?` | The operator's character when the session has one; null otherwise |
+| `Dump(object?)` | `void` | Pretty-print an object graph to the session's output |
+| `Announce(string)` | `void` | Send a line to the staff channel |
 
-`Self` is a live reference, not a copy. Because the submission executes on the
-pulse loop, mutating `Self` or `World` from it is allowed and observable on the
-next pulse.
+`Self` is a live reference, not a copy. Because the submission executes on
+whichever thread the caller chose, mutating `Self` or `World` from it is allowed
+and observable on the next pulse. It is read from the host on every call, so an
+owner that attaches a character later changes what the next submission sees; a
+TCP session starts with null and keeps it unless its owner attaches one.
+
+`Dump` stops at three levels of nesting, twenty-four items per collection, two
+hundred lines, and two hundred and forty characters per line, and it prints
+`cycle` for a reference it has already walked. When the line cap is reached the
+last line says so, because the world is one large cyclic graph and dumping it
+whole is otherwise a way to flood a terminal. A property whose getter throws is
+printed as an exception line rather than failing the submission.
+
+`Announce` needs a sink, which the session's owner supplies. With no sink
+attached the line joins the session's own output instead of disappearing, so a
+diagnostic that announced itself never goes silent.
 
 ## 5. Diagnostic one-liners
 
 Player and world inspection:
 
 ```csharp
-World.Players.Count
-World.Players.Select(p => new { p.Name, p.Level, Room = p.InRoom?.Name }).ToList()
-Self.InRoom.Characters.Count
-Dump(Self.InRoom)
-Dump(Self.Vitals)
+World.Characters.Count
+World.Characters.Select(p => new { p.Name, p.Level, Room = p.InRoom?.Name }).ToList()
+Self!.InRoom!.Name
+Dump(Self)
+Dump(Self!.Vitals)
 ```
 
 Repair and hot-edit:
 
 ```csharp
-Self.Vitals.Hit = Self.Vitals.MaxHit
-Self.Vitals.Mana = Self.Vitals.MaxMana
-Self.Vitals.Stun = 0
-Self.InRoom.HealRate
+Self!.Vitals.Hit = Self.Vitals.MaxHit
+Self!.Vitals.Mana = Self.Vitals.MaxMana
+Self!.Vitals.Stun = 0
+Self!.Level
 ```
 
 Finding problems:
 
 ```csharp
 World.Characters.Where(c => c.Fighting is not null && c.InRoom is null).ToList()
-World.Rooms.Where(r => r.People.Count == 0 && r.Vnum == 3001).ToList()
-Dump(World.FindCharacter("Guard"))
+World.Rooms.Where(r => r.Vnum == 3001).ToList()
+Dump(World.GetRoom(3001))
+World.Characters.Where(c => c.Name == "guard").ToList()
 ```
 
-Pulse inspection:
+World state:
 
 ```csharp
-World.PulseCount
-World.PulseRemainder(PulseKind.Violence)
+World.Time.Hour
+World.Weather.Sky
+World.Sunlight
+World.PeakPlayers
 ```
 
-The exact member names for pulse counters and character lookup follow the
-`MudWorld` API. If a name in this guide is stale, `Dump(World)` is the source of
-truth in a live session.
+The member names above are the ones `MudWorld`, `Room`, and `Character` carry
+today. `World.Characters` is every character, players and mobiles alike; there is
+no separate player list, so filter on `c.Act.HasFlag(ActFlags.IsNpc)` to tell
+them apart. `Room.People` is the head of a linked list rather than a collection,
+which is why the examples read `InRoom.Name` rather than walking occupants, and
+there is no pulse counter on the world: the scheduler lives in the game loop.
+When a name here is stale, `Dump(World)` is the source of truth in a live session.
 
 ## 6. The in-game `eval` command
 
 ```
-eval Self.Vitals.Hit
-eval Self.Vitals.Hit = 1000
-eval World.Players.Count
+eval Self!.Vitals.Hit
+eval Self!.Vitals.Hit = 1000
+eval World.Characters.Count
 ```
 
 Rules:
 
 1. The command is gated at `LEVEL_IMMORTAL`. Below that, it is treated as
    unknown.
-2. The expression is compiled off-loop. A compile error is returned to the
-   caller and nothing runs.
-3. On success, the delegate is enqueued. The result is delivered on the next
-   pulse, not inline in the command handler.
-4. The command has a short wall-clock budget for compilation. A submission that
-   exceeds it is aborted with a diagnostic.
+2. A line that is not complete C# is refused before anything runs, and a
+   compile error is returned to the caller with nothing executed.
+3. The submission is enqueued, so its result is delivered on the next pulse, not
+   inline in the command handler.
+4. The compile runs on the pulse as part of that submission. There is no separate
+   compile budget because there is no way to compile a continuation ahead of
+   running it; see section 3.
 
 ## 7. Safety rules
 
-- **Never block the loop.** The submission runs inside the pulse step, so
-  `Thread.Sleep`, synchronous network calls, or a long `for` loop stalls the
-  entire world. Use REPL code that finishes in microseconds.
-- **Restrict references.** Compile against `RotMud.Core`, `RotMud.IO`, and a
-  small BCL allowlist. Do not expose `System.IO`, process APIs, or reflection
-  escape hatches to the scripting compilation by default.
-- **No process exit.** Reject calls that can terminate the host (`Environment.Exit`,
-  `Process.Kill`). This is a compile-time reference restriction, not a string
-  denylist.
+- **Never block the loop.** A submission that runs inside the pulse step stalls
+  the entire world if it calls `Thread.Sleep`, makes a synchronous network call,
+  or loops for long. Use REPL code that finishes in microseconds, or run it
+  through the loopback session, which uses `SubmitAsync` and never touches the
+  pulse thread.
+- **Restrict references.** The compilation references exactly the core library,
+  `System.Linq`, `RotMud.Core`, `RotMud.IO`, and `RotMud.Scripting`, so
+  `System.IO` and `System.Diagnostics.Process` cannot be named. `RotMud.IO` is
+  included on purpose: an operator can read and rewrite an area file from the
+  prompt, which is also why the surface is gated. Reflection is not excluded,
+  because the core library defines it and no allow-list can take it away.
+- **No process exit, within reason.** The reference allow-list cannot take
+  `Environment.Exit` away, because `Environment` is defined in the core library
+  that every compilation must reference. The gate is therefore the loopback bind
+  and the immortal level, not the compiler, and this guide will not pretend
+  otherwise.
 - **Loopback only.** The listener must reject non-loopback peers even if the
   bind address is misconfigured.
-- **Session isolation.** A crash in one submission must not tear down the
-  `ScriptState` of another connection. Catch and report exceptions per
-  submission.
+- **Session isolation.** A fault in one submission must not tear down another
+  session. Each host catches its own compile errors and exceptions and reports
+  them as lines.
 - **Audit.** Log the remote address, the operator character name (for `eval`),
   the submission text, and the outcome at wiznet level.
 
@@ -145,7 +200,7 @@ Rules:
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `nc` connects but nothing prints | Server not built with the REPL listener, or listener bound to a different port | Check startup log for `REPL listening on 127.0.0.1:4040` |
-| Submission accepted but no effect | Invocation enqueued while the loop is paused or the pulse is not running | Check that `GameLoop` is started and advancing `PulseCount` |
+| Submission accepted but no effect | The action was enqueued while the loop is paused, so it has not drained yet | Check that `GameLoop` is running; the queue drains at the start of each pulse |
 | State from the previous line is gone | Session was reset, or the connection reconnected | Re-run the definition in the same session |
 | `eval` says unknown command | Trust below `LEVEL_IMMORTAL` | Raise trust or use the TCP listener locally |
 | Compile succeeds but types are ambiguous | Missing `using` for the namespace | Add `using RotMud.Core.Domain;` at the top of the session |
@@ -153,12 +208,19 @@ Rules:
 
 ## 9. Testing the REPL
 
-- `ScriptHostTests`: evaluate a statement, assert the returned value; verify
-  state persists across submissions; verify `:reset` clears it.
-- `ReplServerTests`: connect over TCP, send a line, assert the response, close.
-- `EvalCommandTests`: gate at 102, compile failure path, enqueue path.
-- Integration probe: from a live session, read a character's hit points,
-  modify them, then confirm the value on the next pulse and on the wire.
+- `ScriptHostTests` (36 cases, milestone 7.1): an expression returns its value,
+  a definition returns nothing, state persists across submissions, `:reset`
+  clears it, a compile error is reported and leaves the previous state usable, an
+  exception is reported rather than thrown, `Self` reaches the live character,
+  `Announce` reaches its sink and falls back to the output without one, `Dump`
+  quotes strings and bounds the world, an unbalanced block asks for more, the
+  completeness scan's truth table, each of the four session commands, and the
+  empty, unknown, and line-order cases.
+- `ReplServerTests` (7.2): connect over TCP, send a line, assert the response,
+  close.
+- `EvalCommandTests` (7.3): gate at 102, compile failure path, enqueue path.
+- Integration probe: from a live session, read a character's hit points, modify
+  them, then confirm the value on the next pulse and on the wire.
 
 ## Related
 

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spoken to it or to the room, a player walking past or arriving, an object handed over, money
   offered, a blow landed on it, its own wounds, its own death, and a surrender. `random`, `time`,
   and `delay` are the three the original never fires, and they stay silent here too.
+- A C# session over the live world. A host can hold a running conversation with the server: a
+  definition on one line is still there on the next, `World` and `Self` are the real world and the
+  operator's own character, `Dump` prints an object graph, and `Announce` reaches the staff
+  channel. Four session commands (`:help`, `:reset`, `:globals`, `:quit`) sit beside the code, a
+  typo costs nothing but the line, and an unfinished block waits for the rest of it. The loopback
+  listener and the in-game `eval` command that share it are the next two milestones.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -2947,3 +2953,36 @@ rule in both directions, `kill` on engagement, `fight` and `hpcnt` through a rea
 `ViolenceUpdate`, `death` before the body is removed, and `surr` replacing the mobile's free swing.
 The suite stands at 3514, build clean with no warnings, and the previous milestone's test files
 were cleared of the eleven nullable and analyzer warnings they had carried since 5.6.
+2026-11-01: [Implemented] - The REPL's session host. `RotMud.Scripting.Repl.ScriptHost` owns
+one Roslyn `ScriptState<object>` and four ambient names: `World`, `Self`, `Dump`, and `Announce`.
+Every submission chains onto the state the last one left, `:reset` throws it away, a compile error
+leaves it untouched so a typo cannot cost an operator the session, and a run-time exception is
+reported as a line instead of unwinding the caller. `ScriptGlobals` is the globals type Roslyn
+binds against, `ScriptDumper` renders an object graph bounded at three levels, twenty-four items,
+two hundred lines, and one line saying it stopped, and `ScriptSource` decides whether a buffered
+line is finished.
+2026-11-01: [Architectural Decision] - The REPL cannot compile ahead of running. Roslyn's public
+scripting API carries state forward only through `ScriptState<object>.ContinueWithAsync`, which
+compiles and runs in one step, and a `Script` built with `ContinueWith` and then run re-executes
+every earlier submission in its chain, so the split the design document promised is not reachable
+and the guide's "compiled on a background thread, invocation enqueued to the pulse loop" is
+withdrawn. The caller chooses the thread instead: `SubmitAsync` moves the whole submission to the
+thread pool for the loopback session, and `Submit` runs inline for a caller that is already on the
+pulse and cannot block. One consequence is recorded rather than hidden: an `eval` submission will
+compile on the pulse, a few milliseconds for a single expression, which is one more reason that
+row is gated.
+2026-11-01: [Architectural Decision] - Incompleteness is the port's answer, not Roslyn's. C#
+scripting has no public incomplete-submission flag, so `ScriptSource` scans a buffered line once,
+counting the three bracket kinds while skipping comments and literals, and the literal kind
+decides the rest: a regular string that runs off the end is complete so the compiler reports it,
+while a verbatim string, a raw string, and a block comment that run off the end ask for more
+input. The scan is lexical and says so in its remarks; a brace inside an interpolation hole is
+part of its literal and is not counted, which cannot misjudge a real submission because the braces
+of a hole are balanced within the line that opens them.
+2026-11-01: [Verified] - `ScriptHostTests` runs 36 cases: an expression returns its value, a
+definition returns nothing, state persists, `:reset` clears it, a compile error leaves the
+previous state usable, an exception is reported rather than thrown, `Self` reaches the live
+character and is null without one, `Announce` reaches its sink and falls back to the output
+without one, `Dump` quotes a string, walks a struct, bounds the world, and says when it stops, an
+unbalanced block asks for more while a completed one runs, and the four session commands plus the
+empty, unknown, and line-order cases. The suite stands at 3550, build clean with no warnings.
