@@ -46,6 +46,10 @@ public readonly struct CommandContext
     /// The area writer, or null when the caller has no area directory. Only <c>asave</c> reads
     /// it.
     /// </param>
+    /// <param name="scripts">
+    /// The C# session, or null when the caller has no scripting host behind it. Only <c>eval</c>
+    /// reads it.
+    /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
     public CommandContext(
         Character character,
@@ -57,7 +61,8 @@ public readonly struct CommandContext
         IBanControl? bans = null,
         ICharacterArchive? archive = null,
         OlcSession? editor = null,
-        IAreaSaver? areas = null)
+        IAreaSaver? areas = null,
+        IScriptEvaluator? scripts = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -73,6 +78,7 @@ public readonly struct CommandContext
         Archive = archive;
         Editor = editor;
         Areas = areas;
+        Scripts = scripts;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -152,6 +158,16 @@ public readonly struct CommandContext
     public IAreaSaver? Areas { get; }
 
     /// <summary>
+    /// The C# session, or null when this context has no scripting host behind it.
+    /// </summary>
+    /// <remarks>
+    /// Roslyn lives in the scripting assembly, which this one may not reference, so the session
+    /// arrives through this interface and <c>eval</c> reports that there is none rather than
+    /// pretending the line ran. A null value is the unit-test and loopback case.
+    /// </remarks>
+    public IScriptEvaluator? Scripts { get; }
+
+    /// <summary>
     /// The same world, sink, and generator, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
@@ -161,5 +177,16 @@ public readonly struct CommandContext
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
     public CommandContext For(Character character) =>
-        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive, Editor, Areas);
+        new(
+            character,
+            World,
+            Sink,
+            Generator,
+            Connections,
+            ServerControl,
+            Bans,
+            Archive,
+            Editor,
+            Areas,
+            Scripts);
 }

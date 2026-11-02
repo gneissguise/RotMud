@@ -1,10 +1,11 @@
 # Admin REPL and Debugging Guide
 
 **Status:** operator guide for the live C# REPL. `RotMud.Scripting.Repl.ScriptHost`
-and its globals (7.1) and the loopback listener (7.2) are in; the in-game
-`eval` command (7.3) is not. Nothing in `ROT1_4Src/` answers this: RoT 1.4 has
-no evaluator, so the REPL is a port addition rather than a port, and the
-contract below is the design rather than a citation.
+and its globals (7.1), the loopback listener (7.2), and the in-game `eval`
+command (7.3) are in; the thread-safety review (7.4) is not. Nothing in
+`ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so the REPL is a port
+addition rather than a port, and the contract below is the design rather than a
+citation.
 
 ## 1. What the REPL is for
 
@@ -18,12 +19,18 @@ only, and the in-game entry point additionally requires immortal access.
 
 ## 2. Connecting
 
-Two entry points share one `ScriptHost`:
+Two entry points hand out the same kind of session:
 
 | Entry point | How | Gate |
 | --- | --- | --- |
 | Loopback TCP | `nc 127.0.0.1 4040` | Local process access only |
-| In-game command | `eval <expression>` | `LEVEL_IMMORTAL` (102) |
+| In-game command | `eval <expression>` | `Levels.HighImmortal` (105) |
+
+Both are built by `RotMud.Server.Repl.ScriptSessions`, so neither can drift from
+the other in what `World`, `Self`, `Dump`, and `Announce` mean. What differs is
+ownership: a socket session belongs to the connection and is thrown away when it
+closes, while an `eval` session belongs to the character and outlives one
+command.
 
 The listener binds `127.0.0.1` explicitly. Never bind `0.0.0.0`; there is no
 authentication on the socket, and every accepted peer is checked against
@@ -65,11 +72,13 @@ Input is UTF-8 with `\r` trimmed; output is UTF-8 with `\n` terminators. A
 buffered submission is capped at 8 KiB, and one that grows past it is discarded
 with a line saying so.
 
-Level gate note: `.github/copilot-instructions.md` specifies
-`LEVEL_IMMORTAL` for parity with ROT. `ROADMAP.md` milestone 7.3 currently
-records 105+. The source has no `eval` command, so either value is a port
-decision, but the two files must agree before implementation. This guide
-assumes 102.
+Level gate note: `.github/copilot-instructions.md` allows `LEVEL_IMMORTAL` or a
+higher gate as a deliberate port choice, and this row takes the higher one.
+`eval` requires `Levels.HighImmortal`, which is the source's own `IMMORTAL`
+macro (`MAX_LEVEL - 5`), not the first immortal level. The source has no `eval`
+row to copy, so the gate is chosen for the work: a submission compiles and runs
+C# on the pulse loop, and that is not something to hand to every rank that can
+read staff output.
 
 ## 3. Session model
 
@@ -86,6 +95,10 @@ assumes 102.
   touches belongs to the pulse loop. That also means its compile runs on the
   pulse. A single expression is a few milliseconds, but it is a real cost and it
   is the reason `eval` is gated rather than offered to every immortal.
+- `eval` keeps one session per character rather than one per command, so a
+  definition survives into the next `eval` and dies when the character quits. The
+  sessions are held in a table keyed on the character weakly, so a logout drops
+  the session and every variable in it with the character.
 - One submission runs at a time per host. A second caller that arrives mid-run
   is refused with `A submission is already running in this session.` rather
   than queued, because two lines sharing one `ScriptState` would interleave
@@ -196,15 +209,25 @@ eval World.Characters.Count
 
 Rules:
 
-1. The command is gated at `LEVEL_IMMORTAL`. Below that, it is treated as
-   unknown.
-2. A line that is not complete C# is refused before anything runs, and a
-   compile error is returned to the caller with nothing executed.
-3. The submission is enqueued, so its result is delivered on the next pulse, not
-   inline in the command handler.
-4. The compile runs on the pulse as part of that submission. There is no separate
+1. The row requires `Levels.HighImmortal` (105). Below that the interpreter does
+   not resolve the word at all and answers `Huh?`, which is the table gate rather
+   than a message from the handler.
+2. `eval` with no argument prints the syntax and the four ambient names instead
+   of evaluating nothing.
+3. One line at a time. A line that is still waiting for the rest of a block is
+   refused with a message and nothing is queued; the loopback session is where
+   blocks are buffered.
+4. The submission is enqueued, so its result is delivered on the next pulse, not
+   inline in the command handler. Every line it printed arrives as its own game
+   line, in order.
+5. A definition prints nothing, which is also what the loopback session does. A
+   compile error arrives as the compiler's own line, and the session survives it.
+6. The compile runs on the pulse as part of that submission. There is no separate
    compile budget because there is no way to compile a continuation ahead of
    running it; see section 3.
+7. `:reset` and `:globals` work here because a directive is a line like any
+   other. `:quit` has nothing to close from inside the game, so its `Exits`
+   result is dropped and nothing prints.
 
 ## 7. Safety rules
 
@@ -241,7 +264,7 @@ Rules:
 | The fifth connection is closed at once | `RotMud:Repl:MaxSessions` is reached | Close a stale session and reconnect |
 | Submission accepted but no effect | The action was enqueued while the loop is paused, so it has not drained yet | Check that `GameLoop` is running; the queue drains at the start of each pulse |
 | State from the previous line is gone | Session was reset, or the connection reconnected | Re-run the definition in the same session |
-| `eval` says unknown command | Trust below `LEVEL_IMMORTAL` | Raise trust or use the TCP listener locally |
+| `eval` says unknown command | Trust below `Levels.HighImmortal` (105) | Raise trust, or use the TCP listener locally |
 | Compile succeeds but types are ambiguous | Missing `using` for the namespace | Add `using RotMud.Core.Domain;` at the top of the session |
 | REPL hangs other players | Submission performs blocking work | Restart the server if needed, then rewrite the submission to be non-blocking |
 
@@ -261,7 +284,14 @@ Rules:
   reported and the session survives, a session command is answered, `:quit`
   closes the connection, stopping the server closes an open session, and the
   listener reports the port it bound.
-- `EvalCommandTests` (7.3): gate at 102, compile failure path, enqueue path.
+- `EvalCommandTests` (16 cases, 7.3): nothing runs until the pulse drains, an
+  expression prints its value on the next pulse, a definition prints nothing,
+  state survives from one `eval` to the next, a compile error and a faulting line
+  are reported with the session surviving, an unfinished line is refused without
+  queueing, a bare `eval` prints the syntax, a context with no session refuses
+  politely, `Self` is the acting character, `Dump` reaches the sink, two
+  characters keep separate sessions, the interpreter passes the rest of the line
+  through, the row is gated at 105, and it reaches a sleeping immortal.
 - Integration probe: from a live session, read a character's hit points, modify
   them, then confirm the value on the next pulse and on the wire.
 

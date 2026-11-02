@@ -39,17 +39,28 @@ public class CommandTableOrderingTests
         "edit asave alist resets redit medit aedit oedit mpedit " +
         "restring delet delete rerol reroll";
 
+    // Rows the port adds after the last source row. They sit at the end so no abbreviation above
+    // moves: nothing in cmd_table starts with `ev`, so `e`, `ex`, and `exa` still reach east,
+    // exits, and examine.
+    private const string PortNames = "eval";
+
     [Fact]
     public void TableMatchesTheSourceOrderExactly()
     {
         string[] expected = ExpectedNames.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] ported = PortNames.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(306, expected.Length);
-        Assert.Equal(expected.Length, CommandTable.Entries.Length);
+        Assert.Equal(expected.Length + ported.Length, CommandTable.Entries.Length);
 
         for (int index = 0; index < expected.Length; index++)
         {
             Assert.Equal(expected[index], CommandTable.Entries[index].Name);
+        }
+
+        for (int index = 0; index < ported.Length; index++)
+        {
+            Assert.Equal(ported[index], CommandTable.Entries[expected.Length + index].Name);
         }
     }
 
@@ -115,6 +126,8 @@ public class CommandTableOrderingTests
     [InlineData("e", "east")]
     [InlineData("ex", "exits")]
     [InlineData("exa", "examine")]
+    [InlineData("ev", "eval")]
+    [InlineData("eva", "eval")]
     [InlineData("em", "emote")]
     [InlineData("ent", "enter")]
     [InlineData("en", "envenom")]

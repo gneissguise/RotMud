@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   half-typed block answers `... `; the port, the session cap, and the enable switch are settings
   of their own. Nothing off the machine can reach it, and a port already in use is logged rather
   than taken out on the game.
+- Staff can reach the same session from inside the game with `eval <expression>`, at
+  `HighImmortal` and above. The answer arrives on the next pulse as an ordinary game line, a
+  definition made in one `eval` is still there in the next, a compile error costs only that line,
+  and a line that is still waiting for the rest of a block is refused rather than buffered.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -3020,3 +3024,43 @@ and the listener reports the port it bound. A live probe on a real server bound 
 `World.Rooms.Count` answered 4072, a three-line block returned 42, `:help` listed the four session
 commands, `:quit` printed `Session closed.` and closed the socket, and SIGINT logged `REPL stopped
 on 127.0.0.1:4041.` The suite stands at 3560, build clean with no warnings.
+2026-11-01: [Implemented] - `eval`, the in-game entry point to the C# session. `EvalCommand`
+trims the argument, greets a bare call with the syntax and the four ambient names, refuses a line
+that is still waiting for the rest of a block, and hands a finished line to
+`IScriptEvaluator.Submit`, which prints what came back one game line at a time. It sits at the end
+of `CommandTable`, after every source row, so no abbreviation in `cmd_table` moves.
+2026-11-01: [Implemented] - `IScriptEvaluator` in `RotMud.Commands.Interp` and `EvalConsole` in
+`RotMud.Server.Repl`. The interface exists because `RotMud.Commands` may not reference
+`RotMud.Scripting`: the scripting layer generates calls into the command layer, so the seam has to
+sit on this side of the line, exactly as `IConnectionDirectory` and `IBanControl` do. `EvalConsole`
+keeps one `ScriptHost` per character in a table keyed weakly, so a definition outlives one
+command, queues each submission through `MudWorld.EnqueueAction`, and reports its lines from the
+pulse.
+2026-11-01: [Implemented] - `ScriptSessions.Create`, the factory both entry points now use, and
+`GameCommandExecutor` carries the evaluator into the command context. The `Announce` wiring that
+reached `WiznetBroadcast` used to live inside the `ReplServer` registration; it moved here so a
+socket session and an `eval` session cannot disagree about what an announcement is.
+2026-11-01: [Architectural Decision] - `eval` is gated at `Levels.HighImmortal` (105), which is the
+source's own `IMMORTAL` macro and not `LEVEL_IMMORTAL` (102). `.github/copilot-instructions.md`
+permits a higher gate as a deliberate port choice, and this is one: the source has no `eval` row to
+copy, and a submission compiles and runs arbitrary C# on the pulse loop, so the rank that reaches
+it is a real immortal rather than the first level that can read staff output. The guide now states
+the choice instead of recording a conflict between two documents.
+2026-11-01: [Architectural Decision] - The `eval` row is a port addition, and it is appended to the
+end of the table rather than slotted alphabetically. Order is the resolution rule, so appending is
+the only placement that cannot change an existing abbreviation: nothing in `cmd_table` starts with
+`ev`, so `e`, `ex`, and `exa` still reach east, exits, and examine while `ev` reaches `eval`. The
+ordering test now pins the 306 source names at their indices and the port rows after them, which
+keeps the source sequence checkable while the addition stays visible.
+2026-11-01: [Verified] - `EvalCommandTests`, 16 cases: nothing runs until the pulse drains, an
+expression prints its value on the next pulse, a definition prints nothing, state survives from one
+`eval` to the next, a compile error and a faulting line are reported with the session surviving, an
+unfinished line is refused without queueing, a bare `eval` prints the syntax, a context with no
+session refuses politely, `Self` is the acting character, `Dump` reaches the sink, two characters
+keep separate sessions without disturbing each other, the interpreter passes the rest of the line
+through, the row is gated at 105, and a sleeping immortal still reaches it. Two table cases pin `ev`
+and `eva`. A live probe on a real server with the corpus loaded: health reported 62 areas and 4072
+rooms, a mortal login answered `Huh?`, the level was raised to 105 through the loopback session,
+`eval 1 + 1` then answered `2`, and `eval var rooms = World.Rooms;` followed by `eval rooms.Count`
+answered `4072`, so the session outlived one command across two pulses. The suite stands at 3578,
+build clean with no warnings.

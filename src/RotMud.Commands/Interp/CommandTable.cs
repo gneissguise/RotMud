@@ -368,6 +368,11 @@ public static class CommandTable
         new("delete", RecordCommands.Delete, Positions.Standing, 0, 1, LogNormal, true),
         new("rerol", RecordCommands.RerollShort, Positions.Dead, 0, 2, LogNormal, false),
         new("reroll", RecordCommands.Reroll, Positions.Standing, 0, 2, LogNormal, true),
+
+        // Port additions, after every source row so no abbreviation above moves: nothing in
+        // cmd_table starts with `ev`, so `ev` reaches this and `e`, `ex`, and `exa` still reach
+        // east, exits, and examine.
+        new("eval", EvalCommand.Eval, Positions.Dead, Levels.HighImmortal, 1, LogAlways, true),
     ];
 
     private static readonly int[] BucketIndices;

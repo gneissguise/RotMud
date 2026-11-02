@@ -20,6 +20,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
     private readonly IServerControl? _serverControl;
     private readonly IBanControl? _bans;
     private readonly ICharacterArchive? _archive;
+    private readonly IScriptEvaluator? _scripts;
 
     /// <summary>Creates the executor.</summary>
     /// <param name="world">Live world.</param>
@@ -29,7 +30,10 @@ public sealed class GameCommandExecutor : ICommandExecutor
     /// <param name="serverControl">Host control surface, or null when there is no process.</param>
     /// <param name="bans">Ban list, or null when there is no store.</param>
     /// <param name="archive">Stored character records, or null when there is no store.</param>
-    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    /// <param name="scripts">
+    /// The C# session behind <c>eval</c>, or null when there is no scripting host.
+    /// </param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public GameCommandExecutor(
         MudWorld world,
         Interpreter interpreter,
@@ -37,7 +41,8 @@ public sealed class GameCommandExecutor : ICommandExecutor
         IConnectionDirectory? connections = null,
         IServerControl? serverControl = null,
         IBanControl? bans = null,
-        ICharacterArchive? archive = null)
+        ICharacterArchive? archive = null,
+        IScriptEvaluator? scripts = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(interpreter);
@@ -50,6 +55,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
         _serverControl = serverControl;
         _bans = bans;
         _archive = archive;
+        _scripts = scripts;
     }
 
     /// <inheritdoc />
@@ -73,7 +79,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
 
         CommandContext context = new(
             character, _world, _sink, random: null, _connections, _serverControl, _bans, _archive,
-            session.Olc);
+            session.Olc, scripts: _scripts);
 
         if (substitute)
         {
