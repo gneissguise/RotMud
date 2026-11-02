@@ -70,12 +70,19 @@ public static class SaveDataMigrator
     /// landed in the same version and need no step, because zero is both the source's default and
     /// what an absent member reads as.
     /// </para>
+    /// <para>
+    /// Version 4 carries the instance half of a carried object. It needs no rewriting here,
+    /// because every one of those keys reads as null and the restore path falls back to the
+    /// prototype for each of them; the step exists so the chain has no gap, which is what
+    /// <see cref="TryPrepare"/> requires of a version it cannot name.
+    /// </para>
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
         (1, StampVersionOne),
         (2, GrantRaceSkills),
         (3, SeedConditionCounters),
+        (4, StampVersionFour),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -199,4 +206,16 @@ public static class SaveDataMigrator
                 ? document.Conditions
                 : Conditions.CreateDefault(),
         };
+
+    /// <summary>
+    /// Stamps the version that introduced the instance half of the item document.
+    /// </summary>
+    /// <param name="document">Document being stepped.</param>
+    /// <returns>The document at version 4.</returns>
+    /// <remarks>
+    /// Nothing is rewritten: an item body without the new keys restores every one of them from
+    /// its prototype, which is exactly the state a body written before they existed described.
+    /// </remarks>
+    private static CharacterSaveData StampVersionFour(CharacterSaveData document) =>
+        document with { Version = 4 };
 }

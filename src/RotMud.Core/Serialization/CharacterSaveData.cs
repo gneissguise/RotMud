@@ -38,9 +38,11 @@ public sealed record CharacterSaveData
     /// Version 2 is the first real shape change: it records when the race bonus groups
     /// became part of creation, so a body written before that gains them on load. Version 3
     /// carries the four condition counters that <c>Cnd</c> writes, which is the body that
-    /// predates <see cref="Conditions"/> here.
+    /// predates <see cref="Conditions"/> here. Version 4 carries the instance half of a carried
+    /// object: its own strings, extra descriptions, affects, flags, clan, class, cost, and
+    /// weight, which <c>fwrite_obj</c> writes and the earlier document dropped.
     /// </remarks>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
@@ -559,8 +561,56 @@ public sealed record CharacterSaveData
             Timer = item.Timer,
             Enchanted = item.Enchanted,
             Value = [.. item.Value],
+            Keywords = item.Keywords,
+            ShortDescription = item.ShortDescription,
+            Description = item.Description,
+            ExtraDescriptions = CaptureExtraDescriptions(item),
+            Affects = CaptureItemAffects(item),
+            ExtraFlags = (ulong)item.ExtraFlags,
+            WearFlags = (ulong)item.WearFlags,
+            Clan = item.Clan,
+            Class = item.Class,
+            Cost = item.Cost,
+            Weight = item.Weight,
             Contents = contents,
         };
+    }
+
+    private static List<ItemExtraDescriptionSaveData> CaptureExtraDescriptions(GameObject item)
+    {
+        List<ItemExtraDescriptionSaveData> descriptions = [];
+
+        foreach (ExtraDescription extra in item.ExtraDescriptions)
+        {
+            descriptions.Add(new ItemExtraDescriptionSaveData
+            {
+                Keywords = extra.Keywords,
+                Description = extra.Description,
+            });
+        }
+
+        return descriptions;
+    }
+
+    private static List<ItemAffectSaveData> CaptureItemAffects(GameObject item)
+    {
+        List<ItemAffectSaveData> affects = [];
+
+        foreach (Affect affect in item.Affects)
+        {
+            affects.Add(new ItemAffectSaveData
+            {
+                Where = affect.Where,
+                Type = affect.Type,
+                Level = affect.Level,
+                Duration = affect.Duration,
+                Location = affect.Location,
+                Modifier = affect.Modifier,
+                BitVector = affect.BitVector,
+            });
+        }
+
+        return affects;
     }
 
     /// <summary>
@@ -744,6 +794,48 @@ public sealed record CharacterSaveData
         item.Timer = saved.Timer;
         item.Enchanted = saved.Enchanted;
         item.WearLoc = WearSlots.IsValid(saved.WearLoc) ? saved.WearLoc : WearSlots.None;
+
+        // Every column below was absent from a document written before version 4, and each one is
+        // something a builder can edit, so null means "take the prototype's value" rather than an
+        // empty default: a restring may legitimately write an empty description.
+        item.Keywords = saved.Keywords ?? prototype.Name;
+        item.ShortDescription = saved.ShortDescription ?? prototype.ShortDescription;
+        item.Description = saved.Description ?? prototype.Description;
+        item.ExtraFlags = saved.ExtraFlags is { } extraFlags ? (ExtraFlags)extraFlags : prototype.ExtraFlags;
+        item.WearFlags = saved.WearFlags is { } wearFlags ? (WearFlags)wearFlags : prototype.WearFlags;
+        item.Clan = saved.Clan ?? prototype.Clan;
+        item.Class = saved.Class ?? prototype.Class;
+        item.Cost = saved.Cost ?? prototype.Cost;
+        item.Weight = saved.Weight ?? prototype.Weight;
+
+        if (saved.ExtraDescriptions is { } extras)
+        {
+            foreach (ItemExtraDescriptionSaveData extra in extras)
+            {
+                item.ExtraDescriptions.Add(new ExtraDescription
+                {
+                    Keywords = extra.Keywords,
+                    Description = extra.Description,
+                });
+            }
+        }
+
+        if (saved.Affects is { } affects)
+        {
+            foreach (ItemAffectSaveData savedAffect in affects)
+            {
+                item.Affects.Add(new Affect
+                {
+                    Where = savedAffect.Where,
+                    Type = savedAffect.Type,
+                    Level = savedAffect.Level,
+                    Duration = savedAffect.Duration,
+                    Location = savedAffect.Location,
+                    Modifier = savedAffect.Modifier,
+                    BitVector = savedAffect.BitVector,
+                });
+            }
+        }
 
         if (saved.Value.Length > 0)
         {

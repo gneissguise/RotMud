@@ -581,6 +581,93 @@ public class LoginPersistenceTests
     }
 
     [Fact]
+    public async Task ASecondSessionRestoresARestringedAndEnchantedObject()
+    {
+        using TempDatabase database = new();
+
+        using (Harness first = new(database, 3001))
+        {
+            await first.CreateAsync("Ameroth", "hunter2");
+
+            Character character = first.Session.Character!;
+            GameObject worn = SpawnVest(first);
+            character.AddCarried(worn);
+
+            // What restring and the two enchantments leave behind.
+            worn.ShortDescription = "a runed leather vest{x";
+            worn.Enchanted = true;
+            worn.Affects.Add(new Affect
+            {
+                Where = AffectWhere.Object,
+                Type = 0,
+                Level = 20,
+                Duration = -1,
+                Location = ApplyLocations.ArmorClass,
+                Modifier = -4,
+            });
+
+            CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
+            Assert.True(await first.Repository.SaveAsync(save));
+        }
+
+        using Harness second = new(database, 3001);
+
+        // The second world is built from scratch, so the prototype has to be there for the vnum
+        // in the document to resolve.
+        AddVestPrototype(second);
+        await second.LoginAsync("Ameroth", "hunter2");
+
+        Character restored = second.Session.Character!;
+        GameObject? vest = null;
+
+        for (GameObject? item = restored.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == 3101)
+            {
+                vest = item;
+            }
+        }
+
+        Assert.NotNull(vest);
+        Assert.Equal("a runed leather vest{x", vest.ShortDescription);
+        Assert.True(vest.Enchanted);
+        Assert.Equal(ApplyLocations.ArmorClass, Assert.Single(vest.Affects).Location);
+    }
+
+    /// <summary>Adds the 3101 vest prototype to a harness's world.</summary>
+    /// <param name="harness">Harness whose world the prototype joins.</param>
+    /// <returns>The prototype, which the world now indexes.</returns>
+    private static ObjectData AddVestPrototype(Harness harness)
+    {
+        ObjectData prototype = new()
+        {
+            Vnum = 3101,
+            Name = "vest leather",
+            ShortDescription = "a leather vest",
+            Description = "A leather vest lies here.",
+            ItemType = ItemTypes.Clothing,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+            Weight = 3,
+            Cost = 120,
+        };
+
+        Assert.NotNull(harness.World.AddObject(harness.Area, prototype));
+
+        return prototype;
+    }
+
+    /// <summary>Adds the vest and hands back one instance of it.</summary>
+    /// <param name="harness">Harness whose world the prototype and the instance join.</param>
+    /// <returns>The spawned object.</returns>
+    private static GameObject SpawnVest(Harness harness)
+    {
+        GameObject vest = GameObject.FromPrototype(AddVestPrototype(harness));
+        harness.World.AddGameObject(vest);
+
+        return vest;
+    }
+
+    [Fact]
     public async Task ASecondSessionRestoresTheHungerTheWimpAndTheSavingThrow()
     {
         using TempDatabase database = new();

@@ -144,6 +144,7 @@ The step list is a chain, one entry per version it produces:
 | 1 | Stamps the version, so a body that predates the property has a starting point. |
 | 2 | Grants the bonus skills the character's race hands out, which `fread_char` re-adds on every load in the source. A skill already trained is left alone. |
 | 3 | Seeds the four condition counters on a body that has no `conditions` array, which would otherwise log in hungry. A body that carries them keeps them. |
+| 4 | Stamps the version that introduced the instance half of a carried object. Nothing is rewritten: an item body without the new keys restores each of them from its prototype. |
 
 The example below predates the implemented document in several respects (it also shows named
 skill keys and an `equipment` object, where the port uses the dense `learned` array and one
@@ -214,6 +215,13 @@ Rules:
   adding the session that is ending, so nothing has to be flushed on a logout. The
   session's own start, `logon`, is deliberately absent: it is a host timestamp for
   the current connection, not part of the character.
+- **A carried object carries its own half.** `items` holds one entry per object, nested for
+  contents, and each entry keeps what an edit can change: `keywords`, `shortDescription`, and
+  `description` (which `set obj` and `restring` write), `extraDescriptions` (which `sign`
+  writes), `affects` (where an enchant and acid's `APPLY_AC` etch live), `extraFlags`,
+  `wearFlags`, `clan`, `class`, `cost`, and `weight`. Every one of those is nullable and null
+  means "take the prototype's value", because a restring may legitimately write an empty string
+  and the fallback cannot be inferred from the value.
 - **Hunger, the wimp threshold, and the saving throw are carried.** `conditions`
   is the four-counter `Cnd` key in the source's order (drunk, full, thirst,
   hunger), `wimpy` is `Wimp`, and `savingThrow` is `Save`. All three are live

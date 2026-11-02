@@ -124,6 +124,29 @@ public class SaveDataMigratorTests
     }
 
     [Fact]
+    public void AVersionThreeBodyIsSteppedToTheCurrentVersion()
+    {
+        // Version 3 is the body before a carried object kept its own strings, affects, and flags.
+        // The step only stamps, because every one of those keys reads as absent and the restore
+        // path falls back to the prototype.
+        CharacterSaveData document = Document(3) with
+        {
+            Conditions = [0, 12, 0, 3],
+            Items = [new ItemSaveData { Vnum = 3101, Level = 1 }],
+        };
+
+        Assert.True(SaveDataMigrator.TryPrepare(document, out CharacterSaveData prepared, out SaveDataRefusal refusal));
+
+        Assert.Equal(SaveDataRefusal.None, refusal);
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+        Assert.Equal([0, 12, 0, 3], prepared.Conditions);
+
+        ItemSaveData item = Assert.Single(prepared.Items);
+        Assert.Null(item.ShortDescription);
+        Assert.Equal(3101, item.Vnum);
+    }
+
+    [Fact]
     public void TheSourceGeneratedWriterStampsTheCurrentVersion()
     {
         string json = JsonSerializer.Serialize(

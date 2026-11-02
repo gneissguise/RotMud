@@ -723,6 +723,146 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void CarriedObjects_RoundTripTheInstanceHalfOfTheDocument()
+    {
+        Fixture f = Setup(withRoomSword: false);
+
+        GameObject vest = f.Vest;
+        vest.Keywords = "jerkin leather stitched";
+        vest.ShortDescription = "a stitched leather jerkin";
+        vest.Description = "A stitched leather jerkin lies here.";
+        vest.Weight = 4;
+        vest.Cost = 275;
+        vest.ExtraFlags = ExtraFlags.Glow | ExtraFlags.Hum;
+        vest.WearFlags = WearFlags.Take | WearFlags.WearBody;
+        vest.Clan = 3;
+        vest.Class = 2;
+        vest.ExtraDescriptions.Add(new ExtraDescription
+        {
+            Keywords = "stitching leather",
+            Description = "The stitching is fine work.",
+        });
+        vest.Affects.Add(new Affect
+        {
+            Where = AffectWhere.Object,
+            Type = 0,
+            Level = 12,
+            Duration = -1,
+            Location = ApplyLocations.HitRoll,
+            Modifier = 2,
+        });
+
+        RotMud.Core.Serialization.CharacterSaveData save =
+            RotMud.Core.Serialization.CharacterSaveData.FromCharacter(f.Actor, DateTimeOffset.UnixEpoch);
+
+        Character restored = new(f.World.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, f.World);
+
+        GameObject? reloaded = null;
+
+        for (GameObject? item = restored.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == 3101)
+            {
+                reloaded = item;
+            }
+        }
+
+        Assert.NotNull(reloaded);
+        Assert.Equal("jerkin leather stitched", reloaded.Keywords);
+        Assert.Equal("a stitched leather jerkin", reloaded.ShortDescription);
+        Assert.Equal("A stitched leather jerkin lies here.", reloaded.Description);
+        Assert.Equal(4, reloaded.Weight);
+        Assert.Equal(275, reloaded.Cost);
+        Assert.Equal(ExtraFlags.Glow | ExtraFlags.Hum, reloaded.ExtraFlags);
+        Assert.Equal(WearFlags.Take | WearFlags.WearBody, reloaded.WearFlags);
+        Assert.Equal(3, reloaded.Clan);
+        Assert.Equal(2, reloaded.Class);
+        Assert.Equal("stitching leather", Assert.Single(reloaded.ExtraDescriptions).Keywords);
+
+        Affect affect = Assert.Single(reloaded.Affects);
+        Assert.Equal(AffectWhere.Object, affect.Where);
+        Assert.Equal(ApplyLocations.HitRoll, affect.Location);
+        Assert.Equal(2, affect.Modifier);
+        Assert.Equal(-1, affect.Duration);
+    }
+
+    [Fact]
+    public void CarriedObjects_KeepARestringedNameAndAnEnchant()
+    {
+        Fixture f = Setup(withRoomSword: false);
+
+        // What `restring` and the two enchantments leave behind: one rewritten string, the enchant
+        // flag, and the instance affect the spell lifted off the prototype.
+        f.Vest.ShortDescription = "an enchanted jerkin{x";
+        f.Vest.Enchanted = true;
+        f.Vest.Affects.Add(new Affect
+        {
+            Where = AffectWhere.Object,
+            Type = 0,
+            Level = 20,
+            Duration = -1,
+            Location = ApplyLocations.ArmorClass,
+            Modifier = -4,
+        });
+
+        RotMud.Core.Serialization.CharacterSaveData save =
+            RotMud.Core.Serialization.CharacterSaveData.FromCharacter(f.Actor, DateTimeOffset.UnixEpoch);
+
+        Character restored = new(f.World.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, f.World);
+
+        GameObject? reloaded = null;
+
+        for (GameObject? item = restored.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == 3101)
+            {
+                reloaded = item;
+            }
+        }
+
+        Assert.NotNull(reloaded);
+        Assert.Equal("an enchanted jerkin{x", reloaded.ShortDescription);
+        Assert.True(reloaded.Enchanted);
+        Assert.Equal(ApplyLocations.ArmorClass, Assert.Single(reloaded.Affects).Location);
+    }
+
+    [Fact]
+    public void CarriedObjects_FromABodyWithoutTheInstanceKeys_TakeThePrototypeValues()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        ObjectData prototype = f.World.GetObjectPrototype(3101)!;
+
+        // A version 3 body: the six keys the document used to carry, and nothing else.
+        RotMud.Core.Serialization.CharacterSaveData save =
+            RotMud.Core.Serialization.CharacterSaveData.FromCharacter(f.Actor, DateTimeOffset.UnixEpoch) with
+            {
+                Items =
+                [
+                    new RotMud.Core.Serialization.ItemSaveData { Vnum = 3101, Level = 1 },
+                ],
+            };
+
+        Character restored = new(f.World.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, f.World);
+
+        GameObject reloaded = Assert.IsType<GameObject>(restored.Carrying);
+
+        Assert.Equal(prototype.Name, reloaded.Keywords);
+        Assert.Equal(prototype.ShortDescription, reloaded.ShortDescription);
+        Assert.Equal(prototype.Description, reloaded.Description);
+        Assert.Equal(prototype.Weight, reloaded.Weight);
+        Assert.Equal(prototype.Cost, reloaded.Cost);
+        Assert.Equal(prototype.ExtraFlags, reloaded.ExtraFlags);
+        Assert.Equal(prototype.WearFlags, reloaded.WearFlags);
+        Assert.Equal(prototype.Clan, reloaded.Clan);
+        Assert.Equal(prototype.Class, reloaded.Class);
+        Assert.Empty(reloaded.ExtraDescriptions);
+        Assert.Empty(reloaded.Affects);
+    }
+
+    [Fact]
     public void CarriedObjects_WithAGonePrototype_AreDroppedNotThrown()
     {
         MudWorld world = CreateWorld(Sword());

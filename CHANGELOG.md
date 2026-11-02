@@ -951,6 +951,11 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A carried object keeps its own half across a logout. The instance keywords,
+  short and long descriptions, extra descriptions, affects, extra flags, wear
+  flags, clan, class, cost, and weight now travel in the save document, so a
+  restringed piece comes back under the name it was given, an enchanted weapon
+  comes back with its bonuses, and a `flag obj wear` edit no longer vanishes.
 - Hunger, thirst, drunkenness, fullness, the wimp-out threshold, and the saving
   throw now survive a logout. The save document carried none of the six, so a
   character who ate until full logged back in hungry, a wimpy of twenty came back
@@ -2711,3 +2716,22 @@ the slots it does not fill, and each counter is clamped to the domain's 0 to 48 
 `LoginPersistenceTests.ASecondSessionRestoresTheHungerTheWimpAndTheSavingThrow` saves a hungry
 character with a wimp-out of twenty and a saving throw of minus fifteen, logs in again over a real
 SQLite file, and reads all three back. 3358 tests.
+2026-11-01: [Implemented] - `ItemSaveData` carries the instance half of a carried object: the
+keywords, short and long descriptions, extra descriptions, affects, extra flags, wear flags, clan,
+class, cost, and weight. `CharacterSaveData.CurrentVersion` is 4, and the capture and restore paths
+write and read the whole set, so a restring, an enchant, an acid etch, or a `flag obj wear` edit
+survives a logout.
+2026-11-01: [Architectural Decision] - Every instance key on an item is nullable, and null means
+"take the prototype's value" rather than an empty default. A builder can legitimately restring a
+description to an empty string, so the fallback cannot be inferred from the value; only the absence
+of the key can express it. That is also what makes the version 4 step a stamp rather than a rewrite,
+and why a document written before the keys existed restores exactly the state it described.
+2026-11-01: [Implemented] - The two nested shapes are `ItemExtraDescriptionSaveData` and
+`ItemAffectSaveData`, not the domain `ExtraDescription` and `Affect`. `Affect` is a mutable runtime
+class whose `Where` and `Type` are `required`, so the source-generated reader throws on an absent
+member instead of falling back; a save record with defaults cannot.
+2026-11-01: [Verified] - A second login restores a restringed and enchanted piece.
+`LoginPersistenceTests.ASecondSessionRestoresARestringedAndEnchantedObject` saves a vest whose short
+description was rewritten and whose instance carries an `APPLY_AC` affect, logs in again over a real
+SQLite file, and reads all three back; `ObjectCommandTests` covers the whole field set, the prototype
+fallback for a body written before version 4, and the JSON round trip. 3364 tests.

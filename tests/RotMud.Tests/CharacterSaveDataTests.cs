@@ -281,6 +281,62 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
+    public void Json_RoundTripsTheInstanceHalfOfACarriedObject()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            Items =
+            [
+                new ItemSaveData
+                {
+                    Vnum = 3101,
+                    Level = 3,
+                    Keywords = "jerkin leather",
+                    ShortDescription = "a jerkin{x",
+                    Description = "A jerkin lies here.",
+                    ExtraFlags = (ulong)(ExtraFlags.Glow | ExtraFlags.Hum),
+                    WearFlags = (ulong)(WearFlags.Take | WearFlags.WearBody),
+                    Clan = 2,
+                    Class = 4,
+                    Cost = 90,
+                    Weight = 5,
+                    ExtraDescriptions =
+                    [
+                        new ItemExtraDescriptionSaveData { Keywords = "stitching", Description = "Fine work." },
+                    ],
+                    Affects =
+                    [
+                        new ItemAffectSaveData
+                        {
+                            Where = AffectWhere.Object,
+                            Type = 0,
+                            Level = 12,
+                            Duration = -1,
+                            Location = ApplyLocations.HitRoll,
+                            Modifier = 2,
+                        },
+                    ],
+                },
+            ],
+        };
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        ItemSaveData item = Assert.Single(reloaded.Items);
+
+        Assert.Equal("a jerkin{x", item.ShortDescription);
+        Assert.Equal((ulong)(ExtraFlags.Glow | ExtraFlags.Hum), item.ExtraFlags);
+        Assert.Equal(2, item.Clan);
+        Assert.Equal(90, item.Cost);
+        Assert.Equal(5, item.Weight);
+        Assert.Equal("stitching", Assert.Single(item.ExtraDescriptions!).Keywords);
+        Assert.Equal(ApplyLocations.HitRoll, Assert.Single(item.Affects!).Location);
+        Assert.Contains("\"affects\":[", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Json_RoundTripsTheNestedPetBody()
     {
         Character character = BuildCharacter();
