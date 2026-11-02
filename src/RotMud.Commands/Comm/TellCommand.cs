@@ -3,6 +3,7 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -200,6 +201,13 @@ public static class TellCommand
         Act.Write(context, otherFormat, ActTarget.ToVictim, victim, text: text);
 
         victim.Reply = ch;
+
+        // A tell to a mobile reaches it as speech, which is the one way a program can be
+        // listening to something a player said to it alone.
+        if (!ch.IsNpc && victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Speech))
+        {
+            Triggers.ActLine(context, victim, ch, null, null, null, text, MobProgTrigger.Speech);
+        }
 
         Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
     }

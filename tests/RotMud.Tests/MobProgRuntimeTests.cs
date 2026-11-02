@@ -229,7 +229,7 @@ public class MobProgRuntimeTests
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
 
-        return (world, world.GetRoom(3001), new RecordingSink());
+        return (world, world.GetRoom(3001)!, new RecordingSink());
     }
 
     /// <summary>A generator that always answers the low end, so every roll is deterministic.</summary>

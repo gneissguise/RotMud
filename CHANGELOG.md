@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vocabulary by hand, `mpstat` lists a mobile's bindings, `mpdump` prints a program's source, and
   `mpedit` opens the editor that creates and rewrites a program. With that, every word in the
   command table answers.
+- The bindings fire. A mobile answers what happens around it: a line written in its room, a word
+  spoken to it or to the room, a player walking past or arriving, an object handed over, money
+  offered, a blow landed on it, its own wounds, its own death, and a surrender. `random`, `time`,
+  and `delay` are the three the original never fires, and they stay silent here too.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -2913,3 +2917,33 @@ set, exactly as `medit_addmprog` and `medit_delmprog` do. The run itself: a `Mob
 per statement, `MobProgRuntimeTests` running compiled programs through all five `cmd_eval` shapes
 and the `$` expansion, and `MpEditorTests` walking `edit mpcode` into a captured `code` line. Build
 clean, 3494 tests.
+2026-11-01: [Implemented] - The seven MobProg triggers. `RotMud.Commands.MobProg.Triggers` is
+`mp_act_trigger`, `mp_percent_trigger`, `mp_bribe_trigger`, `mp_exit_trigger`,
+`mp_give_trigger`, `mp_greet_trigger`, and `mp_hprct_trigger`, and every live call site now
+fires: `act` from the act writer, `speech` from `say` and from `tell` to a mobile, `exit` and
+`exall` from the head of `move_char`, `entry` and `greet` from its tail and from `do_enter`, `give`
+and `bribe` from the two `give` paths, `fight` and `hpcnt` from the round, `kill` from the moment
+a mobile is engaged, `death` from the killing blow, and `surr` from `surrender`. The mobile's own
+`mprog_target` adoption, the phrase rules, and the `MOBtrigger` guard all run through 5.7's
+runtime unchanged.
+2026-11-01: [Architectural Decision] - The world carries the compiled programs as a delegate.
+`MudWorld.Programs` is a `Func<int, Action<ProgContext>?>`, exactly the shape `MobProgRuntime`
+already takes for `mob call`, because the compile step lives in `RotMud.Scripting` and the
+triggers live in `RotMud.Commands`, which may not reference it. `MobProgLibrary` is the host-side
+counterpart: it compiles one `MobProgSet` per area at boot, reports each area's failures by file
+name, and answers a vnum by resolving its area first. The shipped corpus carries 59 empty
+`#MOBPROGS` sections, so the library is empty in production and the compiled path is exercised
+only by tests.
+2026-11-01: [Architectural Decision] - Three triggers are dead in ROT 1.4 and stay dead here.
+`random`, `time`, and `delay` are named by `mprog_flags` and bound by no code anywhere in the
+tree: `mob delay` sets `mprog_delay` and nothing decrements it, so a `delay` binding can never
+fire without the port inventing a scheduler the source does not have. They are recorded with the
+other confirmed dead code, and the consequences are pinned: `isdelay` tests false for everything
+and `mpstat` prints a counter that never moves.
+2026-11-01: [Verified] - `MobProgTriggerTests` runs twenty cases, one per trigger plus the guards:
+the phrase and position refusals on speech, the `MOBtrigger` guard on act, `exit` cancelling a
+step while `exall` fires through a busy mobile, `give` by keyword and by vnum, the bribe amount
+rule in both directions, `kill` on engagement, `fight` and `hpcnt` through a real
+`ViolenceUpdate`, `death` before the body is removed, and `surr` replacing the mobile's free swing.
+The suite stands at 3514, build clean with no warnings, and the previous milestone's test files
+were cleared of the eleven nullable and analyzer warnings they had carried since 5.6.

@@ -1,5 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobCmds;
+using RotMud.Commands.MobProg;
 using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Verbs;
@@ -303,6 +305,13 @@ public static class Act
 
         if (length > 0)
         {
+            // A mobile has no descriptor, so the source's write_to_buffer branch is skipped and
+            // the line goes to the act trigger instead, unless something has cleared the switch.
+            if (recipient.IsNpc && MobTriggerGuard.Enabled)
+            {
+                Triggers.ActLine(context, recipient, actor, victim, obj, victimObject, buffer[..length]);
+            }
+
             context.Sink.Send(recipient, buffer[..length]);
         }
     }

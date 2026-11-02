@@ -360,7 +360,7 @@ public class MobStatementTests
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
 
-        return (world, world.GetRoom(3001), new RecordingSink());
+        return (world, world.GetRoom(3001)!, new RecordingSink());
     }
 
     private static (MudWorld World, Room Origin, Room Beyond, RecordingSink Sink) TwoRooms()
@@ -369,8 +369,8 @@ public class MobStatementTests
             CommandFixtures.CreateRoomData(3001),
             CommandFixtures.CreateRoomData(3002));
 
-        Room origin = world.GetRoom(3001);
-        Room beyond = world.GetRoom(3002);
+        Room origin = world.GetRoom(3001)!;
+        Room beyond = world.GetRoom(3002)!;
 
         CommandFixtures.Link(origin, Directions.North, beyond);
         CommandFixtures.Link(beyond, Directions.South, origin);

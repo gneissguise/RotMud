@@ -1,6 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
+using RotMud.Scripting.MobProg;
 using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
@@ -195,6 +196,26 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
 
     loggers.CreateLogger("RotMud.IO.Area").LogInformation(
         "Loaded {Notes} notes and {Wizards} immortals from {Path}.", notes, wizards, boards);
+
+    // Compiled last, because a program's checks reach the world the rest of this method fills in.
+    // The library is what a mobile's bindings run through; nothing installs it if the corpus
+    // carries no programs, which is the shipped case.
+    MobProgLibrary programs = MobProgLibrary.Compile(world);
+    world.Programs = programs.Find;
+
+    if (programs.Count > 0)
+    {
+        loggers.CreateLogger("RotMud.Scripting.MobProg").LogInformation(
+            "Compiled {Programs} MobProgs; {Failures} could not be built.",
+            programs.Count,
+            programs.Failures.Count);
+    }
+
+    foreach (string failure in programs.Failures)
+    {
+        loggers.CreateLogger("RotMud.Scripting.MobProg").LogWarning(
+            "A MobProg could not be built and is disabled: {Failure}", failure);
+    }
 
     // The song file sits beside the area files, which is where the source reads it from.
     string songsPath = Path.Combine(directory, SongLimits.FileName);

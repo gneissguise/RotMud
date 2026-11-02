@@ -1,5 +1,6 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -85,6 +86,13 @@ public static class MovementCommands
                 SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
             }
 
+            return;
+        }
+
+        // An exit trigger runs before the step is taken, and a program that fired cancels it
+        // outright: only players wake one, which is the source's own guard.
+        if (!character.IsNpc && Triggers.Exit(context, character, door))
+        {
             return;
         }
 
@@ -200,6 +208,10 @@ public static class MovementCommands
         }
 
         BringFollowers(context, from, outlet, destination);
+
+        // Followers arrive first, then the mover's own entry trigger if it is a mobile, then the
+        // greets of the mobiles standing in the room a player just walked into.
+        Triggers.Arrival(context, character);
     }
 
     /// <summary>

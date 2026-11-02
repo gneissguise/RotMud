@@ -5,6 +5,7 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 
@@ -94,8 +95,14 @@ public static class UtilityCommands
 
         if (!ch.IsNpc && mob.IsNpc)
         {
-            Act.Write(context, IgnoredLine, ActTarget.ToChar, mob);
-            fight.MultiHit(mob, ch, AttackTable.TypeUndefined);
+            // A mobile that has a surrender program decides for itself; one that does not, or
+            // whose program did not fire, takes a free swing at the coward.
+            if (!Triggers.Has(mob, MobProgTrigger.Surr)
+                || !Triggers.Percent(context, mob, ch, null, null, MobProgTrigger.Surr))
+            {
+                Act.Write(context, IgnoredLine, ActTarget.ToChar, mob);
+                fight.MultiHit(mob, ch, AttackTable.TypeUndefined);
+            }
         }
     }
 

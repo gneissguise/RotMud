@@ -4,6 +4,7 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Commands.Money;
 using RotMud.Commands.Progression;
 using RotMud.Commands.Spells;
@@ -166,6 +167,19 @@ public sealed partial class Fight
             }
 
             CheckAssist(ch, opponent);
+
+            if (ch.IsNpc)
+            {
+                if (Triggers.Has(ch, MobProgTrigger.Fight))
+                {
+                    Triggers.Percent(ContextFor(ch), ch, opponent, null, null, MobProgTrigger.Fight);
+                }
+
+                if (Triggers.Has(ch, MobProgTrigger.Hpcnt))
+                {
+                    Triggers.HitPercent(ContextFor(ch), ch, opponent);
+                }
+            }
         }
     }
 
@@ -1037,6 +1051,13 @@ public sealed partial class Fight
                 if (victim.Fighting is null)
                 {
                     SetFighting(victim, ch);
+
+                    // A mobile that has just been engaged gets its kill trigger, which is how
+                    // a program reacts to being attacked rather than to attacking.
+                    if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Kill))
+                    {
+                        Triggers.Percent(ContextFor(victim), victim, ch, null, null, MobProgTrigger.Kill);
+                    }
                 }
 
                 if (victim.Timer <= 4)
@@ -1119,6 +1140,14 @@ public sealed partial class Fight
             if (ch is not null)
             {
                 GroupGain(ch, victim);
+            }
+
+            // The death trigger runs before the body is torn down, and the source stands the
+            // victim up first so a program reading `pos` sees a living mobile.
+            if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Death))
+            {
+                victim.Position = Positions.Standing;
+                Triggers.Percent(ContextFor(victim), victim, ch, null, null, MobProgTrigger.Death);
             }
 
             if (!victim.IsNpc)

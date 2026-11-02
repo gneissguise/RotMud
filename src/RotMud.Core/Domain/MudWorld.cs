@@ -59,6 +59,18 @@ public sealed class MudWorld
     /// <summary>Instanced objects in creation order.</summary>
     public IReadOnlyList<GameObject> GameObjects => _gameObjects;
 
+    /// <summary>
+    /// Finds a compiled MobProg by vnum, or null when no area was compiled or the program does
+    /// not exist.
+    /// </summary>
+    /// <remarks>
+    /// A delegate rather than a dictionary because the compiled programs live in
+    /// <c>RotMud.Scripting</c>, which Core may not reference: the host installs its per-area
+    /// program sets here and the command layer's triggers call one vnum at a time. The same
+    /// delegate is what a runtime hands to <c>mob call</c>.
+    /// </remarks>
+    public Func<int, Action<ProgContext>?>? Programs { get; set; }
+
     /// <summary>How many mobile prototypes are loaded, the <c>top_mob_index</c> count.</summary>
     public int MobilePrototypeCount => _mobilesByVnum.Count;
 

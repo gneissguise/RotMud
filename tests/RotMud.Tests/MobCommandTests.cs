@@ -87,7 +87,7 @@ public class MobCommandTests
     private static (MudWorld World, Room Room, RecordingSink Sink) Fixtures()
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
-        Room room = world.GetRoom(3001);
+        Room room = world.GetRoom(3001)!;
 
         return (world, room, new RecordingSink());
     }

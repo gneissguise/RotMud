@@ -69,7 +69,7 @@ public class MpEditorTests
         MpEditor.Execute(new CommandContext(builder, world, sink, editor: session), "create 9000");
 
         Assert.Contains("MPEdit: That vnum is not in any area.", sink.Text, StringComparison.Ordinal);
-        Assert.Empty(world.Areas[0].MobProgs.Where(program => program.Vnum == 9000));
+        Assert.DoesNotContain(world.Areas[0].MobProgs, program => program.Vnum == 9000);
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class MpEditorTests
     private static (MudWorld World, Room Room, RecordingSink Sink, OlcSession Session, Character Builder) Fixtures()
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
-        Room room = world.GetRoom(3001);
+        Room room = world.GetRoom(3001)!;
 
         world.Areas[0].MobProgs.Add(new MobProgData { Vnum = 3500, Source = "say hi" });
 

@@ -4,6 +4,7 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -133,6 +134,14 @@ public static class GiveCommand
         phrase.Append(isPlatinum ? " platinum." : isGold ? " gold." : " silver.");
         Act.Write(context, phrase.Text, ActTarget.ToChar, victim);
 
+        // The bribe trigger sees the gift converted to silver, which is what the source's
+        // `silver ? amount : amount * 100` does; platinum is converted at the gold rate, exactly
+        // as the source converts it.
+        if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Bribe))
+        {
+            Triggers.Bribe(context, victim, ch, isSilver ? amount : amount * 100);
+        }
+
         // ROT 1.4 disabled the changer: the reachable branch refuses and hands the coins
         // back, which is why the refund is here rather than an exchange rate.
         if (victim.IsNpc && (victim.Act & ActFlags.IsChanger) != 0 && !ch.IsNpc)
@@ -221,5 +230,10 @@ public static class GiveCommand
         Act.Write(context, "$n gives $p to $N.", ActTarget.ToNotVictim, victim, item);
         Act.Write(context, "$n gives you $p.", ActTarget.ToVictim, victim, item);
         Act.Write(context, "You give $p to $N.", ActTarget.ToChar, victim, item);
+
+        if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Give))
+        {
+            Triggers.Give(context, victim, ch, item);
+        }
     }
 }

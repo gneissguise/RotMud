@@ -1,14 +1,14 @@
 # MobProgs and the Roslyn Pipeline
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` and
-`src/RotMud.Commands/MobCmds/` (milestones 5.1 to 5.7). `ProgContext` (5.1),
+`src/RotMud.Commands/MobCmds/` (milestones 5.1 to 5.8). `ProgContext` (5.1),
 `MobProgParser` (5.2), `MobProgTranspiler` (5.3), `MobProgCompiler` (5.4), the
-collectible load context (5.5), the per-area `MobProgSet` (5.6), and the
-statement library with the mob interpreter and the program editor (5.7) are in.
-A program now runs: `MobProgRuntime` answers the generated code's checks and
-commands, `MobProgramText` resolves its `$` tokens, and `mob`, `mpstat`,
-`mpdump`, and `mpedit` are bound rows. Nothing calls `MobProgSet.Invoke` on its
-own yet: the seven triggers that do are 5.8.
+collectible load context (5.5), the per-area `MobProgSet` (5.6), the statement
+library with the mob interpreter and the program editor (5.7), and the triggers
+with the host-side library (5.8) are in. A program now runs: `MobProgRuntime`
+answers the generated code's checks and commands, `MobProgramText` resolves its
+`$` tokens, `mob`, `mpstat`, `mpdump`, and `mpedit` are bound rows, and
+`RotMud.Commands.MobProg.Triggers` fires the bindings the world actually raises.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -65,10 +65,46 @@ fires. `act` and `speech` use `strstr`, so an empty phrase matches everything.
 
 `delay` is declared in `mprog_flags` and `mob delay` stores a value in
 `mprog_delay`, but no code path fires `TRIG_DELAY`. The value is only read by
-the `isdelay` if-check. Treat the trigger as unimplemented.
+the `isdelay` if-check. Treat the trigger as unimplemented. `random` and `time`
+are in the same position: both are named in `mprog_flags`, neither has a caller
+anywhere in the tree, so a binding on either never fires. The port does not
+invent a scheduler or a clock for them.
 
 Only one program per trigger fires for a given event, in list order, matching
 the `break` in the C trigger loops.
+
+Each trigger reads its phrase differently, and the difference is deliberate:
+
+| Trigger | Match rule |
+| --- | --- |
+| `act`, `speech` | Case-sensitive `strstr` against the text; a first match ends the scan |
+| `bribe` | Fires when the amount offered reaches `atoi(phrase)` |
+| `exit`, `exall` | Door number; `exit` needs the traveller standing and able to see |
+| `give` | Object vnum, or a keyword list that accepts `all` |
+| `hpcnt` | Fires when hit points fall to `atoi(phrase)` percent of the maximum |
+| the rest | `number_percent() < atoi(phrase)` |
+
+## 2.1 Where the triggers are raised
+
+`RotMud.Commands.MobProg.Triggers` is the whole of the seven C trigger
+functions. The call sites are the ones the source has, and nothing else fires:
+
+| Trigger | Raised from |
+| --- | --- |
+| `act` | The act writer, for each NPC recipient of a line, when `MOBtrigger` is set |
+| `speech` | `say` to the room, `tell` to an NPC, both through the `act` scan |
+| `exit`, `exall` | The head of `move_char`, before the step; a handler cancels it |
+| `entry`, `greet` | The tail of `move_char` after followers, and `enter` |
+| `give`, `bribe` | The two `give` paths, after the object or coin lines |
+| `fight`, `hpcnt` | The violence round, after assists |
+| `kill` | The moment a mobile is engaged |
+| `death` | The killing blow, before the body is removed |
+| `surr` | `surrender`, replacing the mobile's free swing |
+
+`act` is the trigger that carries the most of the source's own oddity: it
+reaches a mobile only when `MOBtrigger` is set and the recipient has no
+descriptor, and a line longer than the 1 KiB staging buffer arrives at the
+handler in pieces, since `act` writes the buffer out when it fills.
 
 ## 3. Program grammar
 
@@ -449,10 +485,35 @@ every other editor has one.
 - Editor tests: `MpEditorTests` walks `mpedit` from the entry point through the
   four rows, including the security refusal, the create refusals, and one
   appended `code` capture that replaces the source.
+- Trigger tests: `MobProgTriggerTests` is the integration probe, one case per
+  trigger plus the refusals and the guards. Each case builds two linked rooms,
+  compiles a program through `MobProgSet`, installs it with `world.Programs`,
+  and then causes the real event: a line in the room, a word spoken, a walk, an
+  arrival, a handover, an offer of coin, a blow, a death, a surrender. The three
+  triggers with no caller are pinned as silent rather than left untested.
 - Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
   throwing, and report the programs that use unsupported checks. The shipped
   files carry 59 sections and no programs, so this proves the loader and nothing
-  else; the programs in `ROT1_4Src/doc/mobprogs.txt` are the real sample.
+  else; the programs in `ROT1_4Src/doc/mobprogs.txt` are the real sample. That
+  is also why the triggers are exercised by `MobProgTriggerTests` and not by a
+  boot: production carries nothing to fire.
+
+## 11. Host wiring
+
+The compile step lives in `RotMud.Scripting` and the triggers live in
+`RotMud.Commands`, which does not reference it. The seam is a delegate on the
+world:
+
+```
+MudWorld.Programs : Func<int, Action<ProgContext>?>?
+```
+
+`MobProgLibrary` fills it at boot. It compiles one `MobProgSet` per area that
+carries records, keys each failure by file name, and answers a vnum by resolving
+its area through `MudWorld.GetAreaForVnum`. The same delegate is what
+`MobProgRuntime.Programs` takes for `mob call`, so a program reached by a
+trigger and a program reached by `mob call` are the same delegate from the same
+set.
 
 ## Related
 

@@ -3,6 +3,7 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobProg;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
@@ -155,6 +156,7 @@ public static class EnterCommand
 
         if (portal.Value[0] != -1)
         {
+            Triggers.Arrival(context, ch);
             return;
         }
 
@@ -163,6 +165,7 @@ public static class EnterCommand
         if (ReferenceEquals(ch.InRoom, oldRoom))
         {
             Act.Write(context, "$p fades out of existence.", ActTarget.ToRoom, null, portal);
+            Triggers.Arrival(context, ch);
             return;
         }
 
@@ -171,6 +174,8 @@ public static class EnterCommand
             Act.Write(context.For(witness), "$p fades out of existence.", ActTarget.ToChar, null, portal);
             Act.Write(context.For(witness), "$p fades out of existence.", ActTarget.ToRoom, null, portal);
         }
+
+        Triggers.Arrival(context, ch);
     }
 
     /// <summary>
