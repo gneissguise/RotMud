@@ -88,6 +88,32 @@ public sealed record ProgContext
     public Random Generator { get; init; } = Random.Shared;
 
     /// <summary>
+    /// The trigger's first object argument, the <c>arg1</c> of <c>program_flow</c> and the
+    /// <c>$o</c> and <c>$O</c> of an expansion.
+    /// </summary>
+    /// <remarks>
+    /// A <c>give</c> trigger is the only one the shipped corpus can fire with an object, and
+    /// <c>mpcall</c> passes two more; a context built for any other trigger leaves both null and
+    /// the tokens expand to <c>something</c>, which is what the source does.
+    /// </remarks>
+    public GameObject? PrimaryObject { get; init; }
+
+    /// <summary>
+    /// The trigger's second character argument, the <c>vch</c> of <c>cmd_eval</c> and the
+    /// <c>$t</c>, <c>$T</c>, <c>$e</c>, <c>$E</c>, <c>$m</c>, <c>$M</c>, <c>$s</c>, and <c>$S</c>
+    /// tokens.
+    /// </summary>
+    /// <remarks>
+    /// The C stores this in the same untyped <c>arg2</c> slot as <see cref="SecondaryObject"/>;
+    /// a trigger carries one or the other, never both, so the port types them separately and a
+    /// context that has neither expands those tokens to <c>someone</c>.
+    /// </remarks>
+    public Character? SecondaryCharacter { get; init; }
+
+    /// <summary>The trigger's second object argument, the <c>arg2</c> and the <c>$p</c> and <c>$P</c>.</summary>
+    public GameObject? SecondaryObject { get; init; }
+
+    /// <summary>
     /// What a transpiled program calls to test the world and to run a command in it.
     /// </summary>
     /// <remarks>

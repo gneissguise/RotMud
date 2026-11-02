@@ -25,7 +25,7 @@ public class InterpreterTests
     }
 
     [Fact]
-    public void KnownButUnimplementedCommandIsReportedAsUnavailable()
+    public void EveryRowOfTheTableCarriesAHandler()
     {
         MudWorld world = CommandFixtures.CreateWorld(
             CommandFixtures.CreateRoomData(3001, "The Square", "A wide square.\n\r"));
@@ -36,11 +36,11 @@ public class InterpreterTests
             world.GetRoom(3001)!,
             level: Levels.Immortal);
 
-        // mpedit is an OLC row with no handler yet, because the MobProg editor lands
-        // with Phase 5. Every other editor row is bound now.
-        Assert.Equal(
-            "That command is not available yet.\n",
-            CommandFixtures.Run(world, character, "mpedit"));
+        // mpedit was the last row with no handler, and 5.7 bound it, so "That command is not
+        // available yet." is now unreachable through the table.
+        Assert.DoesNotContain("That command is not available yet.",
+            CommandFixtures.Run(world, character, "mpedit"),
+            StringComparison.Ordinal);
     }
 
     [Theory]

@@ -1,6 +1,7 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Commerce;
 using RotMud.Commands.Comm;
+using RotMud.Commands.MobCmds;
 using RotMud.Commands.Money;
 using RotMud.Commands.Olc;
 using RotMud.Commands.Spells;
@@ -224,7 +225,7 @@ public static class CommandTable
         new("trip", SkillCommands.Trip, Positions.Fighting, 0, 1, LogNormal, true),
 
         // Mob command interpreter, placed here for a faster scan.
-        new("mob", null, Positions.Dead, 0, 2, LogNormal, false),
+        new("mob", MobInterpreter.Execute, Positions.Dead, 0, 2, LogNormal, false),
 
         // Miscellaneous commands.
         new("enter", EnterCommand.Execute, Positions.Standing, 0, 1, LogNormal, true),
@@ -346,8 +347,8 @@ public static class CommandTable
         new("gset", ImmortalTravelCommands.GSet, Positions.Dead, 102, 1, LogNormal, true),
         new("wizslap", StaffPunishmentCommands.WizSlap, Positions.Dead, 105, 1, LogNormal, true),
         new("wipe", StaffWorldCommands.Wipe, Positions.Dead, 109, 1, LogAlways, true),
-        new("mpdump", null, Positions.Dead, 102, 1, LogNever, true),
-        new("mpstat", null, Positions.Dead, 102, 1, LogNever, true),
+        new("mpdump", MobStatements.Dump, Positions.Dead, 102, 1, LogNever, true),
+        new("mpstat", MobStatements.Stat, Positions.Dead, 102, 1, LogNever, true),
 
         // OLC. The C rows supply six initializers, so tier, log, and show come
         // from zero fill except for the explicit LOG_NORMAL log column.
@@ -359,7 +360,7 @@ public static class CommandTable
         new("medit", OlcCommand.Mobile, Positions.Dead, 0, 0, LogAlways, false),
         new("aedit", OlcCommand.Area, Positions.Dead, 0, 0, LogAlways, false),
         new("oedit", OlcCommand.Object, Positions.Dead, 0, 0, LogAlways, false),
-        new("mpedit", null, Positions.Dead, 0, 0, LogAlways, false),
+        new("mpedit", MpEditor.Execute, Positions.Dead, 0, 0, LogAlways, false),
 
         // Commands needed last on the list.
         new("restring", RecordCommands.Restring, Positions.Standing, 0, 1, LogNormal, true),

@@ -82,6 +82,19 @@ public static class WearCommand
     }
 
     /// <summary>
+    /// Puts one already-carried object in the first slot it accepts, the <c>wear_obj</c> call
+    /// <c>mpoload</c> makes when its third argument is <c>W</c>.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="item">Object the character is already carrying.</param>
+    /// <remarks>
+    /// The MobProg statement needs the ladder without the keyword search, because it loaded the
+    /// object a moment earlier and knows exactly which one it means.
+    /// </remarks>
+    internal static void Wear(in CommandContext context, GameObject item) =>
+        WearOne(context, context.Character, item, replace: true);
+
+    /// <summary>
     /// Puts one object in the right slot, the <c>wear_obj</c> ladder.
     /// </summary>
     /// <param name="context">Command context.</param>

@@ -1,10 +1,14 @@
 # MobProgs and the Roslyn Pipeline
 
-**Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
-5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), `MobProgTranspiler`
-(5.3), `MobProgCompiler` (5.4), the collectible load context (5.5), and the
-per-area `MobProgSet` (5.6) are in. Nothing calls `MobProgSet.Invoke` yet: the
-triggers that do are 5.8, and the runtime the generated code calls into is 5.7.
+**Status:** design contract for `src/RotMud.Scripting/MobProg/` and
+`src/RotMud.Commands/MobCmds/` (milestones 5.1 to 5.7). `ProgContext` (5.1),
+`MobProgParser` (5.2), `MobProgTranspiler` (5.3), `MobProgCompiler` (5.4), the
+collectible load context (5.5), the per-area `MobProgSet` (5.6), and the
+statement library with the mob interpreter and the program editor (5.7) are in.
+A program now runs: `MobProgRuntime` answers the generated code's checks and
+commands, `MobProgramText` resolves its `$` tokens, and `mob`, `mpstat`,
+`mpdump`, and `mpedit` are bound rows. Nothing calls `MobProgSet.Invoke` on its
+own yet: the seven triggers that do are 5.8.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -371,7 +375,46 @@ Failures never take down the loop.
 - Recursion is bounded by `MAX_CALL_LEVEL` (5) and nesting by
   `MAX_NESTED_LEVEL` (12).
 
-## 9. Test strategy
+## 9. Statements, expansion, and the runtime
+
+A generated program calls three things and nothing else, which is 5.3's
+`IProgRuntime` seam. `RotMud.Commands.MobCmds` answers all three.
+
+`MobProgRuntime.Test` is `cmd_eval`. Five shapes arrive, decided by the check
+rather than by the call: `rand 30` and `mobhere fido` carry a value,
+`people > 4` carries a comparison, `ispc $n` carries an actor, `carries $n
+sword` an actor and a value, and `level $n < 10` an actor, a comparison, and a
+value. The actor is a `$` code, resolved to a character or an object; a check
+that names an actor the trigger did not supply tests false rather than
+throwing. Two source behaviours are worth naming because they surprise: `rand`
+is true when the percentage is below the roll, so `rand 30` fires about seventy
+times in a hundred, and `money` converts silver to gold with the rate backwards.
+Both are the C's.
+
+`MobProgRuntime.Command` expands the line and hands it to the ordinary
+interpreter as the mobile. `MobCommand` does the same and hands it to
+`MobInterpreter`, the 29-row `mob_cmd_table`. The expansion is `expand_arg`,
+ported as `MobProgramText` over a pooled buffer: the interpreter takes a span,
+so a program's `say Greetings, $N.` costs no string and no garbage.
+
+`mob call` is the one statement that re-enters the engine, and it is the only
+reason `MobProgRuntime` holds a resolver. The command layer cannot reference
+`RotMud.Scripting`, which is where the compiled programs live, so the host
+supplies `MobProgRuntime.Programs` from `MobProgSet.Find`. A builder typing
+`mob call` from the command line has no resolver and reaches the source's
+invalid-program branch.
+
+`mob asound` clears `MobTriggerGuard` around its six echoes, which is the C's
+`MOBtrigger = FALSE`: a line echoed into a neighbouring room must not start that
+room's `act` trigger, or two programs could bounce between two rooms.
+
+The editor is `olc_mpcode.c`, and it differs from the other four in one way
+worth recording: it refuses anybody below security seven rather than gating on
+`IS_BUILDER`, because a program runs with the engine's privileges. Its rows are
+`commands`, `create`, `code`, `show`, and `?`, and it has no `version` row where
+every other editor has one.
+
+## 10. Test strategy
 
 - Parser tests: comments, blank lines, nested `if`, `or`/`and`, `else`,
   `endif`, `break`, malformed input, nesting limits. `MobProgParserTests`
@@ -394,8 +437,22 @@ Failures never take down the loop.
   also pins the isolation: a program the parser refuses lands in `Failures` with
   its vnum while the area's other programs still run, a disposed set refuses to
   run, and a vnum the area lists twice keeps the last program.
+- Statement tests: `MobStatementTests` runs one case per statement whose effect
+  is observable without a program, from the `asound` echo and its trigger guard
+  through the loads, the transfers, the purge, the damage, the delay timer, and
+  the two inspectors.
+- Runtime tests: `MobProgRuntimeTests` is the end-to-end case and the one that
+  pins the mirror between the Scripting enums and the command layer's copies. It
+  compiles real programs and runs them, so all five check shapes, the `$`
+  expansion, `mob call`, and the adoption of the trigger's character as the
+  remembered target are covered by behaviour rather than by a numbered table.
+- Editor tests: `MpEditorTests` walks `mpedit` from the entry point through the
+  four rows, including the security refusal, the create refusals, and one
+  appended `code` capture that replaces the source.
 - Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
-  throwing, and report the programs that use unsupported checks.
+  throwing, and report the programs that use unsupported checks. The shipped
+  files carry 59 sections and no programs, so this proves the loader and nothing
+  else; the programs in `ROT1_4Src/doc/mobprogs.txt` are the real sample.
 
 ## Related
 

@@ -296,12 +296,12 @@ public static class OlcEditors
     }
 
     /// <summary>
-    /// Entry point for the MobProg editor, which the program editor in Phase 5 supplies.
+    /// Entry point for the MobProg editor, the <c>do_mpedit</c> port.
     /// </summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Text after the editor word.</param>
     public static void MpCode(in CommandContext context, ReadOnlySpan<char> argument) =>
-        SendToCharacter.WriteLine(context, "MPEdit: The MobProg editor is not available yet.");
+        MpEditor.Execute(context, argument);
 
     /// <summary>Resolves the caller's editor slot, or answers that there is none.</summary>
     /// <param name="context">Command context.</param>

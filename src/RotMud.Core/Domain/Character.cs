@@ -909,6 +909,29 @@ public sealed class Character
     /// <summary>Furniture currently occupied.</summary>
     public GameObject? On { get; set; }
 
+    /// <summary>
+    /// The character this mobile last remembered with <c>mob remember</c>, the source's
+    /// <c>char_data.mprog_target</c> and the <c>$q</c>, <c>$Q</c>, <c>$X</c>, and <c>$Z</c>
+    /// tokens.
+    /// </summary>
+    /// <remarks>
+    /// Runtime state that <c>fwrite_char</c> never writes, so it does not travel in the save
+    /// document and a relog forgets the target. <c>cmd_eval</c> also sets it to the character a
+    /// program was triggered by when it is null, which is why a program can use <c>$q</c> without
+    /// remembering anybody first.
+    /// </remarks>
+    public Character? ProgTarget { get; set; }
+
+    /// <summary>
+    /// Pulses left before the mobile's <c>delay</c> trigger runs, the source's
+    /// <c>char_data.mprog_delay</c>. Negative means no delay is pending.
+    /// </summary>
+    /// <remarks>
+    /// Counted down by the mobile update, not by a statement: <c>mob delay</c> sets it and
+    /// <c>mob cancel</c> clears it to the source's own <c>-1</c>.
+    /// </remarks>
+    public int ProgDelay { get; set; } = -1;
+
     /// <summary>Area that contains the current room.</summary>
     public Area? Zone { get; set; }
 

@@ -4,6 +4,7 @@
 using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
+using RotMud.Commands.MobCmds;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Combat;
 using RotMud.Core.Dice;
@@ -218,6 +219,142 @@ public static class MobileEditor
         }
 
         SendToCharacter.WriteLine(context, "MEdit: No such special function.");
+        return false;
+    }
+
+    /// <summary>Binds a program to the mobile, the <c>medit_addmprog</c> port.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="session">Descriptor's editor state.</param>
+    /// <param name="argument">Program vnum, trigger word, and phrase.</param>
+    /// <returns>Whether the record changed.</returns>
+    /// <remarks>
+    /// The binding goes to the head of the list and the trigger bit is set on the prototype, which
+    /// is what <c>list-&gt;next = pMob-&gt;mprogs; pMob-&gt;mprogs = list</c> and
+    /// <c>SET_BIT</c> do. A phrase is required even for a trigger that ignores it, because the
+    /// source demands one before it looks the program up.
+    /// </remarks>
+    public static bool AddMobProg(
+        in CommandContext context,
+        OlcSession session,
+        ReadOnlySpan<char> argument)
+    {
+        if (Editing(context, session) is not MobileData mobile)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
+        ReadOnlySpan<char> triggerWord = ArgumentReader.Word(rest, out ReadOnlySpan<char> rest2);
+        ReadOnlySpan<char> phrase = ArgumentReader.Word(rest2, out _);
+
+        if (!MobProgRuntime.IsNumber(word) || triggerWord.IsEmpty || phrase.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Syntax:   addmprog [vnum] [trigger] [phrase]");
+            return false;
+        }
+
+        if (!FlagTables.TryMatch(FlagTable.MobProg, triggerWord, out ulong bit))
+        {
+            SendToCharacter.WriteLine(context, "Valid flags are:");
+
+            foreach (FlagEntry entry in FlagTables.EntriesOf(FlagTable.MobProg))
+            {
+                SendToCharacter.WriteLine(context, entry.Name);
+            }
+
+            return false;
+        }
+
+        int vnum = (int)MobProgRuntime.ParseNumber(word);
+
+        if (MobStatements.FindProgram(context.World, vnum) is not MobProgData program)
+        {
+            SendToCharacter.WriteLine(context, "No such MOBProgram.");
+            return false;
+        }
+
+        MobProgTrigger trigger = (MobProgTrigger)bit;
+
+        mobile.MobProgs.Insert(0, new MobProgBinding
+        {
+            Trigger = trigger,
+            Vnum = vnum,
+            Phrase = phrase.ToString(),
+            Code = program,
+        });
+
+        mobile.MobProgFlags |= trigger;
+
+        SendToCharacter.WriteLine(context, "Mprog Added.");
+        return true;
+    }
+
+    /// <summary>Unbinds a program, the <c>medit_delmprog</c> port.</summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="session">Descriptor's editor state.</param>
+    /// <param name="argument">One-based position in the binding list, or zero for the head.</param>
+    /// <returns>Whether the record changed.</returns>
+    /// <remarks>
+    /// The walk keeps the source's shape, which stops one node short: <c>0</c> means the head, and
+    /// any other number removes the node before that many steps rather than that many steps in.
+    /// </remarks>
+    public static bool DeleteMobProg(
+        in CommandContext context,
+        OlcSession session,
+        ReadOnlySpan<char> argument)
+    {
+        if (Editing(context, session) is not MobileData mobile)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
+
+        if (word.IsEmpty || !MobProgRuntime.IsNumber(word))
+        {
+            SendToCharacter.WriteLine(context, "Syntax:  delmprog [#mprog]");
+            return false;
+        }
+
+        int value = (int)MobProgRuntime.ParseNumber(word);
+
+        if (value < 0)
+        {
+            SendToCharacter.WriteLine(context, "Only non-negative mprog-numbers allowed.");
+            return false;
+        }
+
+        if (mobile.MobProgs.Count == 0)
+        {
+            SendToCharacter.WriteLine(context, "MEdit:  Non existant mprog.");
+            return false;
+        }
+
+        if (value == 0)
+        {
+            mobile.MobProgFlags &= ~mobile.MobProgs[0].Trigger;
+            mobile.MobProgs.RemoveAt(0);
+            SendToCharacter.WriteLine(context, "Mprog removed.");
+            return true;
+        }
+
+        int index = 0;
+
+        while (index + 1 < mobile.MobProgs.Count && ++index < value)
+        {
+            // The walk advances one node at a time, exactly as the source's loop does.
+        }
+
+        if (index + 1 < mobile.MobProgs.Count)
+        {
+            MobProgBinding removed = mobile.MobProgs[index + 1];
+            mobile.MobProgFlags &= ~removed.Trigger;
+            mobile.MobProgs.RemoveAt(index + 1);
+            SendToCharacter.WriteLine(context, "Mprog removed.");
+            return true;
+        }
+
+        SendToCharacter.WriteLine(context, "No such mprog.");
         return false;
     }
 

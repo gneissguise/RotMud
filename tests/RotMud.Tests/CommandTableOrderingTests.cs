@@ -305,10 +305,10 @@ public class CommandTableOrderingTests
         Assert.True(CommandTable.TryResolve("password", 200, 7, 110, out CommandDef password));
         Assert.NotNull(password.Handler);
 
-        // mpedit, asave, alist, and resets are still rows with no handler, which is the
-        // shape this pins.
+        // mpedit was the last unbound row and 5.7 bound it, so every row of cmd_table now
+        // carries a handler and the placeholder line is unreachable through the table.
         Assert.True(CommandTable.TryResolve("mpedit", 200, 7, 110, out CommandDef mpedit));
-        Assert.Null(mpedit.Handler);
+        Assert.NotNull(mpedit.Handler);
     }
 
     [Fact]

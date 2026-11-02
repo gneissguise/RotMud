@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MobProgs run. A mobile whose area file binds a program now performs it: the program's checks
+  read the world, its `$` tokens resolve the people and objects it names, and its lines go through
+  the ordinary interpreter or the mob-only one. `mob <statement>` lets staff drive the same
+  vocabulary by hand, `mpstat` lists a mobile's bindings, `mpdump` prints a program's source, and
+  `mpedit` opens the editor that creates and rewrites a program. With that, every word in the
+  command table answers.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -2870,3 +2876,40 @@ milestone asked for: an area file goes through `AreaLoader`, its `#MOBPROGS` rec
 silent when it is told no. A deliberately unparseable program beside it lands in `Failures` with its
 vnum, the area's other programs still run, and a disposed set refuses to run. Build clean, 3448 tests.
 
+2026-11-01: [Implemented] - The mob command interpreter and the statement library. `MobInterpreter`
+is `do_mob` and `mob_interpret` over the source's 29-row `mob_cmd_table`, and `MobStatements`
+carries the body behind each word plus the `mpstat` and `mpdump` inspectors. `MobProgramText` is the
+`expand_arg` port, so a line's `$` tokens are resolved before it reaches either interpreter, and
+`MobProgRuntime` is the `IProgRuntime` the compiled programs call, which makes a parsed program
+runnable for the first time. `MpEditor` closes `olc_mpcode.c`: `mpedit` opens a program by vnum, and
+`create`, `code`, and `show` are the three table rows plus the shared `commands` and `?`.
+2026-11-01: [Architectural Decision] - `mob call` gets its lookup from the host, not from an
+assembly reference. The command layer may not reference `RotMud.Scripting`, which owns Roslyn, so
+`MobProgRuntime.Programs` is a `Func<int, Action<ProgContext>?>` the host feeds from the new
+`MobProgSet.Find`, and the statement handler receives the running runtime as a parameter because a
+`CommandContext` has no channel for it. A builder who types `mob call` therefore has no resolver and
+reaches the source's invalid-program branch, which is the only shape available without inverting the
+project graph.
+2026-11-01: [Architectural Decision] - The check vocabulary is mirrored in the command layer. The
+transpiler already passes `MobProgCheck`, `MobProgActor`, and `MobProgComparison` as integers,
+because Core cannot name Scripting's types; the interpreter that reads them now restates the three
+tables as `ProgCheck`, `ProgActor`, and `ProgComparison`. The duplication is pinned by behaviour
+rather than by a comment: `MobProgRuntimeTests` compiles and runs real programs, so a renumbered row
+in either table fails a test that names no number.
+2026-11-01: [Implemented] - `ProgContext` gained the arguments the expansion needs. `$o`, `$p`,
+`$t`, and `$T` are real tokens, `carries $n sword` and `name $n fido` read them, and `mob call`
+passes two objects and a victim, so the record now carries `PrimaryObject`, `SecondaryObject`, and
+`SecondaryCharacter`. `Character` gained `ProgTarget` and `ProgDelay`, the `mprog_target` and
+`mprog_delay` fields, neither of which `fwrite_char` ever wrote, so they stay runtime state.
+2026-11-01: [Implemented] - `MOBtrigger` is `MobTriggerGuard`. `mob asound` echoes into the six
+adjacent rooms with the switch cleared so a room echo cannot start another program, and the act
+trigger 5.8 adds reads the same switch.
+2026-11-01: [Verified] - Three tests that pinned `mpedit` as an unbound row were rewritten, and the
+reason is the milestone's largest single fact: every row of `cmd_table` now carries a handler, so
+`That command is not available yet.` is unreachable through the command table for the first time
+since the port began. The milestone also closed 4.8's deferral, and `medit`'s `addmprog` and
+`delmprog` now bind and unbind a program on the edited mobile, head-first and with the trigger bit
+set, exactly as `medit_addmprog` and `medit_delmprog` do. The run itself: a `MobStatementTests` case
+per statement, `MobProgRuntimeTests` running compiled programs through all five `cmd_eval` shapes
+and the `$` expansion, and `MpEditorTests` walking `edit mpcode` into a captured `code` line. Build
+clean, 3494 tests.

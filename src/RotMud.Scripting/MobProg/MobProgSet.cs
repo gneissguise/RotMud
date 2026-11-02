@@ -98,6 +98,17 @@ public sealed class MobProgSet : IDisposable
     public bool Contains(int vnum) => _programs.ContainsKey(vnum);
 
     /// <summary>
+    /// The delegate bound to one program, or null when the set holds none.
+    /// </summary>
+    /// <param name="vnum">The program vnum a binding names.</param>
+    /// <remarks>
+    /// The runtime that runs a program needs this to answer <c>mob call</c>, which re-enters the
+    /// engine by vnum. <see cref="Invoke"/> cannot serve that purpose, because the caller has no
+    /// <see cref="ProgContext"/> of its own to hand a nested program.
+    /// </remarks>
+    public Action<ProgContext>? Find(int vnum) => _programs.GetValueOrDefault(vnum);
+
+    /// <summary>
     /// Runs one program as the mobile the context describes.
     /// </summary>
     /// <param name="vnum">The program vnum a binding names.</param>

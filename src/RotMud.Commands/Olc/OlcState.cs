@@ -68,7 +68,7 @@ public static class OlcNames
         OlcState.Room => "REdit:  Insufficient security to modify room.",
         OlcState.Object => "OEdit: Insufficient security to modify area.",
         OlcState.Mobile => "MEdit: Insufficient security to modify area.",
-        OlcState.MpCode => "MPEdit: Insufficient security to modify area.",
+        OlcState.MpCode => "MPEdit: Insufficient security to modify code.",
         _ => "Insufficient security.",
     };
 }

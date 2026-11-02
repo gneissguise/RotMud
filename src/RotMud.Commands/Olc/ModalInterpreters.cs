@@ -92,8 +92,10 @@ public static class OlcCommandTable
     private static readonly OlcCommandRow[] Mobile =
     [
         new("alignment", MobileEditor.Alignment),
+        new("addmprog", MobileEditor.AddMobProg),
         new("commands", ModalInterpreters.ShowCommands),
         new("create", MobileEditor.Create),
+        new("delmprog", MobileEditor.DeleteMobProg),
         new("desc", MobileEditor.Description),
         new("level", MobileEditor.Level),
         new("long", MobileEditor.Long),
@@ -175,6 +177,15 @@ public static class OlcCommandTable
         new("version", ModalInterpreters.ShowVersion),
     ];
 
+    private static readonly OlcCommandRow[] MpCode =
+    [
+        new("commands", ModalInterpreters.ShowCommands),
+        new("create", MpEditor.Create),
+        new("code", MpEditor.Code),
+        new("show", MpEditor.Show),
+        new("?", ModalInterpreters.ShowHelp),
+    ];
+
     /// <summary>The rows an editor answers, in table order.</summary>
     /// <param name="state">Editor that is open.</param>
     /// <returns>Its command table.</returns>
@@ -191,6 +202,7 @@ public static class OlcCommandTable
         OlcState.Mobile => Mobile,
         OlcState.Object => Object,
         OlcState.Area => Area,
+        OlcState.MpCode => MpCode,
         _ => Shared,
     };
 
@@ -217,9 +229,9 @@ public static class OlcCommandTable
         ReadOnlySpan<char> command,
         ReadOnlySpan<char> argument)
     {
-        // Three editors have no pre-table flag words: their whole dispatcher is the empty-line
+        // Four editors have no pre-table flag words: their whole dispatcher is the empty-line
         // dump, then the table. Only redit intercepts a bare word, and only to toggle a flag.
-        if (session.State is OlcState.Mobile or OlcState.Object or OlcState.Area)
+        if (session.State is OlcState.Mobile or OlcState.Object or OlcState.Area or OlcState.MpCode)
         {
             if (!command.IsEmpty)
             {
@@ -234,9 +246,13 @@ public static class OlcCommandTable
             {
                 ObjectEditor.Show(context, session, argument);
             }
-            else
+            else if (session.State == OlcState.Area)
             {
                 AreaEditor.Show(context, session, argument);
+            }
+            else
+            {
+                MpEditor.Show(context, session, argument);
             }
 
             return true;

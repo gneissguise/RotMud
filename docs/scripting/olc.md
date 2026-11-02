@@ -72,9 +72,9 @@ Every editor supports `commands`, `?`, and `version`, and its own `done`. All ex
 `mpedit` also support `version`. Unknown commands fall through to the normal interpreter, so
 a builder can still `look` or `say` while editing.
 
-The tables below are the source's full command sets. Every row of the room, mobile, object,
-and area tables is bound; the two MobProg bindings and the whole `mpedit` table are the only
-rows still waiting, and they land with 5.7.
+The tables below are the source's full command sets. Every row of all five tables is bound:
+the room, mobile, object, and area editors landed in 4.7 to 4.9, and the MobProg editor with
+the rest of `olc_mpcode.c` in 5.7.
 
 ### `aedit` (area)
 
@@ -170,8 +170,9 @@ Phase 5 here. Two details worth knowing:
 | `addmprog`, `delmprog` | Bind or unbind a program |
 | `show` | Display the mobile |
 
-Every row above is bound except `addmprog` and `delmprog`, which bind and unbind a `#MOBPROGS`
-program and land with `mpedit` in Phase 5. Three details worth knowing:
+Every row above is bound. `addmprog` and `delmprog`, the two that bind and unbind a
+`#MOBPROGS` program, waited on the programs themselves and landed with their editor in 5.7. Three
+details worth knowing:
 
 - `medit` edits the record the session's target vnum names, not the room the builder stands in,
   so a builder can keep editing one mobile while walking around.
@@ -186,8 +187,13 @@ program and land with `mpedit` in Phase 5. Three details worth knowing:
 | Command | Purpose |
 | --- | --- |
 | `create <vnum>` | Create a program |
-| `code` | Edit the source |
+| `code` | Append to the source |
 | `show` | Inspect |
+
+`code` is an append rather than a replace, because `string_append` keeps the existing source and
+lets a builder add to it; the terminator is `@`, since `string_add` smashes a tilde before it tests
+for one. `mpedit` is also the one editor with no `version` row, and the one that refuses on
+security seven rather than on `IS_BUILDER`: a program runs with the engine's privileges.
 
 ## 4. Saving
 

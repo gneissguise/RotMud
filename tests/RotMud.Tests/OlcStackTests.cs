@@ -378,13 +378,16 @@ public class OlcStackTests
     }
 
     [Fact]
-    public void EditMpcodeReportsThatTheEditorIsUnavailable()
+    public void EditMpcodeOpensTheProgramEditor()
     {
         Fixture f = new();
 
-        f.Command("edit mpcode");
+        f.World.Areas[0].MobProgs.Add(new MobProgData { Vnum = 3500, Source = "say hi" });
 
-        Assert.Contains("MobProg editor is not available yet.", f.Sink.TextFor(f.Character), StringComparison.Ordinal);
+        f.Command("edit mpcode 3500");
+
+        Assert.Equal(OlcState.MpCode, f.Session.State);
+        Assert.Equal(3500, f.Session.TargetVnum);
     }
 
     [Fact]
