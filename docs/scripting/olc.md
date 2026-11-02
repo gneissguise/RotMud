@@ -1,9 +1,10 @@
 # OLC Editors
 
-**Status:** the modal stack and the string editor are in place (milestone 4.6); the four
-editor command sets, the area writer, and the MobProg program editor are milestones 4.7 to
-4.9 and 5.7. This document is both the reference for the ROT 1.4 behavior and the record of
-the port's own design decisions.
+**Status:** the modal stack, the string editor, the room, mobile, object, and area editors,
+the three save and listing rows, and the area writer are in place (milestones 4.6 to 4.9).
+What is left of OLC is the MobProg program editor and the two bindings that reach it, which
+are milestone 5.7. This document is both the reference for the ROT 1.4 behavior and the
+record of the port's own design decisions.
 
 OLC (online creation) edits areas, rooms, objects, mobiles, and MobProgs while
 the server runs. The source is `ROT1_4Src/src/olc.c`, `olc_act.c`,
@@ -71,8 +72,9 @@ Every editor supports `commands`, `?`, and `version`, and its own `done`. All ex
 `mpedit` also support `version`. Unknown commands fall through to the normal interpreter, so
 a builder can still `look` or `say` while editing.
 
-The tables below are the source's full command sets. The rows marked with an editor
-milestone are not bound yet, so `commands` lists only the shared four until they land.
+The tables below are the source's full command sets. Every row of the room, mobile, object,
+and area tables is bound; the two MobProg bindings and the whole `mpedit` table are the only
+rows still waiting, and they land with 5.7.
 
 ### `aedit` (area)
 
@@ -88,6 +90,11 @@ milestone are not bound yet, so `commands` lists only the shared four until they
 | `age <n>` | Reset age |
 | `reset` | Reset the area now |
 | `show` | Display the header |
+
+Every row above is bound. `vnum`, `lvnum`, and `uvnum` share one handler that sets the lower
+end before the upper, and it refuses an upper end below the lower one, a range that spans any
+other area's range, and either end that another area already claims, which are the four
+refusals the source prints.
 
 ### `redit` (room)
 
@@ -106,10 +113,8 @@ milestone are not bound yet, so `commands` lists only the shared four until they
 | `mshow`, `oshow` | Inspect a mobile or object |
 | `show` | Display the room |
 
-Every row above is bound except `oshow`, which prints an object record and so waits for
-`oedit show` in 4.9. `mshow` prints a mobile through the same dump `medit show` uses. A word
-with no row falls through to the game interpreter, which is how the source handles it too, so
-`oshow` currently answers `Huh?` rather than printing anything.
+Every row above is bound. `mshow` prints a mobile through the same dump `medit show` uses. A word
+with no row falls through to the game interpreter, which is how the source handles it too.
 
 Three details of `redit` are worth knowing before editing it:
 
@@ -137,7 +142,18 @@ Three details of `redit` are worth knowing before editing it:
 | `v0` to `v4` | Value slots |
 | `level`, `weight`, `cost`, `condition` | Scalar fields |
 | `addaffect`, `delaffect`, `addapply` | Affects and applies |
+| `ed` | Add, edit, or delete an extra description |
 | `show` | Display the object |
+
+Every row above is bound. `oedit_table` has no MobProg row, so there is nothing left for
+Phase 5 here. Two details worth knowing:
+
+- The five value slots are one row with a slot number rather than five rows, and `type`
+  clears all five before the new type is stored, which is what `set_obj_values` does. Each
+  slot is then edited with the wording its item type needs: a weapon class word, an attack
+  word, a liquid name, a spell name, or a plain number.
+- `short` lower-cases the first letter and `long` upper-cases it, so the pair reads correctly
+  in a room listing without the builder thinking about it.
 
 ### `medit` (mobile)
 
@@ -185,18 +201,24 @@ program and land with `mpedit` in Phase 5. Three details worth knowing:
 | `asave world` | Save every area the caller may edit |
 | `asave list` | Rewrite `area.lst` |
 
-Autosave calls `do_asave(NULL, ...)` and saves every area. The port should not
-copy that behavior blindly. Rewriting every file on a timer is a data-loss risk
-if a save is interrupted.
+Autosave calls `do_asave(NULL, ...)` and saves every area on a timer. The port does not
+copy that: `asave` is a builder's command and nothing writes an area on a schedule, so a
+save only ever happens because somebody typed one.
 
-Port save design:
+Port save design, as built in 4.9:
 
-1. Serialize the area to a temporary file in the same directory.
-2. Validate the result by parsing it back and comparing vnum ranges and record
-   counts.
-3. Flush and rename over the target.
-4. Keep the previous file as a numbered backup.
-5. Never write into `ROT1_4Src/area/`. Treat the shipped corpus as read-only.
+1. `AreaWriter.Write` renders the area to text in `RotMud.IO.Area`, beside the loader and
+   using the same name tables, so the two cannot disagree about a column.
+2. `asave` reaches the disk through `IAreaSaver`, which `RotMud.Server` implements as
+   `AreaSaver`. The command layer never touches a file.
+3. The write is synchronous and truncates the target, exactly as `save_area` does. There is
+   no temporary file, no backup copy, and no read-back check at save time: the source has
+   none of the three, and the milestone that claimed a backup was wrong about it.
+4. The guard against a bad write is the test suite rather than runtime validation.
+   `AreaSaveTests` loads all 62 files on the shipped `area.lst`, writes each one, reads the
+   text back with the same loader, and compares every column of every record.
+5. Nothing writes into `ROT1_4Src/area/`. The shipped corpus is read only, and that
+   directory is where a builder would have to point the server deliberately.
 
 ## 5. Validation before save
 
@@ -208,7 +230,10 @@ Port save design:
 - Flag letters and numbers are within the 64-bit domain.
 - No string contains a bare `~` that would terminate a record early.
 
-A failed validation blocks the save and reports the record.
+The source validates none of this on the way out, and neither does the port: `AreaWriter`
+writes what the world holds. The loader is the strict side, and it rejects a bad file with a
+line and column rather than repairing it, which is why the corpus round trip is a test rather
+than a runtime gate.
 
 ## 6. Reloading
 

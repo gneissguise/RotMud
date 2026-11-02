@@ -42,6 +42,7 @@ public sealed class DescriptorRouter
     private readonly ICommandExecutor _executor;
     private readonly MudWorld _world;
     private readonly ICommandSink _sink;
+    private readonly IAreaSaver? _areas;
 
     /// <summary>Creates the router.</summary>
     /// <param name="sessions">Session lookup keyed by connection.</param>
@@ -51,6 +52,7 @@ public sealed class DescriptorRouter
     /// <param name="executor">Command executor used once a character is in play.</param>
     /// <param name="world">World the idle wake-up moves characters in.</param>
     /// <param name="sink">Output path used for the wake-up line.</param>
+    /// <param name="areas">Area writer, or null when no area directory was configured.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public DescriptorRouter(
         SessionRegistry sessions,
@@ -59,7 +61,8 @@ public sealed class DescriptorRouter
         PasswordFlow passwords,
         ICommandExecutor executor,
         MudWorld world,
-        ICommandSink sink)
+        ICommandSink sink,
+        IAreaSaver? areas = null)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(login);
@@ -76,6 +79,7 @@ public sealed class DescriptorRouter
         _executor = executor;
         _world = world;
         _sink = sink;
+        _areas = areas;
     }
 
     /// <summary>Dispatches one command line.</summary>
@@ -97,7 +101,7 @@ public sealed class DescriptorRouter
         {
             if (session.Character is Character character)
             {
-                CommandContext context = new(character, _world, _sink, editor: session.Olc);
+                CommandContext context = new(character, _world, _sink, editor: session.Olc, areas: _areas);
                 CharUpdate.StopIdling(context, character);
 
                 if (_pager.Step(session, line) || _passwords.Handle(session, line))

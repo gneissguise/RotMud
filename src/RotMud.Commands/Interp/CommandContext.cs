@@ -42,6 +42,10 @@ public readonly struct CommandContext
     /// The connection's OLC state, or null when the caller has no descriptor. Only the OLC
     /// rows read it, and a missing slot is the REPL and unit-test case.
     /// </param>
+    /// <param name="areas">
+    /// The area writer, or null when the caller has no area directory. Only <c>asave</c> reads
+    /// it.
+    /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
     public CommandContext(
         Character character,
@@ -52,7 +56,8 @@ public readonly struct CommandContext
         IServerControl? serverControl = null,
         IBanControl? bans = null,
         ICharacterArchive? archive = null,
-        OlcSession? editor = null)
+        OlcSession? editor = null,
+        IAreaSaver? areas = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -67,6 +72,7 @@ public readonly struct CommandContext
         Bans = bans;
         Archive = archive;
         Editor = editor;
+        Areas = areas;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -136,6 +142,16 @@ public readonly struct CommandContext
     public OlcSession? Editor { get; }
 
     /// <summary>
+    /// The area writer, or null when this context has no area directory behind it.
+    /// </summary>
+    /// <remarks>
+    /// Writing an area file is disk work, so <c>asave</c> reaches the writer through this
+    /// interface and prints the source's line only when the write reported no failure. A null
+    /// value means the command cannot save rather than that the area was written.
+    /// </remarks>
+    public IAreaSaver? Areas { get; }
+
+    /// <summary>
     /// The same world, sink, and generator, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
@@ -145,5 +161,5 @@ public readonly struct CommandContext
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
     public CommandContext For(Character character) =>
-        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive, Editor);
+        new(character, World, Sink, Generator, Connections, ServerControl, Bans, Archive, Editor, Areas);
 }

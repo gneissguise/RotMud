@@ -352,9 +352,9 @@ public static class CommandTable
         // OLC. The C rows supply six initializers, so tier, log, and show come
         // from zero fill except for the explicit LOG_NORMAL log column.
         new("edit", OlcCommand.Edit, Positions.Dead, 0, 0, LogAlways, false),
-        new("asave", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("alist", null, Positions.Dead, 0, 0, LogAlways, false),
-        new("resets", null, Positions.Dead, 0, 0, LogAlways, false),
+        new("asave", SaveCommands.Save, Positions.Dead, 0, 0, LogAlways, false),
+        new("alist", SaveCommands.ListAreas, Positions.Dead, 0, 0, LogAlways, false),
+        new("resets", SaveCommands.Resets, Positions.Dead, 0, 0, LogAlways, false),
         new("redit", OlcCommand.Room, Positions.Dead, 0, 0, LogAlways, false),
         new("medit", OlcCommand.Mobile, Positions.Dead, 0, 0, LogAlways, false),
         new("aedit", OlcCommand.Area, Positions.Dead, 0, 0, LogAlways, false),

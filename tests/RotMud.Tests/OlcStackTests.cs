@@ -58,12 +58,31 @@ public class OlcStackTests
     }
 
     [Fact]
-    public void AnEmptyLineInAnEditorWithNoRecordPrinterFallsThrough()
+    public void AnEmptyLineInTheObjectEditorPrintsTheRecord()
     {
         Fixture f = new();
-        f.Open(OlcState.Object);
+        f.World.AddObject(f.World.Areas[0], new ObjectData
+        {
+            Vnum = 3004,
+            Name = "sword long",
+            ShortDescription = "a long sword",
+            Description = "A long sword lies here.\n\r",
+        });
+        f.Session.Open(OlcState.Object, 3004);
 
-        Assert.Equal(OlcOutcome.FallThrough, f.Run(""));
+        Assert.Equal(OlcOutcome.Consumed, f.Run(""));
+        Assert.StartsWith("Name:        [sword long]", f.Sink.TextFor(f.Character), StringComparison.Ordinal);
+        Assert.True(f.Session.IsEditing);
+    }
+
+    [Fact]
+    public void AnEmptyLineInTheAreaEditorPrintsTheRecord()
+    {
+        Fixture f = new();
+        f.Open(f.AreaVnum);
+
+        Assert.Equal(OlcOutcome.Consumed, f.Run(""));
+        Assert.StartsWith("Name:     [", f.Sink.TextFor(f.Character), StringComparison.Ordinal);
         Assert.True(f.Session.IsEditing);
     }
 

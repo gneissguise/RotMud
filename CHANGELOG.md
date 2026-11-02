@@ -812,9 +812,28 @@ notice, or tagged by anyone below their level.
   MobProg; and `create` builds an empty prototype and opens it. `medit shop` assigns, edits, and
   removes a keeper's trade settings, and `redit mshow` prints a mobile record from inside the room
   editor.
+- The object editor works: `oedit` answers every row of `oedit_table` except the two that bind a
+  MobProg. `name`, `short`, `long`, `material`, `type`, `level`, `weight`, `cost`, `condition`,
+  `extra`, and `wear` set their columns, the five value slots are edited one at a time with the
+  wording the item type needs, `addaffect`/`delaffect` and `addapply` build and remove affects by
+  location, `ed` edits the extra descriptions, and `show` and an empty line dump the whole record,
+  including the affect table and the value row. `create` builds an empty prototype and opens it,
+  and `redit oshow` prints an object record from inside the room editor.
+- The area editor works: `aedit` answers every row of `aedit_table`. `name`, `credits`, `file`,
+  `age`, `security`, `builder`, `vnum`, `lvnum`, and `uvnum` set the header, `reset` reruns the
+  area's resets, `show` and an empty line dump the record with its flag line, and `create` builds an
+  empty area and opens it.
+- `alist` lists every loaded area with its number, name, vnum range, file name, security, and
+  builders, `resets` lists, adds, and deletes a room's reset commands by number, and `asave` writes
+  an area, every area the builder owns, the changed ones, or the startup listing. The file it
+  produces is read back by the same loader, so a builder's edit survives a save.
 
 ### Changed
 
+- Every line the OLC editors print is English. RoT 1.4 inherited a dozen Spanish messages from
+  the projects it grew out of, so a builder who mistyped a vnum read `Vnum no existe.`, and
+  `version` ended on two Spanish credit lines. They are translated, including the credit block,
+  with every name, address, date, and version number left exactly as it was.
 - Group names are matched by prefix, as the source's `group_lookup` does, so `gain weaponsm`,
   `groups weaponsm`, and `class weaponsm` now reach the group the full name would. A name that
   matches nothing still refuses.
@@ -2619,3 +2638,57 @@ is what tells them the reasonable range is in the hundreds.
 table with `TryGetBit` rather than `TryLookup`. `flag_value` matches any row, settable or not, and
 the trade column is a plain item type, so the settable filter that the flag editors need would have
 refused words the source accepts.
+2026-11-01: [Implemented] - `oedit` landed with the whole of `oedit_table` except the two rows
+that bind a MobProg, which belong with `mpedit` in Phase 5. The five value slots replace
+`set_obj_values` with five adapters into one `ObjectEditor.Value(context, session, argument,
+slot)` row, so `type` clears all five exactly as the source does and each slot is then edited
+with the wording its item type needs.
+2026-11-01: [Implemented] - `aedit` landed with the whole of `aedit_table`, including the four
+refusals `vnum` carries (an upper below the lower, a range spanning another area, and both
+already-assigned ends), and `AreaHeader` became editable in place so the editor can rewrite a
+loaded area's columns.
+2026-11-01: [Implemented] - `alist`, `resets`, and `asave` are bound. `resets` keeps the
+`display_resets` bug where a reset whose vnum no longer resolves is skipped before its line is
+printed, so a broken reset is omitted rather than shown wrong, and its `obj` form checks the
+wear location through `TryGetBit` rather than the settable filter.
+2026-11-01: [Implemented] - `AreaWriter` writes the whole `.are` format and `AreaSaveTests`
+round-trips all 62 files on the shipped `area.lst` through it, comparing every column of every
+mobile, object, room, reset, shop, special, and MobProg.
+2026-11-01: [Architectural Decision] - The area writer lives in `RotMud.IO.Area` rather than
+`RotMud.Server/Persistence` as the milestone planned, because it shares `AreaLookups`' name
+tables with `AreaLoader` and cannot drift from what the loader accepts if both read the same
+rows. `asave` reaches it through a new `IAreaSaver` seam that `AreaSaver` implements, which is
+the pattern the ban list and the character archive already use.
+2026-11-01: [Fixed] - `resets` decides a door reset's `G`/`E` form on the wear-location flag
+word rather than its numeric value. `wear_loc_flags` maps `none` to `-1` and `light` to `0`, so
+the source's `wear_loc == WEAR_NONE` test is `-1`, not `0`, and the port had it the other way
+round.
+2026-11-01: [Verified] - `save_area` keeps no backup copy of the file it replaces, so the
+"backup copy the source keeps" the milestone recorded is not in `olc_save.c`; the writer
+truncates exactly as the source does.
+2026-11-01: [Verified] - `fwrite_flag` walks a 32-bit `long`, so the source loses every flag
+above bit 31 on each save. `AreaWriter` writes the whole alphabet, bits 0 to 51, so
+`PLR_LONER` and its neighbours survive a round trip; the reader already accepted them.
+2026-11-01: [Fixed] - The source's light rule, `value[2] < 1 ? 999`, turns an eternal light into
+one that burns out after 999 hours, so the writer emits the raw slot instead of the backstop.
+2026-11-01: [Modified] - `do_alist`'s header and row formats were corrected to the source's own
+widths, so the columns line up with the C output rather than with the earlier draft.
+2026-11-01: [Architectural Decision] - Player-visible text is English, with no exceptions from
+the source. RoT 1.4 inherited about a dozen Spanish messages from the projects it grew out of,
+and 4.7 to 4.9 ported them verbatim; they are now translated, so a builder never reads a
+language the rest of the game does not use. Command words, flag letters, file tokens, and
+column names are untouched, because those are the file format rather than prose.
+2026-11-01: [Modified] - Twelve messages were translated in the OLC editors. `Medit` and
+`oedit` answered a non-numeric vnum with `REdit: Ingresa un numero.` and now answer
+`REdit: Enter a number.`; the `damtype` hint became `For a list of message types, type
+'? weapon'.`; the three `shop` forms that need a shop answered `Debes crear un shop primero`
+and now read `MEdit:  You must create a shop first (shop assign).`; the five entry refusals now
+read `Insufficient security to edit areas.`, `... to edit the room, or that room does not
+exist.`, `... to modify rooms.`, `... to modify objects.`, and `... to modify mobs.`; the four
+exit checks in `redit` answer `That exit does not exist.`; and `resets` answers `That mobile
+does not exist.`, `That vnum does not exist.`, and `The second object is not a container.`
+2026-11-01: [Modified] - The `version` credit block keeps its names, addresses, dates, and
+version numbers but no longer carries Spanish. `Modificado para uso en ROM 2.4b4a` and `Por
+Birdie (itoledo@ramses.centic.utem.cl)` read `Modified for use with ROM 2.4b4a` and `By Birdie
+(itoledo@ramses.centic.utem.cl)`, and `Version actual : 1.5a - Mar 9, 1997` reads `Current
+version : 1.5a - Mar 9, 1997`. The banner's own remark records why.

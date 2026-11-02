@@ -679,7 +679,7 @@ public static class RoomEditor
         {
             if (live.Exits[door] is not Exit exit)
             {
-                SendToCharacter.WriteLine(context, "Salida no existe.");
+                SendToCharacter.WriteLine(context, "That exit does not exist.");
                 return false;
             }
 
@@ -756,7 +756,7 @@ public static class RoomEditor
 
             if (live.Exits[door] is not Exit exit)
             {
-                SendToCharacter.WriteLine(context, "Salida no existe.");
+                SendToCharacter.WriteLine(context, "That exit does not exist.");
                 return false;
             }
 
@@ -910,7 +910,7 @@ public static class RoomEditor
 
         if (live.Exits[door] is not Exit exit)
         {
-            SendToCharacter.WriteLine(context, "Salida no existe.");
+            SendToCharacter.WriteLine(context, "That exit does not exist.");
             return false;
         }
 
@@ -948,7 +948,7 @@ public static class RoomEditor
 
         if (live.Exits[door] is not Exit exit)
         {
-            SendToCharacter.WriteLine(context, "Salida no existe.");
+            SendToCharacter.WriteLine(context, "That exit does not exist.");
             return false;
         }
 

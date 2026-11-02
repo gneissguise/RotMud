@@ -25,9 +25,8 @@ namespace RotMud.Commands.Olc;
 /// a record's fields.
 /// </para>
 /// <para>
-/// Two paths are refused rather than ported because they need work another milestone owns:
-/// <c>aedit create</c> needs the area writer (4.9) and <c>redit reset</c> needs the reset
-/// walk. <c>oedit create</c> arrives with its editor. The refusal is a plain line rather than
+/// One path is refused rather than ported because it needs work another milestone owns:
+/// <c>redit reset</c> needs the reset walk at area scope. The refusal is a plain line rather than
 /// the source's silence, so a builder is never left wondering whether the command worked.
 /// </para>
 /// </remarks>
@@ -134,14 +133,15 @@ public static class OlcEditors
         }
         else if (word.Equals("create", StringComparison.OrdinalIgnoreCase))
         {
-            // new_area, the file the writer creates, and AREA_ADDED: the 4.9 writer.
-            SendToCharacter.WriteLine(context, "Creating an area is not available yet.");
+            // new_area links the area onto the list and sets AREA_ADDED; the port's AddArea does
+            // the linking and Create sets the bit.
+            AreaEditor.Create(context, session, default);
             return;
         }
 
         if (area is null || !IsBuilder(character, area))
         {
-            SendToCharacter.WriteLine(context, "Insuficiente seguridad para editar areas.");
+            SendToCharacter.WriteLine(context, "Insufficient security to edit areas.");
             return;
         }
 
@@ -203,14 +203,14 @@ public static class OlcEditors
             {
                 SendToCharacter.WriteLine(
                     context,
-                    "Insuficiente seguridad para editar cuarto, o cuarto inexistente.");
+                    "Insufficient security to edit the room, or that room does not exist.");
                 return;
             }
         }
 
         if (character.InRoom is not Room room || room.Area is not Area area || !IsBuilder(character, area))
         {
-            SendToCharacter.WriteLine(context, "Insuficiente seguridad para modificar cuartos.");
+            SendToCharacter.WriteLine(context, "Insufficient security to modify rooms.");
             return;
         }
 
@@ -239,7 +239,7 @@ public static class OlcEditors
         if (IsNumber(word))
         {
             OpenPrototype(context, session, OlcState.Object, ParseNumber(word), "OEdit:  That vnum does not exist.",
-                "Insuficiente seguridad para modificar objetos.");
+                "Insufficient security to modify objects.");
             return;
         }
 
@@ -251,7 +251,7 @@ public static class OlcEditors
                 return;
             }
 
-            SendToCharacter.WriteLine(context, "Creating an object from the editor is not available yet.");
+            ObjectEditor.Create(context, session, rest);
             return;
         }
 
@@ -274,7 +274,7 @@ public static class OlcEditors
         if (IsNumber(word))
         {
             OpenPrototype(context, session, OlcState.Mobile, ParseNumber(word), "MEdit:  That vnum does not exist.",
-                "Insuficiente seguridad para modificar mobs.");
+                "Insufficient security to modify mobs.");
             return;
         }
 

@@ -45,6 +45,17 @@ builder.Services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>
 builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
     sp.GetRequiredService<ServerOptions>().BoardsDirectory,
     LocateRepositoryRoot(builder.Environment.ContentRootPath))));
+
+// asave writes the area it was asked to save and the startup listing beside it, so the saver
+// owns the same two paths the loader read at boot.
+builder.Services.AddSingleton<IAreaSaver>(sp => new AreaSaver(
+    Resolve(
+        sp.GetRequiredService<ServerOptions>().AreasDirectory,
+        LocateRepositoryRoot(builder.Environment.ContentRootPath)),
+    Resolve(
+        sp.GetRequiredService<ServerOptions>().AreasListPath,
+        LocateRepositoryRoot(builder.Environment.ContentRootPath)),
+    sp.GetRequiredService<ILoggerFactory>().CreateLogger<AreaSaver>()));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddSingleton<Pager>();

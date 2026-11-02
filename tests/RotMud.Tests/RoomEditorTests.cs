@@ -512,7 +512,7 @@ public class RoomEditorTests
 
         f.Run("north door");
 
-        Assert.Equal("Salida no existe.\n\r", f.Output);
+        Assert.Equal("That exit does not exist.\n\r", f.Output);
     }
 
     [Fact]

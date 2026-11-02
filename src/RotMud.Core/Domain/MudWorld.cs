@@ -318,6 +318,26 @@ public sealed class MudWorld
     public ShopData? GetShop(int keeperVnum) => _shopsByKeeper.GetValueOrDefault(keeperVnum);
 
     /// <summary>
+    /// Registers an object prototype, the <c>oedit create</c> path.
+    /// </summary>
+    /// <param name="area">Area that owns the object.</param>
+    /// <param name="prototype">Prototype to add.</param>
+    /// <returns>The prototype, or null when the vnum is taken.</returns>
+    public ObjectData? AddObject(Area area, ObjectData prototype)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        if (!_objectsByVnum.TryAdd(prototype.Vnum, prototype))
+        {
+            return null;
+        }
+
+        area.Objects.Add(prototype);
+        return prototype;
+    }
+
+    /// <summary>
     /// Registers a keeper's shop, the <c>shop assign</c> half of the area editor's bookkeeping.
     /// </summary>
     /// <param name="area">Area that owns the keeper.</param>

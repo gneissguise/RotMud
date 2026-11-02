@@ -161,7 +161,7 @@ public static class MobileEditor
 
         if (!TryNumber(argument, out int vnum))
         {
-            SendToCharacter.WriteLine(context, "REdit: Ingresa un numero.");
+            SendToCharacter.WriteLine(context, "REdit: Enter a number.");
             return false;
         }
 
@@ -243,7 +243,7 @@ public static class MobileEditor
         {
             SendToCharacter.WriteLine(context, "Syntax:  damtype [damage message]");
             SendToCharacter.WriteLine(
-                context, "Para ver una lista de tipos de mensajes, pon '? weapon'.");
+                context, "For a list of message types, type '? weapon'.");
             return false;
         }
 
@@ -430,7 +430,7 @@ public static class MobileEditor
 
             if (shop is null)
             {
-                SendToCharacter.WriteLine(context, "MEdit:  Debes crear un shop primero (shop assign).");
+                SendToCharacter.WriteLine(context, "MEdit:  You must create a shop first (shop assign).");
                 return false;
             }
 
@@ -450,7 +450,7 @@ public static class MobileEditor
 
             if (shop is null)
             {
-                SendToCharacter.WriteLine(context, "MEdit:  Debes crear un shop primero (shop assign).");
+                SendToCharacter.WriteLine(context, "MEdit:  You must create a shop first (shop assign).");
                 return false;
             }
 
@@ -477,7 +477,7 @@ public static class MobileEditor
 
             if (shop is null)
             {
-                SendToCharacter.WriteLine(context, "MEdit:  Debes crear un shop primero (shop assign).");
+                SendToCharacter.WriteLine(context, "MEdit:  You must create a shop first (shop assign).");
                 return false;
             }
 

@@ -398,6 +398,93 @@ internal static class AreaLookups
         return MobProgTrigger.None;
     }
 
+    /// <summary>Reverse of <see cref="LookupItemType"/>; the writer's spelling of a type.</summary>
+    /// <param name="itemType">Item type number.</param>
+    /// <returns>The table name, or <c>trash</c> for an unknown number.</returns>
+    /// <remarks>
+    /// The reverse lookups live beside the forward ones so <c>AreaWriter</c> cannot drift from
+    /// what <c>AreaLoader</c> accepts: both read the same tables.
+    /// </remarks>
+    internal static string NameOfItemType(int itemType) => NameOfValue(itemType, Items, "trash");
+
+    /// <summary>Reverse of <see cref="LookupWeaponType"/>; unknown classes write <c>exotic</c>.</summary>
+    /// <param name="weapon">Weapon class number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfWeapon(int weapon) => NameOfValue(weapon, Weapons, "exotic");
+
+    /// <summary>Reverse of <see cref="LookupAttackType"/>.</summary>
+    /// <param name="attack">Attack type number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfAttack(int attack) => NameOfIndex(attack, Attacks, "none");
+
+    /// <summary>Reverse of <see cref="LookupPosition"/>.</summary>
+    /// <param name="position">Position number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfPosition(int position) => NameOfIndex(position, Positions, "standing");
+
+    /// <summary>Reverse of <see cref="LookupSex"/>.</summary>
+    /// <param name="sex">Sex number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfSex(int sex) => NameOfIndex(sex, Sexes, "either");
+
+    /// <summary>Reverse of <see cref="LookupSize"/>.</summary>
+    /// <param name="size">Size number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfSize(int size) => NameOfIndex(size, Sizes, "medium");
+
+    /// <summary>Reverse of <see cref="LookupLiquid"/>.</summary>
+    /// <param name="liquid">Liquid number.</param>
+    /// <returns>The table name.</returns>
+    internal static string NameOfLiquid(int liquid) => NameOfIndex(liquid, Liquids, "water");
+
+    /// <summary>Reverse of <see cref="LookupSkill"/>; a slot with no skill writes empty.</summary>
+    /// <param name="skill">Skill slot, or -1 for none.</param>
+    /// <returns>The table name, or the empty string.</returns>
+    internal static string NameOfSkill(int skill) =>
+        (uint)skill < (uint)Skills.Length ? Skills[skill].Name : "";
+
+    /// <summary>Reverse of <see cref="LookupClan"/>.</summary>
+    /// <param name="clan">Clan number.</param>
+    /// <returns>The table name, or the empty string for an unknown clan.</returns>
+    internal static string NameOfClan(int clan) => NameOfIndex(clan, Clans, "");
+
+    /// <summary>Reverse of <see cref="LookupClass"/>.</summary>
+    /// <param name="classNumber">Class number.</param>
+    /// <returns>The table name, or the empty string for an unknown class.</returns>
+    internal static string NameOfClass(int classNumber) => NameOfIndex(classNumber, Classes, "");
+
+    /// <summary>Reverse of <see cref="LookupTrigger"/>.</summary>
+    /// <param name="trigger">Trigger flag.</param>
+    /// <returns>The table name, or <c>act</c> when the flag is not one the table names.</returns>
+    internal static string NameOfTrigger(MobProgTrigger trigger)
+    {
+        foreach (TriggerEntry entry in Triggers)
+        {
+            if (entry.Trigger == trigger)
+            {
+                return entry.Name;
+            }
+        }
+
+        return "act";
+    }
+
+    private static string NameOfIndex(int number, string[] names, string fallback) =>
+        (uint)number < (uint)names.Length ? names[number] : fallback;
+
+    private static string NameOfValue(int number, NamedValue[] table, string fallback)
+    {
+        for (int i = 0; i < table.Length; i++)
+        {
+            if (table[i].Value == number)
+            {
+                return table[i].Name;
+            }
+        }
+
+        return fallback;
+    }
+
     private static int LookupIndex(ReadOnlySpan<char> name, string[] names, int notFound)
     {
         for (int i = 0; i < names.Length; i++)

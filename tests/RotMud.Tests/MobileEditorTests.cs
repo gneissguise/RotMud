@@ -425,7 +425,7 @@ public class MobileEditorTests
 
         Assert.Equal(
             "Syntax:  damtype [damage message]\n\r"
-            + "Para ver una lista de tipos de mensajes, pon '? weapon'.\n\r",
+            + "For a list of message types, type '? weapon'.\n\r",
             f.Output);
     }
 
@@ -552,7 +552,7 @@ public class MobileEditorTests
 
         f.Run("shop hours 6 20");
 
-        Assert.Equal("MEdit:  Debes crear un shop primero (shop assign).\n\r", f.Output);
+        Assert.Equal("MEdit:  You must create a shop first (shop assign).\n\r", f.Output);
     }
 
     [Fact]
@@ -712,7 +712,7 @@ public class MobileEditorTests
 
         f.Sink.Reset();
         f.Run("mshow guard");
-        Assert.Equal("REdit: Ingresa un numero.\n\r", f.Output);
+        Assert.Equal("REdit: Enter a number.\n\r", f.Output);
 
         f.Sink.Reset();
         f.Run("mshow");

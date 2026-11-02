@@ -83,6 +83,7 @@ public static class OlcCommandTable
         new("rlist", RoomEditor.ListRooms),
         new("olist", RoomEditor.ListObjects),
         new("mshow", MobileEditor.Inspect),
+        new("oshow", ObjectEditor.Inspect),
         new("owner", RoomEditor.Owner),
         new("?", ModalInterpreters.ShowHelp),
         new("version", ModalInterpreters.ShowVersion),
@@ -126,6 +127,54 @@ public static class OlcCommandTable
         new("version", ModalInterpreters.ShowVersion),
     ];
 
+    private static readonly OlcCommandRow[] Object =
+    [
+        new("addaffect", ObjectEditor.AddAffect),
+        new("addapply", ObjectEditor.AddApply),
+        new("commands", ModalInterpreters.ShowCommands),
+        new("cost", ObjectEditor.Cost),
+        new("create", ObjectEditor.Create),
+        new("delaffect", ObjectEditor.DeleteAffect),
+        new("ed", ObjectEditor.Edit),
+        new("long", ObjectEditor.Long),
+        new("name", ObjectEditor.Name),
+        new("short", ObjectEditor.Short),
+        new("show", ObjectEditor.Show),
+        new("v0", Value0),
+        new("v1", Value1),
+        new("v2", Value2),
+        new("v3", Value3),
+        new("v4", Value4),
+        new("weight", ObjectEditor.Weight),
+        new("extra", ObjectEditor.ExtraFlags),
+        new("wear", ObjectEditor.WearFlags),
+        new("type", ObjectEditor.Type),
+        new("material", ObjectEditor.Material),
+        new("level", ObjectEditor.Level),
+        new("condition", ObjectEditor.Condition),
+        new("?", ModalInterpreters.ShowHelp),
+        new("version", ModalInterpreters.ShowVersion),
+    ];
+
+    private static readonly OlcCommandRow[] Area =
+    [
+        new("age", AreaEditor.Age),
+        new("builder", AreaEditor.Builder),
+        new("commands", ModalInterpreters.ShowCommands),
+        new("create", AreaEditor.Create),
+        new("filename", AreaEditor.File),
+        new("name", AreaEditor.Name),
+        new("reset", AreaEditor.Reset),
+        new("security", AreaEditor.Security),
+        new("show", AreaEditor.Show),
+        new("vnum", AreaEditor.Vnum),
+        new("lvnum", AreaEditor.LowerVnum),
+        new("uvnum", AreaEditor.UpperVnum),
+        new("credits", AreaEditor.Credits),
+        new("?", ModalInterpreters.ShowHelp),
+        new("version", ModalInterpreters.ShowVersion),
+    ];
+
     /// <summary>The rows an editor answers, in table order.</summary>
     /// <param name="state">Editor that is open.</param>
     /// <returns>Its command table.</returns>
@@ -140,6 +189,8 @@ public static class OlcCommandTable
         OlcState.None => ReadOnlySpan<OlcCommandRow>.Empty,
         OlcState.Room => Room,
         OlcState.Mobile => Mobile,
+        OlcState.Object => Object,
+        OlcState.Area => Area,
         _ => Shared,
     };
 
@@ -156,8 +207,9 @@ public static class OlcCommandTable
     /// <c>redit</c> prints the record on an empty line and toggles a room flag or sets a
     /// sector type from a bare word before it consults <c>redit_table</c>, so those three
     /// cases have to run ahead of the table or a builder could never type <c>dark</c>.
-    /// <c>medit</c> has only the empty line: every other word it answers is a table row, and the
-    /// two flag vectors it toggles are rows too, so there is nothing else to intercept.
+    /// <c>medit</c>, <c>oedit</c>, and <c>aedit</c> have only the empty line: every other word they
+    /// answer is a table row, and the flag vectors they toggle are rows too, so there is nothing
+    /// else to intercept.
     /// </remarks>
     public static bool TryBeforeTable(
         in CommandContext context,
@@ -165,16 +217,28 @@ public static class OlcCommandTable
         ReadOnlySpan<char> command,
         ReadOnlySpan<char> argument)
     {
-        if (session.State == OlcState.Mobile)
+        // Three editors have no pre-table flag words: their whole dispatcher is the empty-line
+        // dump, then the table. Only redit intercepts a bare word, and only to toggle a flag.
+        if (session.State is OlcState.Mobile or OlcState.Object or OlcState.Area)
         {
-            // medit has no pre-table flag words: its whole dispatcher is the empty-line dump,
-            // then medit_table.
             if (!command.IsEmpty)
             {
                 return false;
             }
 
-            MobileEditor.Show(context, session, argument);
+            if (session.State == OlcState.Mobile)
+            {
+                MobileEditor.Show(context, session, argument);
+            }
+            else if (session.State == OlcState.Object)
+            {
+                ObjectEditor.Show(context, session, argument);
+            }
+            else
+            {
+                AreaEditor.Show(context, session, argument);
+            }
+
             return true;
         }
 
@@ -222,6 +286,21 @@ public static class OlcCommandTable
             area.Changed = true;
         }
     }
+
+    private static bool Value0(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        ObjectEditor.Value(context, session, argument, 0);
+
+    private static bool Value1(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        ObjectEditor.Value(context, session, argument, 1);
+
+    private static bool Value2(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        ObjectEditor.Value(context, session, argument, 2);
+
+    private static bool Value3(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        ObjectEditor.Value(context, session, argument, 3);
+
+    private static bool Value4(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
+        ObjectEditor.Value(context, session, argument, 4);
 
     private static bool North(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument) =>
         RoomEditor.ChangeExit(context, session, argument, Directions.North);
@@ -701,17 +780,23 @@ public static class ModalInterpreters
     }
 
     /// <summary>The source's <c>show_version</c> text, which its authors ask callers to keep.</summary>
+    /// <remarks>
+    /// Three lines of the original credit block are Spanish, from the ROM OLC port it came from.
+    /// They are translated here, because every line a player reads is English; the names,
+    /// addresses, dates, and version numbers are untouched, so the attribution still reads as its
+    /// authors wrote it.
+    /// </remarks>
     private const string VersionBanner =
         "ILAB Online Creation [Beta 1.0, ROM 2.3 modified]\n\r"
         + "     Port a ROM 2.4 v1.00\n\r\n\r"
         + "     By Jason(jdinkel@mines.colorado.edu)\n\r"
         + "     Modified for use with ROM 2.3\n\r"
         + "     By Hans Birkeland (hansbi@ifi.uio.no)\n\r"
-        + "     Modificado para uso en ROM 2.4b4a\n\r"
-        + "     Por Birdie (itoledo@ramses.centic.utem.cl)\n\r\n\r"
+        + "     Modified for use with ROM 2.4b4a\n\r"
+        + "     By Birdie (itoledo@ramses.centic.utem.cl)\n\r\n\r"
         + "     (Apr. 7, 1995 - ROM mod, Apr 16, 1995)\n\r"
         + "     (Port a ROM 2.4 - Nov 2, 1996)\n\r"
-        + "     Version actual : 1.5a - Mar 9, 1997\n\r\n\r"
+        + "     Current version : 1.5a - Mar 9, 1997\n\r\n\r"
         + "     Original by Surreality(cxw197@psu.edu) and Locke(locke@lm.com)\n\r";
 
     /// <summary>Which of the source's listing shapes a help row uses.</summary>
