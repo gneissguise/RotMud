@@ -3094,3 +3094,15 @@ runner's scheduling. A live probe on a real server: the announcement made from t
 reached a level-110 listener subscribed to `wiznet`, and the thread ids it printed (13, 15, and 17
 across three runs) showed the loop migrating between pool threads, which is what moved the affinity
 claims into the unit tests. The suite stands at 3586, build clean with no warnings.
+2026-11-02: [Architectural Decision] - Phase 7 reopens for two milestones, because the session it shipped
+is open to anyone who can reach a local socket. The bind address was doing all of the work: 7.2 wrote a
+listener with no authentication, and 7.4 then established that the socket must not mutate the world at
+all. The requirement reverses the second half of that: the session gets an operator, so 7.5 adds a login
+before the banner, gates it on the same `Levels.Immortal` rank the rest of the port uses, and moves the
+socket's submissions onto the pulse loop through `EnqueueAction`, since a session that names a character
+cannot be allowed to change it from a second thread. That supersedes 7.4's "the socket reads, `eval`
+writes" split and leaves one threading rule instead of two. 7.6 adds a development-only `admin` account
+whose password comes from `ADMIN_PASS` in a `.env` file that startup now reads, so the loop is usable
+before a developer has an immortal character; it is refused when the variable is absent, empty, or the
+host is not in Development, and it is backed by a transient character that is never saved, so no `admin`
+row can survive into a deployment that would honour it.
