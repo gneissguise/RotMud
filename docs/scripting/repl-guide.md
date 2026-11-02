@@ -91,10 +91,13 @@ read staff output.
   then run re-executes every earlier submission in its chain. The caller
   therefore picks the thread: `SubmitAsync` moves the whole submission to the
   thread pool, and `Submit` runs it inline on the calling thread.
-- `eval` uses `Submit` inside `MudWorld.EnqueueAction`, because the world it
-  touches belongs to the pulse loop. That also means its compile runs on the
-  pulse. A single expression is a few milliseconds, but it is a real cost and it
-  is the reason `eval` is gated rather than offered to every immortal.
+- **The two entry points pick differently, which is what section 3.1 is about.**
+  `eval` queues the whole submission through `MudWorld.EnqueueAction`, so it runs
+  inside the pulse drain. The loopback session calls `SubmitAsync`, so its
+  submission compiles and runs on the thread pool, beside the loop.
+- `eval`'s compile therefore runs on the pulse. A single expression is a few
+  milliseconds, but it is a real cost and it is the reason `eval` is gated rather
+  than offered to every immortal.
 - `eval` keeps one session per character rather than one per command, so a
   definition survives into the next `eval` and dies when the character quits. The
   sessions are held in a table keyed on the character weakly, so a logout drops
@@ -126,6 +129,38 @@ Session commands, matched case-insensitively against the whole line:
 Anything else that begins with `:` is refused by name. A directive is not a
 submission and does not count towards `ScriptHost.Submissions`.
 
+### 3.1 What runs where
+
+The pulse loop has no thread of its own. `GameLoop` is a hosted service over a
+`PeriodicTimer`, so the drain lands on a thread-pool thread and can move from one
+pulse to the next; "on the loop" means "inside `DrainActions`", not "on one
+particular thread". Two consequences follow, and they are the whole of this
+section.
+
+| Entry point | Where the submission runs | What that means |
+| --- | --- | --- |
+| `eval` | Inside `DrainActions`, queued by `EnqueueAction` | Its mutations are the loop's own, and it cannot run beside a pulse |
+| Loopback socket | On the thread pool, through `SubmitAsync` | It runs beside the loop, so reading the world is best effort and changing it is unsupported |
+
+So `eval` is the path that changes state, and the socket is the path that reads
+it. The socket is also the one to reach for when a submission might be slow: a
+slow submission there costs a prompt, while the same submission under `eval`
+costs a pulse for every player. A repair made from the socket is racing the loop
+even when it appears to have worked, because the order of the two sets of
+mutations is not defined.
+
+Three things keep that model from leaking:
+
+- `Announce` is queued by `ScriptSessions`, whichever entry point called it, so
+the broadcast itself always happens inside the drain. Without that, a socket
+submission would walk the character list and stage text into other players'
+outbound buffers while the loop was flushing those same buffers.
+- One submission runs at a time per host, behind an interlocked flag, so two
+lines can never interleave their variables in one `ScriptState`.
+- The two entry points never share a host: a socket session belongs to its
+connection and an `eval` session belongs to its character, so neither can
+interleave the other's state.
+
 ## 4. Ambient globals
 
 | Global | Type | Purpose |
@@ -135,11 +170,11 @@ submission and does not count towards `ScriptHost.Submissions`.
 | `Dump(object?)` | `void` | Pretty-print an object graph to the session's output |
 | `Announce(string)` | `void` | Send a line to the staff channel |
 
-`Self` is a live reference, not a copy. Because the submission executes on
-whichever thread the caller chose, mutating `Self` or `World` from it is allowed
-and observable on the next pulse. It is read from the host on every call, so an
+`Self` is a live reference, not a copy, so a submission reads the character as it
+is rather than a snapshot of it. It is read from the host on every call, so an
 owner that attaches a character later changes what the next submission sees; a
-TCP session starts with null and keeps it unless its owner attaches one.
+TCP session starts with null and keeps it unless its owner attaches one. Writing
+through it is a mutation, and section 3.1 says which entry point makes that safe.
 
 `Dump` stops at three levels of nesting, twenty-four items per collection, two
 hundred lines, and two hundred and forty characters per line, and it prints
@@ -233,9 +268,13 @@ Rules:
 
 - **Never block the loop.** A submission that runs inside the pulse step stalls
   the entire world if it calls `Thread.Sleep`, makes a synchronous network call,
-  or loops for long. Use REPL code that finishes in microseconds, or run it
-  through the loopback session, which uses `SubmitAsync` and never touches the
-  pulse thread.
+  or loops for long, and `eval` is that path. The loopback session compiles and
+  runs on the thread pool and cannot stall a pulse, which is why a long
+  measurement belongs there.
+- **Mutate from `eval`.** The world is single-threaded by design, so a change
+  written from a socket submission runs beside the pulse instead of inside it.
+  Read from the socket, write from `eval`; section 3.1 has the table and the
+  reason.
 - **Restrict references.** The compilation references exactly the core library,
   `System.Linq`, `RotMud.Core`, `RotMud.IO`, and `RotMud.Scripting`, so
   `System.IO` and `System.Diagnostics.Process` cannot be named. `RotMud.IO` is
@@ -292,8 +331,21 @@ Rules:
   politely, `Self` is the acting character, `Dump` reaches the sink, two
   characters keep separate sessions, the interpreter passes the rest of the line
   through, the row is gated at 105, and it reaches a sleeping immortal.
-- Integration probe: from a live session, read a character's hit points, modify
-  them, then confirm the value on the next pulse and on the wire.
+- `ScriptThreadingTests` (8 cases, 7.4): `eval` runs its submission on the thread
+  that drains the queue and not on the caller's; `eval` queues rather than runs
+  at the command; the socket path compiles off the pulse thread; `Announce` from
+  the socket is queued and reaches the staff only after a drain; `Announce` from
+  `eval` does not run at the command either; a second submission is refused while
+  one is running; the socket and `eval` sessions do not share state; and one
+  character's `eval` session is not another's. The affinity cases read the thread
+  id on the thread itself and compare against a dedicated thread, which is never
+  a pool thread, so they do not depend on how the runner schedules its work.
+- Integration probe: with the corpus loaded, a level-110 listener subscribed to
+  `wiznet`, a loopback session that captured the pulse drain's thread id, and the
+  same id read back through `eval`. The announcement made from the socket reached
+  the listener, which is the queued broadcast working; the id comparison itself
+  proved nothing, because the live loop is pool-hosted and migrates between
+  pulses, which is why the affinity claims live in the unit tests.
 
 ## Related
 

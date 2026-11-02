@@ -976,6 +976,10 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A staff announcement made from the loopback session no longer writes into other
+  players' outbound buffers from a second thread. It is queued and delivered on
+  the next pulse, so the broadcast happens where every other write to a session
+  happens.
 - A carried object keeps its own half across a logout. The instance keywords,
   short and long descriptions, extra descriptions, affects, extra flags, wear
   flags, clan, class, cost, and weight now travel in the save document, so a
@@ -3064,3 +3068,29 @@ rooms, a mortal login answered `Huh?`, the level was raised to 105 through the l
 `eval 1 + 1` then answered `2`, and `eval var rooms = World.Rooms;` followed by `eval rooms.Count`
 answered `4072`, so the session outlived one command across two pulses. The suite stands at 3578,
 build clean with no warnings.
+2026-11-02: [Implemented] - `ScriptSessions.Create` queues `Announce` through `MudWorld.EnqueueAction`.
+The session's announcement was a direct `WiznetBroadcast.Send`, so a socket submission, which
+compiles on the thread pool, walked the character list and staged text into every reader's outbound
+buffer while the pulse loop was flushing those same buffers. Queueing it puts the broadcast inside
+the drain, where every other write to a session already happens, and makes the global safe from
+either entry point without a second rule.
+2026-11-02: [Architectural Decision] - The threading model is now written down rather than implied,
+and it is not what the earlier notes assumed. `GameLoop` is a hosted service over a `PeriodicTimer`,
+so the pulse loop has no thread of its own: the drain lands on a pool thread and moves between
+pulses. "On the loop" therefore means "inside `DrainActions`", not "on one particular thread", which
+is why thread ids cannot be used as evidence about it. From that: `eval` queues whole submissions
+and runs them inside the drain, so its mutations are the loop's own; the loopback session runs whole
+submissions on the pool, beside the loop, so reading the world from it is best effort and mutating
+it is unsupported. The guide's section 3.1 holds the table, section 7 holds the rule, and the old
+claim that mutating `Self` or `World` from the socket is fine is withdrawn.
+2026-11-02: [Verified] - `ScriptThreadingTests`, 8 cases: `eval` runs its submission on the thread
+that drains the queue and not on the caller's, `eval` queues rather than runs at the command, the
+socket path compiles off the pulse thread, `Announce` from the socket is queued and reaches the staff
+only after a drain, `Announce` from `eval` does not run at the command either, a second submission is
+refused while one is running, the socket and `eval` sessions do not share state, and one character's
+`eval` session is not another's. The affinity cases read the thread id on the thread itself and
+compare against a dedicated thread, which is never a pool thread, so they do not depend on the
+runner's scheduling. A live probe on a real server: the announcement made from the loopback session
+reached a level-110 listener subscribed to `wiznet`, and the thread ids it printed (13, 15, and 17
+across three runs) showed the loop migrating between pool threads, which is what moved the affinity
+claims into the unit tests. The suite stands at 3586, build clean with no warnings.
