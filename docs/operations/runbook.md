@@ -27,7 +27,7 @@ passed. The pipeline target is `net10.0` and `global.json` pins SDK 10.0.302.
 | --- | --- | --- |
 | 5000 | Kestrel HTTP root `/` | Serves the placeholder page from `wwwroot` |
 | 5000 | WebSocket `/ws` | Live since Phase 3 |
-| 4040 | REPL, loopback only | Phase 7 |
+| 4040 | C# session, loopback only | Live since 7.2, and off unless enabled |
 
 Kestrel uses the default URL when `ASPNETCORE_URLS` is unset. Set it explicitly
 in containers:
@@ -53,13 +53,23 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:AllowAnyLogin` | `false`, `true` in Development | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
 | `RotMud:BoardsDirectory` | `data/boards` | Note board files, the bug and typo reports, and the `dump` report, which lands as `mem.txt` |
+| `RotMud:Repl:Enabled` | `false` | Start the loopback C# session |
+| `RotMud:Repl:Port` | `4040` | Port the session listens on, on `127.0.0.1` |
+| `RotMud:Repl:MaxSessions` | `4` | Sessions the listener allows at once |
+| `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
 every live player on the tick and the save worker writes them. `save` and `quit`
 remain the immediate triggers; there is no configurable interval yet.
-| `RotMud:Repl:Enabled` | `true` in Development | Loopback REPL |
-| `RotMud:Repl:Port` | `4040` | REPL port |
-| `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
+
+The C# session is off by default and takes effect only when the key is set, so a
+deployment has to ask for it. Turn it on for a maintenance window with:
+
+```bash
+RotMud__Repl__Enabled=true \
+RotMud__Repl__Port=4040 \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+```
 
 Relative area paths are resolved against the repository root, found by walking up
 from the content root until `RotMud.slnx` is present.

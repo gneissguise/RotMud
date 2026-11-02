@@ -42,4 +42,10 @@ public sealed class ServerOptions
 
     /// <summary>Room a newly attached character starts in.</summary>
     public int StartRoomVnum { get; set; } = 3001;
+
+    /// <summary>
+    /// The loopback C# session, bound from <c>RotMud:Repl</c>. Off unless an operator asks for it,
+    /// because the listener evaluates code inside the running world.
+    /// </summary>
+    public Repl.ReplOptions Repl { get; set; } = new();
 }

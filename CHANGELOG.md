@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   channel. Four session commands (`:help`, `:reset`, `:globals`, `:quit`) sit beside the code, a
   typo costs nothing but the line, and an unfinished block waits for the rest of it. The loopback
   listener and the in-game `eval` command that share it are the next two milestones.
+- The session answers a socket on `127.0.0.1:4040`, and only when an operator asks for it with
+  `RotMud:Repl:Enabled`. Every write is a line, so a prompt is `> ` on its own line and a
+  half-typed block answers `... `; the port, the session cap, and the enable switch are settings
+  of their own. Nothing off the machine can reach it, and a port already in use is logged rather
+  than taken out on the game.
 - A character in the room now reads with their status attached. A bracket of letters, or
   parenthesised words if you set `long`, says what is on them: invisible, hidden, charmed,
   translucently passing through doors, lit by faerie fire, warded by an ice, fire, or shock
@@ -2986,3 +2991,32 @@ character and is null without one, `Announce` reaches its sink and falls back to
 without one, `Dump` quotes a string, walks a struct, bounds the world, and says when it stops, an
 unbalanced block asks for more while a completed one runs, and the four session commands plus the
 empty, unknown, and line-order cases. The suite stands at 3550, build clean with no warnings.
+2026-04-19: [Implemented] - `ReplServer` serves the C# session on `127.0.0.1:4040`. `TcpListener`
+bound to `IPAddress.Loopback`, an accept loop that keeps its sessions in a dictionary keyed by
+connection, `Start` and `StopAsync` with a five-second cap on the drain, and `Port` reporting the
+bound port so a test can ask for port zero and read the real one back.
+2026-04-19: [Implemented] - `ReplSession` owns one connection's protocol. The banner and `> ` go
+out on connect, each line is appended to the pending buffer, `ScriptHost.IsComplete` decides
+between `... ` and a run, `ScriptResult.Lines()` is written in order, and `:quit` answers
+`Session closed.` and closes the stream. A buffered submission over 8192 characters is discarded
+with a line saying so.
+2026-04-19: [Implemented] - `ReplOptions` (`Enabled`, `Port`, `MaxSessions`), `ReplService` as the
+hosted start and stop, and the `RotMud:Repl` section on `ServerOptions`. `Program.cs` builds each
+session's `ScriptHost` through a factory whose `Announce` calls `WiznetBroadcast.Send` at
+`Levels.Immortal`, which is the wiring the scripting layer cannot do for itself without a
+reference to the command layer.
+2026-04-19: [Architectural Decision] - The listener is off by default, and the loopback check runs
+twice. The socket evaluates C# inside the running world with no authentication, so `Enabled`
+defaults to false and a deployment has to ask for the session rather than inherit it; the bind
+address is `IPAddress.Loopback` and every accepted peer is additionally checked against
+`IPAddress.IsLoopback`, so widening the bind address refuses strangers instead of trusting the
+configuration. A bind failure is logged and the host starts anyway, because diagnostic tooling
+must never cost an outage.
+2026-04-19: [Verified] - `ReplServerTests`, 10 cases: an expression is evaluated, the banner greets
+the operator, state carries across lines in one connection, two connections keep separate state,
+an unfinished block asks for more, a compile error is reported and the session survives, a session
+command is answered, `:quit` closes the connection, stopping the server closes an open session,
+and the listener reports the port it bound. A live probe on a real server bound 4041,
+`World.Rooms.Count` answered 4072, a three-line block returned 42, `:help` listed the four session
+commands, `:quit` printed `Session closed.` and closed the socket, and SIGINT logged `REPL stopped
+on 127.0.0.1:4041.` The suite stands at 3560, build clean with no warnings.

@@ -1,11 +1,15 @@
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Core.Flags;
 using RotMud.IO.Area;
 using RotMud.Scripting.MobProg;
+using RotMud.Scripting.Repl;
 using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
+using RotMud.Server.Repl;
 using RotMud.Server.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -61,6 +65,32 @@ builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddSingleton<Pager>();
 builder.Services.AddSingleton<PasswordFlow>();
+
+// The loopback C# session. Each client gets its own ScriptHost over the one world, and its
+// Announce global reaches the staff channel through the wiznet broadcaster, because this is the
+// only layer that can see both.
+builder.Services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Repl);
+builder.Services.AddSingleton(sp => new ReplServer(
+    () =>
+    {
+        MudWorld world = sp.GetRequiredService<MudWorld>();
+        ICommandSink sink = sp.GetRequiredService<ICommandSink>();
+
+        return new ScriptHost(world)
+        {
+            Announce = line => WiznetBroadcast.Send(
+                world,
+                sink,
+                line,
+                source: null,
+                WiznetFlags.None,
+                WiznetFlags.None,
+                Levels.Immortal),
+        };
+    },
+    sp.GetRequiredService<ReplOptions>(),
+    sp.GetRequiredService<ILogger<ReplServer>>()));
+builder.Services.AddHostedService<ReplService>();
 
 // Shutdown drains the persistence queues, so the window has to cover writing every
 // snapshot a halt queued: a bounded queue of 512 rows at local SQLite speed is well

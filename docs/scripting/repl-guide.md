@@ -1,10 +1,10 @@
 # Admin REPL and Debugging Guide
 
 **Status:** operator guide for the live C# REPL. `RotMud.Scripting.Repl.ScriptHost`
-and its globals (milestone 7.1) are in; the loopback listener (7.2) and the
-in-game `eval` command (7.3) are not. Nothing in `ROT1_4Src/` answers this:
-RoT 1.4 has no evaluator, so the REPL is a port addition rather than a port,
-and the contract below is the design rather than a citation.
+and its globals (7.1) and the loopback listener (7.2) are in; the in-game
+`eval` command (7.3) is not. Nothing in `ROT1_4Src/` answers this: RoT 1.4 has
+no evaluator, so the REPL is a port addition rather than a port, and the
+contract below is the design rather than a citation.
 
 ## 1. What the REPL is for
 
@@ -13,8 +13,8 @@ to inspect or repair state without restarting the server: finding a stuck
 mobile, repairing a room, checking a player's flags, or measuring a figure the
 combat pipeline just produced.
 
-It is not a scripting surface for untrusted users. It binds to loopback only
-and requires immortal access in game.
+It is not a scripting surface for untrusted users. The socket binds to loopback
+only, and the in-game entry point additionally requires immortal access.
 
 ## 2. Connecting
 
@@ -26,7 +26,44 @@ Two entry points share one `ScriptHost`:
 | In-game command | `eval <expression>` | `LEVEL_IMMORTAL` (102) |
 
 The listener binds `127.0.0.1` explicitly. Never bind `0.0.0.0`; there is no
-authentication on the socket.
+authentication on the socket, and every accepted peer is checked against
+`IPAddress.IsLoopback` again so a widened bind address still refuses strangers.
+
+It is also **off by default**. The socket evaluates C# inside the running world,
+so an operator turns it on rather than inheriting it:
+
+```bash
+RotMud__Repl__Enabled=true RotMud__Repl__Port=4040 \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+```
+
+`RotMud:Repl:MaxSessions` caps how many sessions may be open at once (four by
+default); the fifth connection is answered with a refusal and closed. A port
+already in use is logged and the game starts anyway, because a taken port must
+not cost an outage.
+
+## 2.1 The wire protocol
+
+One line per write, in both directions:
+
+```
+RotMud C# session over the live world. :help lists the session commands, :quit closes it.
+> 1 + 1
+2
+> if (true) {
+... Dump(7);
+... }
+7
+> :quit
+Session closed.
+```
+
+The prompt is a line of its own rather than a bare marker, because a socket is
+not a terminal: a client can read the stream without guessing where a write
+ended. `> ` means ready for a line, `... ` means the submission is still open.
+Input is UTF-8 with `\r` trimmed; output is UTF-8 with `\n` terminators. A
+buffered submission is capped at 8 KiB, and one that grows past it is discarded
+with a line saying so.
 
 Level gate note: `.github/copilot-instructions.md` specifies
 `LEVEL_IMMORTAL` for parity with ROT. `ROADMAP.md` milestone 7.3 currently
@@ -199,7 +236,9 @@ Rules:
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `nc` connects but nothing prints | Server not built with the REPL listener, or listener bound to a different port | Check startup log for `REPL listening on 127.0.0.1:4040` |
+| `nc` connects but nothing prints | Server not built with the REPL listener, or listener bound to a different port | Check the startup log for `REPL listening on 127.0.0.1:4040` |
+| Nothing listens on 4040 at all | `RotMud:Repl:Enabled` is unset, which is the default | Set it and restart, or check for `The REPL could not bind` in the log if the port was taken |
+| The fifth connection is closed at once | `RotMud:Repl:MaxSessions` is reached | Close a stale session and reconnect |
 | Submission accepted but no effect | The action was enqueued while the loop is paused, so it has not drained yet | Check that `GameLoop` is running; the queue drains at the start of each pulse |
 | State from the previous line is gone | Session was reset, or the connection reconnected | Re-run the definition in the same session |
 | `eval` says unknown command | Trust below `LEVEL_IMMORTAL` | Raise trust or use the TCP listener locally |
@@ -216,8 +255,12 @@ Rules:
   quotes strings and bounds the world, an unbalanced block asks for more, the
   completeness scan's truth table, each of the four session commands, and the
   empty, unknown, and line-order cases.
-- `ReplServerTests` (7.2): connect over TCP, send a line, assert the response,
-  close.
+- `ReplServerTests` (10 cases, 7.2): an expression is evaluated, the banner greets
+  the operator, state carries across lines in one connection while two connections
+  keep separate state, an unfinished block asks for more, a compile error is
+  reported and the session survives, a session command is answered, `:quit`
+  closes the connection, stopping the server closes an open session, and the
+  listener reports the port it bound.
 - `EvalCommandTests` (7.3): gate at 102, compile failure path, enqueue path.
 - Integration probe: from a live session, read a character's hit points, modify
   them, then confirm the value on the next pulse and on the wire.
