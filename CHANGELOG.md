@@ -2753,3 +2753,32 @@ necessary.
 2026-11-01: [Verified] - `ProgContextTests` covers the defaults on a context built from a mobile
 alone, the `with` copy that replaces only the argument (`mpcall`'s shape), and a seeded generator
 being the one a `rand` check draws from. Build clean, 3367 tests.
+2026-11-01: [Implemented] - `MobProgParser` turns a `#MOBPROGS` record into the tree 5.3 will
+transpile, and `src/RotMud.Scripting/MobProg/` now holds the first code in that project. The source
+walks a program line by line and keeps a `state[]`/`cond[]` stack to decide what to skip; the port
+resolves that stack once, at parse time, into nested `MobProgConditional` blocks, because braces are
+what the transpiler emits. Every check keeps the shape `cmd_eval` gives it, so `rand 30`, `people > 4`,
+`ispc $n`, `carries $n sword`, and `level $n < 10` are five distinguishable records rather than five
+spellings of one, and `MobProgChecks.ShapeOf` is the single place that says which is which. Matching
+is case insensitive and whole word, as `str_cmp` and `keyword_lookup` are. Numbers are read with the
+source's `atoi`, so a word that is not a number reads as zero, which is why `if rand` with no
+percentage is a nearly always true test rather than a diagnostic.
+2026-11-01: [Architectural Decision] - The parser is a strict compile step: it reports the first fault
+and rejects the program, which is what the source's driver does with a program it logs a bug for. Two
+cases are stricter than the C, and both are recorded rather than silently accepted. An `if` with no
+`endif` is a diagnostic, because the C leaves the block dangling at the end of the program and the
+transpiler cannot emit an unclosed brace. An `and` or `or` after the block's first command is a
+diagnostic too, because the C applies it to a condition it has already tested, which is order
+dependent nonsense no program would want and which cannot be expressed as one condition expression.
+2026-11-01: [Architectural Decision] - `exists` and `class` are in the source's `fn_keyword` table and
+in none of `cmd_eval`'s cases, so a program that uses either logs a syntax error on every evaluation
+and takes the false branch. The parser rejects both instead of porting a check that can never be true.
+`MobProgChecks.ShapeOf` reports them as `Unimplemented`, so a later milestone that decides to build
+them has one place to change.
+2026-11-01: [Verified] - `MobProgParserTests` covers all 52 check names, all seven actor codes, all six
+comparison operators, a five-term condition with mixed joins, two levels of nesting, both `break`
+spellings, a realistic shopkeeper program, and one case per fault including the 12-level nesting limit
+at both sides of the boundary. A corpus guard loads the 62 files of `area.lst` and parses what they
+bind. They bind nothing: the shipped corpus carries 59 `#MOBPROGS` sections and not one program, so
+5.6 and 5.7 have no reference program to work from and the samples in `ROT1_4Src/doc/mobprogs.txt` are
+the only ones that exist. Build clean, 3405 tests.

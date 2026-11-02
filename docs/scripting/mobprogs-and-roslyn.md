@@ -1,7 +1,8 @@
 # MobProgs and the Roslyn Pipeline
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
-5.1 to 5.6). The transpiler is not implemented yet.
+5.1 to 5.6). `ProgContext` (5.1) and `MobProgParser` (5.2) are in. The
+transpiler is not implemented yet.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -83,8 +84,20 @@ Limits from `ROT1_4Src/src/mob_prog.c`: at most 12 nested `if` blocks
 (`MAX_NESTED_LEVEL`) and at most 5 nested program calls (`MAX_CALL_LEVEL`).
 Exceeding either is a diagnostic, not a crash.
 
-Evaluation short-circuits: inside a false parent block, child conditions are
-not evaluated, and `and`/`or` lines are skipped.
+Evaluation short-circuits across blocks: inside a false parent block, child
+conditions are not evaluated, and `and`/`or` lines are skipped. Within one
+condition it does **not** short-circuit: `if`/`and`/`or` each evaluate their
+check and fold it into the level's boolean left to right, with no operator
+precedence. The transpiler therefore emits `|` and `&` rather than `||` and
+`&&`, so a `rand` or a `$r` draw still happens on the right-hand side.
+
+`MobProgParser` is a strict compile step. It reports the first fault and
+rejects the program, which is what the source's driver does with a program it
+logs a bug for. Two cases are stricter than the C, and both are recorded
+rather than silently accepted: an `if` with no `endif`, which the C leaves
+dangling at the end of the program, and an `and` or `or` after the block's first
+command, which the C accepts and then applies to a condition it has already
+tested.
 
 ## 4. If-check catalog
 
@@ -172,11 +185,11 @@ Two keywords are listed in `fn_keyword` but have no `case` in `cmd_eval`:
 - `class`
 
 The switch falls through to the later argument parsers and ultimately returns
-false, so both checks silently fail in the original engine. The port has two
-defensible choices: reject them at compile time with a clear diagnostic, or
-implement them with the obvious semantics (`exists` as a world lookup, `class`
-as a class comparison). Whichever is chosen must be recorded as an architectural
-decision, because it is a behavior change from the reference server.
+false, so both checks silently fail in the original engine. `MobProgParser`
+rejects both at compile time, because a program that can never take its true
+branch is a broken program and the shipped corpus binds no programs at all.
+`MobProgChecks.ShapeOf` reports them as `Unimplemented`, so a later milestone
+that decides to build them has one place to change.
 
 ## 5. `$` token expansion
 
@@ -313,7 +326,9 @@ Failures never take down the loop.
 ## 9. Test strategy
 
 - Parser tests: comments, blank lines, nested `if`, `or`/`and`, `else`,
-  `endif`, `break`, malformed input, nesting limits.
+  `endif`, `break`, malformed input, nesting limits. `MobProgParserTests`
+  covers each of the five `cmd_eval` argument shapes, every actor code, every
+  comparison, all 52 check names, and one case per fault.
 - Transpiler tests: compare generated syntax text against expected snippets.
 - Compiler tests: emit, load, invoke with a synthetic `ProgContext`, assert
   output and state changes.
