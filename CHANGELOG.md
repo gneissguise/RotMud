@@ -2855,3 +2855,18 @@ ordinary garbage and is collected with or without an unload, so the first probe 
 control failed, with no unload involved. The tests now watch the loaded `Assembly`, which a live
 delegate does pin, and pair the probe with a control that keeps a delegate alive and asserts the
 image stays alive; nine cases, run repeatedly without a flake. Build clean, 3440 tests.
+2026-11-01: [Implemented] - `MobProgSet` gives an area one invokable bundle. It parses each
+`MobProgData.Source`, compiles it, loads it into a collectible `MobProgAssembly`, and keeps the bound
+`Action<ProgContext>` under the program vnum, so 5.8 can ask for a program by vnum and run it with
+the mobile, the actor, the room, and the argument the trigger was carrying. `Contains` and `Invoke`
+answer for a vnum the area does not hold, and `Dispose` drops every image.
+2026-11-01: [Architectural Decision] - One image per program, not one per area. A shared compilation
+would fail as a unit the moment a builder broke a single program, which contradicts the rule 5.4 set
+when it made `Compile` return errors instead of throwing. The cost is a compilation per program on
+load, which happens once per area, against a failure that stays local for the life of the world.
+2026-11-01: [Verified] - `MobProgSetTests` runs eight cases, including the integration probe this
+milestone asked for: an area file goes through `AreaLoader`, its `#MOBPROGS` records through
+`MobProgSet.Compile`, and the good program answers when its `if ispc` test is told yes and stays
+silent when it is told no. A deliberately unparseable program beside it lands in `Failures` with its
+vnum, the area's other programs still run, and a disposed set refuses to run. Build clean, 3448 tests.
+

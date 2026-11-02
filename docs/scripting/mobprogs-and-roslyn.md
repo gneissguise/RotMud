@@ -2,8 +2,9 @@
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
 5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), `MobProgTranspiler`
-(5.3), `MobProgCompiler` (5.4), and the collectible load context (5.5) are in.
-Wiring an area's programs into the world is not.
+(5.3), `MobProgCompiler` (5.4), the collectible load context (5.5), and the
+per-area `MobProgSet` (5.6) are in. Nothing calls `MobProgSet.Invoke` yet: the
+triggers that do are 5.8, and the runtime the generated code calls into is 5.7.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -308,13 +309,16 @@ Implementation notes:
 
 1. Parse all `#MOBPROGS` blocks of an area into ASTs.
 2. Transpile each AST to a `SyntaxTree`.
-3. Create one `CSharpCompilation` per area with the shared references:
+3. Create one `CSharpCompilation` per program, all with the same references:
    `RotMud.Core` (for `ProgContext`), `RotMud.Scripting` (for the check, actor,
    and comparison enums the generated calls cast), and the core library with its
    `System.Runtime` facade. The facade is not optional: `RotMud.Core` is compiled
    against it, so a tree that names a Core type resolves through it, and leaving
    it out turns every `object` mention into `CS0012`. No reference to the server
-   or the command layer is possible, which is the point.
+   or the command layer is possible, which is the point. One compilation per
+   program rather than one per area is deliberate: a shared compilation fails as
+   a unit, so a single program a builder broke would disable the whole area,
+   which contradicts step 4.
 4. Emit to a `MemoryStream` with `EmitOptions`. A failed emit is reported as
    `MobProgCompileResult.Errors`, never thrown, because a bad program must not
    take the boot down.
@@ -322,10 +326,16 @@ Implementation notes:
    `MobProgAssembly.Load(name, image)`.
 6. Resolve each program type with `MobProgAssembly.Bind(vnum)`, which caches
    the `Action<ProgContext>` it creates.
-7. On area reload, `Unload` the handle and drop it. The unload clears the
-   delegate cache first, because a live delegate pins its method's assembly; a
-   context that still has one bound can never be collected. Never keep a
-   delegate or a `Type` from an unloaded image alive.
+7. Hold the handles for the area in a `MobProgSet`, which is the object the
+   triggers ask by vnum. `MobProgSet.Compile(areaName, records)` does steps 1 to
+   6 for every record and records the ones that failed in `Failures`; `Invoke`
+   returns false for a vnum the set does not hold, which is what a binding to a
+   failed program looks like at run time.
+8. On area reload, dispose the `MobProgSet` and build a new one. Disposal
+   unloads every handle. The unload clears the delegate cache first, because a
+   live delegate pins its method's assembly; a context that still has one bound
+   can never be collected. Never keep a delegate or a `Type` from an unloaded
+   image alive.
 
 The context resolves nothing itself. `Load` answers null for every reference,
 so the generated image falls back to the default context for `ProgContext`,
@@ -379,6 +389,11 @@ Failures never take down the loop.
   strong references remain. `MobProgAssemblyLoadContextTests` pairs the unload
   probe with a control that holds a delegate and asserts the image survives, so
   the probe cannot pass by measuring nothing.
+- Set tests: `MobProgSetTests` runs an area file through `AreaLoader` and its
+  `#MOBPROGS` records through `MobProgSet.Compile`, then invokes the result. It
+  also pins the isolation: a program the parser refuses lands in `Failures` with
+  its vnum while the area's other programs still run, a disposed set refuses to
+  run, and a vnum the area lists twice keeps the last program.
 - Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
   throwing, and report the programs that use unsupported checks.
 
