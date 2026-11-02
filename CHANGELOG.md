@@ -2808,3 +2808,27 @@ whole-program diff would hide: the parenthesised fold and the absence of `&&`/`|
 unparenthesised, nested braces, the `mob` prefix dropped, quote and backslash escaping, the vnum in the
 class name, and an empty syntax-diagnostic list for the design notes' shopkeeper sample. Build clean,
 3417 tests.
+2026-11-01: [Implemented] - `MobProgCompiler` closes the transpiler chain's compile half. `Compile`
+takes programs with their vnums, transpiles each, and emits one in-memory assembly; `CompileTrees`
+takes trees that are already transpiled, so the fault path is reachable from a test; and `Bind` pulls
+one program's entry point back out of a loaded image as `Action<ProgContext>`. `MobProgCompilerTests`
+proves the whole path by running emitted code against a recording `IProgRuntime`: a passing and a
+failing test, a comparison's operator and number arriving intact, the `mob` prefix reaching
+`MobCommand`, `break` leaving before the lines after it, a `break` inside a failing branch not doing
+so, nesting, two programs in one image, and two compiles that share nothing.
+2026-11-01: [Architectural Decision] - The compilation references four assemblies: the core library,
+the `System.Runtime` facade, `RotMud.Core`, and `RotMud.Scripting`. The facade is not decorative. A
+tree that names a Core type resolves through the facade that Core was compiled against, so a reference
+set of core library plus Core compiles nothing: every `object` mention becomes `CS0012` and the emit
+fails on the first program. The two project references are the whole surface a program can see, and the
+absence of the command and server assemblies is the security property, not an omission.
+2026-11-01: [Architectural Decision] - Compiling and loading are separate steps. `Compile` returns the
+image bytes and `Bind` takes an assembly that is already loaded, so 5.5 can replace
+`Assembly.Load(byte[])` with a collectible context without changing either signature, and a caller that
+wants to inspect or store an image does not have to load it. A failed emit is reported as data:
+`MobProgCompileResult.Errors` carries the compiler's own id and message, which lets 5.6 disable the one
+program that failed and bind the rest, the behaviour the design document already promises. Nothing is
+cached between calls, so an area reload cannot observe a tree from a previous build.
+2026-11-01: [Verified] - `MobProgCompilerTests` runs fourteen cases over emitted assemblies, including
+an assertion that the image is a real PE file and one that binding a vnum the image does not hold throws
+by name. Build clean, 3431 tests.

@@ -1,8 +1,8 @@
 # MobProgs and the Roslyn Pipeline
 
 **Status:** design contract for `src/RotMud.Scripting/MobProg/` (milestones
-5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), and
-`MobProgTranspiler` (5.3) are in. The compiler is not implemented yet.
+5.1 to 5.6). `ProgContext` (5.1), `MobProgParser` (5.2), `MobProgTranspiler`
+(5.3), and `MobProgCompiler` (5.4) are in. The collectible load context is not.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -309,11 +309,17 @@ Implementation notes:
 2. Transpile each AST to a `SyntaxTree`.
 3. Create one `CSharpCompilation` per area with the shared references:
    `RotMud.Core` (for `ProgContext`), `RotMud.Scripting` (for the check, actor,
-   and comparison enums the generated calls cast), and `System.Runtime`.
-   No reference to the server assembly is required.
-4. Emit to a `MemoryStream` with `EmitOptions`.
+   and comparison enums the generated calls cast), and the core library with its
+   `System.Runtime` facade. The facade is not optional: `RotMud.Core` is compiled
+   against it, so a tree that names a Core type resolves through it, and leaving
+   it out turns every `object` mention into `CS0012`. No reference to the server
+   or the command layer is possible, which is the point.
+4. Emit to a `MemoryStream` with `EmitOptions`. A failed emit is reported as
+   `MobProgCompileResult.Errors`, never thrown, because a bad program must not
+   take the boot down.
 5. Load the image into a new `AssemblyLoadContext(isCollectible: true)`.
-6. Resolve each program type and create `Action<ProgContext>`.
+6. Resolve each program type with `MobProgCompiler.Bind` and create
+   `Action<ProgContext>`.
 7. On area reload, drop the delegates, unload the context, and collect. Never
    keep a delegate or a `Type` from an unloaded context alive.
 
@@ -349,7 +355,9 @@ Failures never take down the loop.
   pieces a whole-program diff would hide: the parenthesised fold, the absence
   of `&&`/`||`, escaping, and an empty syntax-diagnostic list.
 - Compiler tests: emit, load, invoke with a synthetic `ProgContext`, assert
-  output and state changes.
+  output and state changes. `MobProgCompilerTests` runs a program against a
+  recording `IProgRuntime`, so a test states what the program asked for rather
+  than what it printed.
 - Reload tests: load, unload, force GC, verify the context is collectible and
   no strong references remain.
 - Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
