@@ -1,4 +1,7 @@
 using System.Text.Json;
+using RotMud.Commands.Spells;
+using RotMud.Commands.World;
+using RotMud.Core.Affects;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
@@ -306,7 +309,7 @@ public class CharacterSaveDataTests
                     ],
                     Affects =
                     [
-                        new ItemAffectSaveData
+                        new AffectSaveData
                         {
                             Where = AffectWhere.Object,
                             Type = 0,
@@ -363,5 +366,220 @@ public class CharacterSaveDataTests
         Assert.Equal(5, reloaded.Pet.Level);
         Assert.Null(reloaded.Pet.Pet);
         Assert.Contains("\"pet\":{", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Json_RoundTripsTheCharacterAffectList()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with
+        {
+            Affects =
+            [
+                // A modified affect, the shape armor takes.
+                new AffectSaveData
+                {
+                    Where = AffectWhere.Affects,
+                    Type = SkillTable.Lookup("armor"),
+                    Level = 12,
+                    Duration = 10,
+                    Location = ApplyLocations.ArmorClass,
+                    Modifier = -20,
+                },
+
+                // A flag-only one, which carries no modifier at all.
+                new AffectSaveData
+                {
+                    Where = AffectWhere.Shields,
+                    Type = SkillTable.Lookup("sanctuary"),
+                    Level = 30,
+                    Duration = 4,
+                    Location = ApplyLocations.None,
+                    Modifier = 0,
+                    BitVector = (ulong)ShieldFlags.Sanctuary,
+                },
+
+                // A permanent one, which is what a duration of -1 means.
+                new AffectSaveData
+                {
+                    Where = AffectWhere.Affects,
+                    Type = SpellSlots.Poison,
+                    Level = 20,
+                    Duration = -1,
+                    Location = ApplyLocations.Strength,
+                    Modifier = -1,
+                    BitVector = (ulong)AffectedBy.Poison,
+                },
+            ],
+        };
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.NotNull(reloaded.Affects);
+        Assert.Equal(3, reloaded.Affects.Count);
+        Assert.Contains("\"affects\":[", json, StringComparison.Ordinal);
+
+        AffectSaveData armor = reloaded.Affects[0];
+        Assert.Equal(ApplyLocations.ArmorClass, armor.Location);
+        Assert.Equal(-20, armor.Modifier);
+        Assert.Equal(10, armor.Duration);
+
+        AffectSaveData sanctuary = reloaded.Affects[1];
+        Assert.Equal(AffectWhere.Shields, sanctuary.Where);
+        Assert.Equal((ulong)ShieldFlags.Sanctuary, sanctuary.BitVector);
+        Assert.Equal(ApplyLocations.None, sanctuary.Location);
+
+        Assert.Equal(-1, reloaded.Affects[2].Duration);
+    }
+
+    [Fact]
+    public void ApplyTo_KeepsAnArmourAffectWithoutCountingItsModifierTwice()
+    {
+        Character original = BuildCharacter();
+
+        AffectEngine.Add(original, new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = SkillTable.Lookup("armor"),
+            Level = 12,
+            Duration = 10,
+            Location = ApplyLocations.ArmorClass,
+            Modifier = -20,
+        });
+
+        Assert.Equal([-10, 0, 10, 20], original.ArmorClass);
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(original, StoredAt);
+        Character restored = new(99, "placeholder");
+
+        save.ApplyTo(restored);
+
+        // The document stores the armor class the live character had, so the record goes back
+        // without a second pass over the modifiers.
+        Assert.Equal(original.ArmorClass, restored.ArmorClass);
+
+        Affect affect = Assert.Single(restored.Affects);
+        Assert.Equal(SkillTable.Lookup("armor"), affect.Type);
+        Assert.Equal(10, affect.Duration);
+        Assert.Equal(-20, affect.Modifier);
+        Assert.Equal(ApplyLocations.ArmorClass, affect.Location);
+    }
+
+    [Fact]
+    public void ARestoredPoisonStillCostsHitPointsOnTheNextTick()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Character original = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!, level: 20);
+
+        original.Vitals.Hit = 100;
+        original.Vitals.MaxHit = 100;
+
+        AffectEngine.Add(original, new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = SpellSlots.Poison,
+            Level = 20,
+            Duration = 5,
+            Location = ApplyLocations.Strength,
+            Modifier = -1,
+            BitVector = (ulong)AffectedBy.Poison,
+        });
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(original, StoredAt);
+
+        Character restored = CommandFixtures.CreatePlayer(world, "Returned", world.GetRoom(3001)!, level: 20);
+
+        save.ApplyTo(restored);
+
+        RecordingSink sink = new();
+
+        CharUpdate.Tick(world, sink, new ScriptedRandom(1));
+
+        Assert.Equal(97, restored.Vitals.Hit);
+        Assert.Contains("You shiver and suffer.", sink.TextFor(restored));
+    }
+
+    [Fact]
+    public void AVersionFourBodyLoadsWithNoAffectsAndKeepsItsFlagVectors()
+    {
+        // A row written before the affect list existed: it stored the bit an affect sets and no
+        // record to expire it, which is the state the step leaves in place. The body is a
+        // complete one with the key that did not exist yet removed, which is what a version 4
+        // row looks like.
+        string json = JsonSerializer.Serialize(
+            CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with { Version = 4 },
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.Contains("\"affects\":[],", json, StringComparison.Ordinal);
+
+        json = json.Replace("\"affects\":[],", string.Empty, StringComparison.Ordinal);
+
+        CharacterSaveData? document = JsonSerializer.Deserialize(
+            json,
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(document);
+        Assert.Null(document.Affects);
+
+        Assert.True(SaveDataMigrator.TryPrepare(document, out CharacterSaveData prepared, out SaveDataRefusal refusal));
+
+        Assert.Equal(SaveDataRefusal.None, refusal);
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+        Assert.Null(prepared.Affects);
+
+        Character restored = new(99, "placeholder");
+
+        prepared.ApplyTo(restored);
+
+        Assert.Empty(restored.Affects);
+        Assert.Equal(AffectedBy.DetectInvis, restored.AffectedBy);
+        Assert.Equal(ShieldFlags.Sanctuary, restored.ShieldedBy);
+    }
+
+    [Fact]
+    public void AnAffectOnThePetRidesTheNestedBody()
+    {
+        Character character = BuildCharacter();
+
+        character.Pet = new Character(9, "puppy")
+        {
+            ShortDescription = "a puppy",
+            Level = 5,
+            Act = ActFlags.IsNpc | ActFlags.Pet,
+            AffectedBy = AffectedBy.Charm,
+        };
+
+        AffectEngine.Add(character.Pet, new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = SkillTable.Lookup("armor"),
+            Level = 12,
+            Duration = 7,
+            Location = ApplyLocations.ArmorClass,
+            Modifier = -5,
+        });
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(character, StoredAt);
+
+        string json = JsonSerializer.Serialize(save, CharacterSaveJsonContext.Default.CharacterSaveData);
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(json, CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.NotNull(reloaded.Pet);
+        Assert.NotNull(reloaded.Pet!.Affects);
+
+        AffectSaveData saved = Assert.Single(reloaded.Pet.Affects);
+        Assert.Equal(7, saved.Duration);
+        Assert.Equal(-5, saved.Modifier);
+
+        Character restoredPet = new(10, "puppy");
+
+        reloaded.Pet.ApplyTo(restoredPet);
+
+        Affect affect = Assert.Single(restoredPet.Affects);
+        Assert.Equal(SkillTable.Lookup("armor"), affect.Type);
+        Assert.Equal(7, affect.Duration);
+        Assert.Equal(-5, affect.Modifier);
     }
 }

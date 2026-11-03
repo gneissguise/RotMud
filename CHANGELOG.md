@@ -1058,6 +1058,11 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A spell on a character now lasts as long as its duration says. The save document stored the flag
+  vectors an affect sets and not one affect, so `armor`, `bless`, `sanctuary`, `haste`, `fly`,
+  `detect invis`, a curse, poison, and the plague all died at logout, and a character came back
+  with a bit that no record justified, so nothing ever expired it. The list travels beside `Items`
+  now, one `Affc` record per effect, and a pet's list rides the nested body the same way.
 - An invisible or ghosted character no longer announces its arrival. Both lines of a move carry
   the same three part silence test in the source, so a sneaking character is silent at both ends,
   where the port had been applying that rule to the departure only.
@@ -3551,3 +3556,25 @@ has no `ITEM_*` entry because `olc.hlp` is not in `area.lst`, so the reply is `N
 word.`, which the source would also give. `Liquids.Lookup` is the `liq_lookup` port. Two source
 shapes are kept: a pit shows the container block but has no setter, and money sets gold and silver
 while showing gold alone. Fifteen tests, suite at 3705.
+2026-11-02: [Implemented] - The character affect list (milestone 6.11). `fwrite_char` writes one
+`Affc` line per active affect and `fwrite_pet` writes the same block, so a buff, a curse, poison,
+or the plague outlived a login in the source and died in the port, which stored the four flag
+vectors and not one record. `CharacterSaveData.Affects` now carries the seven fields beside
+`Items`, and `ApplyTo` puts the records back and sets the bits they claim. The restore does not
+re-run `affect_modify`: the source rebuilds armour, hit roll, damage roll, the stat modifiers, and
+the saving throw from their base values in `reset_char` and then applies the list once, while this
+document stores those fields with the modifier already counted, so applying it again would double
+every buff. What a relog was missing is the record, and with it the reason a bit expires and the
+duration it counts from, which is what goes back; `SetBit` is idempotent, so a body whose vectors
+were written before the list existed still ends up with every bit its records claim. The record
+6.10 wrote for the item chain is renamed `AffectSaveData` and moved to `AffectSaveData.cs`,
+because the character chain is its second user and a name that says item would lie about half of
+them. The key reads as null when absent, so the list is nullable and `Items` is walked as
+`Items ?? []`, which closes a throw a version 3 or 4 row would have hit on its way here. The
+source's `type < 0 || type >= MAX_SKILL` skip is not reproduced: it exists because the C prints a
+name out of the skill table, and nothing here applies a character affect with a slot outside it.
+Version 5 and its step only stamp, and leave `AffectedBy` and `ShieldedBy` alone, because a bit
+can be justified by worn equipment that the login re-wears, so clearing it would be a guess. Five
+tests: one round trip covering a modified affect, a flag-only affect, and a duration of `-1`; the
+version 4 body; armour still applied after a relog; poison still costing hit points on the next
+tick; and the pet's list through the nested body. Suite at 3710.

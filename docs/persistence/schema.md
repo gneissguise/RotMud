@@ -145,6 +145,7 @@ The step list is a chain, one entry per version it produces:
 | 2 | Grants the bonus skills the character's race hands out, which `fread_char` re-adds on every load in the source. A skill already trained is left alone. |
 | 3 | Seeds the four condition counters on a body that has no `conditions` array, which would otherwise log in hungry. A body that carries them keeps them. |
 | 4 | Stamps the version that introduced the instance half of a carried object. Nothing is rewritten: an item body without the new keys restores each of them from its prototype. |
+| 5 | Stamps the version that introduced the character affect list. An older body has no such key, so it loads with no affects and keeps the `affectedBy` and `shieldedBy` vectors it stored, because a bit can be justified by worn equipment that the login re-wears. |
 
 The example below predates the implemented document in several respects (it also shows named
 skill keys and an `equipment` object, where the port uses the dense `learned` array and one
@@ -222,6 +223,13 @@ Rules:
   `wearFlags`, `clan`, `class`, `cost`, and `weight`. Every one of those is nullable and null
   means "take the prototype's value", because a restring may legitimately write an empty string
   and the fallback cannot be inferred from the value.
+- **A character's affects travel too.** `affects` holds one entry per live affect on the character
+  and on the pet, the `Affc` line of `fwrite_char` and `fwrite_pet`: the skill slot, `where`,
+  level, duration, modifier, location, and bit vector. A duration of `-1` is a permanent effect.
+  The record is what lets a flag expire and what the poison tick reads, so it outweighs the
+  vectors: two of the seven fields would restore the flags alone and nothing would ever wear off.
+  A spell's numeric modifier is not applied again on load, because the stored armour class, hit
+  roll, damage roll, stat modifiers, and saving throw already include it.
 - **Hunger, the wimp threshold, and the saving throw are carried.** `conditions`
   is the four-counter `Cnd` key in the source's order (drunk, full, thirst,
   hunger), `wimpy` is `Wimp`, and `savingThrow` is `Save`. All three are live

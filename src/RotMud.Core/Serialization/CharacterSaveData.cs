@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RotMud.Core.Affects;
 using RotMud.Core.Ansi;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
@@ -22,8 +23,7 @@ namespace RotMud.Core.Serialization;
 /// </para>
 /// <para>
 /// Deliberately absent, matching <c>save_char_obj</c> and this engine's state:
-/// the stun counter is a combat-round value that a restart must not restore,
-/// carried objects are not persisted until the object system lands, and clan,
+/// the stun counter is a combat-round value that a restart must not restore, and clan,
 /// playtime, and last-opponent tracking have no domain fields yet.
 /// </para>
 /// <para>
@@ -40,9 +40,11 @@ public sealed record CharacterSaveData
     /// carries the four condition counters that <c>Cnd</c> writes, which is the body that
     /// predates <see cref="Conditions"/> here. Version 4 carries the instance half of a carried
     /// object: its own strings, extra descriptions, affects, flags, clan, class, cost, and
-    /// weight, which <c>fwrite_obj</c> writes and the earlier document dropped.
+    /// weight, which <c>fwrite_obj</c> writes and the earlier document dropped. Version 5 carries
+    /// the character's own affect list, the <c>Affc</c> lines, which no earlier body stored while
+    /// it stored the flag vectors those affects set.
     /// </remarks>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
@@ -370,6 +372,31 @@ public sealed record CharacterSaveData
     /// </remarks>
     public List<ItemSaveData> Items { get; init; } = [];
 
+    /// <summary>
+    /// Active affects, or null when the body carries none, the <c>Affc</c> lines of
+    /// <c>fwrite_char</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every affect is written, in list order, so a buff, a curse, poison, and the plague all
+    /// survive a logout with their durations. The source writes the skill name and resolves it
+    /// back with <c>skill_lookup</c> on load; here the slot travels as
+    /// <see cref="AffectSaveData.Type"/>.
+    /// </para>
+    /// <para>
+    /// Null rather than an empty list is what a body written before this key reads as, because
+    /// the source-generated reader leaves an absent member at its default; both mean the same
+    /// thing here, and neither is an error.
+    /// </para>
+    /// <para>
+    /// The source skips an affect whose type falls outside the skill table, because it prints a
+    /// name from that table. Nothing here produces one: every affect applied to a character
+    /// carries a real slot, including the item affects that arrive through a worn object, so the
+    /// guard has nothing to catch and nothing is dropped.
+    /// </para>
+    /// </remarks>
+    public List<AffectSaveData>? Affects { get; init; }
+
     /// <summary>Room the character stood in, or 0 when nowhere.</summary>
     public int RoomVnum { get; init; }
 
@@ -492,6 +519,7 @@ public sealed record CharacterSaveData
             KnownGroups = character.KnownGroups,
             NoteReadStamps = character.NoteReadStamps,
             Items = CaptureItems(character),
+            Affects = CaptureAffects(character),
             RoomVnum = character.InRoom?.Vnum ?? 0,
             PetVnum = character.Pet?.Prototype?.Vnum ?? 0,
             Pet = CapturePet(character, savedAt),
@@ -530,6 +558,27 @@ public sealed record CharacterSaveData
         }
 
         return aliases;
+    }
+
+    private static List<AffectSaveData> CaptureAffects(Character character)
+    {
+        List<AffectSaveData> affects = [];
+
+        foreach (Affect affect in character.Affects)
+        {
+            affects.Add(new AffectSaveData
+            {
+                Where = affect.Where,
+                Type = affect.Type,
+                Level = affect.Level,
+                Duration = affect.Duration,
+                Location = affect.Location,
+                Modifier = affect.Modifier,
+                BitVector = affect.BitVector,
+            });
+        }
+
+        return affects;
     }
 
     private static List<ItemSaveData> CaptureItems(Character character)
@@ -592,13 +641,13 @@ public sealed record CharacterSaveData
         return descriptions;
     }
 
-    private static List<ItemAffectSaveData> CaptureItemAffects(GameObject item)
+    private static List<AffectSaveData> CaptureItemAffects(GameObject item)
     {
-        List<ItemAffectSaveData> affects = [];
+        List<AffectSaveData> affects = [];
 
         foreach (Affect affect in item.Affects)
         {
-            affects.Add(new ItemAffectSaveData
+            affects.Add(new AffectSaveData
             {
                 Where = affect.Where,
                 Type = affect.Type,
@@ -749,6 +798,55 @@ public sealed record CharacterSaveData
         character.Currency = new Currency(Platinum, Gold, Silver);
         character.Played = Played;
         character.LastLevel = LastLevel;
+        RestoreAffects(character);
+    }
+
+    /// <summary>
+    /// Puts the stored affect records back on the character and sets the bits they claim.
+    /// </summary>
+    /// <param name="character">Character being hydrated.</param>
+    /// <remarks>
+    /// <para>
+    /// The source links each node onto <c>ch->affected</c> and then leans on <c>reset_char</c> to
+    /// walk the list once through <c>affect_modify</c>, which is how it re-derives armour, hit
+    /// roll, damage roll, the stat modifiers, and the saving throw from their base values. This
+    /// document stores those fields as they stood, modifiers included, so re-applying them would
+    /// count every buff twice; what is missing after a restore is the records, and with them the
+    /// reason a flag bit expires, so the records are what goes back. The bit is set again anyway,
+    /// which is idempotent, so a document whose vectors were written before this list existed
+    /// still ends up with every bit its records claim.
+    /// </para>
+    /// <para>
+    /// Nothing is announced. A cast prints its own messages around <c>affect_to_char</c>, and a
+    /// login must not replay them, which is why this does not go through
+    /// <see cref="RotMud.Core.Affects.AffectEngine.Add(Character, Affect)"/>.
+    /// </para>
+    /// </remarks>
+    private void RestoreAffects(Character character)
+    {
+        if (Affects is not { } affects)
+        {
+            return;
+        }
+
+        foreach (AffectSaveData saved in affects)
+        {
+            Affect affect = new()
+            {
+                Where = saved.Where,
+                Type = saved.Type,
+                Level = saved.Level,
+                Duration = saved.Duration,
+                Location = saved.Location,
+                Modifier = saved.Modifier,
+                BitVector = saved.BitVector,
+            };
+
+            // The source prepends both while reading and while applying, so the newest affect is
+            // the head of the list and the last one written comes back first.
+            character.Affects.Insert(0, affect);
+            AffectEngine.SetBit(character, affect.Where, affect.BitVector);
+        }
     }
 
     /// <summary>
@@ -769,7 +867,7 @@ public sealed record CharacterSaveData
 
         ApplyTo(character);
 
-        foreach (ItemSaveData item in Items)
+        foreach (ItemSaveData item in Items ?? [])
         {
             if (RestoreItem(world, item) is GameObject restored)
             {
@@ -822,7 +920,7 @@ public sealed record CharacterSaveData
 
         if (saved.Affects is { } affects)
         {
-            foreach (ItemAffectSaveData savedAffect in affects)
+            foreach (AffectSaveData savedAffect in affects)
             {
                 item.Affects.Add(new Affect
                 {

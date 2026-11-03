@@ -76,6 +76,12 @@ public static class SaveDataMigrator
     /// prototype for each of them; the step exists so the chain has no gap, which is what
     /// <see cref="TryPrepare"/> requires of a version it cannot name.
     /// </para>
+    /// <para>
+    /// Version 5 carries the character's affect list. An older body has no such key and reads as
+    /// an empty list, which is exactly the state it described: a version 4 row stored the flag
+    /// vectors an affect sets but no affect, so nothing on that character ever expired, and the
+    /// most the step can honestly do is leave it with none.
+    /// </para>
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
@@ -83,6 +89,7 @@ public static class SaveDataMigrator
         (2, GrantRaceSkills),
         (3, SeedConditionCounters),
         (4, StampVersionFour),
+        (5, StampVersionFive),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -218,4 +225,18 @@ public static class SaveDataMigrator
     /// </remarks>
     private static CharacterSaveData StampVersionFour(CharacterSaveData document) =>
         document with { Version = 4 };
+
+    /// <summary>
+    /// Stamps the version that introduced the character affect list.
+    /// </summary>
+    /// <param name="document">Document being stepped.</param>
+    /// <returns>The document at version 5.</returns>
+    /// <remarks>
+    /// An absent <c>affects</c> key reads as an empty list, so nothing is rewritten. The step also
+    /// leaves <see cref="CharacterSaveData.AffectedBy"/> and <see cref="CharacterSaveData.ShieldedBy"/>
+    /// alone: a bit can be justified by worn equipment rather than by a character affect, and the
+    /// login re-wears the restored objects, so clearing the vectors here would be a guess.
+    /// </remarks>
+    private static CharacterSaveData StampVersionFive(CharacterSaveData document) =>
+        document with { Version = 5 };
 }

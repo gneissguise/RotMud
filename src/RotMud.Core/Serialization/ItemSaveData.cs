@@ -77,7 +77,7 @@ public sealed record ItemSaveData
     /// etch deepens. The prototype's own affects are re-applied by <c>equip_char</c> rather than
     /// stored, so only the instance list travels.
     /// </remarks>
-    public List<ItemAffectSaveData>? Affects { get; init; }
+    public List<AffectSaveData>? Affects { get; init; }
 
     /// <summary>Per-instance extra flags, or null to take the prototype's.</summary>
     public ulong? ExtraFlags { get; init; }
@@ -115,27 +115,3 @@ public sealed record ItemExtraDescriptionSaveData
     public string Description { get; init; } = "";
 }
 
-/// <summary>One affect on a carried object, the <c>affected</c> chain.</summary>
-public sealed record ItemAffectSaveData
-{
-    /// <summary>Vector the affect targets, the <c>where</c> field.</summary>
-    public AffectWhere Where { get; init; }
-
-    /// <summary>Skill slot that created it, the <c>type</c> field.</summary>
-    public int Type { get; init; }
-
-    /// <summary>Level at which it was applied.</summary>
-    public int Level { get; init; }
-
-    /// <summary>Remaining ticks, or a negative value for a permanent affect.</summary>
-    public int Duration { get; init; }
-
-    /// <summary><c>APPLY_*</c> location.</summary>
-    public int Location { get; init; }
-
-    /// <summary>Amount applied at <see cref="Location"/>.</summary>
-    public int Modifier { get; init; }
-
-    /// <summary>Flag bits applied to the vector <see cref="Where"/> names.</summary>
-    public ulong BitVector { get; init; }
-}
