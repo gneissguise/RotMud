@@ -68,6 +68,14 @@ public static class NoteCommands
 
     private const string NoteTooLongLine = "Note too long.";
 
+    /// <summary>What <c>parse_sign</c> says when a sign draft passes the cap.</summary>
+    /// <remarks>
+    /// The source keeps the 4096 character check but not the sentence: <c>parse_sign</c> answers
+    /// <c>Sign too long.</c> (<c>sign.c:108</c>) where <c>parse_note</c> answers
+    /// <c>Note too long.</c> (<c>note.c:853</c>).
+    /// </remarks>
+    private const string SignTooLongLine = "Sign too long.";
+
     private const string NoLinesLine = "No lines left to remove.";
 
     private const string CannotLine = "You can't do that.";
@@ -675,7 +683,7 @@ public static class NoteCommands
 
         if (draft.Text.Length + text.Length >= MaximumDraftLength)
         {
-            SendToCharacter.WriteLine(context, NoteTooLongLine);
+            SendToCharacter.WriteLine(context, kind == NoteKind.Sign ? SignTooLongLine : NoteTooLongLine);
             return;
         }
 

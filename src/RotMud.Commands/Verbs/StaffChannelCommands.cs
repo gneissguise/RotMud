@@ -26,8 +26,8 @@ namespace RotMud.Commands.Verbs;
 /// </para>
 /// <para>
 /// <c>wecho</c> is the emergency echo: it repeats three times so a dropped frame cannot hide
-/// it, then restores and pacifies the whole world. The restore and peace halves are deferred,
-/// because neither command is ported yet.
+/// it, then restores and pacifies the whole world through <c>StaffWorldCommands.Restore</c> and
+/// <c>StaffPunishmentCommands.AllPeace</c>, in the order the source uses.
 /// </para>
 /// </remarks>
 public static class StaffChannelCommands

@@ -1058,6 +1058,9 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A builder writing a sign reads `Sign too long.` rather than the board's `Note too long.`. The
+  source keeps the same 4096 character cap for both drafts and words the refusal its own way, and
+  the port had been sending the board's sentence to both.
 - A spell on a character now lasts as long as its duration says. The save document stored the flag
   vectors an affect sets and not one affect, so `armor`, `bless`, `sanctuary`, `haste`, `fly`,
   `detect invis`, a curse, poison, and the plague all died at logout, and a character came back
@@ -3610,3 +3613,20 @@ milestones, because each needs work and test coverage of its own and two of them
 whose phase read complete. The roadmap now carries five open milestones: 0.9 (optional CI) and
 those four. Its remaining-work table is corrected in the same pass, since it read `302 of 306`
 rows: it predated 4.9 and Phase 5, and every one of the 306 active rows has been bound since.
+2026-11-02: [Implemented] - The sign's own length line and two stale remarks (milestone 2.97).
+`parse_sign` caps a draft at the same 4096 characters a board note gets and answers `Sign too
+long.` (`sign.c:108`) where `parse_note` answers `Note too long.` (`note.c:853`), and
+`NoteCommands.AppendLine` took the draft kind and never looked at it for that line, so the board's
+sentence was what a builder whose sign ran past the cap read. The refusal now reads the kind, so
+the sign says its own line and every board kind keeps the note wording through the one shared
+helper. The cap itself is unchanged: it is a `>=` test of the characters already drafted plus the
+new line, and it runs after the draft is opened, which is why a refused sign line still leaves an
+empty sign draft behind, exactly as `sign_attach` runs before `parse_sign` measures the text. The
+same pass corrects the `StaffChannelCommands` class remark, which still said the restore and peace
+halves of `wecho` were deferred "because neither command is ported yet" while the method's own tail
+calls `StaffWorldCommands.Restore(context, "all")` and `StaffPunishmentCommands.AllPeace(context,
+[])`, both bound since 2.66 and 2.68. That is the shape that hid the `transport` branch from 2.70
+and the `wiznet` lines from 2.83, so it is corrected rather than left for the next sweep. One
+test: `Sign_AnOverlongDraftSaysSignNotNote` pins the sign's sentence and the empty draft, while the
+existing `Note_AnOverlongDraft_IsRefused` keeps the board's. Suite at 3711, and Phase 2 is complete
+again.

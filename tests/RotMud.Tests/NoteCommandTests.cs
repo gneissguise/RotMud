@@ -458,6 +458,19 @@ public class NoteCommandTests
     }
 
     [Fact]
+    public void Sign_AnOverlongDraftSaysSignNotNote()
+    {
+        Fixture f = Setup(level: Levels.Immortal);
+
+        string refused = f.Run("sign + " + new string('x', NoteCommands.MaximumDraftLength));
+
+        // parse_sign keeps the board's 4096 character cap but words the refusal its own way.
+        Assert.Contains("Sign too long.", refused, StringComparison.Ordinal);
+        Assert.DoesNotContain("Note too long.", refused, StringComparison.Ordinal);
+        Assert.Equal("", f.Actor.DraftNote?.Text);
+    }
+
+    [Fact]
     public void Sign_PostDropsAFloatingSignCarryingTheText()
     {
         Fixture f = Setup(level: Levels.Immortal);
