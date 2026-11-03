@@ -3908,3 +3908,19 @@ shift branch is untouched: the newest 500 lines are kept, memory for them is a f
 kilobytes at the 254 character line cap, and `docs/client/web-terminal.md` section 4 now records
 the depth and says how it differs from the 5,000 line rendering scrollback. `node --check` passes.
 The suite is untouched at 3795, since no C# changed.
+2026-11-03: [Verified] - The beginning areas load whole. A QA session as `Torvold` against a copy of
+the development store walked Midgaard, the Mud School, and Haon Dor, and every count matches the
+source file exactly once the four `#0` section terminators are discounted: Midgaard 191 rooms, 90
+mobiles, 178 objects, 24 shops; Mud School 59, 21, 23, 1; Haon Dor 71, 12, 21, 0. The boot reports
+62 areas, 4072 rooms, and 0 diagnostics, and in those three ranges there is no room with a blank
+name or description and no exit whose `ToRoom` is null. Play matched the data: the temple carries
+Hassan and a healer, the altar and statue extra descriptions resolve, the square's fountain answers
+`look fountain` and `drink fountain`, the bakery, general store and weapon shop each list real
+stock at real prices, `buy bag` charges 13 silver, `look in bag` lists an empty container, the
+Mud School entrance sends `north` to 3757 and the centre room has all six exits, and Haon Dor
+6000 leads east to the West Gate and west to the trail. Mobiles stay inside their reset limits:
+every Midgaard `M` reset has `live <= limit`, so the population growth from 2803 to 2837 over ten
+minutes is resets filling up, not duplication. Two things to follow up separately: the stored
+`sex` for Torvold is 2 (female) although the character was rolled male, and the Unreleased note
+that `look in` reports a fountain's fill is wrong for ROT 1.4, whose `do_look` handles only
+`ITEM_DRINK_CON`, so a fountain answers `That's not a container.` while `drink` works.
