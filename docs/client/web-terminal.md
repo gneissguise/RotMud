@@ -1,27 +1,38 @@
 # Browser Terminal Client
 
 **Status:** design contract for Phase 8. The transport is live, and `wwwroot`
-serves the static shell (`index.html` plus `style.css`, milestone 8.1): the frame,
-the scrollback region the client appends to, and a status line. The xterm.js
-client itself does not exist yet, so the page carries no script and says so. The
-wire contract is in [the WebSocket protocol](../protocol/websocket.md).
+serves the shell (milestone 8.1) with the emulator mounted inside it (milestone
+8.2): `terminal.js` builds one xterm instance, fits it to the window, and renders
+the server's SGR output. Steps 2 to 6 of the boot sequence below are the socket
+client, which is 8.3. The wire contract is in
+[the WebSocket protocol](../protocol/websocket.md).
 
 ## 1. Stack
 
-| Component | Role |
-| --- | --- |
-| `xterm` | Terminal emulator and SGR rendering |
-| `@xterm/addon-fit` | Resize the terminal to its container |
-| `@xterm/addon-webgl` | GPU renderer, with canvas fallback |
-| `terminal.js` | WebSocket, input framing, control messages |
-| `index.html`, `style.css` | Static shell served from `wwwroot` |
+| Component | Version | Where | Role |
+| --- | --- | --- | --- |
+| `@xterm/xterm` | 5.5.0 | `wwwroot/vendor/xterm/xterm.js`, `xterm.css` | Terminal emulator and SGR rendering |
+| `@xterm/addon-fit` | 0.10.0 | `wwwroot/vendor/xterm/addon-fit.js` | Resize the terminal to its container |
+| `@xterm/addon-webgl` | 0.18.0 | `wwwroot/vendor/xterm/addon-webgl.js` | GPU renderer, with canvas fallback |
+| `terminal.js` | n/a | `wwwroot/terminal.js` | Terminal construction now; WebSocket, input framing, and control messages in 8.3 |
+| `index.html`, `style.css` | n/a | `wwwroot/` | The shell, its palette, and the frame the terminal fills |
 
-Use pinned versions. If a CDN is used in development, vendor the files for
-production so the client does not depend on a third party at boot.
+Versions are pinned and the three packages are vendored rather than loaded from a
+CDN, so a deployment does not depend on a third party at boot. The provenance,
+the exact download commands, and the one change applied to the published builds
+(the trailing source map reference is removed) are recorded in
+`wwwroot/vendor/xterm/README.md`, and the MIT notice is in
+[THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md).
+
+The ANSI palette is CSS: `style.css` declares `--ansi-*` variables and
+`terminal.js` reads them into the xterm theme, so the frame and the terminal
+cannot drift apart.
 
 ## 2. Boot sequence
 
-1. Load `index.html`, create the terminal, and attach the fit addon.
+1. Load `index.html`, create the terminal, and attach the fit addon. **Done in 8.2.** The scripts
+   are deferred and ordered: xterm first, then the two addons, then `terminal.js`, which also
+   exposes `window.rotmud` for the socket to use.
 2. Open the WebSocket to `/ws` using `ws://` or `wss://` from the page scheme.
 3. Send `client.hello` as a binary control frame.
 4. Wait for `server.hello`. If the protocol version is unsupported, show a

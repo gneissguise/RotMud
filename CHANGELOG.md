@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The page holds a real terminal. A browser opens it and gets an xterm grid that fits the window,
+  scrolls back five thousand lines, and draws the server's colours, which is the frame every later
+  line will arrive in. The emulator is shipped with the server rather than fetched from a CDN, so a
+  deployment works offline, and the WebGL renderer steps aside for the ordinary one on a browser
+  that cannot provide it. Nothing connects yet: the socket client and the password masking are the
+  next two milestones.
 - A browser shell is served at `/`: a page that fills the window with a terminal frame, a title
   bar, and a status line, with its stylesheet beside it in `style.css`. Nothing runs in it yet, so
   it says so and names the WebSocket endpoint instead of looking broken; the emulator, the framing,
@@ -3320,3 +3326,30 @@ is the mount contract and the probe that proves a browser gets it. The page ship
 `text/html`, `text/css`, and a 404 for an unknown path, which keeps static serving from quietly
 becoming a catch-all the client does not need), and the new `StaticSiteServerFactory` boots with no
 areas so the four probes cost a third of a second. Suite at 3626.
+2026-11-02: [Implemented] - Phase 8.2, the emulator. `terminal.js` builds one xterm instance into
+`#terminal`, fits it through the fit addon with a `ResizeObserver` on the container, keeps a 5,000
+line scrollback, and loads the WebGL addon behind a guard: construction throws without a usable
+context and a lost context disposes the addon, so the canvas renderer is the fallback in both
+cases. It exposes `window.rotmud` as the seam 8.3 binds to, and its first write goes through the
+parser rather than the DOM, which is what proves SGR rendering. The row's package names no longer
+exist (`xterm` stops at 5.3.0), so the three are `@xterm/xterm@5.5.0`, `@xterm/addon-fit@0.10.0`,
+and `@xterm/addon-webgl@0.18.0`, and they are vendored under `wwwroot/vendor/xterm` with their
+licence, a README holding the source URLs and re-vendor commands, and a new bundled-software
+section in `THIRD-PARTY-NOTICES.md`, because the design contract says a deployment must not depend
+on a CDN at boot. The published builds carry one change: the trailing source map reference is
+stripped, since the maps are not vendored (xterm's alone is 1.1 MB) and the reference would 404;
+`node --check` passes on all three. The palette moved into CSS as sixteen `--ansi-*` variables that
+`terminal.js` reads into the theme, so the frame and the terminal cannot drift. Two 8.1 details
+changed with it: `#terminal` lost `role`, `aria-live`, and `tabindex`, because xterm supplies its
+own helper textarea and accessibility tree, and the loading note now lives inside the container so
+that a failed script leaves it visible instead of a blank page. Verified in a real browser: a
+122x19 grid, six resources all at 200, the SGR banner in colour, and the fallback note replaced
+rather than left behind. `StaticSiteTests` is 10 cases. Suite at 3632.
+2026-11-02: [Modified] - The vendored copy of xterm now carries two notices. `LICENSE` under
+`wwwroot/vendor/xterm` kept only the upstream text, which is the notice for the code as published,
+and this directory is not that: three scripts have had their source map reference removed. The
+upstream notice stays verbatim at the top and the project's own MIT notice follows it with the
+change it covers, so a distribution that copies only the bundled files still carries both. The
+`README.md` re-vendor steps now fetch the upstream licence to `LICENSE.upstream` instead of
+overwriting the combined file, and `THIRD-PARTY-NOTICES.md` says the two halves exist. No test
+reads these files; `LicensingComplianceTests` is about the DikuMud, Merc, ROM, and RoT terms.

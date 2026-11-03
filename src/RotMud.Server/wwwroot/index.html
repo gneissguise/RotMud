@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0f14" />
     <title>RotMud</title>
+    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
     <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -14,9 +15,9 @@
             <p>WebSocket endpoint <code>/ws</code></p>
         </header>
 
-        <!-- The client mounts here. One scrollback region, focused by the page, never replaced. -->
-        <section id="terminal" class="terminal" role="log" aria-live="polite" aria-label="Mud terminal" tabindex="0">
-            <p class="notice">The terminal client itself lands in the next milestone. This page is the static shell it mounts into.</p>
+        <!-- The terminal mounts here. The note below is what a failed script leaves behind. -->
+        <section id="terminal" class="terminal" aria-label="Mud terminal">
+            <p class="notice">Loading the terminal. If this message stays, the browser could not load it, and any WebSocket client can still log in at <code>/ws</code>.</p>
         </section>
 
         <footer class="statusbar">
@@ -29,5 +30,10 @@
     <noscript>
         <p class="notice">This client needs JavaScript. Until it is enabled, connect with any WebSocket client instead.</p>
     </noscript>
+
+    <script defer src="/vendor/xterm/xterm.js"></script>
+    <script defer src="/vendor/xterm/addon-fit.js"></script>
+    <script defer src="/vendor/xterm/addon-webgl.js"></script>
+    <script defer src="/terminal.js"></script>
 </body>
 </html>
