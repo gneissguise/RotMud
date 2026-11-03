@@ -618,6 +618,197 @@ public class RoomEditorTests
     }
 
     [Fact]
+    public void ORResetIntoAMobileAddsAGiveReset()
+    {
+        Fixture f = new();
+        Character guard = f.PlaceMobile(3003);
+
+        Assert.Equal(OlcOutcome.Consumed, f.Run("oreset 3005 guard none"));
+
+        ResetData reset = Assert.Single(f.Room.Resets);
+        Assert.Equal('G', reset.Command);
+        Assert.Equal(3005, reset.Arg1);
+        Assert.Equal(WearSlots.None, reset.Arg2);
+        Assert.Equal(WearSlots.None, reset.Arg3);
+
+        GameObject loaded = Assert.Single(Fixture.Carried(guard));
+        Assert.Equal(WearSlots.None, loaded.WearLoc);
+
+        // The mobile's level three, then number_fuzzy either side of it.
+        Assert.InRange(loaded.Level, 2, 4);
+    }
+
+    [Fact]
+    public void ORResetOntoAMobileAddsAnEquipReset()
+    {
+        Fixture f = new();
+        Character guard = f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard head");
+
+        ResetData reset = Assert.Single(f.Room.Resets);
+        Assert.Equal('E', reset.Command);
+        Assert.Equal(WearSlots.Head, reset.Arg2);
+        Assert.Equal(WearSlots.Head, reset.Arg3);
+        Assert.NotNull(guard.GetEquipment(WearSlots.Head));
+    }
+
+    [Fact]
+    public void ORResetNamesTheSlotAndTheMobile()
+    {
+        Fixture f = new();
+        f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard head");
+
+        Assert.Contains(
+            "A horned helmet (3005) has been loaded over the head of a test mobile (3003) "
+            + "and added to resets.\n\r",
+            f.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ORResetSaysWhichWearFlagsTheObjectDoesNotHave()
+    {
+        Fixture f = new();
+        f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard feet");
+
+        Assert.Empty(f.Room.Resets);
+        Assert.Equal("A horned helmet (3005) has wear flags: [take head]\n\r", f.Output);
+    }
+
+    [Fact]
+    public void ORResetRefusesAWearLocationTheTableCannotMake()
+    {
+        // wear_table stops at held, so floating has no row and its bit is zero: nothing can
+        // satisfy the membership test, in the source either.
+        Fixture f = new();
+        f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard floating");
+
+        Assert.Empty(f.Room.Resets);
+        Assert.Contains("has wear flags:", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ORResetRefusesAWearLocationThatIsNotInTheTable()
+    {
+        Fixture f = new();
+        f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard bum");
+
+        Assert.Empty(f.Room.Resets);
+        Assert.Equal("REdit: Invalid wear_loc.  '? wear-loc'\n\r", f.Output);
+    }
+
+    [Fact]
+    public void ORResetRefusesAnOccupiedSlot()
+    {
+        Fixture f = new();
+        Character guard = f.PlaceMobile(3003);
+        GameObject worn = GameObject.FromPrototype(f.World.GetObjectPrototype(3005)!);
+        guard.AddCarried(worn);
+        Assert.True(guard.Wear(worn, WearSlots.Head));
+
+        f.Run("oreset 3005 guard head");
+
+        Assert.Empty(f.Room.Resets);
+        Assert.Equal("REdit:  Object already equipped.\n\r", f.Output);
+    }
+
+    [Fact]
+    public void ORResetRefusesAMobileThatIsNotInTheRoom()
+    {
+        Fixture f = new();
+
+        f.Run("oreset 3005 wizard head");
+
+        Assert.Empty(f.Room.Resets);
+        Assert.Equal("REdit:  That mobile isn't here.\n\r", f.Output);
+    }
+
+    [Fact]
+    public void TheEditWordResetRunsTheRoomsResetList()
+    {
+        Fixture f = new();
+        f.Room.Resets.Add(new ResetData('M', 3003, 1, 3001, 1));
+
+        int before = Occupants(f.Live);
+
+        OlcEditors.Room(f.Context, "reset");
+
+        Assert.Equal("Room reset.\n\r", f.Output);
+        Assert.Equal(before + 1, Occupants(f.Live));
+    }
+
+    [Fact]
+    public void TheEditWordResetRefusesABuilderBelowTheAreaSecurity()
+    {
+        // The ordinary fixture lists All as a builder, which opens the area to everyone.
+        Fixture f = new(builders: "Nobody");
+        f.Character.Security = 0;
+
+        OlcEditors.Room(f.Context, "reset");
+
+        Assert.Equal("Insufficient security to modify rooms.\n\r", f.Output);
+    }
+
+    [Fact]
+    public void ORResetMarksAShopkeepersShelfStock()
+    {
+        Fixture f = new();
+        Character keeper = f.PlaceMobile(3006);
+
+        f.Run("oreset 3005 keeper none");
+
+        GameObject stock = Assert.Single(Fixture.Carried(keeper));
+        Assert.NotEqual(0UL, (ulong)(stock.ExtraFlags & ExtraFlags.Inventory));
+
+        // Armour is created from the stock ladder rather than the keeper's own level.
+        Assert.InRange(stock.Level, 5, 15);
+    }
+
+    [Fact]
+    public void ORResetDoesNotMarkAWornPieceAsShelfStock()
+    {
+        Fixture f = new();
+        Character keeper = f.PlaceMobile(3006);
+
+        f.Run("oreset 3005 keeper head");
+
+        GameObject worn = Assert.Single(Fixture.Carried(keeper));
+        Assert.Equal(0UL, (ulong)(worn.ExtraFlags & ExtraFlags.Inventory));
+        Assert.Equal(WearSlots.Head, worn.WearLoc);
+    }
+
+    [Fact]
+    public void ORResetAnnouncesTheObjectToTheRoom()
+    {
+        Fixture f = new();
+        Character guard = f.PlaceMobile(3003);
+
+        f.Run("oreset 3005 guard head");
+
+        Assert.Contains("has created", f.Sink.TextFor(guard), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ORResetAnnouncesAFloorObjectToTheRoomToo()
+    {
+        Fixture f = new();
+        Character guard = f.PlaceMobile(3003);
+
+        f.Run("oreset 3004");
+
+        Assert.Contains("has created", f.Sink.TextFor(guard), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RoomListPagesTheAreasRooms()
     {
         Fixture f = new();
@@ -690,10 +881,24 @@ public class RoomEditorTests
         Assert.True(f.Session.IsEditing);
     }
 
+    /// <summary>Counts the characters standing in a room.</summary>
+    /// <param name="room">Room to read.</param>
+    /// <returns>How many occupants it holds.</returns>
+    private static int Occupants(Room room)
+    {
+        int count = 0;
+
+        for (Character? who = room.People; who is not null; who = who.NextInRoom)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
     /// <summary>A one-room area with a builder standing in room 3001.</summary>
     private sealed class Fixture
-    {
-        public Fixture()
+    {        public Fixture(string builders = "All")
         {
             Area = new Area(new AreaHeader
             {
@@ -701,7 +906,7 @@ public class RoomEditorTests
                 Name = "Test",
                 MinVnum = 3000,
                 MaxVnum = 3999,
-                Builders = "All",
+                Builders = builders,
             })
             {
                 Rooms =
@@ -709,8 +914,9 @@ public class RoomEditorTests
                     CommandFixtures.CreateRoomData(3001, "The Test Room"),
                     CommandFixtures.CreateRoomData(3002, "The Other Room"),
                 ],
-                Mobiles = [Mobile()],
-                Objects = [Key(), Box()],
+                Mobiles = [Mobile(), Shopkeeper()],
+                Objects = [Key(), Box(), Helmet()],
+                Shops = [new ShopData { Keeper = 3006, OpenHour = 0, CloseHour = 23 }],
             };
 
             World = new MudWorld();
@@ -755,6 +961,30 @@ public class RoomEditorTests
         /// <param name="line">Line as typed.</param>
         public void Type(string line) => StringEditorCommands.Add(Session, Context, line);
 
+        /// <summary>Instances a prototype mobile into the room being edited.</summary>
+        /// <param name="vnum">Prototype vnum, 3003 or 3006.</param>
+        /// <returns>The live mobile.</returns>
+        public Character PlaceMobile(int vnum)
+        {
+            MobileData prototype = World.GetMobilePrototype(vnum)!;
+            Character mobile = Character.FromPrototype(prototype, World.NewCharacterId(), new Random(1));
+
+            World.AddCharacter(mobile);
+            Live.AddCharacter(mobile);
+            return mobile;
+        }
+
+        /// <summary>Walks a character's carried list.</summary>
+        /// <param name="character">Character to read.</param>
+        /// <returns>The carried objects, outermost first.</returns>
+        public static IEnumerable<GameObject> Carried(Character character)
+        {
+            for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+            {
+                yield return item;
+            }
+        }
+
         private static MobileData Mobile() => new()
         {
             Vnum = 3003,
@@ -765,6 +995,32 @@ public class RoomEditorTests
             Level = 5,
             Hit = new DiceRoll(2, 8, 10),
             Mana = new DiceRoll(1, 4, 0),
+            StartPosition = Positions.Standing,
+            DefaultPosition = Positions.Standing,
+        };
+
+        private static MobileData Shopkeeper() => new()
+        {
+            Vnum = 3006,
+            PlayerName = "keeper shopkeep",
+            ShortDescription = "a shifty shopkeeper",
+            LongDescription = "A shifty shopkeeper eyes your purse.\n\r",
+            Description = "He looks like he wants to sell you something.\n\r",
+            Level = 30,
+            Hit = new DiceRoll(4, 8, 40),
+            Mana = new DiceRoll(2, 4, 10),
+            StartPosition = Positions.Standing,
+            DefaultPosition = Positions.Standing,
+        };
+
+        private static ObjectData Helmet() => new()
+        {
+            Vnum = 3005,
+            Name = "helmet horned",
+            ShortDescription = "A horned helmet",
+            Description = "A helmet with two horns.\n\r",
+            ItemType = ItemTypes.Armor,
+            WearFlags = WearFlags.Take | WearFlags.WearHead,
         };
 
         private static ObjectData Key() => new()

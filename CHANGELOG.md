@@ -1058,6 +1058,14 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- An object can be loaded into a mobile from the room editor. `edit room`'s `oreset` handled the
+  floor and a container and answered `Loading into a mobile is not available yet.` for the third
+  branch, a line RoT 1.4 does not contain, so a builder could not give a reset piece to a
+  shopkeeper. It now writes the `G` or `E` record, refuses a slot the object's wear flags cannot
+  meet, a slot already taken, and a wear location that is not in the table, creates the piece at
+  the source's level, marks a shopkeeper's shelf stock, and equips it when the record is an `E`.
+  The floor and container branches also announce the object to the room now, which is the line all
+  three of the source's branches end with.
 - A name the source refuses is refused at the name prompt. The port enforced two of
   `check_parse_name`'s nine rules, so a character called `Al`, `Immortal`, `Alander`, `Lonerx`,
   `Bob2`, or `Illill` walked straight in, and a name a mobile already answers to was the worst of
@@ -3656,3 +3664,20 @@ rules, so somebody who types `ADMIN` is told the name is reserved rather than be
 its capitals. Two transport probes changed character: `Speaker` is a keyword of a wizard in
 `hitower.are` and `Lister` of a snake in `midgaard.are`, so both are renamed and `LoginAsync` now
 says why. Suite at 3756, and Phase 3 is complete again.
+2026-11-02: [Implemented] - `redit_oreset`'s mobile branch and `do_redit`'s reset word (milestone
+4.11). The room editor's third reset branch answered `REdit:  Loading into a mobile is not
+available yet.`, a line `olc_act.c` does not contain, so a builder could put a reset piece on the
+floor or in a container but not give one to a shopkeeper. The branch is now the source's: the mobile
+is found in the room, the wear location is read as one exact word of `wear_loc_flags`, the object's
+`wear_flags` must carry the bit `wear_bit` names, an occupied slot is refused, the `G` or `E` record
+is written with the slot in both columns, the piece is created at `URANGE(0, level - 2, LEVEL_HERO)`
+through the shopkeeper's item-type ladder when the keeper keeps a shop, and it is equipped when the
+record is an `E`. `WearSlots.RequiredFlag` is the new `wear_bit` table, and two of its rows are the
+source's own: `WEAR_LIGHT` maps to `ITEM_LIGHT`, which is the item type constant `1` rather than a
+wear bit, so a light loads as a light only while it is takeable, and the table stops at `WEAR_HOLD`,
+so `floating` can never pass the membership test. Both are pinned by test rather than tidied.
+`redit_table` has no `reset` row, so `do_redit`'s own `reset` word is reachable only from the game
+interpreter, which is where `OlcEditors.Room` sits: it is ported as `AreaReset.ResetRoom` and answers
+`Room reset.`, which the milestone had asked to delete on the reading that the branch was a port
+invention. All three `oreset` branches now end with `$n has created $p!`, the tail the two shorter
+branches had omitted. Fourteen tests, suite at 3770, and Phase 4 is complete again.

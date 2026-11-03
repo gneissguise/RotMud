@@ -5,6 +5,7 @@ using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
+using RotMud.Core.Resets;
 
 namespace RotMud.Commands.Olc;
 
@@ -163,8 +164,18 @@ public static class OlcEditors
 
         if (word.Equals("reset", StringComparison.OrdinalIgnoreCase))
         {
-            // reset_room needs the reset walk the room editor owns.
-            SendToCharacter.WriteLine(context, "Resetting a room from the editor is not available yet.");
+            // do_redit's own reset word, which no redit_table row names, so it is reachable only
+            // from outside the editor, which is where this handler sits.
+            if (character.InRoom is not Room live
+                || live.Area is not Area resetArea
+                || !IsBuilder(character, resetArea))
+            {
+                SendToCharacter.WriteLine(context, "Insufficient security to modify rooms.");
+                return;
+            }
+
+            AreaReset.ResetRoom(context.World, live, context.Generator);
+            SendToCharacter.WriteLine(context, "Room reset.");
             return;
         }
 

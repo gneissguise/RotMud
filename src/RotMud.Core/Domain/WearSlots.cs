@@ -1,3 +1,5 @@
+using RotMud.Core.Flags;
+
 namespace RotMud.Core.Domain;
 
 /// <summary>
@@ -140,4 +142,47 @@ public static class WearSlots
     /// <param name="slot">Index to test.</param>
     /// <returns>Whether the slot can hold an object.</returns>
     public static bool IsValid(int slot) => (uint)slot < Count;
+
+    /// <summary>
+    /// The wear flag a slot demands of the object, the <c>wear_bit</c> port (<c>olc_act.c:1987</c>).
+    /// </summary>
+    /// <param name="slot">Slot index, or <see cref="None"/>.</param>
+    /// <returns>
+    /// The bit the object must carry, or <see cref="WearFlags.None"/> when the slot has no row.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// Two source facts are kept rather than tidied. <c>wear_table</c> maps
+    /// <c>WEAR_LIGHT</c> to <c>ITEM_LIGHT</c>, which is the item <em>type</em> constant <c>1</c>
+    /// and not a wear bit, so the row that should be <c>ITEM_TAKE</c> reads as "takeable" for the
+    /// same reason the first row does: a lamp can be loaded as a light only when it may be
+    /// picked up.
+    /// </para>
+    /// <para>
+    /// The table stops at <c>WEAR_HOLD</c>, so <see cref="Float"/>, <see cref="WieldSecondary"/>,
+    /// and <see cref="Face"/> have no row and <c>wear_bit</c> answers zero. A membership test
+    /// against zero can never pass, which is why <c>oreset &lt;vnum&gt; &lt;mob&gt; floating</c> is
+    /// refused in the source whatever the object carries.
+    /// </para>
+    /// </remarks>
+    public static WearFlags RequiredFlag(int slot) => slot switch
+    {
+        None => WearFlags.Take,
+        Light => WearFlags.Take,
+        FingerLeft or FingerRight => WearFlags.WearFinger,
+        NeckFirst or NeckSecond => WearFlags.WearNeck,
+        Body => WearFlags.WearBody,
+        Head => WearFlags.WearHead,
+        Legs => WearFlags.WearLegs,
+        Feet => WearFlags.WearFeet,
+        Hands => WearFlags.WearHands,
+        Arms => WearFlags.WearArms,
+        Shield => WearFlags.WearShield,
+        About => WearFlags.WearAbout,
+        Waist => WearFlags.WearWaist,
+        WristLeft or WristRight => WearFlags.WearWrist,
+        Wield => WearFlags.Wield,
+        Hold => WearFlags.Hold,
+        _ => WearFlags.None,
+    };
 }

@@ -116,6 +116,21 @@ refusals the source prints.
 Every row above is bound. `mshow` prints a mobile through the same dump `medit show` uses. A word
 with no row falls through to the game interpreter, which is how the source handles it too.
 
+`oreset <vnum>` alone puts the object on the floor as an `O` record, `oreset <vnum> <container>`
+puts it inside a container as a `P` record, and `oreset <vnum> <mobile> <wear_loc>` gives it to a
+mobile as a `G` record, or wears it as an `E`. The wear location is one of the words
+`wear_loc_flags` holds, spelled exactly: `none`, `light`, `lfinger`, `rfinger`, `neck1`, `neck2`,
+`body`, `head`, `legs`, `feet`, `hands`, `arms`, `shield`, `about`, `waist`, `lwrist`, `rwrist`,
+`wielded`, `hold`, `floating`. Two of the twenty behave oddly because the source does. `light`
+demands the object be takeable, since the table maps the slot to the item type constant rather than
+to a wear bit, and `floating` can never be met, because the table has no row for it. A shopkeeper's
+stock is created at the level ladder for its item type rather than at the keeper's own level, and a
+`G` piece is marked as stock.
+
+`edit room reset` runs the room's reset list again and answers `Room reset.` It is `do_redit`'s own
+`reset` word rather than a `redit_table` row, so it works from the game interpreter and not from
+inside the editor, where the word falls through.
+
 Three details of `redit` are worth knowing before editing it:
 
 - A bare room flag word toggles that bit, and a bare sector word sets that column, before the

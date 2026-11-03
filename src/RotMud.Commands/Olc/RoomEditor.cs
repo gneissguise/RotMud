@@ -5,6 +5,7 @@ using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -25,9 +26,10 @@ namespace RotMud.Commands.Olc;
 /// <see cref="CommandContext.Character"/>'s room rather than from the session's target vnum.
 /// </para>
 /// <para>
-/// One branch is deferred: <c>oreset</c> into a mobile's inventory needs the shop stock roll
-/// and the equip path, which belong with <c>oedit</c> in 4.9. The room branch and the
-/// container branch are here, and the mobile branch answers that it is not available yet.
+/// <c>oreset</c> has the source's three branches: into the room an <c>O</c> record, into a
+/// container a <c>P</c> record, and into a mobile's inventory or body a <c>G</c> or <c>E</c>
+/// record with the shopkeeper stock ladder behind it. All three end with the room's
+/// <c>$n has created $p!</c> line, which the two shorter branches used to omit.
 /// </para>
 /// </remarks>
 public static class RoomEditor
@@ -442,7 +444,8 @@ public static class RoomEditor
     /// <summary>Adds an object reset, the <c>redit_oreset</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="session">Descriptor's editor state.</param>
-    /// <param name="argument">Object vnum, then an optional container keyword.</param>
+    /// <param name="argument">Object vnum, then an optional container or mobile keyword, then a
+    /// wear location for the mobile branch.</param>
     /// <returns>Whether the record changed.</returns>
     public static bool ResetObject(in CommandContext context, OlcSession session, ReadOnlySpan<char> argument)
     {
@@ -479,11 +482,14 @@ public static class RoomEditor
         if (container.IsEmpty)
         {
             room.Resets.Add(new ResetData('O', vnum, 0, room.Vnum, 0));
-            live.AddObject(GameObject.FromPrototype(prototype));
+            GameObject placed = GameObject.FromPrototype(prototype);
+            live.AddObject(placed);
 
             SendToCharacter.WriteLine(
                 context,
                 $"{Capitalise(prototype.ShortDescription)} ({vnum}) has been loaded and added to resets.");
+
+            Act.Write(context, "$n has created $p!", ActTarget.ToRoom, obj: placed);
             return true;
         }
 
@@ -491,20 +497,125 @@ public static class RoomEditor
         {
             room.Resets.Add(new ResetData('P', vnum, 0, target.Prototype.Vnum, 1));
 
-            GameObject loaded = GameObject.FromPrototype(prototype);
-            loaded.Cost = 0;
-            target.AddContent(loaded);
+            GameObject nested = GameObject.FromPrototype(prototype);
+            nested.Cost = 0;
+            target.AddContent(nested);
             SendToCharacter.WriteLine(
                 context,
                 $"{Capitalise(prototype.ShortDescription)} ({vnum}) has been loaded into "
                 + $"{target.ShortDescription} ({target.Prototype.Vnum}) and added to resets.");
+
+            Act.Write(context, "$n has created $p!", ActTarget.ToRoom, obj: nested);
             return true;
         }
 
-        // Into a mobile's inventory: the shop stock roll and the equip path belong to 4.9.
-        SendToCharacter.WriteLine(context, "REdit:  Loading into a mobile is not available yet.");
-        return false;
+        // A player has no prototype, and the source dereferences pIndexData without testing it,
+        // so a player named here answers the line the source prints for a mobile that is absent
+        // rather than crashing.
+        if (RoomSearch.FindCharacter(context, live, container) is not Character { Prototype: MobileData source } mobile)
+        {
+            SendToCharacter.WriteLine(context, "REdit:  That mobile isn't here.");
+            return false;
+        }
+
+        // flag_value on a stat table is an exact, settable lookup, so the word is one whole name.
+        ReadOnlySpan<char> slotWord = ArgumentReader.Word(third, out _);
+
+        if (!FlagTables.TryGetBit(FlagTable.WearLocationFlag, slotWord, out ulong slotBits))
+        {
+            SendToCharacter.WriteLine(context, "REdit: Invalid wear_loc.  '? wear-loc'");
+            return false;
+        }
+
+        int slot = (int)(long)slotBits;
+
+        if ((prototype.WearFlags & WearSlots.RequiredFlag(slot)) == 0)
+        {
+            SendToCharacter.WriteLine(
+                context,
+                $"{Capitalise(prototype.ShortDescription)} ({vnum}) has wear flags: "
+                + $"[{FlagTables.Format(FlagTable.ObjectWear, (ulong)prototype.WearFlags)}]");
+            return false;
+        }
+
+        if (mobile.GetEquipment(slot) is not null)
+        {
+            SendToCharacter.WriteLine(context, "REdit:  Object already equipped.");
+            return false;
+        }
+
+        char command = slot == WearSlots.None ? 'G' : 'E';
+        room.Resets.Add(new ResetData(command, vnum, slot, slot, 0));
+
+        int level = Math.Clamp(mobile.Level - 2, 0, Levels.Hero);
+
+        // create_object runs twice in the source, once with a throwaway level and once with the
+        // real one, so the first roll is drawn and dropped to keep the generator in step.
+        _ = Roll.Fuzzy(context.Generator, level);
+
+        bool shopkeeper = context.World.GetShop(source.Vnum) is not null;
+
+        if (shopkeeper)
+        {
+            level = StockLevel(prototype.ItemType, command, level, context.Generator);
+        }
+        else
+        {
+            level = Roll.Fuzzy(context.Generator, level);
+        }
+
+        GameObject loaded = GameObject.FromPrototype(prototype);
+        loaded.Level = level;
+        context.World.AddGameObject(loaded);
+
+        if (shopkeeper && slot == WearSlots.None)
+        {
+            // The keeper vouches for the display copy instead of selling it.
+            loaded.ExtraFlags |= ExtraFlags.Inventory;
+        }
+
+        mobile.AddCarried(loaded);
+
+        if (command == 'E')
+        {
+            mobile.Wear(loaded, slot);
+        }
+
+        SendToCharacter.WriteLine(
+            context,
+            $"{Capitalise(prototype.ShortDescription)} ({vnum}) has been loaded "
+            + $"{FlagTables.Format(FlagTable.WearLocation, (ulong)(long)slot)} of "
+            + $"{mobile.ShortDescription} ({source.Vnum}) and added to resets.");
+
+        Act.Write(context, "$n has created $p!", ActTarget.ToRoom, obj: loaded);
+        return true;
     }
+
+    /// <summary>
+    /// The level a shopkeeper's stock is created at, the ladder at the end of
+    /// <c>redit_oreset</c>.
+    /// </summary>
+    /// <param name="itemType">Prototype's item type.</param>
+    /// <param name="command">Reset letter, <c>G</c> or <c>E</c>.</param>
+    /// <param name="fallback">Fuzzy level a wielded weapon keeps.</param>
+    /// <param name="random">Generator to draw from.</param>
+    /// <returns>The level the piece is created at.</returns>
+    /// <remarks>
+    /// Only a weapon asks which record it belongs to: a <c>G</c> weapon is shelf stock and gets a
+    /// range, while an <c>E</c> one keeps the fuzzy level the mobile's own level produced. Every
+    /// other type ignores the record.
+    /// </remarks>
+    private static int StockLevel(int itemType, char command, int fallback, Random random) => itemType switch
+    {
+        ItemTypes.Pill => Roll.Range(random, 0, 10),
+        ItemTypes.Potion => Roll.Range(random, 0, 10),
+        ItemTypes.Scroll => Roll.Range(random, 5, 15),
+        ItemTypes.Wand => Roll.Range(random, 10, 20),
+        ItemTypes.Staff => Roll.Range(random, 15, 25),
+        ItemTypes.Armor => Roll.Range(random, 5, 15),
+        ItemTypes.Weapon => command == 'G' ? Roll.Range(random, 5, 15) : Roll.Fuzzy(random, fallback),
+        _ => 0,
+    };
 
     /// <summary>Lists the area's rooms, the <c>redit_rlist</c> port.</summary>
     /// <param name="context">Command context.</param>
