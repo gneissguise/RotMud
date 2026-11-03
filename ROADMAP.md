@@ -669,7 +669,7 @@ either.
 
 ## Phase 6: Modern Persistence & Cryptography
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 Reopened on 2026-10-30 for the durability audit that followed 2.69 and closed again on 2026-10-31.
 The store, the write-behind queue, and the credential work were already correct, but the audit found
@@ -712,6 +712,33 @@ key was never on either list. It is the last of the eighteen keys, and the one t
 already make diverge. 6.12 is closed, so every milestone in the phase is `- [x]` and the phase is
 complete again.
 
+Reopened a fourth time on 2026-11-03, for the persistence-surface audit, and this one starts from
+a rule rather than from a C function: the database is the only store the port may write to. Every
+persisted fact either lives in SQLite or is rebuilt from the immutable corpus at boot, and
+`ROT1_4Src/` is never written. Diffing the port against that rule found one defect that can damage
+the repository, three stores that are still files, and no boot step that puts the database over the
+file state.
+
+| Gap | Where | Milestone |
+| --- | --- | --- |
+| `asave` writes into `ROT1_4Src/area/`, because the loader and the saver share two options | `ServerOptions.AreasDirectory` and `AreasListPath`, `Program.BuildWorld`, `AreaSaver` | 6.13 |
+| OLC area edits are persisted as `.are` files rather than as rows | `AreaSaver`, `AreaWriter`, `SaveCommands.Save` | 6.14 |
+| Note boards, the bug, typo, `dump` and `shutdown` reports, and the immortal roster are files under `data/boards` | `NoteRepository`, `WizListRepository`, `BoardSaver` | 6.15 |
+| No boot step lays the database over the file state | `Program.BuildWorld`, which reads every world store from disk and never asks the database | 6.16 |
+| Nothing proves the corpus is read-only | the suite writes only into temporary directories | 6.17 |
+
+The first row is the one with teeth. `Program` builds `IAreaSaver` from `AreasDirectory` and
+`AreasListPath`, which default to `ROT1_4Src/area` and its listing, so `asave world` by an
+immortal truncates and rewrites all 62 shipped files and `asave list` rewrites `area.lst` in the
+writer's own order. `docs/scripting/olc.md` states that nothing writes into `ROT1_4Src/area/`; that
+sentence is false in the default configuration. `git status` is clean today, so no run has damaged
+the tree, and the only reason is that nobody typed the command.
+
+The other four rows are the same defect in a quieter shape. A note, a `bug`, a `dump`, and the
+immortal roster are `data/boards` files, so the port has two persistence engines with two write
+queues and two failure modes, and a backup of `rotmud.db` does not back the game up. The rule the
+audit leaves behind is the ordering tests in 6.16: read the corpus, then lay the database over it.
+
 - [x] **6.1** SQLite WAL. File: `src/RotMud.Server/Persistence/SqliteDatabase.cs`. Namespace: `RotMud.Server.Persistence`. Add `Microsoft.Data.Sqlite` to Server; WAL mode; schema `characters(id PK, name_normalized UNIQUE, account_id, level, clan_id, password_hash, updated_at, data)` plus `PRAGMA user_version`. Verify: xUnit `SqliteDatabaseTests` over a temporary file. Depends: Phase 2. Parallel with Phases 3-5.
 - [x] **6.2** Save DTO + JSON. File: `src/RotMud.Core/Serialization/CharacterSaveData.cs`. Namespace: `RotMud.Core.Serialization`. `System.Text.Json` source-generated context; whole graph in single `data` column; `FromCharacter`/`ApplyTo` mapping with the stun counter excluded. Verify: xUnit `CharacterSaveDataTests`. Depends: Phase 2. Parallel with 6.1.
 - [x] **6.3** Async repository. File: `src/RotMud.Server/Persistence/CharacterRepository.cs`. Namespace: `RotMud.Server.Persistence`. `SELECT data FROM characters WHERE name_normalized = @name LIMIT 1`; `CreateAsync` refuses a duplicate name, `SaveAsync` updates and never touches the credential column; `ValueTask` throughout; single-writer semaphore. Wired through `CharacterSaver` (snapshot on the pulse thread, bounded drop-oldest queue) and `CharacterSaveWorker` (background writer), so no save blocks the loop. Verify: `SqliteDatabaseTests`, `CharacterSaverTests`, `SaveCommandTests`, `LoginPersistenceTests`, `AutosaveHandlerTests`. Depends: 6.1, 6.2.
@@ -737,6 +764,12 @@ than missing, which the milestone asked to record: nothing in ROT 1.4 writes `ob
 outside `oset condition`, which edits the index, so the prototype figure `stat obj` prints is the
 one a player file would hold.
 
+- [ ] **6.13** The write guard: no path under `ROT1_4Src` is ever a write target. Files: `src/RotMud.Server/Persistence/AreaSaver.cs`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Program.cs`, `src/RotMud.Server/appsettings.json`, `tests/RotMud.Tests/AreaSaveTests.cs`. Namespace: `RotMud.Server.Persistence`, `RotMud.Server.Configuration`. The area loader and the area saver share `AreasDirectory` and `AreasListPath`, and both default to the read-only corpus, so every `asave` form rewrites ground truth. Separate the read path from the write path: the two loader options keep their defaults, a new `RotMud:Areas:WriteDirectory` (default `data/areas`) and `RotMud:Areas:WriteListPath` (default `data/areas/area.lst`) become the saver's targets, and `AreaSaver` refuses any resolved path that is the corpus root or under it, logs the refusal, and answers the builder instead of writing. The interim directory exists only so an edit is not silently dropped before 6.14 gives it a table. Verify: xUnit `AreaSaveTests` (a target inside `ROT1_4Src` is refused even when it is reached through `..`, and the file is untouched), plus a live `asave list` that reports the refusal and leaves the corpus bytes identical. Depends: 4.9, 0.5.
+- [ ] **6.14** Area documents in the database. Files: `src/RotMud.Server/Persistence/SqliteDatabase.cs`, `AreaStore.cs` (new), `AreaSaveWorker.cs` (new), `src/RotMud.Server/Persistence/AreaSaver.cs`, `src/RotMud.Server/Program.cs`, `src/RotMud.Commands/Olc/SaveCommands.cs`, `docs/scripting/olc.md`, `docs/persistence/schema.md`, `tests/RotMud.Tests/AreaSaveTests.cs`. Namespace: `RotMud.Server.Persistence`. Table `area_documents(area_vnum PK, file_name, text, updated_at)` holds one row per area a builder saved, carrying the `AreaWriter.Write` text. `asave` snapshots that text on the pulse thread and queues it, so the pulse loop still never touches storage and the existing save-worker shape is reused. At boot, after the corpus is loaded, each stored document is parsed with `AreaLoader.Load(ReadOnlySpan<char>, sourceName)` and replaces the area it names, so a saved area survives a restart without a file changing. A stored document that no longer parses is logged and the corpus copy stands, because one bad row must not keep the world from booting. `asave list` stores the listing under a small `world_documents(name PK, text, updated_at)` key, and the file listing is the seed when that key is absent. `alist` gains an origin column (corpus or database) so a builder can see which copy is live, and `docs/scripting/olc.md` loses the sentence that claims nothing writes into `ROT1_4Src/area/`. Verify: xUnit round trip (edit a room, `asave`, re-assemble, assert the edit), the fallback case (a corrupt row leaves the corpus copy), and the listing round trip; plus a live probe (redit, asave, restart, `stat room`). Depends: 6.13, 4.11, 6.1.
+- [ ] **6.15** Boards, reports, and the roster in the database. Files: `src/RotMud.Server/Persistence/NoteRepository.cs`, `WizListRepository.cs`, `BoardSaver.cs`, `BoardSaveWorker.cs`, `SqliteDatabase.cs`, `src/RotMud.Server/Program.cs`, `docs/persistence/schema.md`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `tests/RotMud.Tests/NoteRepositoryTests.cs`. Namespace: `RotMud.Server.Persistence`. Three tables keyed the way the in-memory types are. `notes(kind, seq, sender, date, stamp, recipient, subject, text)` keeps one row per note in board order, because posting appends and the listings number from the head. `reports(channel, id, stamp, author, text)` replaces the four `*.txt` appends: `bugs`, `typos`, the `mem.txt` dump, and `shutdown.txt`. `wizlist(name, level, ordinal)` replaces `wizlist.txt`. The existing parsers stay, but only as a one-time import: when a table is empty and the legacy file exists, boot reads the file and writes it into the table once, and after that the database is the source and the files are never touched again. `BoardSaver` keeps its queue, its drop-oldest bound, and its `Complete()` drain, so shutdown durability is unchanged. `RotMud:BoardsDirectory` becomes the import path and is documented as read-only. Verify: xUnit round trips per store, the import-once case (a second boot does not reread the file, and an edited file is ignored), the empty-board case that used to delete a file, and a shutdown drain per store; plus a live probe (post, `bug`, `wizlist add`, restart, `note list`, `wizlist`). Depends: 6.1, 6.6, 2.58, 2.67.
+- [ ] **6.16** The two-phase boot. Files: `src/RotMud.Server/Program.cs` or a new `src/RotMud.Server/Boot/WorldBoot.cs`, `AreaStore.cs`, `NoteRepository.cs`, `WizListRepository.cs`, `docs/architecture/overview.md`, `docs/persistence/save-path.md`, `tests/RotMud.Tests/WorldBootTests.cs` (new). Namespace: `RotMud.Server.Persistence` or `RotMud.Server.Boot`. The rule the audit leaves behind: read the immutable corpus first, then lay the database over it. `WorldBoot` becomes one named sequence with two logged phases, so the order cannot drift as stores are added. Phase one is `ROT1_4Src/area` with its listing, `content/licensing.are`, and `music.txt`, and it fails loudly when the corpus itself is missing. Phase two opens SQLite, imports any legacy board, roster, or area file that predates 6.14 and 6.15, then applies `area_documents`, `world_documents`, `notes`, `reports`, and `wizlist` over the phase-one world. A startup line reports what each phase produced, so an operator can see which copy is live. Characters stay out of this pass: a character is loaded at login, which is already phase two applied per session. Verify: xUnit `WorldBootTests` (the database wins over a file seed, an absent database leaves the file state, a store registered in only one phase is caught by the ordering test), plus a live boot whose two log lines name the counts. Depends: 6.14, 6.15.
+- [ ] **6.17** The read-only corpus probe. Files: `tests/RotMud.Tests/ReadOnlyCorpusTests.cs` (new), `tests/RotMud.Tests/RotMudServerFactory.cs`, `docs/development/testing.md`. Namespace: `RotMud.Tests`. A test that copies `ROT1_4Src/area` and `content/` into a temporary root, removes write permission from every copied file and directory, points the host at it, and then exercises every path that used to write: `asave world` as a builder, a posted note, a `bug`, `wizlist add`, and a clean shutdown. It asserts the boot and the stop are clean, that every change is readable from the database afterwards, and that a hash of each corpus file is unchanged. This is the regression test for 6.13 to 6.16: a future store that writes a file fails here rather than on a builder's disk. Verify: the probe itself, run twice (the second run imports nothing) and at least once where the corpus is a read-only mount. Depends: 6.16.
+
 Two related gaps are recorded here as deliberate non-goals rather than milestones, because both
 match the source and neither is a port defect:
 - **Ground state is not persisted.** Objects on the floor, corpses, container contents, mobile
@@ -750,6 +783,23 @@ match the source and neither is a port defect:
   with no transaction at all. It is cheap to close here, because the port has one database and
   SQLite can wrap both statements, so it is worth a milestone the day an operator reports a
   duplication rather than speculatively.
+
+The line the audit draws is between game state and operational output, and one file write stays on
+the right side of it. The console logger's file sink (`FileLogWriter`, `logs/rotmud.log`) keeps
+writing, because it is diagnostics an operator asked for, not state a player or a builder can
+observe, and the session rejection rules in `docs/operations/runbook.md` depend on it existing.
+After 6.17 the only files the process opens for writing are that log and the SQLite database, its
+WAL, and its shared-memory file; every other store boots from a file it cannot write. Two caveats
+stay recorded so nobody rediscovers them: the loopback REPL evaluates arbitrary C#, so a session can
+write any file the process can (`docs/architecture/security.md`), and that is a property of running
+code rather than a store; and `data/boards` keeps its files after 6.15 as the one-time import
+source, which the boot reads and never writes.
+
+Three more behaviours are memory-only on purpose, because the source keeps them in memory too and
+nothing in the port can observe a difference: the `wizlock` and `newlock` host flags, the global
+quest flag, and the jukebox queue. None of them is data a player creates, and persisting them would
+invent operator state the C never had. They are listed here rather than given milestones so a later
+audit does not count them twice.
 
 ## Phase 7: Live Roslyn REPL
 

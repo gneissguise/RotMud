@@ -3934,3 +3934,24 @@ exists at all. A save-side guard that would rewrite an unexplained difference ba
 was written against the wrong diagnosis and then withdrawn: it repaired a state no path reaches,
 and a persistence rewrite with no reproduction is a policy change rather than a fix. No code
 changed; the suite stays at 3795.
+2026-11-03: [Architectural Decision] - The database is the only store the port may write to. The
+rule is three parts: a persisted fact either lives in SQLite or is rebuilt from the immutable
+corpus at boot; `ROT1_4Src/` is never a write target in any configuration; and boot reads files
+first, then lays the database over them. Characters already follow it, since the row is loaded at
+login and written by the save worker. The three stores that do not are the OLC area documents
+(`asave` writes `.are` files), the note boards with the bug, typo, `dump`, and `shutdown` reports,
+and the immortal roster, all of which are `data/boards` files today. The log sink keeps writing
+`logs/rotmud.log`, because diagnostics are output rather than state, and the loopback REPL can
+still write anything the process can, because that is a property of running code. Recorded as
+Phase 6 reopen four, milestones 6.13 to 6.17.
+2026-11-03: [Verified] - The persistence-surface audit, and the defect it found first: `asave`
+writes into the read-only corpus. `ServerOptions.AreasDirectory` and `AreasListPath` default to
+`ROT1_4Src/area` and its listing for the loader, and `Program` builds `IAreaSaver` from those same
+two options, so `asave world` by an immortal rewrites all 62 shipped files and `asave list`
+rewrites `area.lst` in the writer's own order. `docs/scripting/olc.md` claims nothing writes into
+that directory, which is false in the default configuration. `git status` is clean, so no run has
+damaged the tree. The rest of the sweep found no other writer: `NoteRepository` and
+`WizListRepository` under `data/boards`, `FileLogWriter` for the log, and `SqliteDatabase` for the
+store are the whole set. `Program.BuildWorld` reads every world store from disk and never queries
+the database, so there is no second boot phase yet. No runtime behaviour changed in this entry; the
+work is planned as 6.13 to 6.17 and the suite is untouched.
