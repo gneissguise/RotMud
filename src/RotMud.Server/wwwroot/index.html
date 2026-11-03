@@ -3,25 +3,31 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d0f14" />
     <title>RotMud</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 2rem;
-            background: #101014;
-            color: #d8d8e0;
-            font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-            line-height: 1.5;
-        }
-
-        h1 { font-size: 1.25rem; letter-spacing: 0.08em; text-transform: uppercase; }
-        code { color: #8fd4ff; }
-    </style>
+    <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-    <h1>RotMud</h1>
-    <p>The WebSocket endpoint is live at <code>/ws</code>.</p>
-    <p>The xterm.js browser terminal lands in Phase 8. Until then, connect with any
-       WebSocket client and send a name to log in.</p>
+    <main class="app">
+        <header class="titlebar">
+            <h1>RotMud</h1>
+            <p>WebSocket endpoint <code>/ws</code></p>
+        </header>
+
+        <!-- The client mounts here. One scrollback region, focused by the page, never replaced. -->
+        <section id="terminal" class="terminal" role="log" aria-live="polite" aria-label="Mud terminal" tabindex="0">
+            <p class="notice">The terminal client itself lands in the next milestone. This page is the static shell it mounts into.</p>
+        </section>
+
+        <footer class="statusbar">
+            <span id="connection" class="led" data-state="idle">not connected</span>
+            <span class="spacer"></span>
+            <span>any WebSocket client can log in at <code>/ws</code></span>
+        </footer>
+    </main>
+
+    <noscript>
+        <p class="notice">This client needs JavaScript. Until it is enabled, connect with any WebSocket client instead.</p>
+    </noscript>
 </body>
 </html>

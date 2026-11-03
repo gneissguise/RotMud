@@ -1,7 +1,9 @@
 # Browser Terminal Client
 
-**Status:** design contract for Phase 8. The transport is live and `wwwroot`
-holds a placeholder page only; the xterm.js client itself does not exist yet. The
+**Status:** design contract for Phase 8. The transport is live, and `wwwroot`
+serves the static shell (`index.html` plus `style.css`, milestone 8.1): the frame,
+the scrollback region the client appends to, and a status line. The xterm.js
+client itself does not exist yet, so the page carries no script and says so. The
 wire contract is in [the WebSocket protocol](../protocol/websocket.md).
 
 ## 1. Stack

@@ -102,3 +102,20 @@ public sealed class PersistentLoginServerFactory : ProbeServerFactory
         settings["RotMud:AllowAnyLogin"] = "false";
     }
 }
+
+/// <summary>
+/// The lightest host: no areas and no credential store, because a static page reads neither.
+/// </summary>
+/// <remarks>
+/// Boot stays instant this way, which is what makes a serving probe worth running per page
+/// rather than once for the whole suite.
+/// </remarks>
+public sealed class StaticSiteServerFactory : ProbeServerFactory
+{
+    /// <inheritdoc/>
+    protected override void ConfigureSettings(Dictionary<string, string?> settings)
+    {
+        settings["RotMud:AreasEnabled"] = "false";
+        settings["RotMud:AllowAnyLogin"] = "true";
+    }
+}

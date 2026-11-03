@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A browser shell is served at `/`: a page that fills the window with a terminal frame, a title
+  bar, and a status line, with its stylesheet beside it in `style.css`. Nothing runs in it yet, so
+  it says so and names the WebSocket endpoint instead of looking broken; the emulator, the framing,
+  and the password masking are the next three milestones, and the mount point they fill is already
+  in the markup.
 - MobProgs run. A mobile whose area file binds a program now performs it: the program's checks
   read the world, its `$` tokens resolve the people and objects it names, and its lines go through
   the ordinary interpreter or the mob-only one. `mob <statement>` lets staff drive the same
@@ -3304,3 +3309,14 @@ and `docs/architecture/security.md` now say the containment is the credential an
 rather than the reference list, section 5.10 says a relative path resolves from the server's working
 directory, and section 6.5 gained the `asave` equivalent: `AreaWriter.Write` returns the file body,
 so a session chooses the path itself.
+2026-11-02: [Implemented] - Phase 8.1, the browser shell. `wwwroot` serves a real page now: a title
+bar, the `#terminal` scrollback the client will append to and focus, and a status line whose
+`#connection` element carries the `data-state` words the framing client will drive, with the palette
+and layout in `style.css` beside it instead of the old page's inline block. The server needed
+nothing, because 3.4 already wired `UseDefaultFiles` and `UseStaticFiles`; what this milestone adds
+is the mount contract and the probe that proves a browser gets it. The page ships no script, because
+`terminal.js` is 8.3 and a tag pointing at a file that does not exist would 404 on every load.
+`StaticSiteTests` reads the body through the real pipeline (the linked stylesheet, the mount element,
+`text/html`, `text/css`, and a 404 for an unknown path, which keeps static serving from quietly
+becoming a catch-all the client does not need), and the new `StaticSiteServerFactory` boots with no
+areas so the four probes cost a third of a second. Suite at 3626.

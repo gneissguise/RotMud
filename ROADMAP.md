@@ -538,9 +538,12 @@ rather than on the reference list, and section 6.5 carries the `asave` equivalen
 
 ## Phase 8: In-Browser Web Terminal (Front End)
 
-[STATUS: NOT STARTED]
+[STATUS: IN PROGRESS]
 
-- [ ] **8.1** Static SPA. Files: `src/RotMud.Server/wwwroot/index.html`, `style.css`. Serve via `UseDefaultFiles`/`UseStaticFiles`. Verify: GET `/` returns index.html. Depends: 3.4. Parallel with Phases 5-7.
+Remaining: the client itself. 8.1 served the shell, so what is left is the emulator, the framing,
+and the masking.
+
+- [x] **8.1** Static SPA. Files: `src/RotMud.Server/wwwroot/index.html`, `style.css`. Serve via `UseDefaultFiles`/`UseStaticFiles`. Verify: GET `/` returns index.html. Depends: 3.4. Parallel with Phases 5-7. Done, with three corrections. The server half was already there: 3.4 wired both `UseDefaultFiles` and `UseStaticFiles`, so this milestone is two files in `wwwroot` and the probes that prove a browser gets them. The page ships no script on purpose. `terminal.js` arrives in 8.3, and a `<script>` pointing at a file that does not exist would 404 on every load, so what this milestone declares is the mount contract instead: `#terminal` is the scrollback the client appends to and focuses, and `#connection` carries the `data-state` words (`idle`, `connecting`, `online`, `offline`) that 8.3 will drive. The stylesheet moved out of the old page's inline block so the frame has somewhere to grow, and the status bar names `/ws` because that is the one thing a reader can act on before the client exists. Verification is a serving probe rather than a manual `GET`: `StaticSiteTests` reads the body through the real pipeline and pins the linked stylesheet, the mount element, the stylesheet's own content type, and a 404 for an unknown path, which is what keeps `UseStaticFiles` from quietly becoming a catch-all the client does not need.
 - [ ] **8.2** xterm.js terminal. File: `src/RotMud.Server/wwwroot/index.html`. Include `xterm`, `@xterm/addon-fit`, `@xterm/addon-webgl` (CDN or bundled npm); ANSI render. Verify: manual browser. Depends: 8.1.
 - [ ] **8.3** WebSocket framing client. File: `src/RotMud.Server/wwwroot/terminal.js`. Open `ws://host/ws`; UTF-8/binary frames; send input lines; render output. Verify: manual browser + `ClientWebSocket` probe. Depends: 8.2.
 - [ ] **8.4** Password masking. File: `src/RotMud.Server/wwwroot/terminal.js` + `DescriptorData.cs`. Client/server control messages toggle masking (no Telnet IAC). Verify: manual. Depends: 8.3, 3.2.

@@ -1,0 +1,130 @@
+/* RotMud browser shell. The terminal client fills #terminal; this file only owns the frame. */
+
+:root {
+    color-scheme: dark;
+    --bg: #0d0f14;
+    --bg-raised: #161a22;
+    --line: #262c38;
+    --ink: #cdd3e0;
+    --ink-dim: #7c869b;
+    --accent: #8fd4ff;
+    --ok: #6ee7a8;
+    --warn: #ffd166;
+    --err: #ff7b72;
+    --font: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 100%;
+}
+
+.titlebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-raised);
+}
+
+.titlebar h1 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.titlebar p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+}
+
+.titlebar code {
+    color: var(--ink);
+}
+
+.terminal {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.8rem 1rem;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The terminal is focusable so the client can capture keystrokes through it. */
+.terminal:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.notice {
+    margin: 0;
+    color: var(--ink-dim);
+}
+
+.statusbar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 1rem;
+    border-top: 1px solid var(--line);
+    background: var(--bg-raised);
+    color: var(--ink-dim);
+    font-size: 0.78rem;
+}
+
+.spacer {
+    flex: 1 1 auto;
+}
+
+.led {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.led::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--ink-dim);
+}
+
+.led[data-state="connecting"]::before {
+    background: var(--warn);
+}
+
+.led[data-state="online"]::before {
+    background: var(--ok);
+}
+
+.led[data-state="offline"]::before {
+    background: var(--err);
+}
