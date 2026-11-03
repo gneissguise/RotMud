@@ -39,6 +39,12 @@ public static class LookCommand
     /// <summary><c>check_improve</c> multiplier the automatic peek uses.</summary>
     private const int PeekImprovementMultiplier = 4;
 
+    /// <summary>
+    /// The eyes an unseen occupant shows in the dark, from the tail of <c>show_char_to_char</c>
+    /// (<c>act_info.c:627</c>).
+    /// </summary>
+    private const string EyesLine = "You see {Rglowing red{x eyes watching YOU!";
+
     /// <summary><c>gsn_peek</c>.</summary>
     private static readonly int GsnPeek = SkillTable.Lookup("peek");
 
@@ -300,12 +306,17 @@ public static class LookCommand
     }
 
     /// <summary>
-    /// The <c>look in &lt;container&gt;</c> branch of <c>do_look</c>: list what a container
-    /// holds, refusing a shut lid and anything that is not a container.
+    /// The <c>look in &lt;container&gt;</c> branch of <c>do_look</c>: a drink container reports how
+    /// full it is, a container lists what it holds, and anything else is refused.
     /// </summary>
     /// <param name="context">Command context.</param>
     /// <param name="character">Character looking.</param>
     /// <param name="name">Container keyword.</param>
+    /// <remarks>
+    /// Two wordings differ from the source on purpose and are pinned by tests that predate this
+    /// branch: its <c>It is closed.</c> is <c>The &lt;keywords&gt; is closed.</c> here, and its
+    /// <c>That is not a container.</c> is <c>That's not a container.</c>.
+    /// </remarks>
     private static void ShowContainer(in CommandContext context, Character character, ReadOnlySpan<char> name)
     {
         if (name.IsEmpty)
@@ -322,6 +333,14 @@ public static class LookCommand
             return;
         }
 
+        // A drink container is the source's own case, tested ahead of the container kinds
+        // because ItemTypes.IsContainer leaves it out: a flask is looked into, not through.
+        if (container.ItemType == ItemTypes.DrinkContainer)
+        {
+            DescribeLiquid(context, container);
+            return;
+        }
+
         if (!ItemTypes.IsContainer(container.ItemType))
         {
             SendToCharacter.WriteLine(context, "That's not a container.");
@@ -334,7 +353,43 @@ public static class LookCommand
             return;
         }
 
+        Act.Write(context, "$p holds:", ActTarget.ToChar, obj: container);
         ObjectList.Write(context, container.Contains);
+    }
+
+    /// <summary>
+    /// How full a drink container is, the <c>ITEM_DRINK_CON</c> case of <c>do_look</c>
+    /// (<c>act_info.c:1323</c>).
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="container">Drink container being looked into.</param>
+    /// <remarks>
+    /// The three labels say "half" while the thresholds are quarters, which is the source's own
+    /// arithmetic, and its sentence carries a double space after "with". Both are kept, because
+    /// the sentence is what a player reads.
+    /// </remarks>
+    private static void DescribeLiquid(in CommandContext context, GameObject container)
+    {
+        int capacity = container.Value[0];
+        int held = container.Value[1];
+
+        if (held <= 0)
+        {
+            SendToCharacter.WriteLine(context, "It is empty.");
+            return;
+        }
+
+        ReadOnlySpan<char> label = held < capacity / 4
+            ? "less than half-"
+            : held < 3 * capacity / 4
+                ? "about half-"
+                : "more than half-";
+
+        SendToCharacter.Write(context, "It's ");
+        SendToCharacter.Write(context, label);
+        SendToCharacter.Write(context, "filled with  a ");
+        SendToCharacter.Write(context, Liquids.ColourOf(container.Value[2]));
+        SendToCharacter.WriteLine(context, " liquid.");
     }
 
     private static bool ShowObject(
@@ -431,6 +486,11 @@ public static class LookCommand
     }
 
     /// <summary>The <c>show_char_to_char</c> port: occupants of the room, minus the viewer.</summary>
+    /// <remarks>
+    /// The source's last branch is the only warning a hidden watcher gives in the dark: an
+    /// occupant the viewer cannot see still shows a pair of eyes when the room needs a light
+    /// source and that occupant can see in the dark.
+    /// </remarks>
     private static void ShowCharacters(in CommandContext context, Room room)
     {
         Character character = context.Character;
@@ -446,6 +506,13 @@ public static class LookCommand
             if (Visibility.CanSee(character, other, context.World))
             {
                 WriteCharacterLine(context, other);
+                continue;
+            }
+
+            if (Visibility.RoomIsDark(room, context.World)
+                && (other.AffectedBy & AffectedBy.Infrared) != 0)
+            {
+                SendToCharacter.WriteLine(context, EyesLine);
             }
         }
     }

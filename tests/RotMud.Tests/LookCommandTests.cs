@@ -351,4 +351,168 @@ public class LookCommandTests
             "You can't see anything but stars!\n",
             RunLookDirect(world, character));
     }
+
+    [Fact]
+    public void DarkRoomShowsTheEyesOfAnInfraredOccupant()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup(RoomFlags.Dark);
+        Character watcher = CommandFixtures.CreateMobile(world, "thing", "something unseen", room);
+        watcher.AffectedBy |= AffectedBy.Infrared;
+
+        string text = CommandFixtures.Run(world, character, "look");
+
+        // The pitch-black branch is the only place an unseen watcher gives itself away.
+        Assert.Contains("It is pitch black ... ", text, StringComparison.Ordinal);
+        Assert.Contains("You see {Rglowing red{x eyes watching YOU!", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("something unseen", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InfraredViewerSeesTheOccupantInsteadOfEyes()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup(RoomFlags.Dark);
+        Character watcher = CommandFixtures.CreateMobile(world, "thing", "something unseen", room);
+        watcher.AffectedBy |= AffectedBy.Infrared;
+        character.AffectedBy |= AffectedBy.Infrared;
+
+        string text = CommandFixtures.Run(world, character, "look");
+
+        // The source spares a viewer who can see in the dark inside can_see, not in the guard,
+        // so the room is still described as pitch black and only the occupant is named.
+        Assert.Contains("It is pitch black ... ", text, StringComparison.Ordinal);
+        Assert.Contains("Something unseen", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("glowing red", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LitRoomSaysNothingForAnUnseenInfraredOccupant()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        Character watcher = CommandFixtures.CreateMobile(world, "thing", "something unseen", room);
+        watcher.AffectedBy |= AffectedBy.Infrared;
+        watcher.ShieldedBy |= ShieldFlags.Invisible;
+
+        Assert.DoesNotContain(
+            "glowing red",
+            CommandFixtures.Run(world, character, "look"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookInADrinkContainerReportsHowFullItIs()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        Drink(world, room, capacity: 100, held: 20, liquid: 0);
+
+        Assert.Equal(
+            "It's less than half-filled with  a clear liquid.\n",
+            CommandFixtures.Run(world, character, "look in flask"));
+    }
+
+    [Fact]
+    public void HalfFullAndMostlyFullEachSayTheirOwnLine()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        GameObject flask = Drink(world, room, capacity: 100, held: 60, liquid: 1);
+
+        Assert.Equal(
+            "It's about half-filled with  a amber liquid.\n",
+            CommandFixtures.Run(world, character, "look in flask"));
+
+        flask.Value[1] = 90;
+
+        Assert.Equal(
+            "It's more than half-filled with  a amber liquid.\n",
+            CommandFixtures.Run(world, character, "look in flask"));
+    }
+
+    [Fact]
+    public void EmptyDrinkContainerSaysSo()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        Drink(world, room, capacity: 100, held: 0, liquid: 0);
+
+        Assert.Equal("It is empty.\n", CommandFixtures.Run(world, character, "look in flask"));
+    }
+
+    [Fact]
+    public void LookInAContainerAnnouncesWhatItHolds()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        GameObject chest = Container(world, room);
+        chest.AddContent(Spawn(world, 3103, "a loaf of bread"));
+
+        string text = CommandFixtures.Run(world, character, "look in chest");
+
+        Assert.Contains("a chest holds:", text, StringComparison.Ordinal);
+        Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExamineADrinkContainerReachesTheSameLine()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        Drink(world, room, capacity: 100, held: 20, liquid: 0);
+
+        // do_examine builds "in <name>" and runs the look again, so the branch is shared.
+        Assert.Contains(
+            "It's less than half-filled with  a clear liquid.",
+            CommandFixtures.Run(world, character, "examine flask"),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>Places a drink container on the floor.</summary>
+    private static GameObject Drink(MudWorld world, Room room, int capacity, int held, int liquid)
+    {
+        GameObject flask = new(new ObjectData
+        {
+            Vnum = 3400,
+            Name = "flask",
+            ShortDescription = "a flask",
+            Description = "A dented flask.\n\r",
+            ItemType = ItemTypes.DrinkContainer,
+            Value = [capacity, held, liquid, 0, 0],
+            WearFlags = WearFlags.Take,
+            Weight = 1,
+        });
+
+        world.AddGameObject(flask);
+        room.AddObject(flask);
+        return flask;
+    }
+
+    /// <summary>Places an open chest on the floor.</summary>
+    private static GameObject Container(MudWorld world, Room room)
+    {
+        GameObject chest = new(new ObjectData
+        {
+            Vnum = 3401,
+            Name = "chest",
+            ShortDescription = "a chest",
+            Description = "A banded chest.\n\r",
+            ItemType = ItemTypes.Container,
+            Value = [100, 0, 0, 0, 0],
+            Weight = 10,
+        });
+
+        world.AddGameObject(chest);
+        room.AddObject(chest);
+        return chest;
+    }
+
+    /// <summary>Places a plain object on the floor.</summary>
+    private static GameObject Spawn(MudWorld world, int vnum, string shortDescription)
+    {
+        GameObject item = new(new ObjectData
+        {
+            Vnum = vnum,
+            Name = "bread",
+            ShortDescription = shortDescription,
+            Description = "A loaf.\n\r",
+            Weight = 1,
+        });
+
+        world.AddGameObject(item);
+        return item;
+    }
 }

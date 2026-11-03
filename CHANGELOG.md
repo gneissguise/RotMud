@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A dark room gives away what you cannot see. An occupant you cannot make out who can see in the
+  dark shows as `You see glowing red eyes watching YOU!` instead of nothing at all, which is the
+  only warning an unseen watcher gives. `look in` on a flask or a fountain also reports how full
+  it is and what the liquid looks like, where it used to answer `That's not a container.`, and a
+  container announces `$p holds:` above what is inside it, in both `look in` and `examine`.
 - A shopkeeper's purse is topped up again. Every pulse a keeper whose platinum and gold are
   short of his prototype's wealth earns a little of both, so a shop that has bought a few pieces
   of armour can keep trading instead of staying out of business for good, which is what happened
@@ -3460,3 +3465,23 @@ the movement have all left it for the command layer. The scavenge block's `can_l
 clause stays unported and is recorded on the milestone rather than given its own: the only objects
 that carry an owner are corpses, and `MakeCorpse` sets their cost to zero, so the cost filter that
 guards the pick already excludes every object the clause could refuse. Suite at 3665.
+2026-11-02: [Implemented] - The dark-room eyes and the container listing (milestone 2.94), the
+three `do_look` lines the display pass in 2.87 could not reach. `show_char_to_char`
+(`act_info.c:627`) has a last branch the port never had: an occupant the viewer cannot see still
+gives itself away when the room needs a light source and that occupant has infravision, so
+`ShowCharacters` now writes `You see glowing red eyes watching YOU!` for that case and nothing for
+any other unseen occupant. The pitch-black guard above it needed no change, and the suspicion that
+it did is recorded because it was wrong: the source tests only `!IS_NPC && !PLR_HOLYLIGHT &&
+room_is_dark`, so an infrared viewer still reads `It is pitch black ...` and it is `can_see` that
+spares them. The `look in` branch gained the source's `ITEM_DRINK_CON` case, which reports empty,
+less than half, about half, or more than half with the liquid's colour from `liq_table`, and a
+`$p holds:` header above a container's contents. Three details of the source are kept rather than
+tidied: its sentence has two spaces after "with", its three labels say "half" while the two
+thresholds are quarters of the capacity, and the drink case has to come first because
+`ObjectSearch.IsClosed` reads `value[1]`, which is where a drink container keeps its fill level, so
+a flask holding twenty units would otherwise answer `The flask is closed.`. `examine` needed no new
+branch: 2.48 already builds `in <name>` and runs the look again, so both new lines arrive there for
+free, and only its remark grew the drink clause. Eight cases in `LookCommandTests`: the eyes line in
+the dark, the same room seen by an infrared viewer, a lit room that says nothing, the three fill
+levels, the empty flask, the `holds:` header, and `examine` reaching the same sentence. Suite at
+3673.

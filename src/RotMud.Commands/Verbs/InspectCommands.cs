@@ -23,9 +23,11 @@ namespace RotMud.Commands.Verbs;
 /// </para>
 /// <para>
 /// `examine` is `look` plus a second look that only some item types earn: a pile of coins says
-/// how many coins it holds, a container, pit, or corpse also lists what is inside it, and a
-/// jukebox lists the songs it carries. The coin wording is the source's, including the two ways
-/// it says "Wow." for a single coin.
+/// how many coins it holds, a container, pit, or corpse also lists what is inside it, a drink
+/// container reports how full it is, and a jukebox lists the songs it carries. The coin wording is
+/// the source's, including the two ways it says "Wow." for a single coin. The container and drink
+/// branches are one sentence each in the source, because it builds `in &lt;argument&gt;` and runs
+/// the look again, and the port does the same rather than keeping a second copy of the listing.
 /// </para>
 /// </remarks>
 public static class InspectCommands
