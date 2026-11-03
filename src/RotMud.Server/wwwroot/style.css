@@ -130,6 +130,14 @@ body {
     flex: 1 1 auto;
 }
 
+/* A protocol error or a reconnect hint. The connection light carries the state itself. */
+.statusbar .notice {
+    color: var(--warn);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .led {
     display: inline-flex;
     align-items: center;

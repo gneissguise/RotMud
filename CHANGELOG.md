@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The page is a working game client. It connects to the server on its own, prints the banner, and
+  carries a whole login: name, password, race, sex, class, alignment, the customization question,
+  and a weapon, then it plays. Typing happens locally, with backspace, cursor keys, word and line
+  deletion, and Up and Down for history; a half-typed command survives somebody else's line
+  arriving, which lands above it and leaves the prompt and the command intact underneath. A
+  connection that drops retries on a 1, 2, 4, 8, then 15 second backoff and recovers by itself.
+  Passwords are still echoed as they are typed, which the next milestone hides.
 - The page holds a real terminal. A browser opens it and gets an xterm grid that fits the window,
   scrolls back five thousand lines, and draws the server's colours, which is the frame every later
   line will arrive in. The emulator is shipped with the server rather than fetched from a CDN, so a
@@ -3353,3 +3360,20 @@ change it covers, so a distribution that copies only the bundled files still car
 `README.md` re-vendor steps now fetch the upstream licence to `LICENSE.upstream` instead of
 overwriting the combined file, and `THIRD-PARTY-NOTICES.md` says the two halves exist. No test
 reads these files; `LicensingComplianceTests` is about the DikuMud, Merc, ROM, and RoT terms.
+2026-11-02: [Implemented] - Phase 8.3, the wire client. `terminal.js` opens `/ws` on the page's own
+scheme, sends `client.hello` and `client.resize`, renders text frames, answers `server.ping`, and
+surfaces `server.error` in a new `#notice` slot in the status bar. It also owns the line editor,
+because the server never echoes: Enter sends, while Backspace, Delete, Left, Right, Home, End,
+Ctrl+A/E/U/W/L and Up/Down history redraw locally under a prompt the client has to remember, since
+the server sends it without a newline. The finding worth recording is that the frame type is the
+protocol and a browser will not pick it for you: `send(string)` is a text frame, so the first cut's
+JSON control messages arrived as player input and the server answered `Illegal name, try another.`
+once per message. Control frames are `TextEncoder` bytes now, and `StaticSiteTests` pins both that
+expression and the message names the two sides match on. Output that lands mid-typing is written on
+a fresh line with the input repainted beneath it, which needed the prompt to survive a payload that
+ends on a break. The doc's reconnect contract replaced the first cut's Enter hint: 1, 2, 4, 8, then
+15 seconds with the backoff reset on open, and 1006 added to the retryable set because it is what
+the browser reports when the server dies without a close frame. Masking is recorded and not applied,
+because 8.4 owns it. Verified live: a full login through creation into play, `look` and `score`, the
+edit keys, history in both directions, a synthetic frame proving the repaint, and a server kill and
+restart proving the backoff and the automatic recovery. Suite at 3633.

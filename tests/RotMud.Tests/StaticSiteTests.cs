@@ -92,6 +92,29 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     }
 
     [Fact]
+    public async Task TheClientSpeaksTheDocumentedMessageNames()
+    {
+        using HttpClient client = _factory.CreateClient();
+
+        string script = await client.GetStringAsync("/terminal.js");
+
+        // Every control message in docs/protocol/websocket.md has a name the other side matches on,
+        // so a rename on one side and not the other is silent until a browser is opened.
+        Assert.Contains("\"client.hello\"", script, StringComparison.Ordinal);
+        Assert.Contains("\"client.resize\"", script, StringComparison.Ordinal);
+        Assert.Contains("\"client.pong\"", script, StringComparison.Ordinal);
+        Assert.Contains("case \"server.hello\"", script, StringComparison.Ordinal);
+        Assert.Contains("case \"server.echo\"", script, StringComparison.Ordinal);
+        Assert.Contains("case \"server.ping\"", script, StringComparison.Ordinal);
+        Assert.Contains("case \"server.error\"", script, StringComparison.Ordinal);
+
+        // A browser sends a string as a text frame and the server reads text as player input, so
+        // control JSON has to be encoded to bytes to stay a binary frame.
+        Assert.Contains("new TextEncoder().encode(JSON.stringify(message))", script, StringComparison.Ordinal);
+        Assert.Contains("/ws", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task IndexIsReachableByItsOwnName()
     {
         using HttpClient client = _factory.CreateClient();

@@ -1,11 +1,11 @@
 # Browser Terminal Client
 
-**Status:** design contract for Phase 8. The transport is live, and `wwwroot`
-serves the shell (milestone 8.1) with the emulator mounted inside it (milestone
-8.2): `terminal.js` builds one xterm instance, fits it to the window, and renders
-the server's SGR output. Steps 2 to 6 of the boot sequence below are the socket
-client, which is 8.3. The wire contract is in
-[the WebSocket protocol](../protocol/websocket.md).
+**Status:** design contract for Phase 8, implemented through milestone 8.3. The
+transport is live, `wwwroot` serves the shell (8.1) with the emulator mounted in
+it (8.2), and `terminal.js` now speaks the wire protocol itself (8.3): it opens
+`/ws`, hands the server its `client.hello`, renders text frames, and sends one
+line per keystroke-run. Password masking is the one item left, and it is 8.4. The
+wire contract is in [the WebSocket protocol](../protocol/websocket.md).
 
 ## 1. Stack
 
@@ -14,7 +14,7 @@ client, which is 8.3. The wire contract is in
 | `@xterm/xterm` | 5.5.0 | `wwwroot/vendor/xterm/xterm.js`, `xterm.css` | Terminal emulator and SGR rendering |
 | `@xterm/addon-fit` | 0.10.0 | `wwwroot/vendor/xterm/addon-fit.js` | Resize the terminal to its container |
 | `@xterm/addon-webgl` | 0.18.0 | `wwwroot/vendor/xterm/addon-webgl.js` | GPU renderer, with canvas fallback |
-| `terminal.js` | n/a | `wwwroot/terminal.js` | Terminal construction now; WebSocket, input framing, and control messages in 8.3 |
+| `terminal.js` | n/a | `wwwroot/terminal.js` | Terminal construction, the socket, input framing, and control messages |
 | `index.html`, `style.css` | n/a | `wwwroot/` | The shell, its palette, and the frame the terminal fills |
 
 Versions are pinned and the three packages are vendored rather than loaded from a
@@ -32,13 +32,17 @@ cannot drift apart.
 
 1. Load `index.html`, create the terminal, and attach the fit addon. **Done in 8.2.** The scripts
    are deferred and ordered: xterm first, then the two addons, then `terminal.js`, which also
-   exposes `window.rotmud` for the socket to use.
-2. Open the WebSocket to `/ws` using `ws://` or `wss://` from the page scheme.
-3. Send `client.hello` as a binary control frame.
+   exposes `window.rotmud` for a console session to use.
+2. Open the WebSocket to `/ws` using `ws://` or `wss://` from the page scheme. **Done in 8.3.**
+3. Send `client.hello` as a binary control frame. **Done in 8.3**, and the encoding is not
+   optional: a browser sends a string as a *text* frame, and the server reads text as player
+   input, so the JSON is encoded to bytes before it is sent.
 4. Wait for `server.hello`. If the protocol version is unsupported, show a
-   message and stop.
-5. Render text frames as they arrive.
-6. On close, show the close code and offer reconnect.
+   message and stop. **Done in 8.3**, including the `maxLine` it advertises.
+5. Render text frames as they arrive. **Done in 8.3**, with the input line repainted underneath
+   output that lands mid-typing.
+6. On close, show the close code and offer reconnect. **Done in 8.3**: the code and the reason are
+   printed, and Enter reopens the socket for the codes worth retrying.
 
 The terminal is usable for typing before `server.hello` arrives, but input is
 queued until the socket is open.
@@ -57,6 +61,9 @@ queued until the socket is open.
 - Clear the screen only on an explicit server clear sequence or a client reset.
 
 ## 4. Input
+
+**Implemented in 8.3**, except the masking below, which is 8.4: `server.echo`
+is recorded and not yet applied, so a password is still echoed as it is typed.
 
 - Assemble input into a line buffer. Send each completed line as a text frame
   with a trailing `\n`.
@@ -95,6 +102,11 @@ Client handles:
 Unknown message types are ignored.
 
 ## 6. Connection and reconnect
+
+**Implemented in 8.3**, with one addition to the code list: `1006`, which is what
+a browser reports when the server dies without a close frame, is retried too,
+because it is the commonest disconnect of all. A successful open resets the
+backoff.
 
 - Reconnect with exponential backoff: 1, 2, 4, 8, then 15 seconds, capped at 15.
 - Do not auto-reconnect after close code 1008 or 4003. Those are policy
