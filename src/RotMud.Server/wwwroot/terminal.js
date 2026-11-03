@@ -74,7 +74,9 @@
 
     const PROTOCOL = 1;
     const CLIENT_NAME = "rotmud-web/1 xterm.js/5.5.0";
-    const MAX_HISTORY = 50;
+    // Completed lines kept for Up/Down recall. A session at a keyboard can easily type more than
+    // fifty in an evening, and losing the earlier half of the evening costs nothing in memory.
+    const MAX_HISTORY = 500;
     const MAX_PENDING = 10;
     // Codes worth a reconnect: going away, an internal error, the idle timeout, a slow consumer,
     // and 1006, which is what the browser reports when the server dies without a close frame.

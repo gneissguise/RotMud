@@ -940,6 +940,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The client remembers the last 500 commands instead of the last 50, so a long evening of play no
+  longer pushes the start of it off the end of the Up-arrow list. Nothing else about recall
+  changed: a duplicate is still stored, a masked line is still never stored, and the list is still
+  per browser tab rather than per character.
 - The client stops retrying after three attempts instead of backing off to fifteen seconds and
   beyond. An outage now costs 1, 2, then 4 seconds and ends with `gave up after 3 retries`, so a
   server that is down for the evening no longer keeps a dead tab awake, and a successful open
@@ -3896,3 +3900,11 @@ follow the message instead of the message appearing after them. `.statusbar .not
 so an empty notice leaves the buttons beside the light and a long one pushes them along. Measured
 in the browser with `gave up after 3 retries`: the light ends at 93 px, the notice spans 102 to
 260, and the buttons run 270 to 442.
+2026-11-03: [Modified] - The Up-arrow history holds 500 completed lines instead of 50.
+`terminal.js` declares `MAX_HISTORY = 50` and drops the oldest entry once the list is longer, so a
+player who typed more than fifty commands in a session silently lost everything before the fiftieth,
+which is not what a terminal's arrow keys are expected to do. The constant is now 500 and the
+shift branch is untouched: the newest 500 lines are kept, memory for them is a few tens of
+kilobytes at the 254 character line cap, and `docs/client/web-terminal.md` section 4 now records
+the depth and says how it differs from the 5,000 line rendering scrollback. `node --check` passes.
+The suite is untouched at 3795, since no C# changed.

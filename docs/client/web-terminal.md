@@ -75,6 +75,10 @@ and never replayed.
   line is sent.
 - Local echo is on by default. It is disabled while `server.echo` reports
   `mask: true`.
+- Keep the last 500 completed lines for Up/Down recall, and never store a line
+  that was typed while masked. This is separate from the 5,000 line rendering
+  scrollback: the history is what the arrow keys walk, the scrollback is what
+  the wheel scrolls.
 - While masked, render nothing for typed characters, but keep the cursor in
   place. Do not store the password anywhere except the pending line buffer,
   and clear it after sending.
