@@ -8,8 +8,8 @@ using RotMud.Core.Mobiles;
 namespace RotMud.Server.Loop;
 
 /// <summary>
-/// Runs <c>mobile_update</c> once per <c>PULSE_MOBILE</c>: the special procedure, then
-/// scavenging and wandering.
+/// Runs <c>mobile_update</c> once per <c>PULSE_MOBILE</c>: the special procedure, the shopkeeper's
+/// pocket money, then scavenging and wandering.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,7 +21,7 @@ namespace RotMud.Server.Loop;
 /// The order is the source's, and the special procedure sits in the middle of it: a mobile
 /// that answers its procedure with true is done for the pulse, which is what keeps a dragon in
 /// the fight instead of walking out of it, and a mobile that is asleep or sitting reaches its
-/// procedure but never its wander roll.
+/// procedure and its purse but never its wander roll.
 /// </para>
 /// <para>
 /// Iteration copies the character list first: a mobile that moves changes rooms but never
@@ -75,6 +75,10 @@ public sealed class MobileUpdateHandler : IPulseHandler
             {
                 continue;
             }
+
+            // The purse is topped up before the standing test, so a keeper sitting behind a
+            // counter still gets his money.
+            MobileUpdate.TopUpPurse(mobile, _world, _random);
 
             if (!MobileUpdate.IsActive(mobile))
             {

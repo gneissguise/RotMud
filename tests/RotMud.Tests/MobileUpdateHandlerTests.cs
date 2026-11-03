@@ -84,6 +84,25 @@ public class MobileUpdateHandlerTests
     }
 
     [Fact]
+    public void Execute_PaysASittingKeeperBeforeTheStandingGate()
+    {
+        (MudWorld world, Character mobile, RecordingSink sink) = Setup(ActFlags.IsNpc);
+
+        mobile.Prototype!.Wealth = 5_000_000;
+        world.AddShop(world.Areas[0], new ShopData { Keeper = mobile.Prototype.Vnum });
+        mobile.Position = Positions.Sitting;
+
+        // Zero on both draws, so one platinum and a hundred gold, which carries up to two
+        // platinum on the way into the purse.
+        new MobileUpdateHandler(world, sink, new ScriptedRandom(0)).Execute();
+
+        Assert.Equal(20_000, mobile.Currency.TotalSilver);
+
+        // The same keeper is never standing, so it earns its money and never wanders.
+        Assert.Same(mobile, world.GetRoom(3001)!.People);
+    }
+
+    [Fact]
     public void Execute_IgnoresPlayers()
     {
         (MudWorld world, Character _, RecordingSink sink) = Setup(ActFlags.IsNpc);

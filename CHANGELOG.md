@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A shopkeeper's purse is topped up again. Every pulse a keeper whose platinum and gold are
+  short of his prototype's wealth earns a little of both, so a shop that has bought a few pieces
+  of armour can keep trading instead of staying out of business for good, which is what happened
+  once nothing in the game ever gave a mobile money.
 - The staff channels that had a subscription with nothing behind it now carry news: `wiznet
   logins` reports an arrival and a departure, `wiznet links` reports a client whose socket died
   mid-game, `wiznet sites` reports the address of everybody who reaches the password prompt and of
@@ -3433,3 +3437,26 @@ speaker, which is the only line whose `$N` slot is filled by hand. The reconnect
 `$N groks the fullness of $S link.`, stays unported and the reason is recorded on the type: it
 belongs to `check_reconnect`, and this port removes a body when its socket closes rather than
 holding it link-dead. Nine cases added to `WiznetLineTests`; suite at 3658. Verified live with two connections against a running server: an immortal at the top level, subscribed to `logins`, `sites`, `links`, and `spam`, read `Prober@127.0.0.1 has connected.`, then `Prober has entered RoD.` as the second connection logged in, `Prober rejoins the real world.` when it quit, `Net death has claimed Prober.` when its socket was closed mid-game, and the spam pair on the twenty fifth repeated `look`.
+2026-11-02: [Implemented] - The shopkeeper's pocket money (milestone 2.93). `mobile_update`
+topped a keeper's purse up on every pulse, and the port had recorded the branch as deferred since
+2.19, so a shop that had paid out for a few pieces of armour was out of business for good: nothing
+in the game ever gave a mobile money. `MobileUpdate.TopUpPurse` is the source's block
+(`update.c:483-491`), called from the handler between the special procedure and the standing test,
+which is where the source puts it and why a keeper sitting behind a counter still earns. The shop
+question is a world question, so the domain method takes the `MudWorld` and asks its shop index for
+the prototype vnum, which is the source's `pIndexData->pShop != NULL`; the limit comes from
+`MobileData.Wealth`, since the source reads `pIndexData->wealth` and not anything on the shop
+record. Two arithmetic details were worth naming. The two gains cross the same threshold: a
+non-zero platinum figure means a gold figure of at least a hundred, because the divisors differ by
+exactly two decimal places, so the port's `Currency` carries the coins up on the way in and clamps
+a purse past `MaxPlatinum` where the source keeps two raw uncapped fields, and the test that pins
+both divisors therefore reads `TotalSilver`. And the limit test reads platinum and gold only, so a
+keeper holding ten million silver is still paid, which is the source's own arithmetic and is now
+pinned. Seven cases: `MobileUpdateTests` gains the paid keeper, the two divisors, the limit at and
+one gold under it, the silver-blind limit, the mobile with no shop, and the player, and
+`MobileUpdateHandlerTests` gains the sitting keeper, which is the only test that can see the
+ordering. `MobileUpdate`'s remark no longer defers anything, since the procedure, the purse, and
+the movement have all left it for the command layer. The scavenge block's `can_loot(ch, obj)`
+clause stays unported and is recorded on the milestone rather than given its own: the only objects
+that carry an owner are corpses, and `MakeCorpse` sets their cost to zero, so the cost filter that
+guards the pick already excludes every object the clause could refuse. Suite at 3665.

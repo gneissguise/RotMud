@@ -1,6 +1,7 @@
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Mobiles;
+using RotMud.Core.Money;
 
 namespace RotMud.Tests;
 
@@ -192,6 +193,94 @@ public class MobileUpdateTests
         // number_bits(6) must be zero, so any other value means no scavenging.
         Assert.Null(MobileUpdate.ChooseScavengeTarget(mobile, new ScriptedRandom(1)));
         Assert.NotNull(MobileUpdate.ChooseScavengeTarget(mobile, new ScriptedRandom(0)));
+    }
+
+    [Fact]
+    public void TopUpPurse_PaysAKeeperWhoIsUnderHisPrototypeWealth()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        Keep(world, mobile, wealth: 500_000);
+
+        // Draws of ten and five: 500,000 * 10 / 5,000,000 platinum, and * 5 / 50,000 gold, so
+        // the two figures stay below a hundred and survive as they were drawn.
+        Assert.True(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(9, 4)));
+
+        Assert.Equal(1, mobile.Currency.Platinum);
+        Assert.Equal(50, mobile.Currency.Gold);
+        Assert.Equal(0, mobile.Currency.Silver);
+    }
+
+    [Fact]
+    public void TopUpPurse_KeepsTheSourcesTwoDivisors()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        Keep(world, mobile, wealth: 10_000_000);
+
+        // Two draws of twenty: 200,000,000 split by 5,000,000 and by 50,000. The gold carries
+        // into platinum on the way in, so the total is the figure that pins both divisors.
+        Assert.True(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(19, 19)));
+        Assert.Equal(800_000, mobile.Currency.TotalSilver);
+    }
+
+    [Fact]
+    public void TopUpPurse_StopsAtThePrototypeWealth()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        Keep(world, mobile, wealth: 1_000_000);
+
+        // The limit is platinum * 100 + gold, which is 1,000,000 in gold here.
+        mobile.Currency = new Currency(10_000, 0, 0);
+
+        Assert.False(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(19, 19)));
+        Assert.Equal(new Currency(10_000, 0, 0), mobile.Currency);
+
+        // One gold under the limit and the keeper is paid again: a draw of one buys twenty gold.
+        mobile.Currency = new Currency(0, 999_999, 0);
+
+        Assert.True(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(0, 0)));
+        Assert.Equal(10_000, mobile.Currency.Platinum);
+        Assert.Equal(19, mobile.Currency.Gold);
+    }
+
+    [Fact]
+    public void TopUpPurse_CountsPlatinumAndGoldAndIgnoresSilver()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        Keep(world, mobile, wealth: 5_000_000);
+
+        // Ten million silver is a hundred thousand gold, yet the source's test reads only the
+        // platinum and gold fields, so a keeper holding it is still paid.
+        mobile.Currency = new Currency(0, 0, 10_000_000);
+
+        Assert.True(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(0, 0)));
+        Assert.Equal(10_020_000, mobile.Currency.TotalSilver);
+    }
+
+    [Fact]
+    public void TopUpPurse_SkipsAMobileWithNoShop()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        mobile.Prototype!.Wealth = 5_000_000;
+
+        Assert.False(MobileUpdate.TopUpPurse(mobile, world, new ScriptedRandom(19, 19)));
+        Assert.Equal(Currency.Zero, mobile.Currency);
+    }
+
+    [Fact]
+    public void TopUpPurse_SkipsAPlayer()
+    {
+        (MudWorld world, Room room, Character mobile) = Setup();
+        Character player = CommandFixtures.CreatePlayer(world, "Tester", room);
+
+        Assert.False(MobileUpdate.TopUpPurse(player, world, new ScriptedRandom(19, 19)));
+        Assert.Equal(Currency.Zero, player.Currency);
+    }
+
+    /// <summary>Turns the fixture's mobile into a shopkeeper whose prototype holds a wealth.</summary>
+    private static void Keep(MudWorld world, Character mobile, long wealth)
+    {
+        mobile.Prototype!.Wealth = wealth;
+        world.AddShop(world.Areas[0], new ShopData { Keeper = mobile.Prototype.Vnum });
     }
 
     private static GameObject Spawn(MudWorld world, Room room, int vnum, int cost, bool takeable)

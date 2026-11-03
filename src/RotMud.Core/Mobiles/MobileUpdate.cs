@@ -1,12 +1,13 @@
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Money;
 
 namespace RotMud.Core.Mobiles;
 
 /// <summary>
 /// The decision half of <c>mobile_update</c> (<c>update.c:465</c>): which door a mobile
-/// wanders through, and what it picks up on the way.
+/// wanders through, what it picks up on the way, and what a shopkeeper's purse is worth.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,19 +22,21 @@ namespace RotMud.Core.Mobiles;
 /// <para>
 /// The source's first gate decides whether the mobile is examined at all, and the special
 /// procedure runs on the strength of that gate alone: a sleeping dragon still breathes. The
-/// standing test comes after the procedure, where it guards the scavenge and wander rolls, so
-/// the two are named separately here. The procedure itself belongs to the command layer, which
-/// is why this type offers the gates rather than the call.
-/// </para>
-/// <para>
-/// Deferred: the shopkeeper's pocket money, charm-following, and the aggressive scan, which
-/// needs the combat loop.
+/// standing test comes after the procedure and after the purse, where it guards the scavenge
+/// and wander rolls, so the two are named separately here. The procedure itself belongs to the
+/// command layer, which is why this type offers the gates rather than the call.
 /// </para>
 /// </remarks>
 public static class MobileUpdate
 {
     /// <summary>Doors a mobile may wander through: the six standard directions.</summary>
     private const int WanderDoors = 6;
+
+    /// <summary>Divisor of the platinum half of a shopkeeper's top-up, from the source.</summary>
+    private const long PlatinumDivisor = 5_000_000;
+
+    /// <summary>Divisor of the gold half of a shopkeeper's top-up, from the source.</summary>
+    private const long GoldDivisor = 50_000;
 
     /// <summary>
     /// Whether this pulse should look at the mobile at all: mobiles only, in a room, not
@@ -70,6 +73,63 @@ public static class MobileUpdate
     /// <returns>Whether the mobile may take a turn.</returns>
     public static bool IsActive(Character mobile) =>
         IsDue(mobile) && mobile.Position == Positions.Standing;
+
+    /// <summary>
+    /// Tops up a shopkeeper's purse from its prototype's wealth, the source's pocket money
+    /// block (<c>update.c:483-491</c>).
+    /// </summary>
+    /// <param name="mobile">Mobile to pay.</param>
+    /// <param name="world">World that holds the shop records.</param>
+    /// <param name="random">Gameplay generator, drawn twice as the source does.</param>
+    /// <returns>Whether any coin was added.</returns>
+    /// <remarks>
+    /// <para>
+    /// The source asks <c>pIndexData-&gt;pShop</c> whether the mobile keeps a shop and then reads
+    /// the purse limit from <c>pIndexData-&gt;wealth</c>, which is the prototype's own figure rather
+    /// than anything on the shop record. The port asks the world's shop index for the prototype
+    /// vnum, which is the same question.
+    /// </para>
+    /// <para>
+    /// Both gains are integer divisions of wealth times a draw from one to twenty, so a modest
+    /// keeper earns a few gold a pulse and only a rich one ever sees platinum. The branch runs on
+    /// the first gate alone, before the standing test, which is why a keeper sitting behind a
+    /// counter still gets his money: the source puts it above that test.
+    /// </para>
+    /// <para>
+    /// The port adds the two halves through <see cref="Currency"/>, so a hundred gold arrives as a
+    /// platinum and a purse past <see cref="Currency.MaxPlatinum"/> is clamped, where the source
+    /// keeps its two fields raw and uncapped. The value handed over is the same either way.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+    public static bool TopUpPurse(Character mobile, MudWorld world, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(mobile);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(random);
+
+        MobileData? prototype = mobile.Prototype;
+
+        if (prototype is null || world.GetShop(prototype.Vnum) is null)
+        {
+            return false;
+        }
+
+        Currency purse = mobile.Currency;
+        long wealth = prototype.Wealth;
+
+        if ((purse.Platinum * 100) + purse.Gold >= wealth)
+        {
+            return false;
+        }
+
+        long platinum = wealth * Roll.Range(random, 1, 20) / PlatinumDivisor;
+        long gold = wealth * Roll.Range(random, 1, 20) / GoldDivisor;
+
+        mobile.Currency = purse + new Currency(platinum, gold, 0);
+
+        return true;
+    }
 
     /// <summary>
     /// Chooses a door to wander through, the source's wander block.
