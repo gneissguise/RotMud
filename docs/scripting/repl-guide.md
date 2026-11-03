@@ -1,11 +1,17 @@
 # Admin REPL and Debugging Guide
 
-**Status:** operator guide for the live C# REPL. `RotMud.Scripting.Repl.ScriptHost`
-and its globals (7.1), the loopback listener (7.2), and the in-game `eval`
-command (7.3) are in; the thread-safety review (7.4) is not. Nothing in
-`ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so the REPL is a port
-addition rather than a port, and the contract below is the design rather than a
-citation.
+**Status:** operator guide for the live C# REPL, current through milestone 7.6.
+Everything it describes is in: the session and its globals (7.1), the loopback
+listener (7.2), the in-game `eval` command (7.3), the thread-safety review (7.4),
+the credential gate (7.5), and the development `admin` account with its `.env`
+reader (7.6). Nothing in `ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so
+the REPL is a port addition rather than a port, and the contract below is the
+design rather than a citation.
+
+Read it in three parts. Sections 1 to 4 are the contract. Section 5 is a
+reference to everything a session can name, which is where to look when a
+submission will not compile. Section 6 is a set of recipes for the problems an
+operator actually meets, written to be pasted rather than retyped.
 
 ## 1. What the REPL is for
 
@@ -15,7 +21,19 @@ mobile, repairing a room, checking a player's flags, or measuring a figure the
 combat pipeline just produced.
 
 It is not a scripting surface for untrusted users. The socket binds to loopback
-only, and the in-game entry point additionally requires immortal access.
+only and asks for an immortal account password before it answers anything, and
+the in-game entry point requires immortal access as well.
+
+There are two ways in, and everything after this section applies to both:
+
+- Outside the game, over the loopback socket, after signing in as an immortal
+  (section 2).
+- Inside the game, with `eval <expression>` at `HighImmortal` (section 7).
+
+A developer with no immortal character uses the development `admin` account
+instead (section 2.1.1). Every recipe in section 6 works there unchanged, because
+the account's character is an ordinary `Character` at `Levels.Implementor`,
+sitting in the world like any other.
 
 ## 2. Connecting
 
@@ -151,6 +169,28 @@ Input is UTF-8 with `\r` trimmed; output is UTF-8 with `\n` terminators. A
 buffered submission is capped at 8 KiB, and one that grows past it is discarded
 with a line saying so.
 
+### 2.2.1 One line is one submission, unless something is still open
+
+The session decides with a bracket scan. A line that leaves a `{`, `(`, `[`, a
+verbatim string, or a block comment open asks for `... ` and buffers; anything
+else is compiled exactly as it stands. Two habits follow, and both are worth
+learning once:
+
+- **An `if`, `foreach`, or `for` carries its brace on the same line.**
+  `if (mob is not null) {` asks for more. `if (mob is not null)` on its own is a
+  complete line, so it is compiled alone and the compiler rejects it with
+  `Expected expression`.
+- **A fluent chain stays on one line.** `World.Characters` on its own is a
+  complete expression, so it runs before `.Where(...)` ever arrives. Keep the
+  whole `.Where().Select().ToList()` on one line, however long that looks.
+- **A block holds statements, so it has no value.** `if (true) { x + 1; }` is
+  `CS0201`, because a bare expression is not a statement inside a block. Print
+  from inside with `Dump(x + 1);`, or bind a variable in the block and read it
+  after the `}`.
+
+The recipes in section 6 are written to those three rules, so a block can be
+pasted line by line without editing.
+
 Level gate note: `.github/copilot-instructions.md` allows `LEVEL_IMMORTAL` or a
 higher gate as a deliberate port choice, and this row takes the higher one.
 `eval` requires `Levels.HighImmortal`, which is the source's own `IMMORTAL`
@@ -227,7 +267,7 @@ character, so running its C# beside the loop rather than inside it produced two
 sets of mutations with no defined order between them: the operator could not tell
 whether a repair landed before or after the pulse that overwrote it. A
 submission that blocks now costs a pulse on either path, which is the rule in
-section 7 and not a property of the entry point.
+section 8 and not a property of the entry point.
 
 Three things keep the model from leaking:
 
@@ -241,18 +281,20 @@ interleave the other's state.
 
 ## 4. Ambient globals
 
+Four names are bound to every submission, and nothing else is in scope by name:
+
 | Global | Type | Purpose |
 | --- | --- | --- |
 | `World` | `MudWorld` | Rooms, characters, objects, area list, clock, and weather |
-| `Self` | `Character?` | The operator's character when the session has one; null otherwise |
+| `Self` | `Character?` | The operator's character. Never null on a socket session, because a session is opened as one |
 | `Dump(object?)` | `void` | Pretty-print an object graph to the session's output |
 | `Announce(string)` | `void` | Send a line to the staff channel |
 
 `Self` is a live reference, not a copy, so a submission reads the character as it
 is rather than a snapshot of it. It is read from the host on every call, so an
-owner that attaches a character later changes what the next submission sees; a
-TCP session starts with null and keeps it unless its owner attaches one. Writing
-through it is a mutation, and section 3.1 says which entry point makes that safe.
+owner that attaches a character later changes what the next submission sees. A
+socket session is attached at login, which is why every recipe in section 6 can
+start from `Self`, and an `eval` session has the character who typed it.
 
 `Dump` stops at three levels of nesting, twenty-four items per collection, two
 hundred lines, and two hundred and forty characters per line, and it prints
@@ -265,54 +307,832 @@ printed as an exception line rather than failing the submission.
 attached the line joins the session's own output instead of disappearing, so a
 diagnostic that announced itself never goes silent.
 
-## 5. Diagnostic one-liners
+## 5. What a session can name
 
-Player and world inspection:
+A submission is C# in a script that has four ambient names, a fixed set of
+imports, and three assemblies it can reach. Everything else needs a `using` line,
+and anything in a fourth assembly is not reachable at all. This section is the
+whole of that surface, so a compile error is usually answered here rather than by
+guessing at a member name.
+
+### 5.1 Imports that are already there
+
+`System`, `System.Collections.Generic`, `System.Linq`, `RotMud.Core.Affects`,
+`RotMud.Core.Combat`, `RotMud.Core.Dice`, `RotMud.Core.Domain`,
+`RotMud.Core.Flags`, `RotMud.Core.Money`, `RotMud.Core.Progression`,
+`RotMud.Core.Serialization`, and `RotMud.Scripting.Repl`.
+
+The referenced assemblies are the core library, `System.Linq`, `RotMud.Core`,
+`RotMud.IO`, and `RotMud.Scripting`. Everything in `RotMud.Core` is therefore
+reachable, and most of it is already imported. These need one line each, and a
+`using` lasts for the rest of the session:
+
+| To reach | Type |
+| --- | --- |
+| `AreaReset`, `AreaUpdate` | `using RotMud.Core.Resets;` |
+| `MobileUpdate` | `using RotMud.Core.Mobiles;` |
+| `ShopPricing` | `using RotMud.Core.Commerce;` |
+| `Dispel`, `SpellSave` | `using RotMud.Core.Magic;` |
+| `AreaLoader`, `AreaSpanLexer` | `using RotMud.IO.Area;` |
+| `AnsiParser`, `AnsiPalette` | `using RotMud.Core.Ansi;` |
+| `NoteKind`, `NoteBook` | `using RotMud.Core.Domain.Notes;` |
+
+The commands themselves (`Fight`, `Spells`, `CastCommand`, the OLC editors) are in
+`RotMud.Commands`, which is a different assembly: see section 5.10.
+
+### 5.2 `MudWorld`
+
+| Member | What it gives you |
+| --- | --- |
+| `Areas`, `Rooms`, `Characters`, `GameObjects` | Read-only lists of the live objects. `Characters` holds mobiles too |
+| `GetRoom(vnum)`, `TryGetRoom(vnum, out room)` | A room by vnum |
+| `GetAreaForVnum(vnum)` | The area whose range covers a vnum |
+| `GetMobilePrototype(vnum)`, `GetObjectPrototype(vnum)` | The `#MOBILES` or `#OBJECTS` record, not a live instance |
+| `GetShop(keeperVnum)` | A `ShopData`, or null |
+| `CountMobiles(vnum)`, `CountObjects(vnum)` | Live instance counts, which is what `#RESETS` limits read |
+| `MobilePrototypeCount`, `ObjectPrototypeCount`, `ShopCount` | How much the corpus loaded |
+| `Time`, `Weather`, `Sunlight`, `BootTime`, `NowSeconds`, `Clock` | The clock and the sky |
+| `GlobalQuest`, `PeakPlayers`, `IsPm`, `ChainRoom` | World flags |
+| `Boards`, `Wizards`, `Songs`, `Channel`, `Mayor` | Notes, the wizlist, the jukebox, and the mayor's route |
+| `Diagnostics`, `Helps`, `Socials`, `Programs` | Load-time warnings, the help index, the socials, and the mob program resolver |
+| `FollowersOf(leader)` | The characters following somebody |
+| `AddCharacter`, `RemoveCharacter`, `AddGameObject`, `RemoveGameObject`, `AddRoom`, `AddMobile`, `AddObject`, `AddArea`, `AddShop`, `RemoveShop` | The mutation surface, on the pulse |
+| `EnqueueAction(action)`, `DrainActions(count)`, `PendingActionCount` | The action queue itself |
+| `NewCharacterId()` | The next runtime character id |
+
+Three lookups, which is what most recipes need:
 
 ```csharp
-World.Characters.Count
-World.Characters.Select(p => new { p.Name, p.Level, Room = p.InRoom?.Name }).ToList()
-Self!.InRoom!.Name
+World.GetRoom(3001)?.Name                                // the temple, by vnum
+World.GetAreaForVnum(3001)?.Name                          // the area that owns it
+World.Characters.Where(c => c.IsNpc && c.Name.Contains("guard")).ToList()   // live bodies
+```
+
+### 5.3 `Character`
+
+| Group | Members |
+| --- | --- |
+| Identity | `Id`, `Name`, `Level`, `Trust`, `Class`, `Race`, `Sex`, `TrueSex`, `Position`, `DefaultPosition`, `Size`, `Material`, `Clan`, `Clead`, `Invited`, `Tier`, `Security`, `GhostLevel`, `InvisLevel`, `IncogLevel` |
+| Vitals and meters | `Vitals` (`Hit`, `MaxHit`, `Mana`, `MaxMana`, `Move`, `MaxMove`, `Stun`, `IsStunned`), `Conditions`, `Wimpy`, `SavingThrow`, `HitRoll`, `DamRoll`, `Damage`, `ArmorClass`, `Alignment`, `Experience`, `QuestPoints`, `Practice`, `Train`, `CreationPoints` |
+| Skills and stats | `Learned`, `GetLearned(skill)`, `SetLearned(skill, value)`, `KnowsSkill(skill)`, `KnownGroups`, `KnowsGroup`, `LearnGroup`, `ForgetGroup`, `GetCurrentStat(stat)`, `GetMaximumTrain(stat)`, `PermStats`, `ModStats` |
+| Flag vectors | `Act`, `AffectedBy`, `ShieldedBy`, `Comm`, `Wiznet`, `Immunity`, `Resistance`, `Vulnerability`, `Form`, `Parts`, `Offense` |
+| Affects | `Affects`, the live list, plus `AffectEngine` in section 5.9 |
+| Fight and state | `Fighting`, `StartFighting(victim)`, `StopFighting()`, `Wait`, `Daze`, `Timer`, `Hastimer`, `Attacker`, `IsAwake` |
+| Place | `InRoom`, `WasInRoom`, `NextInRoom`, `On`, `MoveToRoom(room)`, `LeaveRoom()`, `Master`, `Leader`, `Pet`, `Reply` |
+| Belongings | `Carrying`, `GetEquipment(slot)`, `Wear(item, slot)`, `Unwear(item)`, `CanUse(item)`, `AddCarried(item)`, `RemoveCarried(item)`, `CarryNumber`, `CarryWeight`, `CarryCapacityNumber`, `CarryCapacityWeight` |
+| Display | `ShortDescription`, `LongDescription`, `Description`, `Title`, `WhoDescription`, `Prompt`, `Prefix`, `Color`, `ChannelColours`, `Lines`, `Aliases`, `Forgotten` |
+| Time | `Played`, `Logon`, `LastLevel` |
+| Traces and bookkeeping | `TrackFrom`, `TrackTo`, `RecordTrack(fromVnum, toVnum, flying)`, `Dupes`, `NoteReadStamps`, `DraftNote`, `Wedpost`, `ConfirmDelete`, `ConfirmReroll`, `BamfIn`, `BamfOut`, `GotoPoint`, `ProgTarget`, `ProgDelay` |
+| Shape | `IsNpc`, `IsImmortal`, `Prototype` (the `MobileData` a mobile was cloned from), `Character.FromPrototype(prototype, id)` |
+
+`Vitals` is a `ref` property, so `Self!.Vitals.Hit = 100` writes through to the
+character. `Position` and `DefaultPosition` take `Positions` constants, and
+`IsAwake` is `Position > Positions.Sleeping`.
+
+### 5.4 `Room` and `Exit`
+
+| Member | Notes |
+| --- | --- |
+| `Vnum`, `Name`, `Area`, `Prototype` | `Prototype` is the `RoomData` record, which is where the description and the sector live |
+| `Flags`, `Light` | The runtime room flags and the current light count |
+| `People`, `Contents` | Heads of two singly linked lists (`NextInRoom`, `NextContent`) |
+| `Exits` | Twelve `Exit?` slots, indexed by `Directions` |
+| `AddCharacter`, `RemoveCharacter`, `AddObject`, `RemoveObject` | Membership, on the pulse |
+
+`RoomData` carries `Name`, `Description`, `Flags`, `SectorType`, `HealRate`,
+`ManaRate`, `Clan`, `Owner`, `ExtraDescriptions`, `Resets`, and `Exits` as
+`DoorData?[]`. Its `Vnum` is `init` only; everything else is editable.
+
+`People` and `Contents` are heads, not collections, so neither can be queried
+with LINQ or indexed. Section 6.4 walks them.
+
+`Exit` carries `Direction`, `ToRoom`, `Flags`, `ResetFlags`, `IsDoor`, `Key`, and
+`Prototype` (the `DoorData`). `ToRoom` is the live link, so pointing it somewhere
+else is how an exit is repaired.
+
+### 5.5 `GameObject`
+
+| Group | Members |
+| --- | --- |
+| Identity | `Vnum`, `Prototype`, `ItemType`, `Keywords`, `ShortDescription`, `Description`, `Level`, `Weight`, `Cost`, `Value` (five slots), `Timer` |
+| Flags | `ExtraFlags`, `WearFlags`, `WearLoc`, `Enchanted`, `Clan`, `Class`, `Owner`, `Killer` |
+| Contents | `Contents`, `NextContent`, `InObject`, `On`, `CarriedBy`, `InRoom` |
+| Queries | `IsTakeable`, `ContentsCount`, `TotalWeight`, `TrueWeight`, `TotalNumber`, `CountUsers()` |
+| Movement | `Detach()`, `MoveToRoom(room)`, `MoveToCharacter(owner)`, `MoveInto(container)`, `AddContent(item)`, `RemoveContent(item)`, `GameObject.FromPrototype(prototype)` |
+| Text and affects | `ExtraDescriptions`, `Affects`, plus `AffectEngine` in section 5.9 |
+
+`Value` is a live `int[]`, so `item.Value[0] = 5` edits the instance. The
+prototype's own slots are `ObjectData.Value`, which is what a reset clones.
+
+### 5.6 Areas and prototypes
+
+| Type | Members |
+| --- | --- |
+| `Area` | `Vnum`, `Name`, `Header`, `MinVnum`, `MaxVnum`, `Contains(vnum)`, `Mobiles`, `Objects`, `Rooms`, `Shops`, `MobProgs`, `Specials`, `Helps`, `Socials`, `Age`, `PlayerCount`, `IsEmpty`, `Changed`, `Added` |
+| `MobileData` | `Vnum`, `PlayerName`, `ShortDescription`, `LongDescription`, `Description`, `Race`, `Act`, `AffectedBy`, `ShieldedBy`, `Alignment`, `Group`, `Level`, `HitRoll`, `Hit`, `Mana`, `Damage` (dice), `ArmorClass`, `Offense`, `Immunity`, `Resistance`, `Vulnerability`, `Form`, `Parts`, `Size`, `Material`, `Wealth`, `StartPosition`, `DefaultPosition`, `Sex`, `SpecFun`, `MobProgFlags`, `MobProgs`, `DeathDescription`, `SayDescription`, `Killed` |
+| `ObjectData` | `Vnum`, `Name`, `ShortDescription`, `Description`, `Material`, `ItemType`, `ExtraFlags`, `WearFlags`, `Value`, `Level`, `Weight`, `Cost`, `Condition`, `Affects`, `ExtraDescriptions`, `Clan`, `Class` |
+
+Editing a prototype changes what the next reset spawns and nothing that is
+already alive. Editing the live instance changes what is in play until the area
+repopulates. That difference is the whole of section 6.2.
+
+### 5.7 Flag vectors, and how the packed ones read
+
+`Act` is the packed `char_data.act` field. A player holds `PlayerFlags` bits
+there and a mobile holds `ActFlags` bits, so the enum you read depends on
+`IsNpc`. `AffectedBy` holds `AFF_*` bits, `ShieldedBy` holds the `SHD_*` bits that
+ROT moved out of it, and `Comm` holds `COMM_*` bits. Invisibility is a shield in
+ROT 1.4, not an affect: there is no `AffectedBy.Invisible`, and the spell sets
+`ShieldFlags.Invisible`.
+
+`Act` is typed `ActFlags`, so a player bit has to be cast to it before it is read
+or written. `Enum.HasFlag` also refuses a different enum type, which is a
+runtime `ArgumentException` rather than a compile error:
+
+```csharp
+var mob = World.Characters.First(c => c.IsNpc);
+
+Self!.Act.HasFlag((ActFlags)PlayerFlags.HolyLight)
+mob.Act.HasFlag(ActFlags.Aggressive)
+Self!.Act |= (ActFlags)PlayerFlags.AutoAssist;
+Self!.Act &= ~(ActFlags)PlayerFlags.AutoAssist;
+```
+
+| Vector | Names |
+| --- | --- |
+| `PlayerFlags` | `IsNpc`, `Colour`, `AutoAssist`, `AutoExit`, `AutoLoot`, `AutoSac`, `AutoGold`, `AutoSplit`, `NoTran`, `AutoPeek`, `NoRestore`, `NoTitle`, `HolyLight`, `CanLoot`, `NoSummon`, `NoFollow`, `Permit`, `Log`, `Deny`, `Freeze`, `Twit`, `Key`, `NoClan`, `Reroll`, `Married`, `SetTitle`, `Loner` |
+| `ActFlags` | `IsNpc`, `Sentinel`, `Scavenger`, `Key`, `Ranger`, `Aggressive`, `StayArea`, `Wimpy`, `Pet`, `Train`, `Practice`, `Druid`, `NoBody`, `NoBodyDrop`, `Undead`, `Vampire`, `Cleric`, `Mage`, `Thief`, `Warrior`, `NoAlign`, `NoPurge`, `Outdoors`, `IsSatan`, `Indoors`, `IsPriest`, `IsHealer`, `Gain`, `UpdateAlways`, `IsChanger` |
+| `AffectedBy` | `Blind`, `DetectEvil`, `DetectInvis`, `DetectMagic`, `DetectHidden`, `DetectGood`, `FaerieFire`, `Infrared`, `Curse`, `FarSight`, `Poison`, `Sneak`, `Hide`, `Sleep`, `Charm`, `Flying`, `PassDoor`, `Haste`, `Calm`, `Plague`, `Weaken`, `DarkVision`, `Berserk`, `Swim`, `Regeneration`, `Slow` |
+| `ShieldFlags` | `ProtectVoodoo`, `Invisible`, `Ice`, `Fire`, `Shock`, `Sanctuary`, `ProtectEvil`, `ProtectGood` |
+| `RoomFlags` | `Dark`, `NoMob`, `Indoors`, `Private`, `Safe`, `Solitary`, `PetShop`, `NoRecall`, `ImpOnly`, `GodsOnly`, `HeroesOnly`, `NewbiesOnly`, `Law`, `Nowhere`, `Locked` |
+| `ExitFlags` | `IsDoor`, `Closed`, `Locked`, `PickProof`, `NoPass`, `Easy`, `Hard`, `Infuriating`, `NoClose`, `NoLock` |
+| `ExtraFlags` | `Glow`, `Hum`, `Dark`, `Lock`, `Evil`, `Invis`, `Magic`, `NoDrop`, `Bless`, `AntiGood`, `AntiEvil`, `AntiNeutral`, `NoRemove`, `Inventory`, `NoPurge`, `RotDeath`, `VisDeath`, `NoSac`, `NonMetal`, `NoLocate`, `MeltDrop`, `HadTimer`, `SellExtract`, `BurnProof`, `NoUncurse`, `Quest`, `Forced`, `QuestPoint` |
+| `WearFlags` | `Take`, `WearFinger`, `WearNeck`, `WearBody`, `WearHead`, `WearLegs`, `WearFeet`, `WearHands`, `WearArms`, `WearShield`, `WearAbout`, `WearWaist`, `WearWrist`, `Wield`, `Hold`, `NoSac`, `WearFloat`, `WearFace` |
+| `CommFlags` | `Quiet`, `Deaf`, `NoWiz`, `NoOoc`, `NoGossip`, `NoAsk`, `NoMusic`, `NoClan`, `NoQuote`, `ShoutsOff`, `TrueTrust`, `Compact`, `Brief`, `Prompt`, `Combine`, `TelnetGa`, `ShowAffects`, `NoGrats`, `Wiped`, `NoEmote`, `NoShout`, `NoTell`, `NoChannels`, `NoCGossip`, `SnoopProof`, `Afk`, `Long`, `Store`, `NoQGossip`, `NoSocial`, `NoAnnounce` |
+| `WiznetFlags` | `On`, `Ticks`, `Logins`, `Sites`, `Links`, `Deaths`, `Resets`, `MobDeaths`, `Flags`, `Penalties`, `Saccing`, `Levels`, `Secure`, `Switches`, `Snoops`, `Restore`, `Load`, `Newbie`, `Prefix`, `Spam` |
+
+Every flag enum can list itself, which is the fastest way to check a name that
+this table has fallen behind on:
+
+```csharp
+Enum.GetNames(typeof(RoomFlags))
+```
+
+Writing a vector takes the ordinary operators, and clearing a bit is `&= ~`:
+
+```csharp
+var mob = World.Characters.First(c => c.IsNpc);
+
+mob.Act &= ~ActFlags.Aggressive;
+Self!.AffectedBy &= ~(AffectedBy.Hide | AffectedBy.Sneak);
+Self!.ShieldedBy &= ~ShieldFlags.Invisible;
+
+mob.Act.HasFlag(ActFlags.Aggressive)
+```
+
+### 5.8 Constants and tables
+
+| Table | Values |
+| --- | --- |
+| `Levels` | `MaxLevel` 110, `Hero` 101, `Immortal` 102, `Knight` 103, `Demi` 104, `HighImmortal` 105, `God` 106, `Deity` 107, `Supreme` 108, `Creator` 109, `Implementor` 110, `MaxClass` 14, `TierClassMinimum` 7 |
+| `Positions` | `Dead` 0, `Mortal` 1, `Incap` 2, `Stunned` 3, `Sleeping` 4, `Resting` 5, `Sitting` 6, `Fighting` 7, `Standing` 8 |
+| `Sectors` | `Inside`, `City`, `Field`, `Forest`, `Hills`, `Mountain`, `WaterSwim`, `WaterNoSwim`, `Air`, `Desert` |
+| `Directions` | `North` 0, `East` 1, `South` 2, `West` 3, `Up` 4, `Down` 5, and `Count` 12 because slots 6 to 11 repeat for the evil-aligned underground variants |
+| `Stats` | `Strength` 0, `Intelligence` 1, `Wisdom` 2, `Dexterity` 3, `Constitution` 4, `Minimum` 3, `Maximum` 25, `Default` 13 |
+| `Conditions` | `Drunk` 0, `Full` 1, `Thirst` 2, `Hunger` 3, `Maximum` 48 |
+| `ItemTypes` | `Light`, `Scroll`, `Wand`, `Staff`, `Weapon`, `Treasure`, `Armor`, `Potion`, `Clothing`, `Furniture`, `Trash`, `Container`, `DrinkContainer`, `Key`, `Food`, `Money`, `Boat`, `CorpseNpc`, `CorpsePlayer`, `Fountain`, `Pill`, `Map`, `Portal`, `WarpStone`, `Jukebox`, `Gem`, `Jewelry`, `DemonStone`, `Exit`, `Pit` |
+| `Sunlight` | `Dark`, `Dawn`, `Day`, `Dusk` |
+| `Sky` | `Cloudless`, `Cloudy`, `Raining`, `Lightning` |
+| `ObjectVnums` | `CorpseNpc` 10, `CorpsePlayer` 11, `Portal` 25, `Voodoo` 51, `QuestSign` 1118, `Pit` 3010, `GemPouch` 3383, `Potion` 3384, `Scroll` 3385, `SchoolSword` 3702, and the rest of the school kit |
+| `RoomVnums` | `Limbo`, `Corner`, `Temple`, `TempleEvil`, `Altar`, `Pit` |
+| `PulseConstants` | `PulsesPerSecond` 4, `PulseMilliseconds` 250, `PulseViolence` 12, `PulseMobile` 16, `PulseMusic` 24, `PulseTick` 240, `PulseArea` 480 |
+| `Currency` | `SilverPerGold` 100, `GoldPerPlatinum` 100, `SilverPerPlatinum` 10000, `MaxPlatinum` 50000, and `FromSilver`, `Normalize`, `Add`, `Subtract`, `CanAfford`, `TotalSilver`, `CarryWeight` |
+| `ClassTable` | `NameOf`, `ShortNameOf`, `Lookup(word)`, `PrimeAttribute`, `HitPointMinimum`, `HitPointMaximum`, `GainsMana`, `IsGuildRoom`, `IsForeignGuildRoom` |
+| `SkillTable` | `Lookup(word)`, `LevelOf(skill, class)`, `SlotOf(skill)`, and the `gsn_*` skill numbers the combat code uses |
+| `GroupTable`, `RaceTable` | Name and rating lookups for the training and creation paths |
+
+`SkillTable.Lookup` is how a recipe names a skill without memorising its index,
+which is what the affect helpers in section 5.9 expect:
+
+```csharp
+SkillTable.Lookup("poison")
+SkillTable.Lookup("sanctuary")
+```
+
+### 5.9 Helpers worth knowing
+
+| Helper | What it does |
+| --- | --- |
+| `AffectEngine.Find(character, skill)`, `IsAffected(character, skill)` | The `Affect` on a character for one skill, or null |
+| `AffectEngine.Strip(character, skill)` | Removes that skill's affects and unapplies them. Returns how many went |
+| `AffectEngine.Add(character, affect)`, `Join(character, affect)`, `Remove(character, affect)` | Applies, refreshes, or removes one effect |
+| `AffectEngine.AddToObject(item, affect)`, `RemoveFromObject(item, affect)`, `FindOnObject(item, skill)` | The same for an object |
+| `AreaReset.ResetArea(world, area, random)`, `ResetRoom(world, room, random)` | One repop, on demand |
+| `AreaUpdate.Tick(world, random)` | The `area_update` pass the pulse schedules; an audit tool rather than a repair |
+| `MoneyFactory.Create(world, currency)`, `ValueOf(item)` | Builds the right coin or pile object for an amount, or reads one |
+| `Dump`, `Announce` | Section 4 |
+
+`Affect` itself is the record an `AffectEngine` call takes: `Where` and `Type` are
+required, and `Level`, `Duration`, `Location`, `Modifier`, and `BitVector` are
+the rest. Building one by hand is rare; stripping and listing are the common
+operations.
+
+### 5.10 What is out of reach, and what to do instead
+
+| Out of reach | Why | Do this instead |
+| --- | --- | --- |
+| Verbs (`kill`, `cast`, `goto`, `asave`) | They live in `RotMud.Commands`, a fourth assembly the script does not reference | Change the model directly: `MoveToRoom` instead of `goto`, `AddCarried` instead of `give` |
+| `Fight`, `Spells`, `Damage` | Same assembly | Use `Character.StartFighting`, `StopFighting`, and the vitals |
+| The OLC editors and the mob statement library | Same assembly | Section 6 edits the same records the editors write |
+| The transport (`DescriptorData`, `IConnectionDirectory`) | `RotMud.Server` | Nothing: a session cannot close another connection or see a snoop |
+| Persistence (`CharacterSaver`, `CharacterRepository`) | `RotMud.Server` | Let the autosave run, or have the player `save`; a session write is picked up by the next snapshot |
+
+The rule behind the table is that the session repairs state. Anything that is a
+verb with its own lag, messages, and refusals stays in the game, and section 8
+explains why a mutation that fights the pulse loses.
+
+A session also has no file access and no process control of its own: the
+referenced assemblies carry no `System.IO` facade and no `System.Diagnostics`, so
+`using System.IO;` does not compile.
+
+## 6. Recipes
+
+Each block below is one submission, meant to be pasted rather than retyped, and
+each stands alone: nothing depends on a variable defined in an earlier block, so
+a block can be read straight out of this file into a session. A block that ends
+in an expression prints that value, which is how the recipes show their result.
+
+Two habits make them safe. Read first (`Dump`, or a filter that prints), then
+write. And remember that a write is live in the running world: it is picked up by
+the next autosave or by the player's next `save`, and it fights any reset handler
+that owns the same field, which section 8 explains.
+
+Every recipe works the same way from either account. With an immortal character
+you sign in as that character and `Self` is them:
+
+```
+nc 127.0.0.1 4040
+Name: Tester
+Password: ********
+```
+
+With the development `admin` account (section 2.1.1) you sign in as `admin` and
+`Self` is a transient Implementor in the start room:
+
+```
+nc 127.0.0.1 4040
+Name: admin
+Password: ********
+```
+
+The account only changes who the session belongs to. The repair happens to
+whichever character the recipe names, so a recipe that begins `Self!` is "the
+character I am signed in as" and a recipe that looks a player up by name is
+"somebody else". Where a recipe names a player, bind the character once and reuse
+it:
+
+```csharp
+Character p = Self!;      // or: World.Characters.First(c => !c.IsNpc && c.Name == "Tester");
+p.Name
+```
+
+### 6.1 Getting your bearings
+
+Who am I, and where am I?
+
+```csharp
+new { Self!.Name, Self!.Level, Room = Self!.InRoom?.Vnum, Where = Self!.InRoom?.Name }
+```
+
+What is loaded, and what is alive right now?
+
+```csharp
+new { Areas = World.Areas.Count, Rooms = World.Rooms.Count, Bodies = World.Characters.Count, Objects = World.GameObjects.Count }
+```
+
+Find a thing by name or keyword. Mobiles and players share one list, and a mobile
+carries its whole keyword list in `Name`, so `Contains` finds it:
+
+```csharp
+World.Characters.Where(c => c.Name.Contains("guard")).Select(c => new { c.Name, c.Level, Room = c.InRoom?.Vnum }).ToList()
+```
+
+Read a record without guessing at its shape. `Dump` is the fastest documentation
+in the system, because it prints what the running object actually holds:
+
+```csharp
 Dump(Self)
-Dump(Self!.Vitals)
 ```
 
-Repair and hot-edit:
+### 6.2 Character issues
+
+**A fight that will not end.** `StopFighting` clears one side of the bout, so a
+stuck fight needs both, or the opponent keeps pointing at a character who is no
+longer fighting:
 
 ```csharp
-Self!.Vitals.Hit = Self.Vitals.MaxHit
-Self!.Vitals.Mana = Self.Vitals.MaxMana
-Self!.Vitals.Stun = 0
-Self!.Level
+Character p = Self!;
+Character? opponent = p.Fighting;
+
+p.StopFighting();
+opponent?.StopFighting();       // both sides, or one keeps the other as its opponent
+
+p.Position
 ```
 
-Finding problems:
+That also restores the default position and clears the stun counter. If the fight
+is between two other people, bind `p` to one of them and repeat for the other.
+
+**Vitals wedged at zero, or a stun that never expires.** These are the four
+numbers the prompt reads:
 
 ```csharp
-World.Characters.Where(c => c.Fighting is not null && c.InRoom is null).ToList()
-World.Rooms.Where(r => r.Vnum == 3001).ToList()
-Dump(World.GetRoom(3001))
-World.Characters.Where(c => c.Name == "guard").ToList()
+Self!.Vitals.Hit = Self!.Vitals.MaxHit;
+Self!.Vitals.Mana = Self!.Vitals.MaxMana;
+Self!.Vitals.Move = Self!.Vitals.MaxMove;
+Self!.Vitals.Stun = 0;
+Self!.Position = Positions.Standing;
+
+new { Hit = Self!.Vitals.Hit, Mana = Self.Vitals.Mana, Move = Self.Vitals.Move, Stun = Self.Vitals.Stun }
 ```
 
-World state:
+**A body left out of the world.** A link-dead character that never came back has
+no room, and every command that reads `InRoom` will leak a null or throw. The
+void timer parks such a body in limbo and remembers where it came from:
 
 ```csharp
-World.Time.Hour
-World.Weather.Sky
-World.Sunlight
-World.PeakPlayers
+World.Characters.Where(c => c.InRoom is null).Select(c => new { c.Name, c.IsNpc, Was = c.WasInRoom?.Vnum }).ToList()
 ```
 
-The member names above are the ones `MudWorld`, `Room`, and `Character` carry
-today. `World.Characters` is every character, players and mobiles alike; there is
-no separate player list, so filter on `c.Act.HasFlag(ActFlags.IsNpc)` to tell
-them apart. `Room.People` is the head of a linked list rather than a collection,
-which is why the examples read `InRoom.Name` rather than walking occupants, and
-there is no pulse counter on the world: the scheduler lives in the game loop.
-When a name here is stale, `Dump(World)` is the source of truth in a live session.
+```csharp
+Character? lost = World.Characters.FirstOrDefault(c => !c.IsNpc && c.InRoom is null);
+Room? home = lost?.WasInRoom ?? World.GetRoom(3001);
 
-## 6. The in-game `eval` command
+lost?.MoveToRoom(home!)
+lost?.InRoom?.Vnum
+```
+
+**Affects that will not clear.** Poison, plague, a curse, or an invisibility that
+outlives its spell are all one operation, and `Strip` unapplies the modifiers as
+well as removing the record:
+
+```csharp
+int poison = SkillTable.Lookup("poison");
+
+AffectEngine.IsAffected(Self!, poison)
+AffectEngine.Strip(Self!, poison)
+Self!.AffectedBy
+```
+
+The same shape clears anything else, and `AffectEngine.Find` shows the affect
+itself when the flags alone are not enough:
+
+```csharp
+int curse = SkillTable.Lookup("curse");
+
+AffectEngine.Find(Self!, curse)
+AffectEngine.Strip(Self!, curse)
+```
+
+**Invisible, hidden, or sneaking with nothing to thank for it.** ROT 1.4 keeps
+invisibility in the shield vector (`SHD_INVISIBLE`) rather than in `affected_by`,
+so there are three places to clear and a wizinvis level that is the fourth:
+
+```csharp
+Self!.AffectedBy &= ~(AffectedBy.Hide | AffectedBy.Sneak);
+Self!.ShieldedBy &= ~ShieldFlags.Invisible;
+Self!.InvisLevel = 0;
+Self!.IncogLevel = 0;
+
+new { Affected = Self!.AffectedBy, Shields = Self.ShieldedBy, Invis = Self.InvisLevel }
+```
+
+**A ghost that cannot be seen or un-ghosted.** `GhostLevel` is the mist, and it
+is separate from invisibility, which is why both have to be zero:
+
+```csharp
+Self!.GhostLevel = 0;
+Self!.InvisLevel = 0;
+
+Self!.GhostLevel
+```
+
+**Level, experience, and trust.** A lost level is three fields, because a level,
+the experience toward the next one, and a trust override are independent:
+
+```csharp
+Character p = Self!;
+
+p.Level = Levels.Hero;
+p.Experience = 0;
+p.Trust = 0;
+
+new { p.Level, p.Experience, p.Trust }
+```
+
+`Trusts` above `Levels.MaxLevel` are only honoured with `CommFlags.TrueTrust`
+set, which is the `COMM_TRUE_TRUST` rule in `get_trust`. The resolution itself
+lives in the command layer, so a session can set the two fields and read them
+back but cannot ask what the interpreter would make of them:
+
+```csharp
+Self!.Trust = Levels.Immortal;
+Self!.Comm |= CommFlags.TrueTrust;
+
+new { Self!.Trust, Self!.Comm }
+```
+
+**Hunger, thirst, and a wimpy threshold that reset.** All three are per-person
+settings with no command that resets them:
+
+```csharp
+Self!.Conditions[Conditions.Hunger] = Conditions.Maximum;
+Self!.Conditions[Conditions.Thirst] = Conditions.Maximum;
+Self!.Conditions[Conditions.Drunk] = 0;
+Self!.Wimpy = 0;
+
+Self!.Conditions
+```
+
+**Money that a crash ate.** Coins are objects, so a purse is rebuilt by creating
+the right pile and handing it over:
+
+```csharp
+GameObject? coins = MoneyFactory.Create(World, Currency.FromSilver(1500));
+
+if (coins is not null) {
+    Self!.AddCarried(coins);
+}
+
+Self!.Carrying?.ShortDescription
+```
+
+**Practice and training sessions.** These are plain counters, and a character
+created before a table change often needs one of them topped up:
+
+```csharp
+Self!.Practice += 10;
+Self!.Train += 2;
+
+new { Self!.Practice, Self!.Train }
+```
+
+**A prompt or a pager setting with no way back.** Both are fields, and the
+prompt tokens are the ones in `docs/reference/ansi-and-prompt.md`:
+
+```csharp
+Self!.Prompt = "<%dhp %mm %vmv> ";
+Self!.Lines = PageLengths.Default;
+Self!.Prefix = "";
+
+new { Self!.Prompt, Self!.Lines }
+```
+
+### 6.3 Mobile issues
+
+**A mobile that attacks everything in sight.** The flag is on the live body and,
+separately, on the prototype that each reset clones:
+
+```csharp
+Character? mob = World.Characters.FirstOrDefault(c => c.IsNpc && c.Name.Contains("guard"));
+
+if (mob is not null) {
+    mob.Act &= ~ActFlags.Aggressive;
+}
+
+mob?.Act.HasFlag(ActFlags.Aggressive)
+```
+
+**Fixing it for good.** The live body is replaced at the next repop, so a
+permanent repair edits the prototype. That changes what future resets spawn and
+nothing that is already alive:
+
+```csharp
+MobileData? proto = World.Characters.FirstOrDefault(c => c.IsNpc)?.Prototype;
+
+if (proto is not null) {
+    proto.Act &= ~ActFlags.Aggressive;
+    proto.Level = 10;
+}
+
+proto?.Level
+```
+
+**Too many copies of one mobile.** The reset limit is enforced against live
+counts, so a pile-up is both a symptom and a reason the area stops spawning.
+Prune from a copy of the list, never from the live one:
+
+```csharp
+List<Character> guards = World.Characters.Where(c => c.IsNpc && c.Name.Contains("guard")).ToList();
+
+guards.Count
+```
+
+```csharp
+List<Character> guards = World.Characters.Where(c => c.IsNpc && c.Name.Contains("guard")).ToList();
+
+foreach (Character extra in guards.Skip(1)) {
+    extra.StopFighting();
+    extra.LeaveRoom();
+    World.RemoveCharacter(extra);
+}
+
+World.Characters.Count(c => c.IsNpc && c.Name.Contains("guard"))
+```
+
+`Skip(1)` keeps the oldest. Removing a body does not touch what it was carrying,
+which is deliberate: a mobile that dropped its loot before being removed leaves
+it on the floor, and one that did not takes it with it.
+
+**A mobile in the wrong room.** Movement is one call, and it fixes the room
+lists on both sides:
+
+```csharp
+Character? mob = World.Characters.FirstOrDefault(c => c.IsNpc && c.Name.Contains("guard"));
+Room? home = World.GetRoom(3001);
+
+mob?.MoveToRoom(home!)
+mob?.InRoom?.Vnum
+```
+
+**Replacing one that is missing.** A reset spawns from the prototype, and a
+hand-spawned copy is the same shape:
+
+```csharp
+MobileData? proto = World.Characters.FirstOrDefault(c => c.IsNpc)?.Prototype;
+
+if (proto is not null) {
+    Character copy = Character.FromPrototype(proto, World.NewCharacterId());
+    World.AddCharacter(copy);
+    World.GetRoom(3001)!.AddCharacter(copy);
+}
+
+World.Characters.Count
+```
+
+**The wrong special procedure.** `SpecFun` is on the prototype, and
+`SpecFun.None` clears it. The table itself is `SpecProcs` in the command layer,
+which a session cannot call, so this is a repair and not a test:
+
+```csharp
+Character? mob = World.Characters.FirstOrDefault(c => c.IsNpc);
+
+mob?.Prototype?.SpecFun
+
+if (mob?.Prototype is MobileData proto) {
+    proto.SpecFun = SpecFun.None;
+}
+
+mob?.Prototype?.SpecFun
+```
+
+**MobProg bindings, read only.** A program that misbehaves is found by its vnum
+and its trigger bits here, and edited in game with `mpedit`:
+
+```csharp
+Character? mob = World.Characters.FirstOrDefault(c => c.IsNpc);
+
+new { mob?.Prototype?.MobProgFlags, Bindings = mob?.Prototype?.MobProgs.Count }
+```
+
+**Pets and followers that outlived their master.** A pet whose master is gone
+still follows, still fights, and still counts:
+
+```csharp
+World.Characters.Where(c => c.IsNpc && c.Act.HasFlag(ActFlags.Pet)).Select(c => new { c.Name, Master = c.Master?.Name, Room = c.InRoom?.Vnum }).ToList()
+```
+
+### 6.4 Room issues
+
+**Who is standing in a room.** `People` is the head of a linked list, so there
+is nothing to run LINQ against. A single name is quicker from the world list;
+the whole room is a walk:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+List<Character> present = [];
+
+for (Character? person = room.People; person is not null; person = person.NextInRoom) {
+    present.Add(person);
+}
+
+present.Select(person => new { person.Name, person.IsNpc, person.Level }).ToList()
+```
+
+```csharp
+World.Characters.Where(c => c.InRoom?.Vnum == 3001).Select(c => new { c.Name, c.IsNpc }).ToList()
+```
+
+The world list has every body in every room, so the second form is the one to
+reach for when the room has to be found first (`c.InRoom?.Vnum == vnum`) and the
+first is the one to reach for when the room is already bound.
+
+**A room that is accidentally private, dark, or safe.** Flags are on the live
+room:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+room.Flags
+
+room.Flags &= ~(RoomFlags.Private | RoomFlags.Solitary | RoomFlags.Dark);
+room.Flags |= RoomFlags.Safe;
+
+room.Flags
+```
+
+**A sector or a regeneration rate that makes a room behave oddly.** These live on
+the prototype, which is also what the area writer saves, so a change here
+survives a repop and a save:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+room.Prototype.SectorType = Sectors.Inside;
+room.Prototype.HealRate = 100;
+room.Prototype.ManaRate = 100;
+
+new { room.Prototype.SectorType, room.Prototype.HealRate }
+```
+
+**A door that will not open, or one that should not be a door.** Door state is
+`ExitFlags` on the live exit, and the map's own reset state is `ResetFlags`:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+Exit? door = room.Exits[Directions.North];
+
+door?.IsDoor
+
+if (door is not null) {
+    door.Flags &= ~(ExitFlags.Locked | ExitFlags.Closed);
+    door.Flags |= ExitFlags.Closed;
+}
+
+door?.Flags
+```
+
+**An exit that leads nowhere, or to the wrong place.** `ToRoom` is the live link;
+a walk that lands in the wrong room is almost always this, rather than the map:
+
+```csharp
+Exit? exit = World.GetRoom(3001)?.Exits[Directions.Down];
+
+exit?.ToRoom?.Vnum
+
+if (exit is not null) {
+    exit.ToRoom = World.GetRoom(3001);
+}
+
+exit?.ToRoom?.Vnum
+```
+
+**An extra description that is wrong or missing.** `look <keyword>` reads these,
+and the list is on the prototype:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+room.Prototype.ExtraDescriptions.Select(e => e.Keywords).ToList()
+```
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+room.Prototype.ExtraDescriptions.Add(new ExtraDescription
+{
+    Keywords = "altar",
+    Description = "A plain stone altar.\n\r",
+});
+
+room.Prototype.ExtraDescriptions.Count
+```
+
+**Rubbish on the floor.** `Contents` is a linked list, so the safe shape is a
+`for` loop into a copy and then a removal pass:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+List<GameObject> junk = [];
+
+for (GameObject? item = room.Contents; item is not null; item = item.NextContent) {
+    if (item.ItemType == ItemTypes.Trash || (item.ItemType == ItemTypes.CorpseNpc && item.Timer > 0)) {
+        junk.Add(item);
+    }
+}
+
+foreach (GameObject item in junk) {
+    room.RemoveObject(item);
+    World.RemoveGameObject(item);
+}
+
+junk.Count
+```
+
+**A room that is dark with the lights on, or lit when it should not be.**
+`Light` is a count, and `RoomFlags.Dark` is a separate switch:
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+new { room.Light, room.Flags, Dark = (room.Flags & RoomFlags.Dark) != 0 }
+```
+
+```csharp
+Room room = World.GetRoom(3001)!;
+
+room.Flags &= ~RoomFlags.Dark;
+room.Light = Math.Max(room.Light, 1);
+
+new { room.Light, Dark = (room.Flags & RoomFlags.Dark) != 0 }
+```
+
+### 6.5 Area issues
+
+**Which area owns a vnum, and whether it is being reset.** `Age` counts down to
+the next repop and `PlayerCount` is what keeps an occupied area from resetting:
+
+```csharp
+Area? area = World.GetAreaForVnum(3001);
+
+new { area?.Name, area?.MinVnum, area?.MaxVnum, area?.Age, area?.PlayerCount, area?.IsEmpty }
+```
+
+**Forcing one repop.** This runs the whole `#RESETS` walk for one area, exactly
+as the pulse would, so it is the right tool after fixing a reset order and the
+wrong tool for anything a builder can do with `resets`:
+
+```csharp
+using RotMud.Core.Resets;
+
+Area? area = World.GetAreaForVnum(3001);
+
+if (area is not null) {
+    AreaReset.ResetArea(World, area, Random.Shared);
+}
+
+World.Characters.Count
+```
+
+One room rather than a whole area:
+
+```csharp
+using RotMud.Core.Resets;
+
+Room? room = World.GetRoom(3001);
+
+if (room is not null) {
+    AreaReset.ResetRoom(World, room, Random.Shared);
+}
+
+room?.Contents?.ShortDescription
+```
+
+**Shops: who trades, and on what terms.** The price, the two profit margins, and
+the opening hours are the fields the haggling path reads:
+
+```csharp
+World.Characters.Where(c => c.IsNpc && c.Prototype is not null && World.GetShop(c.Prototype.Vnum) is not null).Select(c => new { c.Name, Shop = World.GetShop(c.Prototype!.Vnum)!.Keeper }).ToList()
+```
+
+**What the corpus complained about at boot.** A load diagnostic is the only
+record of a file that half-parsed:
+
+```csharp
+World.Diagnostics.Count
+```
+
+```csharp
+World.Diagnostics.Take(10).ToList()
+```
+
+### 6.6 Audits
+
+Audits are the recipes that pay for themselves: each one is a filter that should
+return nothing, and a non-empty result names the repair.
+
+```csharp
+World.Characters.Where(c => c.InRoom is null).Select(c => new { c.Name, c.IsNpc, Was = c.WasInRoom?.Vnum }).ToList()
+```
+
+```csharp
+World.Characters.Where(c => c.Fighting is not null && c.Fighting.InRoom is null).Select(c => c.Name).ToList()
+```
+
+```csharp
+World.GameObjects.Count(o => o.InRoom is null && o.CarriedBy is null && o.InObject is null)
+```
+
+```csharp
+int vnum = World.Characters.First(c => c.IsNpc).Prototype!.Vnum;
+new { Vnum = vnum, Alive = World.CountMobiles(vnum), Prototype = World.GetMobilePrototype(vnum)?.Level }
+```
+
+```csharp
+World.Characters.Where(c => !c.IsNpc).Select(c => new { c.Name, c.Level, Room = c.InRoom?.Vnum, c.Fighting }).ToList()
+```
+
+## 7. The in-game `eval` command
 
 ```
 eval Self!.Vitals.Hit
@@ -342,7 +1162,7 @@ Rules:
    other. `:quit` has nothing to close from inside the game, so its `Exits`
    result is dropped and nothing prints.
 
-## 7. Safety rules
+## 8. Safety rules
 
 - **Never block the loop.** Both entry points run their submission inside the
   pulse step, so a submission that calls `Thread.Sleep`, makes a synchronous
@@ -375,7 +1195,7 @@ Rules:
 - **Audit.** Log the remote address, the operator character name, the attempt
   number, and the outcome at warning level for refusals. Never log the password.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -393,7 +1213,7 @@ Rules:
 | Compile succeeds but types are ambiguous | Missing `using` for the namespace | Add `using RotMud.Core.Domain;` at the top of the session |
 | REPL hangs other players | Submission performs blocking work | Restart the server if needed, then rewrite the submission to be non-blocking |
 
-## 9. Testing the REPL
+## 10. Testing the REPL
 
 - `ScriptHostTests` (36 cases, milestone 7.1): an expression returns its value,
   a definition returns nothing, state persists across submissions, `:reset`
@@ -462,6 +1282,16 @@ Rules:
   the listener, which is the queued broadcast working; the id comparison itself
   proved nothing, because the live loop is pool-hosted and migrates between
   pulses, which is why the affinity claims live in the unit tests.
+- Guide sweep (2026-11-02): every `csharp` block in this file, fifty-three of
+  them, was pasted into a session on a server holding the full corpus, one line at
+  a time, and checked for a compile error, a thrown exception, or a missing
+  prompt. Sixteen failed the first time and the fixes are in the document, not in
+  a note: `Act` is typed `ActFlags`, so a player bit has to be cast before
+  `HasFlag` or `|=` and `HasFlag` throws at runtime on a different enum; there is
+  no `AffectedBy.Invisible`, because invisibility is a shield in ROT 1.4; an
+  anonymous type cannot repeat a member name; and nine blocks opened a brace or a
+  method chain on its own line, which the session compiles one line at a time.
+  That last finding became the rule in section 2.2.1.
 
 ## Related
 

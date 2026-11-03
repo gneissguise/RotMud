@@ -872,6 +872,13 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The REPL guide is a reference and a cookbook now, not only a contract. It lists every name a
+  submission can reach (the four ambient globals, the imports that are already there, and
+  `MudWorld`, `Character`, `Room`, `Exit`, `GameObject`, the area and prototype records, every flag
+  vector, and the constant tables), says what is deliberately out of reach and what to do instead,
+  and then walks through repairs for characters, mobiles, rooms, and areas in the order an operator
+  meets them. Both the `admin` account and an immortal character appear in the examples, and every
+  code block in the document was run against a live server holding the full corpus.
 - Every line the OLC editors print is English. RoT 1.4 inherited a dozen Spanish messages from
   the projects it grew out of, so a builder who mistyped a vnum read `Vnum no existe.`, and
   `version` ended on two Spanish credit lines. They are translated, including the credit block,
@@ -3242,3 +3249,50 @@ the constant says so.
 `ADMIN`, and `aDmIn` are each refused, leave the session at the name prompt, and set no pending
 name, and `adminx` still reaches the masked password prompt as `Adminx`. The suite stands at 3622,
 build clean with no warnings.
+2026-11-02: [Modified] - The REPL guide was rewritten into the document its readers needed. It had
+the contract right and almost nothing about using it: sections 1 to 3 said how the session works,
+and then four one-liners stood in for a reference. It now has a reference chapter (section 5) that
+lists the four ambient globals, the imports and referenced assemblies, `MudWorld`, `Character`,
+`Room`, `Exit`, `GameObject`, the area and prototype records, `PlayerFlags` and `ActFlags` and the
+six other vectors, `Levels` through `PulseConstants`, the `SkillTable` and `ClassTable` lookups, the
+`AffectEngine`, `AreaReset`, and `MoneyFactory` helpers, and a table of what the session cannot
+reach and what to do instead. That last table is the honest half: the verbs, `Fight`, the OLC
+editors, the transport, and persistence all live in assemblies the script does not reference, so a
+session repairs state and never drives a command. A cookbook chapter (section 6) follows, with
+character, mobile, room, and area repairs and an audit section, written as blocks that can be pasted
+one line at a time, and with both sign-in paths shown, `admin` and an immortal character.
+2026-11-02: [Architectural Decision] - The guide states a rule the code has always had: one line is
+one submission unless a bracket is still open. `ScriptSource` scans brackets, so `if (mob is not
+null) {` asks for more while `if (mob is not null)` is compiled on its own and fails, and a fluent
+`World.Characters` line runs before its `.Where(...)` arrives. It was invisible until a sweep hit it
+nine times, and section 2.2.1 now says it with both examples, because a reader who does not know it
+will conclude the session is broken rather than that the block was written for a different prompt.
+2026-11-02: [Verified] - Every code block in the guide, fifty-three of them, was pasted into a live
+session on a server holding the full corpus, one line at a time, and read for a compile error, a
+thrown exception, or a missing prompt. Sixteen failed the first time and the document changed rather
+than the notes: `Act` is typed `ActFlags`, so a player bit needs the cast before `HasFlag` or `|=`,
+and `HasFlag` throws at runtime when the enum type differs rather than failing to compile;
+`AffectedBy` has no `Invisible`, because ROT 1.4 keeps invisibility in the shield vector; an
+anonymous type cannot carry two members called `InRoom`; nine blocks opened a brace or a method
+chain on its own line; and one recipe used `!` on an exit that a room need not have. The second run
+was clean across all fifty-three.
+2026-11-02: [Fixed] - A room has no occupant collection. `People` is the head of the list linked
+through `NextInRoom`, so `room.Characters` is `CS1061` and there was nothing in the guide to say so.
+Section 5.4 now calls `People` and `Contents` heads rather than collections, and section 6.4 walks
+one into a list beside the world-list form for the same question.
+2026-11-02: [Fixed] - A block holds statements, so it has no value. `if (true) { x + 1; }` is
+`CS0201`, which reads as a broken session rather than a written line, so section 2.2.1 states it as
+a third habit: print from inside with `Dump(...)`, or bind a variable and read it after the brace.
+2026-11-02: [Verified] - The admin REPL was driven over its socket against a live server holding the
+full corpus, thirty-three checks in one session, because the guide's examples had only been run one
+block at a time. `:help`, `:globals`, and `:reset` answered; `1 + 1` returned `2`, a definition
+survived into later submissions, and a block through `... ` printed `6`; a typo answered `CS0103`
+and a missing mobile threw `InvalidOperationException`, and the session stayed alive through both;
+`Self` was an Implementor at trust 110 standing in room 3001 with 100 of 100 hit points,
+`World.Areas.Count` was 62 and `World.Rooms.Count` 4072, vnum 3001 resolved to Midgaard, and the
+clock and the sky read back; `AffectEngine.Strip` returned 0, the temple's flags read
+`NoMob, Indoors, Law` with the north exit at 3054, and `Announce` queued without a fault. The
+repairs were confirmed rather than assumed: a shopkeeper extracted from the temple left the room
+with none and a `AreaReset.ResetRoom` put one back at its prototype level, and `:quit` answered
+`Session closed.` with `/healthz` moving from 2803 bodies to 2804 while the session was open and
+back to 2803 afterwards with `storedCharacters` still 0.
