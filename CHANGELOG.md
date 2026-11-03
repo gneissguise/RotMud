@@ -3924,3 +3924,13 @@ minutes is resets filling up, not duplication. Two things to follow up separatel
 `sex` for Torvold is 2 (female) although the character was rolled male, and the Unreleased note
 that `look in` reports a fountain's fill is wrong for ROT 1.4, whose `do_look` handles only
 `ITEM_DRINK_CON`, so a fountain answers `That's not a container.` while `drink` works.
+2026-11-03: [Fixed] - The entry above blamed a `sex` bug that does not exist. Torvold reads female
+because of what he is wearing: `demon's wings` is `#11751` in `drakyri.are`, and it carries
+`APPLY_SEX +1`, so the live `char_data.sex` is 2 while `trueSex` stays 1, which is exactly what
+the source's `affect_modify` does. Proved live on a copy of the store: `remove wings` turned
+`score` to male and `wear wings` turned it back. The saved document lists no sex affect because
+the modifier belongs to the worn prototype, not to the character, which is also why `trueSex`
+exists at all. A save-side guard that would rewrite an unexplained difference back to `trueSex`
+was written against the wrong diagnosis and then withdrawn: it repaired a state no path reaches,
+and a persistence rewrite with no reproduction is a policy change rather than a fix. No code
+changed; the suite stays at 3795.
