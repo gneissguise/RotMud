@@ -33,7 +33,9 @@ public class ObjectCommandTests
             Value = value ?? new int[ObjectData.ValueCount],
         };
 
-    private static MudWorld CreateWorld(params ObjectData[] objects)
+    private static MudWorld CreateWorld(params ObjectData[] objects) => CreateWorld([], objects);
+
+    private static MudWorld CreateWorld(MobileData[] mobiles, ObjectData[] objects)
     {
         MudWorld world = new();
         Area area = new(new AreaHeader
@@ -45,6 +47,7 @@ public class ObjectCommandTests
         })
         {
             Rooms = [CommandFixtures.CreateRoomData(3001)],
+            Mobiles = [.. mobiles],
             Objects = [.. objects],
         };
 
@@ -124,6 +127,157 @@ public class ObjectCommandTests
         world.AddGameObject(item);
         return item;
     }
+
+    [Fact]
+    public void Get_OfAForcedWeapon_WieldsIt()
+    {
+        ObjectData forced = Prototype(
+            3120,
+            "sword forced",
+            "a forced sword",
+            ItemTypes.Weapon,
+            WearFlags.Take | WearFlags.Wield,
+            extra: ExtraFlags.Forced);
+
+        MudWorld world = CreateWorld(forced);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        GameObject sword = Spawn(world, world.GetObjectPrototype(3120)!);
+
+        room.AddObject(sword);
+        new Interpreter().Execute(new CommandContext(actor, world, new RecordingSink()), "get sword");
+
+        Assert.Equal(WearSlots.Wield, sword.WearLoc);
+    }
+
+    [Fact]
+    public void Get_OfAVoodooDollNamingTheTaker_StartsItsTimer()
+    {
+        ObjectData doll = Prototype(ObjectVnums.Voodoo, "tester doll", "a tester doll", wear: WearFlags.Take);
+
+        MudWorld world = CreateWorld(doll);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        GameObject carried = Spawn(world, world.GetObjectPrototype(ObjectVnums.Voodoo)!);
+
+        room.AddObject(carried);
+        new Interpreter().Execute(new CommandContext(actor, world, new RecordingSink()), "get doll");
+
+        Assert.Equal(1, carried.Timer);
+    }
+
+    [Fact]
+    public void Get_OfAVoodooDollThatNamesSomebodyElse_LeavesTheTimerAlone()
+    {
+        ObjectData doll = Prototype(ObjectVnums.Voodoo, "stranger doll", "a stranger doll", wear: WearFlags.Take);
+
+        MudWorld world = CreateWorld(doll);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+
+        actor.Level = 20;
+
+        GameObject carried = Spawn(world, world.GetObjectPrototype(ObjectVnums.Voodoo)!);
+
+        room.AddObject(carried);
+        new Interpreter().Execute(new CommandContext(actor, world, new RecordingSink()), "get doll");
+
+        Assert.Equal(0, carried.Timer);
+    }
+
+    [Fact]
+    public void Give_ToAShopkeeper_IsRefused()
+    {
+        MudWorld world = CreateWorld([KeeperPrototype()], [Sword(), Vest()]);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        Character keeper = Keeper(world, room);
+
+        world.AddShop(world.Areas[0], new ShopData { Keeper = keeper.Prototype!.Vnum });
+
+        GameObject vest = Spawn(world, world.GetObjectPrototype(3101)!);
+        RecordingSink sink = new();
+
+        actor.AddCarried(vest);
+        new Interpreter().Execute(new CommandContext(actor, world, sink), "give vest keeper");
+
+        Assert.Contains("Sorry, you'll have to sell that", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Give_OfAQuestItem_IsRefused()
+    {
+        ObjectData token = Prototype(
+            3130,
+            "token quest",
+            "a quest token",
+            extra: ExtraFlags.Quest);
+
+        MudWorld world = CreateWorld(token);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        Character receiver = CommandFixtures.CreatePlayer(world, "Receiver", room);
+        GameObject questItem = Spawn(world, world.GetObjectPrototype(3130)!);
+        RecordingSink sink = new();
+
+        actor.AddCarried(questItem);
+        new Interpreter().Execute(new CommandContext(actor, world, sink), "give token receiver");
+
+        Assert.Contains("You can't give quest items.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.Same(questItem, actor.Carrying);
+    }
+
+    [Fact]
+    public void Give_OfAVoodooDoll_IsRefused()
+    {
+        ObjectData doll = Prototype(ObjectVnums.Voodoo, "doll stranger", "a stranger doll");
+
+        MudWorld world = CreateWorld(doll);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        Character receiver = CommandFixtures.CreatePlayer(world, "Receiver", room);
+        GameObject carried = Spawn(world, world.GetObjectPrototype(ObjectVnums.Voodoo)!);
+        RecordingSink sink = new();
+
+        actor.AddCarried(carried);
+        new Interpreter().Execute(new CommandContext(actor, world, sink), "give doll receiver");
+
+        Assert.Contains("You can't give voodoo dolls.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    /// <summary>A player with the stats the wear and carry ladders read.</summary>
+    private static Character Player(MudWorld world, Room room)
+    {
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
+
+        actor.Race = RaceTable.Lookup("human")!.Index;
+        actor.Class = 3;
+        actor.PermStats = [13, 13, 13, 13, 13];
+        return actor;
+    }
+
+    /// <summary>A mobile with a prototype, so the shop index can find it.</summary>
+    private static Character Keeper(MudWorld world, Room room)
+    {
+        Character keeper = Character.FromPrototype(world.GetMobilePrototype(3180)!, world.NewCharacterId());
+
+        world.AddCharacter(keeper);
+        room.AddCharacter(keeper);
+        return keeper;
+    }
+
+    /// <summary>The shopkeeper's prototype, with every required field the record demands.</summary>
+    private static MobileData KeeperPrototype() =>
+        new()
+        {
+            Vnum = 3180,
+            PlayerName = "keeper",
+            ShortDescription = "the keeper",
+            LongDescription = "A keeper stands here.",
+            Description = "",
+            Act = ActFlags.IsNpc,
+            Level = 10,
+        };
 
     [Fact]
     public void Get_FromTheRoom_MovesTheObjectToTheCarryingList()

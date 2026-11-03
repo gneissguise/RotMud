@@ -30,8 +30,9 @@ namespace RotMud.Commands.Progression;
 /// <para>
 /// The wiznet line to the immortals lands with each level, which is where <c>gain_exp</c> sends
 /// it: the source increments the level, announces it on <c>WIZ_LEVELS</c>, and only then runs
-/// <c>advance_level</c>. Deferred: the clan armour armour-class adjustment, which only means
-/// anything once clan armour scales with the wearer's level.
+/// <c>advance_level</c>. The clan armour rebuild that <c>advance_level_quiet</c> ends with is
+/// <c>LevelUp.RefreshClanArmor</c>, in the domain, because it walks worn equipment rather than
+/// print anything.
 /// </para>
 /// </remarks>
 public static class LevelUps

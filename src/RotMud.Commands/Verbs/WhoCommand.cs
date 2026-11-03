@@ -28,8 +28,11 @@ namespace RotMud.Commands.Verbs;
 /// source's own swap rather than an addition.
 /// </para>
 /// <para>
-/// Deferred: the clan bracket between the quest marker and the flags, which no milestone has
-/// owned, and the pager.
+/// The clan bracket sits between the quest marker and the flags, and is written only for a
+/// character who has a clan, because row zero of the clan table holds seven blanks. The listing
+/// is written whole rather than paged, which is the port's standing choice for its long reports:
+/// the browser terminal carries scrollback, and <c>help</c> and the OLC record dumps are the two
+/// callers of <see cref="ICommandSink.Page"/>.
 /// </para>
 /// </remarks>
 public static class WhoCommand

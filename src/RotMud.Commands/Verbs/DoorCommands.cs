@@ -43,7 +43,8 @@ namespace RotMud.Commands.Verbs;
 /// builder opens what a player cannot.
 /// </para>
 /// <para>
-/// Deferred: the MobProg and portal-timer interactions none of the five touch.
+/// None of the five touches a MobProg or a portal timer in the source, so the door verbs are
+/// complete as they stand.
 /// </para>
 /// </remarks>
 public static class DoorCommands

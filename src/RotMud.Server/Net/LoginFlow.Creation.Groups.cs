@@ -24,8 +24,9 @@ namespace RotMud.Server.Net;
 /// <see cref="MudWorld.Helps"/>.
 /// </para>
 /// <para>
-/// Deferred: paging. <c>do_help</c> ends in <c>page_to_char</c>, but a pager consumes input
-/// lines and the menu's next line is a menu command, so the answer is written whole.
+/// The menu's help answers are written whole rather than paged, which is a choice rather than a
+/// gap: <c>do_help</c> ends in <c>page_to_char</c>, but a pager consumes input lines and the
+/// menu's next line is a menu command, so a page would swallow the builder's answer.
 /// </para>
 /// </remarks>
 public sealed partial class LoginFlow

@@ -24,9 +24,11 @@ namespace RotMud.Commands.Comm;
 /// screen, the screen before the corner. Keeping them here means a channel cannot drift.
 /// </para>
 /// <para>
-/// Deferred: the forget list, which needs the <c>forget</c> command to fill it; the link-dead
-/// hold, because a character in this port is either connected or absent and the sink already
-/// drops text for the absent; and the snoop proof line in <c>channels</c>.
+/// The forget list is honoured by the channel broadcast, which skips a speaker the recipient
+/// named in <c>forget</c>, and <c>channels</c> reports the snoop-proof flag. The one difference
+/// this file records is the link-dead hold: ROT 1.4 keeps a character in the world with no
+/// descriptor and buffers what is said to them, while the port detaches a character whose socket
+/// dies and drops text for the absent.
 /// </para>
 /// </remarks>
 public static class Comm

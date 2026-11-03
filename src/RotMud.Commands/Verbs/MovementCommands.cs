@@ -19,8 +19,13 @@ namespace RotMud.Commands.Verbs;
 /// tail that drags a charmed companion through the same door.
 /// </para>
 /// <para>
-/// Deferred: exit and entry MobProg triggers, portal objects as exits, the track
-/// ring buffer, and the sneak and invisibility gating of the leave message.
+/// The tails are here too: <see cref="Triggers.Exit"/> cancels a step a program answers,
+/// <see cref="Triggers.Arrival"/> runs the entry pair, a gate object named for a direction stands
+/// in for a missing exit through <see cref="EnterExitCommand"/>, the twenty room
+/// <see cref="Character.RecordTrack"/> ring is written on every step, and the departure and
+/// arrival lines go through <see cref="MovesUnannounced"/>, which silences a sneaking character
+/// and one hidden behind an invisibility or ghost level above hero, while
+/// <see cref="WriteArrival"/> adds a mobile's say description.
 /// </para>
 /// </remarks>
 public static class MovementCommands
@@ -178,7 +183,7 @@ public static class MovementCommands
             return;
         }
 
-        if (echoes && (character.AffectedBy & AffectedBy.Sneak) == 0)
+        if (echoes && !MovesUnannounced(character))
         {
             WriteDeparture(context, Directions.Name(outlet));
         }
@@ -190,7 +195,7 @@ public static class MovementCommands
 
         if (echoes)
         {
-            Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+            WriteArrival(context, character);
 
             if (!quiet)
             {
@@ -214,8 +219,48 @@ public static class MovementCommands
         Triggers.Arrival(context, character);
     }
 
+    /// <summary>    /// Whether a mover's departure and arrival lines are suppressed, the source's three-part
+    /// test: a sneaking character, and one hidden behind an invisibility or ghost level above
+    /// hero, arrives and leaves without a word.
+    /// </summary>
+    /// <param name="character">Character that moved.</param>
+    /// <returns>Whether the two lines are skipped.</returns>
+    internal static bool MovesUnannounced(Character character) =>
+        (character.AffectedBy & AffectedBy.Sneak) != 0
+        || character.InvisLevel > Levels.Hero
+        || character.GhostLevel > Levels.Hero;
+
     /// <summary>
-    /// Brings the mover's followers through the same door, the tail of <c>move_char</c>.
+    /// Writes the arrival pair: <c>$n has arrived.</c> and, for a mobile carrying a say
+    /// description, the line it greets the room with. Both are suppressed together.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="character">Character that just arrived.</param>
+    internal static void WriteArrival(in CommandContext context, Character character)
+    {
+        if (MovesUnannounced(character))
+        {
+            return;
+        }
+
+        Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+
+        if (character.IsNpc
+            && character.Prototype is MobileData prototype
+            && prototype.SayDescription.Length > 0)
+        {
+            Act.Write(
+                context,
+                "$n says '{a$T{x'",
+                ActTarget.ToRoom,
+                victim: null,
+                obj: null,
+                victimObject: null,
+                text: prototype.SayDescription);
+        }
+    }
+
+    /// <summary>    /// Brings the mover's followers through the same door, the tail of <c>move_char</c>.
     /// </summary>
     /// <remarks>
     /// A follower whose master is the mover stands up first if it is charmed and lying

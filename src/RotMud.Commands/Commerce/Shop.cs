@@ -21,7 +21,9 @@ namespace RotMud.Commands.Commerce;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Deferred: the pet shop, which needs the follower and pet machinery.
+/// The pet shop is not here: <c>list</c> and <c>buy</c> branch at the counter before they reach
+/// this type, because a pet shop sells mobiles rather than stock, so
+/// <see cref="ShopCommands"/> owns that pair and this file stays the object trade.
 /// </para>
 /// </remarks>
 public static class Shop

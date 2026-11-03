@@ -17,8 +17,10 @@ namespace RotMud.Commands.Verbs;
 /// </para>
 /// <para>
 /// The listing itself is <see cref="ObjectList"/>, which the peek skill, <c>look in</c>, and
-/// the equipment sheet share. Deferred: the nested <c>show_obj_to_char</c> block that describes
-/// a container's contents, and the pager.
+/// the equipment sheet share, so the decorations, the merging, and the <c>Nothing.</c> tail are
+/// one implementation for all four. There is nothing left over: <c>show_list_to_char</c> has no
+/// nested container branch in the source, and the list is written whole rather than paged, which
+/// is what the port does everywhere outside <c>help</c> and the OLC record dumps.
 /// </para>
 /// </remarks>
 public static class InventoryCommand

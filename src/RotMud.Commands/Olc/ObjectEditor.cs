@@ -23,11 +23,11 @@ namespace RotMud.Commands.Olc;
 /// editing one object while walking around, the same way <c>medit</c> works.
 /// </para>
 /// <para>
-/// One piece of the source is deliberately not ported: <c>set_obj_values</c>, the three hundred
+/// The five <c>v0</c> to <c>v4</c> rows are a stand-in for <c>set_obj_values</c>, the three hundred
 /// line table that gives each item type its own value words (<c>total</c>, <c>left</c>,
-/// <c>liquid</c>, and so on) and its per-type help text. The five <c>v0</c> to <c>v4</c> rows take
-/// a plain number instead, and a bare row prints the five stored slots. A builder therefore edits
-/// the same slots the area file carries, in the same order, without the type-specific vocabulary.
+/// <c>liquid</c>, and so on) and its per-type help text: they take a plain number, and a bare row
+/// prints the five stored slots. That vocabulary is milestone 4.10, so until it lands a builder
+/// edits the slots the area file carries, in order.
 /// </para>
 /// </remarks>
 public static class ObjectEditor

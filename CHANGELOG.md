@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The last of the small tails behind several verbs. `channels` reports the snoop-proof flag and
+  the scroll length it never mentioned, `tell` refuses a message from somebody the recipient put
+  on their forget list, `get` wears a `forced` piece for you and starts the decay timer of a
+  voodoo doll that names you, `give` turns a shopkeeper back to selling and refuses a quest item
+  or a doll, a shopkeeper's reset stock is marked as stock and priced at level zero, and a mobile
+  with a say description greets the room it walks into.
 - A bare `enter` now answers. It used to do nothing at all, which read as a dropped command, and
   now says `Nope, can't do it.` the way the source does. A sacrifice with autosplit on also hands
   its coins to the group before the offering is announced, so the deity's payment is divided
@@ -1047,6 +1053,9 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- An invisible or ghosted character no longer announces its arrival. Both lines of a move carry
+  the same three part silence test in the source, so a sneaking character is silent at both ends,
+  where the port had been applying that rule to the departure only.
 - A staff announcement made from the loopback session no longer writes into other
   players' outbound buffers from a second thread. It is queued and delivered on
   the next pulse, so the broadcast happens where every other write to a session
@@ -3501,3 +3510,25 @@ then refuses with `Just keep it all.`, which is the source's own inconsistency a
 remark instead of being smoothed over. Five cases in `PlayerUtilityCommandTests`: the bare verb, a
 named object that is absent, autosplit with a groupmate, autosplit off, and autosplit alone in the
 room. Suite at 3678.
+2026-11-02: [Implemented] - The deferral remarks whose blockers are all built (milestone 2.96). The
+2026-11-02 audit diffed every player-facing string and every function name, which left the port's
+own admissions on the wrong side of the comparison: seventeen `<remarks>` blocks still said
+"Deferred" against a blocker a later milestone had built. Each was read against the code and
+rewritten to describe what stands in its place, which retired the coin branch of `drop`,
+`can_loot` and `can_quest` in `get`, the clan bracket of `who`, the ghost clause of `where` and
+`scan`, the exit and entry triggers and gate exits of `move_char`, the wizlist line of `advance`,
+the bribe trigger and money changer of `give`, the forget list of the channels, the pet shop, the
+clan armour rebuild of the level up, the wiznet line and `last_level` of `gain_exp`, the weapon
+procs of `one_hit`, and `set_obj_values` of `oedit`, which is 4.10's work rather than a gap.
+Six blocks could not be retired by prose, because the blocker was built and the clause behind the
+remark had never been ported. They are ported here: `tell` scans the recipient's forget list and
+answers `$N doesn't seem to be listening to you.`, `channels` prints the snoop-proof line and the
+two scroll lines, `get` runs the forced-wear tail through `WearCommand` and marks a voodoo doll
+naming its new holder for decay, `give` refuses a shopkeeper, a quest item, and a doll,
+`move_char` and `enter_exit` share `MovesUnannounced` and `WriteArrival` so an invisible or
+ghosted character is silent at both ends and a mobile's say description greets the room, and a
+keeper's `G` or `E` reset stocks at level zero with `ITEM_INVENTORY` and no instance limit.
+`SneakingCharacterLeavesSilently` was re-baselined with the move change, since the source gates
+both lines with one test. The pager is the item the milestone called closed that is not: `help`
+and the OLC record dumps page through `ICommandSink.Page`, and every other long report streams,
+which the three remarks now record as a choice rather than a gap. Suite at 3690.

@@ -22,8 +22,8 @@ namespace RotMud.Commands.Verbs;
 /// leave inflated maxima behind.
 /// </para>
 /// <para>
-/// Deferred: the wizlist update, which has no list yet. The save after the change goes
-/// through <see cref="ICommandSink.SaveCharacter"/>, so it is asynchronous.
+/// Both directions keep the wizlist in step through <c>MudWorld.Wizards.Update</c>, and the save
+/// after the change goes through <see cref="ICommandSink.SaveCharacter"/>, so it is asynchronous.
 /// </para>
 /// </remarks>
 public static class AdvanceCommand

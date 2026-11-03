@@ -26,7 +26,9 @@ namespace RotMud.Commands.Comm;
 /// is the same.
 /// </para>
 /// <para>
-/// Deferred: the forget list, which needs the <c>forget</c> command.
+/// A recipient who named the speaker in <c>forget</c> hears nothing, and the speaker is told the
+/// message was not heard. That gate sits after the link-dead hold and before the recipient's own
+/// settings, which is the order <c>do_tell</c> takes.
 /// </para>
 /// </remarks>
 public static class TellCommand
@@ -147,6 +149,13 @@ public static class TellCommand
                 victim);
 
             Comm.BufferTell(ch, victim, text);
+            return;
+        }
+
+        // A player who has forgotten the speaker hears nothing, and the speaker is told why.
+        if (!victim.IsNpc && victim.IsForgotten(ch.Name))
+        {
+            Act.Write(context, "$N doesn't seem to be listening to you.", ActTarget.ToChar, victim);
             return;
         }
 

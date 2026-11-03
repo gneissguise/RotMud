@@ -23,13 +23,19 @@ namespace RotMud.Commands.Verbs;
 /// the closed-container refusal, and the "I see no ..." replies.
 /// </para>
 /// <para>
-/// Deferred: coin objects (<c>get coins</c>), corpse looting rights, quest and pit rules,
-/// forced wear, and the voodoo timer. A pile of coins is a money object in ROT; the port
-/// has no money objects yet, so <see cref="DropCommand"/> does not create any either.
+/// The tails are all here. A money object banks its value and disappears through
+/// <see cref="CollectMoney"/>, which also runs the auto-split the source puts at the end of
+/// <c>do_get</c>; <see cref="LootRights"/> answers the corpse, quest, and pit rules; a forced
+/// piece puts itself on the taker for anybody up to hero; and a voodoo doll that names its new
+/// holder, or that a character under twenty picks up, is given a timer of one so the decay pass
+/// takes it.
 /// </para>
 /// </remarks>
 public static class GetCommand
 {
+    /// <summary>The level below which picking a voodoo doll up starts its decay timer.</summary>
+    private const int VoodooDollLevel = 20;
+
     /// <summary>Runs <c>get</c>.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Object, optionally followed by a container.</param>
@@ -248,6 +254,26 @@ public static class GetCommand
         if (item.ItemType == ItemTypes.Money)
         {
             CollectMoney(context, character, item);
+            return;
+        }
+
+        // A forced piece puts itself on the taker, which is how a quest hands over armour.
+        if ((item.ExtraFlags & ExtraFlags.Forced) != 0 && character.Level <= Levels.Hero)
+        {
+            WearCommand.Execute(context, item.Keywords);
+        }
+
+        // A doll that names its own holder, or that a low character picks up, is marked for
+        // decay on the next object update rather than being refused.
+        if (item.Vnum == ObjectVnums.Voodoo && !character.IsNpc)
+        {
+            ReadOnlySpan<char> keyword = ArgumentReader.Word(item.Keywords, out _);
+
+            if (keyword.Equals(character.Name, StringComparison.OrdinalIgnoreCase)
+                || character.Level < VoodooDollLevel)
+            {
+                item.Timer = 1;
+            }
         }
     }
 

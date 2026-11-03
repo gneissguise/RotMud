@@ -330,6 +330,46 @@ public class CommCommandTests
 
     private const int FightPulses = PulseConstants.PulseViolence;
 
+    [Fact]
+    public void Tell_ToAPlayerWhoForgotTheSpeaker_IsRefused()
+    {
+        (MudWorld world, Character speaker, Character listener) = Room();
+
+        listener.Forgotten.Add("Hero");
+
+        string text = Run(world, speaker, "tell Keeper hello").TextFor(speaker);
+
+        Assert.Contains("doesn't seem to be listening to you.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("hello", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Channels_ReportsTheSnoopProofAndTheScrollLength()
+    {
+        (MudWorld world, Character speaker, _) = Room();
+
+        speaker.Comm |= CommFlags.SnoopProof;
+        speaker.Lines = 40;
+
+        string text = Run(world, speaker, "channels").TextFor(speaker);
+
+        Assert.Contains("You are immune to snooping.", text, StringComparison.Ordinal);
+        Assert.Contains("You display 42 lines of scroll.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Channels_WithScrollBufferingOff_SaysSo()
+    {
+        (MudWorld world, Character speaker, _) = Room();
+
+        speaker.Lines = 0;
+
+        Assert.Contains(
+            "Scroll buffering is off.",
+            Run(world, speaker, "channels").TextFor(speaker),
+            StringComparison.Ordinal);
+    }
+
     private static (MudWorld World, Character Speaker, Character Listener) Room()
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));

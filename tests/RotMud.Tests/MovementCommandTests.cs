@@ -56,7 +56,7 @@ public class MovementCommandTests
     }
 
     [Fact]
-    public void SneakingCharacterLeavesSilently()
+    public void SneakingCharacterArrivesAndLeavesSilently()
     {
         (MudWorld world, Character character, Room from, Room to) = Setup();
         Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", from);
@@ -66,8 +66,56 @@ public class MovementCommandTests
         RecordingSink sink = new();
         new Interpreter().Execute(new CommandContext(character, world, sink), "north");
 
+        // Both lines carry the same three-part silence test in the source, so a sneaking
+        // character neither leaves nor arrives aloud.
         Assert.Equal("", sink.TextFor(watcher));
-        Assert.Contains("Tester has arrived.", sink.TextFor(greeter), StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(greeter));
+    }
+
+    [Fact]
+    public void AnInvisibilityLevelAboveHeroSilencesTheMove()
+    {
+        (MudWorld world, Character character, Room from, Room to) = Setup();
+        Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", from);
+        Character greeter = CommandFixtures.CreatePlayer(world, "Greeter", to);
+
+        character.InvisLevel = Levels.Immortal;
+
+        RecordingSink sink = new();
+        new Interpreter().Execute(new CommandContext(character, world, sink), "north");
+
+        Assert.Equal("", sink.TextFor(watcher));
+        Assert.Equal("", sink.TextFor(greeter));
+    }
+
+    [Fact]
+    public void AMobileWithASayDescriptionGreetsTheRoomItArrivesIn()
+    {
+        (MudWorld world, _, Room from, Room to) = Setup();
+        Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", to);
+
+        MobileData prototype = new()
+        {
+            Vnum = 3100,
+            PlayerName = "merchant",
+            ShortDescription = "the merchant",
+            LongDescription = "A merchant stands here.",
+            Description = "",
+            SayDescription = "Welcome, traveller.",
+            Act = ActFlags.IsNpc,
+            StartPosition = Positions.Standing,
+            DefaultPosition = Positions.Standing,
+        };
+
+        Character merchant = Character.FromPrototype(prototype, world.NewCharacterId());
+
+        world.AddCharacter(merchant);
+        from.AddCharacter(merchant);
+
+        RecordingSink sink = new();
+        new Interpreter().Execute(new CommandContext(merchant, world, sink), "north");
+
+        Assert.Contains("Welcome, traveller.", sink.TextFor(watcher), StringComparison.Ordinal);
     }
 
     [Fact]

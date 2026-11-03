@@ -22,7 +22,9 @@ namespace RotMud.Commands.Spells;
 /// twenty up, which is the source's gate on the developer view.
 /// </para>
 /// <para>
-/// Deferred: the pager, so the list arrives in one frame.
+/// The list is written whole rather than paged, which is the port's standing choice for its long
+/// reports: the browser terminal carries scrollback, and <c>help</c> and the OLC record dumps are
+/// the only callers of <see cref="ICommandSink.Page"/>.
 /// </para>
 /// </remarks>
 public static class AffectsCommand

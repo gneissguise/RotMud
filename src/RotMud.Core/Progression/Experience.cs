@@ -38,8 +38,9 @@ public readonly record struct ExperienceGrant(IReadOnlyList<LevelGain> Gained, l
 /// result levels the character in silence.
 /// </para>
 /// <para>
-/// Deferred here: the wiznet line to the immortals and the <c>last_level</c> played-time
-/// stamp, neither of which the port tracks.
+/// Two things that look missing here are elsewhere on purpose: the wiznet line to the immortals
+/// belongs to <c>LevelUps.Announce</c>, which has the sink, and <c>last_level</c> is stamped by
+/// <see cref="LevelUp.Apply"/> from the <c>nowSeconds</c> this method passes down.
 /// </para>
 /// </remarks>
 public static class Experience

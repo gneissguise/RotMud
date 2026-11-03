@@ -28,8 +28,10 @@ namespace RotMud.Commands.Money;
 /// on a single gift is the source's anti-laundering limit.
 /// </para>
 /// <para>
-/// Deferred: the bribe trigger and the money changer, which both need MobProgs and the shop
-/// system; and the quest-item and voodoo refusals, which need those object families.
+/// The tails are all here: a shopkeeper hands the gift back with a line about selling instead, a
+/// mortal may not hand over a quest item or a voodoo doll, the bribe trigger prices the gift in
+/// silver, and the money changer is reached only to refuse and refund, which is what ROT 1.4
+/// left of it.
 /// </para>
 /// </remarks>
 public static class GiveCommand
@@ -201,9 +203,39 @@ public static class GiveCommand
             return;
         }
 
+        // A shopkeeper will not take a gift: the trade verbs are the way to their stock.
+        if (victim.IsNpc
+            && victim.Prototype is MobileData prototype
+            && context.World.GetShop(prototype.Vnum) is not null)
+        {
+            Act.Write(
+                context,
+                "$N tells you '{aSorry, you'll have to sell that{x'.",
+                ActTarget.ToChar,
+                victim);
+
+            ch.Reply = victim;
+            return;
+        }
+
         if (!ObjectSearch.CanDrop(ch, item))
         {
             SendToCharacter.WriteLine(context, "You can't let go of it.");
+            return;
+        }
+
+        // The two object families a mortal may not hand over, because either one would let a
+        // player pass a quest marker or a doll to somebody else and take it back clean.
+        if (ch.Level <= Levels.Hero
+            && (item.ExtraFlags & ExtraFlags.Quest) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You can't give quest items.");
+            return;
+        }
+
+        if (ch.Level <= Levels.Hero && item.Vnum == ObjectVnums.Voodoo)
+        {
+            SendToCharacter.WriteLine(context, "You can't give voodoo dolls.");
             return;
         }
 

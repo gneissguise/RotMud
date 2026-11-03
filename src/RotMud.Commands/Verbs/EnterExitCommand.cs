@@ -30,9 +30,9 @@ namespace RotMud.Commands.Verbs;
 /// castle work for anybody. One round of lag is charged, which <c>move_char</c> does not do.
 /// </para>
 /// <para>
-/// Deferred, and deferred in <see cref="MovementCommands.Move"/> for the same reason: the
-/// invisibility and ghost-level gating of the departure line, and the mobile <c>say_descr</c>
-/// arrival line. Only the sneak check gates the echo here.
+/// The departure and arrival lines take the same three part silence test as <c>move_char</c>,
+/// through <see cref="MovementCommands.MovesUnannounced"/>, and a mobile's say description greets
+/// the room through <see cref="MovementCommands.WriteArrival"/>.
 /// </para>
 /// </remarks>
 public static class EnterExitCommand
@@ -94,7 +94,7 @@ public static class EnterExitCommand
 
         Comm.Comm.WaitState(ch, 1);
 
-        if ((ch.AffectedBy & AffectedBy.Sneak) == 0)
+        if (!MovementCommands.MovesUnannounced(ch))
         {
             Act.Write(context, "$n leaves $p.", ActTarget.ToRoom, obj: portal);
         }
@@ -103,7 +103,7 @@ public static class EnterExitCommand
         ch.LeaveRoom();
         location.AddCharacter(ch);
 
-        Act.Write(context, "$n has arrived.", ActTarget.ToRoom);
+        MovementCommands.WriteArrival(context, ch);
         LookCommand.Execute(context, "auto");
 
         EnterFollowers(context, ch, oldRoom, argument, location);

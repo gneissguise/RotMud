@@ -35,8 +35,8 @@ namespace RotMud.Commands.Verbs;
 /// every social the area files loaded.
 /// </para>
 /// <para>
-/// Deferred: the <c>ghost_level</c> clause in both loops of `where` and in the scan filter,
-/// because nothing in the port grants a ghost level yet.
+/// Both loops of `where` skip a character whose <see cref="Character.GhostLevel"/> is above the
+/// reader's trust, which is the <c>ghost_level</c> clause, and `scan` applies the same gate.
 /// </para>
 /// </remarks>
 public static class CharacterInfoCommands

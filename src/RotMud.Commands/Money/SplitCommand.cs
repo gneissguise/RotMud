@@ -27,7 +27,8 @@ namespace RotMud.Commands.Money;
 /// coin. The splitter keeps the loose silver.
 /// </para>
 /// <para>
-/// Deferred: the bribe trigger, which needs MobProgs.
+/// The arithmetic ends where <c>do_split</c> ends: the bribe trigger belongs to <c>do_give</c>
+/// alone, so there is nothing of the source left over in this verb.
 /// </para>
 /// </remarks>
 public static class SplitCommand

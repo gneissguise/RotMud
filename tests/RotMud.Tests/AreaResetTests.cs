@@ -60,6 +60,28 @@ public class AreaResetTests
             Weight = 5,
         };
 
+    [Fact]
+    public void GiveToAShopkeeper_StocksTheObjectAtLevelZero()
+    {
+        MudWorld world = CreateWorld(
+            [
+                new ResetData('M', 3100, 2, 3001, 1),
+                new ResetData('G', 3200, 1, 0, 0),
+            ],
+            [Mobile(3100)],
+            [Object(3200)]);
+
+        world.AddShop(world.Areas[0], new ShopData { Keeper = 3100 });
+
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+
+        GameObject stock = world.GetRoom(3001)!.People!.Carrying!;
+
+        Assert.Equal(3200, stock.Vnum);
+        Assert.Equal(0, stock.Level);
+        Assert.NotEqual(ExtraFlags.None, stock.ExtraFlags & ExtraFlags.Inventory);
+    }
+
     private static MudWorld CreateWorld(
         ResetData[] resets,
         MobileData[] mobiles,

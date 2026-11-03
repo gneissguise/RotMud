@@ -21,9 +21,11 @@ namespace RotMud.Core.Resets;
 /// <see cref="MudWorld.CountMobiles"/> and <see cref="MudWorld.CountObjects"/>.
 /// </para>
 /// <para>
-/// Deferred: the shopkeeper stock branch of <c>G</c> and <c>E</c>, which needs the shop
-/// pricing tables; those objects are spawned with the ordinary level rule instead, and the
-/// difference is recorded in the roadmap. MobProgs and specials do not run on a reset yet.
+/// A shopkeeper's <c>G</c> and <c>E</c> resets stock rather than carry: the object spawns at
+/// level zero with <c>ITEM_INVENTORY</c> set, and the instance limit does not apply, so a keeper
+/// always has something to sell. The source's old-format level ladder cannot fire on a port that
+/// converts every prototype at load, which is why the level is the plain zero it reduces to.
+/// MobProgs and specials still do not run on a reset.
 /// </para>
 /// </remarks>
 public static class AreaReset
@@ -310,6 +312,24 @@ public static class AreaReset
         if (!last || lastMob is null)
         {
             return false;
+        }
+
+        // A shopkeeper stocks rather than scavenges: the source gives a keeper's reset stock
+        // level zero and the ITEM_INVENTORY flag, which is what the corpse code destroys instead
+        // of burying, and skips the instance limit so a keeper always has something to sell.
+        if (lastMob.Prototype is MobileData keeper && world.GetShop(keeper.Vnum) is not null)
+        {
+            GameObject stock = Spawn(world, prototype, 0);
+
+            stock.ExtraFlags |= ExtraFlags.Inventory;
+            lastMob.AddCarried(stock);
+
+            if (reset.Command == 'E')
+            {
+                lastMob.Wear(stock, reset.Arg3);
+            }
+
+            return true;
         }
 
         int limit = reset.Arg2 switch

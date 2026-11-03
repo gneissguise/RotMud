@@ -20,9 +20,10 @@ namespace RotMud.Commands.Verbs;
 /// because dropping what you wear is a normal way to free a slot.
 /// </para>
 /// <para>
-/// Deferred: the coin branch. Dropping coins in ROT creates a money object that can be
-/// picked up again, and the port has no money objects yet, so a numeric argument simply
-/// fails the object lookup rather than destroying the money.
+/// The coin form, <c>drop &lt;n&gt; coins</c> or <c>gold</c> or <c>silver</c>, takes the sum out of
+/// the purse and leaves a money object in the room through <see cref="MoneyFactory.Create"/>, so
+/// the pile can be picked up again. The source's fifty thousand ceiling is kept, and so is its
+/// single refusal line for a word that names no metal.
 /// </para>
 /// </remarks>
 public static class DropCommand

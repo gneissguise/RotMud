@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/act_comm.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
@@ -18,8 +19,9 @@ namespace RotMud.Commands.Comm;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// Deferred from <c>channels</c>: the scroll line, because the port has no pager yet, and the
-/// snoop-proof line, because snooping is not ported.
+/// <c>channels</c> carries the whole source listing, including the snoop-proof line and the two
+/// scroll lines. The scroll pair says nothing at the boot page length, which is what the source
+/// does too, so only a character who has changed it reads one of them.
 /// </para>
 /// </remarks>
 public static class CommSettingCommands
@@ -64,6 +66,30 @@ public static class CommSettingCommands
         if ((ch.Comm & CommFlags.Store) != 0)
         {
             SendToCharacter.WriteLine(context, "You store tells during fights.");
+        }
+
+        if ((ch.Comm & CommFlags.SnoopProof) != 0)
+        {
+            SendToCharacter.WriteLine(context, "You are immune to snooping.");
+        }
+
+        // The source says nothing at the boot page length, which is why only a character who
+        // has changed it reads a line here.
+        if (ch.Lines != PageLengths.Default)
+        {
+            if (ch.Lines > 0)
+            {
+                Span<char> buffer = stackalloc char[64];
+                PhraseBuilder phrase = new(buffer);
+                phrase.Append("You display ");
+                phrase.Append(ch.Lines + PageLengths.Overhead);
+                phrase.Append(" lines of scroll.");
+                SendToCharacter.WriteLine(context, phrase.Text);
+            }
+            else
+            {
+                SendToCharacter.WriteLine(context, "Scroll buffering is off.");
+            }
         }
 
         if (!string.IsNullOrEmpty(ch.Prompt))

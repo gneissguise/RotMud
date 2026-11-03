@@ -35,13 +35,13 @@ namespace RotMud.Commands.Combat;
 /// <see cref="CombatMath"/>, <see cref="KillReward"/>, and <see cref="AttackTable"/>.
 /// </para>
 /// <para>
-/// Deferred, and each of them a real gap rather than an oversight: weapon poison, vampiric,
-/// flaming, frost, and shocking procs; the shield reflection at the end of <c>one_hit</c>,
-/// which needs <c>damage_old</c>; the food-to-trash conversion of a body part cut from
-/// something inedible; the MobProg triggers; and wiznet. Corpses, the death cry, the loot
-/// rights, and the autoloot, autogold, autosac, and autosplit tail of <c>damage</c> are all
-/// here. The combat skills are in <c>Fight.Skills.cs</c>, and <c>mob_hit</c> reaches for them
-/// when a round leaves it free.
+/// The tail of <c>one_hit</c> is split across files rather than left out: the five weapon procs
+/// and the elemental effects are <c>Fight.Procs.cs</c> and <c>Effects.cs</c>, the three shield
+/// reflections are here, the MobProg triggers are <c>Triggers.cs</c>, and the staff lines go
+/// through <c>WiznetBroadcast</c>. Corpses, the death cry, the loot rights, the body part
+/// conversion, and the autoloot, autogold, autosac, and autosplit tail of <c>damage</c> are here.
+/// The combat skills are in <c>Fight.Skills.cs</c>, the assist ladder in <c>Fight.Assist.cs</c>,
+/// and <c>mob_hit</c> reaches for them when a round leaves it free.
 /// </para>
 /// </remarks>
 public sealed partial class Fight
