@@ -429,6 +429,43 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void Wear_APieceTheWearerCannotUse_ZapsWithEquipCharsOwnLines()
+    {
+        ObjectData relic = Prototype(
+            3140,
+            "relic clan",
+            "a clan relic",
+            wear: WearFlags.Take | WearFlags.WearBody,
+            extra: ExtraFlags.AntiGood);
+
+        MudWorld world = CreateWorld(relic);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        Character watcher = CommandFixtures.CreatePlayer(world, "Watcher", room);
+        GameObject item = Spawn(world, world.GetObjectPrototype(3140)!);
+        RecordingSink sink = new();
+
+        actor.Alignment = 1000;
+        actor.AddCarried(item);
+
+        new Interpreter().Execute(new CommandContext(actor, world, sink, new ScriptedRandom(1)), "wear relic");
+
+        // equip_char's own pair, which is not the one group_gain writes for a misaligned piece.
+        Assert.Contains(
+            "{RYou are {Yzapped {Rby a clan relic and drop it.{x",
+            sink.TextFor(actor),
+            StringComparison.Ordinal);
+
+        Assert.Contains(
+            "is {Yzapped {Rby a clan relic and drops it.{x",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+
+        Assert.Equal(WearSlots.None, item.WearLoc);
+        Assert.Same(room, item.InRoom);
+    }
+
+    [Fact]
     public void Wear_PutsAClothingItemInItsBodySlot()
     {
         Fixture f = Setup();

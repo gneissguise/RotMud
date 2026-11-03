@@ -1212,6 +1212,21 @@ its line break, so the first object below it was printed on the same line.
   the version it carried. A body this build does not understand is now refused whole, with the
   stored row untouched so the build that wrote it can still load it, and a body with no version
   is stepped forward from the oldest shape instead of being guessed at.
+- `cast 'restore mana'` cost ten to fifty mana instead of one, because the flat price `do_cast`
+  gives that one row was never ported. An immortal refilling now pays a single point, which is
+  what makes the spell worth casting at all.
+- Casting a skill rather than a spell answered `That spell is not available yet.`, which read as a
+  hole in the port. The source's own placeholder answers `That's not a spell!`, after spending the
+  mana, charging the lag, and running the concentration roll, so the skill is not free and is
+  still trained, and the message now says what happened.
+- `detect hidden` told the caster `Your eyes tingle.` like the other four detection spells, where
+  the source says `Your awareness improves.` for that one alone.
+- Wearing a piece the wearer may not use said the same `zapped` pair a kill uses to reveal a
+  misaligned object. It now says what `equip_char` says, `You are zapped by <item> and drop it.`
+  to the wearer and `drops it` to the room.
+- A container refilled in front of whoever stood in the area, on the age 15 and age 31 resets. The
+  `'O'` branch already froze object repopulation while players were present and the `'P'` branch
+  did not, so a sack could gain its contents back under a watching player.
 
 ### Security
 
@@ -3719,3 +3734,16 @@ recorded rather than given work: `COMM_TELNET_GA` is settable and inert, because
 has no telnet go-ahead. The boot weather pressure is the fixed 1010 mm the port already documented,
 where the C draws 960 plus a random spread inside every band. No code changed, so the suite and the
 release section stay as they were.
+2026-11-02: [Implemented] - Milestone 2.98, the five divergences the eighth audit found. `do_cast`'s
+flat one point price for `restore mana` is applied in `CastCommand`, where the skill name is known
+and the shared formula lives in `SpellSave`. The `spell_null` message needed the dispatch check moved
+rather than reworded: the source spends the mana, charges the lag, and runs the concentration roll
+before it calls the routine, so a skill cast is a cast that happens and does nothing, still trained
+by the `check_improve` that follows the call; the target switch's `default`, which carried the same
+`That spell is not available yet.` sentence, is now silent like the source's `bug` and `return`.
+`spell_detect_hidden` takes its own success line through a parameter on the shared `Detection`
+helper, and the other four pass the sentence they had. `WearCommand` prints `equip_char`'s pair
+rather than `group_gain`'s, so a refused piece reads `and drop it` and the room reads `and drops
+it`. `AreaReset.ResetObjectInside` now takes the room and answers `false` when the area holds a
+player, which is the guard `'O'` already had and the source tests first of all. Four tests, suite at
+3778.

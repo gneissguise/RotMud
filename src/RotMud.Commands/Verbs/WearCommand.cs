@@ -120,9 +120,11 @@ public static class WearCommand
         {
             // The source zaps the piece inside equip_char, after the wear line; the port
             // refuses before the ladder because Character.Wear owns the check and the ladder
-            // would otherwise have to repeat it at seven call sites.
-            Act.Write(context, "{cYou are {Wzapped{c by $p.{x", ActTarget.ToChar, null, item);
-            Act.Write(context, "$n is {Wzapped{x by $p.", ActTarget.ToRoom, null, item);
+            // would otherwise have to repeat it at seven call sites. The two lines are
+            // equip_char's own (handler.c:1722), which differ from the pair group_gain writes
+            // when a kill reveals that a worn piece is misaligned.
+            Act.Write(context, "{RYou are {Yzapped {Rby $p and drop it.{x", ActTarget.ToChar, null, item);
+            Act.Write(context, "{R$n is {Yzapped {Rby $p and drops it.{x", ActTarget.ToRoom, null, item);
 
             if (character.InRoom is Room room)
             {

@@ -262,6 +262,33 @@ public class AreaResetTests
     }
 
     [Fact]
+    public void Put_WaitsWhileAPlayerIsInTheArea()
+    {
+        MudWorld world = CreateWorld(
+            [new ResetData('P', 3301, 3, 3300, 2)],
+            [],
+            [
+                Object(3300, "pack", ItemTypes.Container, wear: WearFlags.Take),
+                Object(3301, "bread", ItemTypes.Food),
+            ]);
+
+        Room room = world.GetRoom(3001)!;
+        GameObject pack = GameObject.FromPrototype(world.GetObjectPrototype(3300)!);
+
+        world.AddGameObject(pack);
+        room.AddObject(pack);
+
+        Character player = CommandFixtures.CreatePlayer(world, "Tester", room);
+
+        AreaReset.ResetRoom(world, room, new ScriptedRandom());
+
+        // The 'O' branch above it is frozen the same way, which is the pair the source guards.
+        Assert.Equal(0, pack.ContentsCount);
+        Assert.Equal(0, world.CountObjects(3301));
+        Assert.NotNull(player);
+    }
+
+    [Fact]
     public void DoorReset_RestoresThePrototypeState()
     {
         MudWorld world = CreateWorld([new ResetData('D', 0, 0, 0, 0)], [], [], 3001, 3002);

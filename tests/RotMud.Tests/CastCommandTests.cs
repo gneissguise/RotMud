@@ -3,6 +3,7 @@ using RotMud.Commands.Spells;
 using RotMud.Core.Affects;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Magic;
 
 namespace RotMud.Tests;
 
@@ -181,6 +182,46 @@ public class CastCommandTests
             "You don't know any spells of that name.",
             Run(world, warrior, "cast armor"));
         Assert.Empty(warrior.Affects);
+    }
+
+    [Fact]
+    public void Cast_ASkillTheTablePointsAtSpellNull_SaysItIsNotASpell()
+    {
+        (MudWorld world, Character mage, _) = Setup();
+
+        // recall is a command rather than a spell, so const.c points its row at spell_null and
+        // no routine answers it.
+        int slot = SkillTable.Lookup("recall");
+        Assert.Null(Spells.Find(slot));
+
+        Learn(mage, "recall");
+        mage.Vitals.Mana = 500;
+
+        string text = Run(world, mage, "cast recall");
+
+        Assert.Contains("That's not a spell!", text);
+        Assert.True(mage.Vitals.Mana < 500, "the source spends the mana before the placeholder answers");
+    }
+
+    [Fact]
+    public void Cast_RestoreMana_CostsOneManaWhateverTheFormulaSays()
+    {
+        (MudWorld world, Character mage, _) = Setup();
+
+        // The row every class learns at 102, where the ladder would otherwise charge fifty.
+        Assert.Equal(50, SpellSave.ManaCost(1, 102, 102));
+
+        mage.Level = 102;
+        mage.Vitals.MaxMana = 500;
+        mage.Vitals.Mana = 1;
+        Learn(mage, "restore mana");
+
+        string text = Run(world, mage, "cast 'restore mana'");
+
+        // One point out and fifty one back: a fifty point price would have refused the cast.
+        Assert.DoesNotContain("You don't have enough mana.", text);
+        Assert.Contains("You feel more focused.", text);
+        Assert.Equal(51, (int)mage.Vitals.Mana);
     }
 
     [Fact]

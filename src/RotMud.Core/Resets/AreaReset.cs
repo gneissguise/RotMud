@@ -84,7 +84,7 @@ public static class AreaReset
                     break;
 
                 case 'P':
-                    last = ResetObjectInside(world, reset, random, last, ref lastObject);
+                    last = ResetObjectInside(world, room, reset, random, last, ref lastObject);
                     break;
 
                 case 'G':
@@ -235,11 +235,19 @@ public static class AreaReset
 
     private static bool ResetObjectInside(
         MudWorld world,
+        Room room,
         ResetData reset,
         Random random,
         bool last,
         ref GameObject? lastObject)
     {
+        // The source freezes a container refill while players stand in the area, exactly as the
+        // 'O' branch does (db.c:1783 against :1750), and it tests that first of all.
+        if (room.Area?.PlayerCount > 0)
+        {
+            return false;
+        }
+
         if (world.GetObjectPrototype(reset.Arg1) is not ObjectData prototype
             || world.GetObjectPrototype(reset.Arg3) is not ObjectData containerPrototype)
         {

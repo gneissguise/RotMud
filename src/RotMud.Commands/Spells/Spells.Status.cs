@@ -37,6 +37,9 @@ namespace RotMud.Commands.Spells;
 /// </remarks>
 public static partial class Spells
 {
+    /// <summary>The sentence four of the five detection spells share (`magic.c:2063`).</summary>
+    private const string EyesTingleLine = "Your eyes tingle.";
+
     /// <summary>
     /// <c>spell_cure_critical</c>: the largest of the three curing heals.
     /// </summary>
@@ -173,7 +176,8 @@ public static partial class Spells
             victim,
             AffectedBy.DetectEvil,
             "You can already sense evil.",
-            "$N can already detect evil.");
+            "$N can already detect evil.",
+            EyesTingleLine);
     }
 
     /// <summary><c>spell_detect_good</c>: the good-detection affect.</summary>
@@ -195,7 +199,8 @@ public static partial class Spells
             victim,
             AffectedBy.DetectGood,
             "You can already sense good.",
-            "$N can already detect good.");
+            "$N can already detect good.",
+            EyesTingleLine);
     }
 
     /// <summary><c>spell_detect_hidden</c>: the hidden-detection affect.</summary>
@@ -217,7 +222,8 @@ public static partial class Spells
             victim,
             AffectedBy.DetectHidden,
             "You are already as alert as you can be. ",
-            "$N can already sense hidden lifeforms.");
+            "$N can already sense hidden lifeforms.",
+            "Your awareness improves.");
     }
 
     /// <summary><c>spell_detect_invis</c>: the invisible-detection affect.</summary>
@@ -239,7 +245,8 @@ public static partial class Spells
             victim,
             AffectedBy.DetectInvis,
             "You can already see invisible.",
-            "$N can already see invisible things.");
+            "$N can already see invisible things.",
+            EyesTingleLine);
     }
 
     /// <summary><c>spell_detect_magic</c>: the magic-detection affect.</summary>
@@ -261,7 +268,8 @@ public static partial class Spells
             victim,
             AffectedBy.DetectMagic,
             "You can already sense magical auras.",
-            "$N can already detect magic.");
+            "$N can already detect magic.",
+            EyesTingleLine);
     }
 
     /// <summary>
@@ -797,6 +805,11 @@ public static partial class Spells
     /// <param name="bit">Affected-by bit to set.</param>
     /// <param name="alreadySelf">Refusal when the target is the caster.</param>
     /// <param name="alreadyOther">Refusal addressed to the caster.</param>
+    /// <param name="successLine">Line the target reads when the affect lands.</param>
+    /// <remarks>
+    /// Four of the five say the same sentence, which is why it is a shared constant; detect
+    /// hidden is the one that words it differently (`magic.c:2120`).
+    /// </remarks>
     private static void Detection(
         in SpellContext context,
         int skill,
@@ -805,7 +818,8 @@ public static partial class Spells
         Character? victim,
         AffectedBy bit,
         string alreadySelf,
-        string alreadyOther)
+        string alreadyOther,
+        string successLine)
     {
         if (victim is null || AlreadyHas(context, caster, victim, bit, alreadySelf, alreadyOther))
         {
@@ -822,7 +836,7 @@ public static partial class Spells
             BitVector = (ulong)bit,
         });
 
-        SendToCharacter.WriteLine(context.For(victim), "Your eyes tingle.");
+        SendToCharacter.WriteLine(context.For(victim), successLine);
 
         if (!ReferenceEquals(caster, victim))
         {

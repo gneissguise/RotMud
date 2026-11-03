@@ -44,14 +44,16 @@ public delegate void SpellRoutine(
 /// <c>Spells.Uncategorized.cs</c>, and the affect tail in <c>Spells.Utility.cs</c>.
 /// </para>
 /// <para>
-/// Every row of the source's table that names a real routine now reaches one. The rows that
-/// still have none are the ones <c>const.c</c> itself points at <c>spell_null</c>, and
-/// <c>cast</c> says so rather than pretending.
+/// Every row of the source's table that names a real routine reaches one. A null answer means
+/// the row is one <c>const.c</c> points at <c>spell_null</c>, which is a skill rather than a
+/// spell, and <c>cast</c> prints that placeholder's own line for it rather than a port gap.
 /// </para>
 /// </remarks>
 public static partial class Spells
 {
-    /// <summary>The routine for a skill slot, or null when that spell is not ported.</summary>
+    /// <summary>
+    /// The routine for a skill slot, or null for a row the source points at <c>spell_null</c>.
+    /// </summary>
     /// <param name="skill">Skill slot.</param>
     /// <returns>The routine, or <see langword="null"/>.</returns>
     public static SpellRoutine? Find(int skill) => skill switch

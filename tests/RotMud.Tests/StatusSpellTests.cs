@@ -187,7 +187,13 @@ public class StatusSpellTests
 
         Assert.True((victim.AffectedBy & bit) != 0);
         Assert.Equal(18, AffectEngine.Find(victim, slot)!.Duration);
-        Assert.Contains("Your eyes tingle.", sink.TextFor(victim));
+
+        // Four of the five say the same sentence; detect hidden words it its own way.
+        string expected = spell == nameof(Spells.DetectHidden)
+            ? "Your awareness improves."
+            : "Your eyes tingle.";
+
+        Assert.Contains(expected, sink.TextFor(victim));
     }
 
     [Fact]

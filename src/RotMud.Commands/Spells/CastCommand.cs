@@ -24,10 +24,16 @@ namespace RotMud.Commands.Spells;
 /// </para>
 /// <para>
 /// Kept: the two word syntax, the stunned refusal, the knowledge check through the table, the
-/// position refusal, the mana formula with its fifty point first level, the seven target kinds,
-/// the safe-target refusal, the charmed-follower refusal, the mana check, the incantation, the
-/// lag, the concentration roll with its half mana loss, the cast itself with the reduced level a
-/// non-mana class suffers, and the retaliation when an offensive spell lands.
+/// position refusal, the mana formula with its fifty point first level together with the flat
+/// one point price <c>restore mana</c> is given whatever the formula says, the seven target
+/// kinds, the safe-target refusal, the charmed-follower refusal, the mana check, the incantation,
+/// the lag, the concentration roll with its half mana loss, the cast itself with the reduced
+/// level a non-mana class suffers, and the retaliation when an offensive spell lands.
+/// </para>
+/// <para>
+/// A skill rather than a spell is a cast that happens and does nothing: the source spends the
+/// mana, charges the lag, and runs the roll before <c>spell_null</c> answers, so the port keeps
+/// that order and prints the placeholder's own line instead of refusing up front.
 /// </para>
 /// <para>
 /// <c>TAR_OBJ_TRAN</c> is the one kind that never reaches a spell routine, because the source
@@ -91,6 +97,14 @@ public static class CastCommand
             SkillTable.MinimumManaOf(skill),
             ch.Level,
             SkillTable.LevelOf(skill, ch.Class));
+
+        // do_cast gives one row a flat price whatever the ladder worked out (magic.c:363):
+        // restore mana costs a single point, which is what makes an immortal's refill cheap at
+        // every level above the one the spell is learned at.
+        if (skill == SpellSlots.RestoreMana)
+        {
+            mana = 1;
+        }
 
         Fight fight = new(context.World, context.Sink, context.Generator);
         SpellContext spell = new(context.World, context.Sink, context.Generator, fight, rest.ToString());
@@ -273,19 +287,14 @@ public static class CastCommand
                 return;
 
             default:
-                SendToCharacter.WriteLine(context, "That spell is not available yet.");
+                // The source answers a bug() and returns for a target kind it does not know,
+                // and every TAR_* the table holds is resolved above, so this is silent.
                 return;
         }
 
         if (ch.Vitals.Mana < mana)
         {
             SendToCharacter.WriteLine(context, "You don't have enough mana.");
-            return;
-        }
-
-        if (Spells.Find(skill) is not SpellRoutine routine)
-        {
-            SendToCharacter.WriteLine(context, "That spell is not available yet.");
             return;
         }
 
@@ -305,7 +314,18 @@ public static class CastCommand
 
         int level = ClassTable.GainsMana(ch.Class) ? ch.Level : 3 * ch.Level / 4;
 
-        routine(in spell, skill, level, ch, victim, item);
+        if (Spells.Find(skill) is SpellRoutine routine)
+        {
+            routine(in spell, skill, level, ch, victim, item);
+        }
+        else
+        {
+            // A row const.c points at spell_null. The source spends the mana and charges the lag
+            // before the placeholder answers, so this is the outcome of a cast that happened
+            // rather than a refusal, and the skill is still trained on the way out.
+            SendToCharacter.WriteLine(context, "That's not a spell!");
+        }
+
         SkillImprove.Check(context, ch, skill, true, SpellImproveMultiplier);
 
         // A spell that moved strength can leave the caster's weapon too heavy, which is the
