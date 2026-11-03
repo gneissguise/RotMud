@@ -102,9 +102,14 @@ Argon2id at the project floor costs tens of milliseconds:
 4. Return the document; `LoginFlow` mints the runtime id, applies the document
    onto a fresh `Character`, and places it in the saved room.
 
-The room falls back to `RotMud:StartRoomVnum` and then to the first room in the
-world, so a document pointing at a vnum that no longer exists cannot strand a
-player outside every area.
+The room follows the landing ladder in `nanny`: a brand-new character goes to the
+school room, and a returning one goes back to the room it saved in. Only when the
+world no longer loads that room does the ladder run, with an immortal landing in
+the chat room (`1200`), an evil character in the evil temple (`3365`), and
+everybody else in the temple (`3001`). Should a reduced world hold none of those,
+the character takes the first room the world has, which is the one place the port
+departs from the source: `char_to_room(ch, NULL)` would leave a roomless character
+that crashes on the next `look`.
 
 ## 2a. The creation path
 

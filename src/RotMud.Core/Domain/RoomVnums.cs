@@ -7,8 +7,9 @@ namespace RotMud.Core.Domain;
 /// The room vnums the engine needs by number rather than by name.
 /// </summary>
 /// <remarks>
-/// Both are in <c>limbo.are</c>, the one area a running world always loads, so the
-/// code that reads them can assume they exist.
+/// The numbers are <c>merc.h:1249-1259</c>. Limbo and the corner are in <c>limbo.are</c>, the
+/// one area a running world always loads, and the rest are in <c>midgaard.are</c> and the areas
+/// beside it, so a reduced world may not hold them all.
 /// </remarks>
 public static class RoomVnums
 {
@@ -19,6 +20,13 @@ public static class RoomVnums
     /// <c>ROOM_VNUM_CORNER</c>: the punishment room, where a mortal may talk to nobody.
     /// </summary>
     public const int Corner = 3;
+
+    /// <summary>
+    /// <c>ROOM_VNUM_CHAT</c>: where an immortal lands when the save holds no room the world still
+    /// loads. Heimdall's room in <c>midgaard.are</c>; the source names it after its other life as
+    /// the immortal chat room, and the landing ladder is the only code that reads it.
+    /// </summary>
+    public const int Chat = 1200;
 
     /// <summary><c>ROOM_VNUM_TEMPLE</c>: where a good or neutral caster recalls to.</summary>
     public const int Temple = 3001;

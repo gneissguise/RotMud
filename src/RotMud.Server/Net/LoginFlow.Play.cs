@@ -38,7 +38,7 @@ public sealed partial class LoginFlow
         bool isNew = session.IsNewCharacter;
         session.IsNewCharacter = false;
 
-        Character character = Attach(save, isNew ? NewbieEquipment.SchoolRoomVnum : 0);
+        Character character = Attach(save, isNew);
         session.Character = character;
         session.PendingSave = null;
         session.TrySetState(ConnectionState.Playing);
@@ -257,19 +257,16 @@ public sealed partial class LoginFlow
     /// Turns a stored document into a live character, on the pulse thread.
     /// </summary>
     /// <param name="save">Document from the authenticator.</param>
-    /// <param name="preferredVnum">
-    /// Room to use when the document carries none, or 0 to use the configured start room.
-    /// A new character is placed in the school room this way.
-    /// </param>
+    /// <param name="isNew">Whether this session has just finished creating the character.</param>
     /// <returns>The attached character.</returns>
     /// <remarks>
     /// Identity is minted here rather than in the authenticator, because the id counter
-    /// belongs to the world. A document with no room, or one pointing at a vnum this world
-    /// does not have, falls back to the preferred room, then the configured start room,
-    /// and finally the first room, so a redeployed world cannot strand a player outside
-    /// every area.
+    /// belongs to the world. The room comes from <see cref="ResolveRoomVnum"/>. Should even that
+    /// room be missing from a reduced world, the character takes the first room the world holds,
+    /// because the source's <c>char_to_room(ch, NULL)</c> would leave a roomless character that
+    /// crashes on the next look.
     /// </remarks>
-    private Character Attach(CharacterSaveData save, int preferredVnum = 0)
+    private Character Attach(CharacterSaveData save, bool isNew)
     {
         Character character = new(_world.NewCharacterId(), save.Name);
 
@@ -280,7 +277,7 @@ public sealed partial class LoginFlow
         // session they arrive on: the clock this session adds runs from here.
         PlayerClock.StampSession(character, _clock.GetUtcNow().ToUnixTimeSeconds());
 
-        Room? room = _world.GetRoom(ResolveRoomVnum(save, preferredVnum));
+        Room? room = _world.GetRoom(ResolveRoomVnum(save, character, isNew));
 
         if (room is null && _world.Rooms.Count > 0)
         {
@@ -300,13 +297,39 @@ public sealed partial class LoginFlow
         return character;
     }
 
-    private int ResolveRoomVnum(CharacterSaveData save, int preferredVnum)
+    /// <summary>
+    /// Picks the room a session's character lands in, in the source's order.
+    /// </summary>
+    /// <param name="save">Document the character was rebuilt from.</param>
+    /// <param name="character">The attached character, for its level, trust, and alignment.</param>
+    /// <param name="isNew">Whether this session has just finished creating the character.</param>
+    /// <returns>The room vnum to place the character in.</returns>
+    /// <remarks>
+    /// `nanny` (`comm.c:2621-2635`) puts a brand-new character in the school, and everybody else
+    /// back in the room they saved in. Only when that room is null does the ladder begin: an
+    /// immortal goes to the chat room, an evil character to the evil temple, and everybody else
+    /// to the temple. A saved vnum whose area no longer loads leaves `in_room` null in the source,
+    /// so the port asks the world whether it still holds the room and falls through when it does
+    /// not, which is what keeps a redeployed world from stranding a player outside every area.
+    /// </remarks>
+    private int ResolveRoomVnum(CharacterSaveData save, Character character, bool isNew)
     {
-        if (save.RoomVnum != 0)
+        if (isNew)
+        {
+            return NewbieEquipment.SchoolRoomVnum;
+        }
+
+        if (save.RoomVnum != 0 && _world.GetRoom(save.RoomVnum) is not null)
         {
             return save.RoomVnum;
         }
 
-        return preferredVnum != 0 ? preferredVnum : _options.StartRoomVnum;
+        // IS_IMMORTAL reads get_trust, so a parked trust under COMM_TRUE_TRUST counts.
+        if (TrustResolver.Resolve(character) >= Levels.Immortal)
+        {
+            return RoomVnums.Chat;
+        }
+
+        return character.Alignment < 0 ? RoomVnums.TempleEvil : RoomVnums.Temple;
     }
 }

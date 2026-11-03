@@ -56,7 +56,7 @@ public class LoginFlowTests
                 new Argon2idPasswordHasher(),
                 TimeProvider.System,
                 Writer,
-                new LoginOptions { StartRoomVnum = 3001 },
+                new LoginOptions(),
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,

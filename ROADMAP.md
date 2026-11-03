@@ -534,7 +534,7 @@ existing numbering stays intact.
 ## Phase 3: Network Transport & WebSocket Protocol
 
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 The 2026-10-29 scan found nothing outstanding here. The transport rows that remain (`disconnect`,
 `wizlock`, `newlock`, and the ban family) are Phase 2 verbs that consume the transport rather than
@@ -554,6 +554,8 @@ place the C runs before a character exists to run a command.
 
 The 2026-11-02 eighth audit reopened it again for 3.9, and for the same reason: `nanny`'s landing
 ladder sits three lines after the name prompt 3.8 fixed, and nothing in the port owned it either.
+3.9 is closed, so the phase is closed again, for the third time and the same way: a few dozen
+lines of `nanny` that no earlier sweep read because they run before the first command.
 
 - [x] **3.1** WebSocket endpoint. Files: `src/RotMud.Server/Net/RotMudWebSocketEndpoint.cs`, `WebConstants.cs`, `WebSocketCloseCode`, `TextFrameLineReader.cs`, `ClientControlMessage.cs`, `ControlMessageReader.cs`, `ControlMessageWriter.cs`. Namespace: `RotMud.Server.Net`. Accepts `/ws`, rejects a foreign `Origin` with 4003, splits text frames into canonical lines and queues them on `ConnectionChannel`, enforces the 8 KiB frame cap and the 64-line cap (1008), rejects NUL and invalid UTF-8 (1007), and parses binary control frames strictly. Verify: xUnit `TextFrameLineReaderTests`, `ControlMessageReaderTests`, `WebSocketTransportTests`. Depends: 2.7.
 - [x] **3.2** Descriptor state machine and login. Files: `src/RotMud.Server/Net/ConnectionState.cs`, `DescriptorData.cs`, `SessionRegistry.cs`, `ILoginAuthenticator.cs`, `LoginFlow.cs`, `LoginOptions.cs`, `DevelopmentAuthenticator.cs`, `RejectingAuthenticator.cs`, `DescriptorRouter.cs`, `ICommandExecutor.cs`, `PlaceholderCommandExecutor.cs`, `RoomDescriber.cs`. Namespace: `RotMud.Server.Net`. All 16 `CON_*` states with ROT numbering and kebab wire names; a working banner, name, masked-password, then `CON_PLAYING` loop behind `ILoginAuthenticator`. The character-creation states (`CON_GET_NEW_PASSWORD` through `CON_GET_ALIGNMENT`) landed with Phase 6, so a new name now walks password, race, sex, class, and alignment before play. Verify: xUnit `ConnectionStateTests`, `SessionRegistryTests`, `WebSocketTransportTests`, `LoginPersistenceTests`. Depends: 2.7, 2.4. Parallel with 3.1.
@@ -573,7 +575,16 @@ told the name is reserved instead of being turned away for its capitals. Two tra
 renamed in the same pass, because `Speaker` and `Lister` are keywords of a wizard in `hitower.are`
 and of a snake in `midgaard.are`, so the door now refuses both the way the source does.
 
-- [ ] **3.9** The landing ladder. Files: `src/RotMud.Server/Net/LoginFlow.Play.cs`, `src/RotMud.Core/Domain/RoomVnums.cs`, `tests/RotMud.Tests/LoginTakeoverTests.cs`. Namespace: `RotMud.Server.Net`, `RotMud.Core.Domain`. Where a character stands when a session reaches play, which is three lines of `nanny` (`comm.c:2621-2635`) that no milestone has owned. A brand-new character goes to `ROOM_VNUM_SCHOOL`, which the port does. A returning character is put back where it saved, `char_to_room(ch, ch->in_room)`, and only when that room is null does the ladder begin: an immortal goes to `ROOM_VNUM_CHAT` (1200, `merc.h:1250`), an evil character to `ROOM_VNUM_TEMPLEB` (3365), and everybody else to `ROOM_VNUM_TEMPLE` (3001). `Attach` in the port resolves the saved vnum, else a configured `StartRoomVnum` of 3001, else the first room the world happens to hold, so an immortal is put in the mortal temple, an evil character is put in the good one, and a saved room whose area no longer loads drops the character into an arbitrary room instead of the temple. `RoomVnums` carries `Temple`, `TempleEvil`, `Altar`, `Pit`, `Limbo`, and `Corner` and has no `Chat`. Verify: xUnit `LoginTakeoverTests` additions (an immortal with no saved room lands in 1200, an evil one in 3365, a good one in 3001, a saved vnum that is not loaded falls to the same ladder, and a saved vnum that is loaded wins). Depends: 3.8, 3.2.
+- [x] **3.9** The landing ladder. Files: `src/RotMud.Server/Net/LoginFlow.Play.cs`, `src/RotMud.Core/Domain/RoomVnums.cs`, `tests/RotMud.Tests/LoginTakeoverTests.cs`. Namespace: `RotMud.Server.Net`, `RotMud.Core.Domain`. Where a character stands when a session reaches play, which is three lines of `nanny` (`comm.c:2621-2635`) that no milestone has owned. A brand-new character goes to `ROOM_VNUM_SCHOOL`, which the port does. A returning character is put back where it saved, `char_to_room(ch, ch->in_room)`, and only when that room is null does the ladder begin: an immortal goes to `ROOM_VNUM_CHAT` (1200, `merc.h:1250`), an evil character to `ROOM_VNUM_TEMPLEB` (3365), and everybody else to `ROOM_VNUM_TEMPLE` (3001). `Attach` in the port resolves the saved vnum, else a configured `StartRoomVnum` of 3001, else the first room the world happens to hold, so an immortal is put in the mortal temple, an evil character is put in the good one, and a saved room whose area no longer loads drops the character into an arbitrary room instead of the temple. `RoomVnums` carries `Temple`, `TempleEvil`, `Altar`, `Pit`, `Limbo`, and `Corner` and has no `Chat`. Verify: xUnit `LoginTakeoverTests` additions (an immortal with no saved room lands in 1200, an evil one in 3365, a good one in 3001, a saved vnum that is not loaded falls to the same ladder, and a saved vnum that is loaded wins). Depends: 3.8, 3.2.
+
+Done, with three corrections. `LoginOptions.StartRoomVnum` is gone rather than kept beside the
+ladder: the source has no such knob, and once `Attach` stopped reading it nothing did, so the key
+now only decides the room the transient `admin` character joins in. The immortal test reads
+`get_trust` through `TrustResolver` rather than the level, because `IS_IMMORTAL` does, which means a
+level 101 hero carrying a parked trust under `COMM_TRUE_TRUST` lands in the chat room the way the
+source sends them. And the test world holds a decoy room first, so a test that expected
+`Rooms[0]` could not pass by accident; the last resort survives only for a world that holds none of
+the ladder's rooms, where the source would crash on the next `look`.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

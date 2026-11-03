@@ -26,9 +26,6 @@ public sealed class LoginOptions
         + "Michael Seifert, Hans Henrik Staerfeldt, Tom Madsen, and Katja Nyboe.\r\n"
         + "Type 'credits' or 'help diku' for the full credits.\r\n";
 
-    /// <summary>Room a newly attached character starts in. Falls back to the first room in the world.</summary>
-    public int StartRoomVnum { get; set; } = 3001;
-
     /// <summary>Message shown for any rejected credential.</summary>
     /// <remarks>
     /// A missing name and a wrong password must be indistinguishable, matching

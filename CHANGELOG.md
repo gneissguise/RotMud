@@ -1056,6 +1056,10 @@ generator that keeps answering the same value.
   group its `pc_race_table` row grants, and the creation customization menu was never built. They
   are scheduled as milestones 2.88 to 2.90 and 6.9 to 6.10.
 
+This release no longer reads `RotMud:StartRoomVnum`. Where a login lands is the source's landing
+ladder now, so the key only decides which room the transient `admin` character joins in for the
+REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
+
 ### Fixed
 
 - A body part cut from something inedible stays trash. The death cry reclassifies the part in
@@ -1227,6 +1231,12 @@ its line break, so the first object below it was printed on the same line.
 - A container refilled in front of whoever stood in the area, on the age 15 and age 31 resets. The
   `'O'` branch already froze object repopulation while players were present and the `'P'` branch
   did not, so a sack could gain its contents back under a watching player.
+- A login came out in the wrong room. An immortal landed in the mortal temple, an evil character
+  landed in the good temple, and a character whose saved room no longer loads was dropped into
+  whichever room the world happened to hold first. The landing ladder now follows `nanny`: a new
+  character goes to the school, a returning one to the room it saved in, and only when the world
+  no longer holds that room does the ladder run, sending an immortal to the chat room (1200), an
+  evil character to the evil temple (3365), and everybody else to the temple (3001).
 
 ### Security
 
@@ -3747,3 +3757,17 @@ rather than `group_gain`'s, so a refused piece reads `and drop it` and the room 
 it`. `AreaReset.ResetObjectInside` now takes the room and answers `false` when the area holds a
 player, which is the guard `'O'` already had and the source tests first of all. Four tests, suite at
 3778.
+2026-11-02: [Implemented] - Milestone 3.9, the landing ladder. `nanny` puts a brand-new character
+in the school and everybody else back in the room they saved in, and only a null `in_room` starts
+the ladder: an immortal to `ROOM_VNUM_CHAT` (1200), an evil character to `ROOM_VNUM_TEMPLEB` (3365),
+and the rest to `ROOM_VNUM_TEMPLE` (3001). `LoginFlow.Attach` replaced the saved vnum with the
+configured start room and then with the first room the world held, so the two temple cases were
+crossed and an unloadable vnum stranded the character somewhere arbitrary. `ResolveRoomVnum` now
+takes the character as well as the document and walks the source's order, asking the world whether
+it still holds the saved room, and the immortal test reads `get_trust` through `TrustResolver`
+because `IS_IMMORTAL` does, so a parked trust under `COMM_TRUE_TRUST` counts. `RoomVnums` gains
+`Chat`, and `LoginOptions.StartRoomVnum` is deleted: nothing read it once `Attach` stopped, and the
+configuration key now only places the transient `admin` character. The first-room fallback survives
+for a world holding none of the ladder's rooms, where `char_to_room(ch, NULL)` would crash on the
+next look. Six tests in `LoginTakeoverTests`, over a world whose first room is a decoy, and the
+save-path and runbook documents say what the ladder does. Suite at 3784.

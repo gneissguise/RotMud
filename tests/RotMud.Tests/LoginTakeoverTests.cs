@@ -39,8 +39,13 @@ public class LoginTakeoverTests
     private sealed class Harness
     {
         public Harness(LoginResult result)
+            : this(result, CommandFixtures.CreateRoomData(3001))
         {
-            World = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        }
+
+        public Harness(LoginResult result, params RoomData[] rooms)
+        {
+            World = CommandFixtures.CreateWorld(rooms);
             Writer = new PromptWriter();
             Sessions = new SessionRegistry();
             SessionCommandSink sink = new(
@@ -57,7 +62,7 @@ public class LoginTakeoverTests
                 new Argon2idPasswordHasher(),
                 TimeProvider.System,
                 Writer,
-                new LoginOptions { StartRoomVnum = 3001 },
+                new LoginOptions(),
                 Sessions,
                 new GameCommandExecutor(World, new Interpreter(), sink),
                 sink,
@@ -117,7 +122,7 @@ public class LoginTakeoverTests
         }
     }
 
-    private static CharacterSaveData CreateSave(string name, int level) =>
+    private static CharacterSaveData CreateSave(string name, int level, int roomVnum = 0, int alignment = 0) =>
         CharacterSaveData.FromCharacter(
             new Character(0, name)
             {
@@ -125,8 +130,10 @@ public class LoginTakeoverTests
                 Race = RaceTable.Lookup("human")!.Index,
                 Class = 3,
                 Sex = 1,
+                Alignment = alignment,
             },
-            DateTimeOffset.UnixEpoch);
+            DateTimeOffset.UnixEpoch) with
+        { RoomVnum = roomVnum };
 
     private static DescriptorData Login(Harness harness, string name)
     {
@@ -280,5 +287,91 @@ public class LoginTakeoverTests
 
         Assert.Contains(ClassTable.NameOf(half).ToString(), text, StringComparison.Ordinal);
         Assert.DoesNotContain(ClassTable.NameOf(0).ToString(), text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A world holding every room the landing ladder can name, plus a decoy.
+    /// </summary>
+    /// <returns>
+    /// Room prototypes in an order that makes the decoy the first the world holds, so a test that
+    /// expected <c>Rooms[0]</c> could not pass by accident.
+    /// </returns>
+    private static RoomData[] LadderRooms() =>
+    [
+        CommandFixtures.CreateRoomData(3999),
+        CommandFixtures.CreateRoomData(RoomVnums.Temple),
+        CommandFixtures.CreateRoomData(RoomVnums.TempleEvil),
+        CommandFixtures.CreateRoomData(RoomVnums.Chat),
+    ];
+
+    private static int LandsIn(Harness harness, string name)
+    {
+        DescriptorData session = Login(harness, name);
+
+        Assert.Equal(ConnectionState.Playing, session.State);
+        Room room = Assert.IsType<Room>(session.Character!.InRoom);
+        return room.Vnum;
+    }
+
+    [Fact]
+    public void AnImmortalWithNoSavedRoom_LandsInTheChatRoom()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", Levels.Immortal)),
+            LadderRooms());
+
+        Assert.Equal(RoomVnums.Chat, LandsIn(harness, "tester"));
+    }
+
+    [Fact]
+    public void AnEvilCharacterWithNoSavedRoom_LandsInTheEvilTemple()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", 20, alignment: -350)),
+            LadderRooms());
+
+        Assert.Equal(RoomVnums.TempleEvil, LandsIn(harness, "tester"));
+    }
+
+    [Fact]
+    public void AGoodCharacterWithNoSavedRoom_LandsInTheTemple()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", 20, alignment: 350)),
+            LadderRooms());
+
+        Assert.Equal(RoomVnums.Temple, LandsIn(harness, "tester"));
+    }
+
+    [Fact]
+    public void ASavedRoomTheWorldStillHolds_IsWhereTheCharacterLands()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", Levels.Immortal, roomVnum: 3999)),
+            LadderRooms());
+
+        // The saved room wins over the ladder, so an immortal is not dragged to the chat room.
+        Assert.Equal(3999, LandsIn(harness, "tester"));
+    }
+
+    [Fact]
+    public void ASavedRoomTheWorldDropped_FallsToTheLadder()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", Levels.Immortal, roomVnum: 4100)),
+            LadderRooms());
+
+        // 4100 is an area that no longer loads: comm.c leaves in_room null and the ladder runs.
+        Assert.Equal(RoomVnums.Chat, LandsIn(harness, "tester"));
+    }
+
+    [Fact]
+    public void ASavedRoomTheWorldDropped_SendsAMortalToTheTemple()
+    {
+        Harness harness = new(
+            LoginResult.Success(CreateSave("Tester", 20, roomVnum: 4100, alignment: -350)),
+            LadderRooms());
+
+        Assert.Equal(RoomVnums.TempleEvil, LandsIn(harness, "tester"));
     }
 }

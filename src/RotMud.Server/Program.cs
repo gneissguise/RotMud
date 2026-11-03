@@ -46,10 +46,7 @@ builder.Services.AddSingleton(sp => BuildWorld(
     sp.GetRequiredService<ServerOptions>(),
     builder.Environment,
     sp.GetRequiredService<ILoggerFactory>()));
-builder.Services.AddSingleton(sp => new LoginOptions
-{
-    StartRoomVnum = sp.GetRequiredService<ServerOptions>().StartRoomVnum,
-});
+builder.Services.AddSingleton<LoginOptions>();
 builder.Services.AddSingleton(sp => BuildDatabase(
     sp.GetRequiredService<ServerOptions>(),
     builder.Environment,
