@@ -23,11 +23,11 @@ namespace RotMud.Commands.Olc;
 /// editing one object while walking around, the same way <c>medit</c> works.
 /// </para>
 /// <para>
-/// The five <c>v0</c> to <c>v4</c> rows are a stand-in for <c>set_obj_values</c>, the three hundred
-/// line table that gives each item type its own value words (<c>total</c>, <c>left</c>,
-/// <c>liquid</c>, and so on) and its per-type help text: they take a plain number, and a bare row
-/// prints the five stored slots. That vocabulary is milestone 4.10, so until it lands a builder
-/// edits the slots the area file carries, in order.
+/// The five <c>v0</c> to <c>v4</c> rows speak each item type's own vocabulary through
+/// <see cref="ObjectValues"/>: a light's hours, a wand's charges and spell, a weapon's class and
+/// dice and damage type, a container's capacity and key, a liquid's name, and so on. A row the
+/// type does not use answers its help entry, and the record dump ends with the same worded block
+/// a set prints afterwards.
 /// </para>
 /// </remarks>
 public static class ObjectEditor
@@ -115,7 +115,7 @@ public static class ObjectEditor
                 .Append('\n').Append('\r');
         }
 
-        AppendValues(text, item);
+        AppendValues(text, context.World, item);
         SendToCharacter.Write(context, text.ToString());
     }
 
@@ -401,21 +401,22 @@ public static class ObjectEditor
             return false;
         }
 
-        if (argument.Trim().IsEmpty)
+        ReadOnlySpan<char> text = argument.Trim();
+
+        // A bare row asks for the type's help entry, which is set_value's empty-argument
+        // branch: it reaches set_obj_values with a slot of -1, and every inner switch sends
+        // that to do_help. A type with no vocabulary answers nothing at all.
+        if (text.IsEmpty)
         {
-            WriteValues(context, item);
+            if (ObjectValues.TryHelpTopic(item.ItemType, out string topic))
+            {
+                HelpCommand.Execute(context, topic);
+            }
+
             return false;
         }
 
-        if (!TryNumber(argument, out int value))
-        {
-            SendToCharacter.WriteLine(context, $"Syntax:  v{slot} [#xvalue]");
-            return false;
-        }
-
-        item.Value[slot] = value;
-        SendToCharacter.WriteLine(context, $"Value {slot} set.");
-        return true;
+        return ObjectValues.TrySet(context, item, slot, text);
     }
 
     /// <summary>Sets the weight, the <c>oedit_weight</c> port.</summary>
@@ -864,35 +865,12 @@ public static class ObjectEditor
         return false;
     }
 
-    /// <summary>Appends the five value slots, the <c>show_obj_values</c> stand-in.</summary>
+    /// <summary>Appends the worded value block, the <c>show_obj_values</c> call every dump ends in.</summary>
     /// <param name="text">Builder holding the dump.</param>
+    /// <param name="world">World, for the container key's description.</param>
     /// <param name="item">Object being shown.</param>
-    private static void AppendValues(StringBuilder text, ObjectData item)
-    {
-        text.Append("Values:      [");
-
-        for (int slot = 0; slot < item.Value.Length; slot++)
-        {
-            if (slot > 0)
-            {
-                text.Append(' ');
-            }
-
-            text.Append(item.Value[slot]);
-        }
-
-        text.Append("]\n\r");
-    }
-
-    /// <summary>Writes the five value slots, a bare <c>v0</c> to <c>v4</c>.</summary>
-    /// <param name="context">Command context.</param>
-    /// <param name="item">Object being edited.</param>
-    private static void WriteValues(in CommandContext context, ObjectData item)
-    {
-        StringBuilder text = new();
-        AppendValues(text, item);
-        SendToCharacter.Write(context, text.ToString());
-    }
+    private static void AppendValues(StringBuilder text, MudWorld world, ObjectData item) =>
+        ObjectValues.Append(text, world, item);
 
     /// <summary>Writes the <c>ed</c> syntax block.</summary>
     /// <param name="context">Command context.</param>

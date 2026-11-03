@@ -925,6 +925,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `oedit` speaks each item type's own value vocabulary. The five `v0` to `v4` rows take and print
+  words rather than five bare numbers, so a light reads its hours, a wand its charges and spell, a
+  weapon its class and dice and damage type, a container its capacity and key, a drink its liquid,
+  and money its gold; a row the type does not use, and a bare row, answer the type's help entry the
+  way the source does.
 - The REPL guide is a reference and a cookbook now, not only a contract. It lists every name a
   submission can reach (the four ambient globals, the imports that are already there, and
   `MudWorld`, `Character`, `Room`, `Exit`, `GameObject`, the area and prototype records, every flag
@@ -3532,3 +3537,17 @@ keeper's `G` or `E` reset stocks at level zero with `ITEM_INVENTORY` and no inst
 both lines with one test. The pager is the item the milestone called closed that is not: `help`
 and the OLC record dumps page through `ICommandSink.Page`, and every other long report streams,
 which the three remarks now record as a choice rather than a gap. Suite at 3690.
+2026-11-02: [Implemented] - The object editor's value vocabulary (milestone 4.10). `oedit` printed
+`Values: [n n n n n]` and took an integer per row, where `set_obj_values` (`olc_act.c:2378`) and
+`show_obj_values` (`:2197`) give each item type its own words: a light's hours, a wand's level and
+charges and spell, a scroll's four spells, armour's four classes, a weapon's class and dice and
+damage type and special flags, a portal's charges and two flag vectors and destination, furniture's
+capacity and bonuses, a container's capacity and flags and key and weight multiplier, a drink
+container's and a fountain's liquid, food's two hours and poison, and money's gold. The vocabulary
+lives in a new `ObjectValues.cs`, because the block is also what `oedit show` and `redit oshow` end
+with. A row the type does not use answers its help entry, and a bare row does the same, which is
+`set_value`'s empty-argument branch reaching `set_obj_values` with a slot of -1; the shipped corpus
+has no `ITEM_*` entry because `olc.hlp` is not in `area.lst`, so the reply is `No help on that
+word.`, which the source would also give. `Liquids.Lookup` is the `liq_lookup` port. Two source
+shapes are kept: a pit shows the container block but has no setter, and money sets gold and silver
+while showing gold alone. Fifteen tests, suite at 3705.

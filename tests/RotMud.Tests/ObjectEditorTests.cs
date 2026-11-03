@@ -3,6 +3,7 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Olc;
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -35,7 +36,11 @@ public class ObjectEditorTests
         Assert.Contains("Weight:      [   50]\n\r", text, StringComparison.Ordinal);
         Assert.Contains("Cost:        [  500]\n\r", text, StringComparison.Ordinal);
         Assert.Contains("Short desc:  a long sword\n\r", text, StringComparison.Ordinal);
-        Assert.Contains("Values:      [0 2 6 3 0]\n\r", text, StringComparison.Ordinal);
+        Assert.Contains("[v0] Weapon class:   exotic\n\r", text, StringComparison.Ordinal);
+        Assert.Contains("[v1] Number of dice: [2]\n\r", text, StringComparison.Ordinal);
+        Assert.Contains("[v2] Type of dice:   [6]\n\r", text, StringComparison.Ordinal);
+        Assert.Contains("[v3] Type:           slash\n\r", text, StringComparison.Ordinal);
+        Assert.Contains("[v4] Special type:   none\n\r", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -128,28 +133,251 @@ public class ObjectEditorTests
     }
 
     [Fact]
-    public void EachValueSlotSetsItsOwnNumber()
+    public void EachWeaponValueSlotSetsItsOwnWord()
     {
         Fixture f = new();
 
-        f.Run("v0 1");
+        f.Run("v0 sword");
         f.Run("v1 3");
         f.Run("v2 9");
-        f.Run("v3 4");
-        f.Run("v4 7");
+        f.Run("v3 slice");
+        f.Run("v4 flaming");
 
-        Assert.Equal([1, 3, 9, 4, 7], f.Item.Value);
-        Assert.Contains("Value 3 set.\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Equal([(int)WeaponTypes.Sword, 3, 9, 1, (int)WeaponFlags.Flaming], f.Item.Value);
+        Assert.Contains("WEAPON CLASS SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("SPECIAL WEAPON TYPE TOGGLED.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v4] Special type:   flaming\n\r", f.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ABareValueSlotPrintsTheFiveValues()
+    public void TogglingTheSameWeaponFlagTwiceClearsIt()
+    {
+        Fixture f = new();
+
+        f.Run("v4 frost");
+        f.Run("v4 frost");
+
+        Assert.Equal(0, f.Item.Value[4]);
+    }
+
+    [Fact]
+    public void ABareValueSlotAsksForTheTypesHelp()
     {
         Fixture f = new();
 
         f.Run("v0");
 
-        Assert.Equal("Values:      [0 2 6 3 0]\n\r", f.Output);
+        Assert.Equal("No help on that word.\n\r", f.Output);
+        Assert.Equal([0, 2, 6, 3, 0], f.Item.Value);
+    }
+
+    [Fact]
+    public void AValueSlotTheTypeDoesNotUseAsksForItsHelp()
+    {
+        Fixture f = new();
+
+        f.Run("type light");
+        f.Run("v0 5");
+
+        Assert.Equal(0, f.Item.Value[0]);
+        Assert.Contains("No help on that word.", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALightReadsItsHoursAndSaysWhenTheyNeverRunOut()
+    {
+        Fixture f = new();
+
+        f.Run("type light");
+        f.Run("v2 120");
+
+        Assert.Contains("HOURS OF LIGHT SET.\n\r\n\r[v2] Light:  [120]\n\r", f.Output, StringComparison.Ordinal);
+
+        f.Run("v2 -1");
+
+        Assert.EndsWith("[v2] Light:  Infinite[-1]\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AWandTakesItsChargesAndSpellName()
+    {
+        Fixture f = new();
+
+        f.Run("type wand");
+        f.Run("v0 20");
+        f.Run("v1 9");
+        f.Run("v2 4");
+        f.Run("v3 magic missile");
+
+        Assert.Equal(20, f.Item.Value[0]);
+        Assert.Equal(9, f.Item.Value[1]);
+        Assert.Equal(4, f.Item.Value[2]);
+        Assert.Equal(SkillTable.Lookup("magic missile"), f.Item.Value[3]);
+        Assert.Contains("SPELL TYPE SET.\n\r[v0] Level:          [20]\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v3] Spell:          magic missile\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APotionNamesAllFourOfItsSpells()
+    {
+        Fixture f = new();
+
+        f.Run("type potion");
+        f.Run("v1 cure light");
+        f.Run("v2 nosuchspell");
+
+        Assert.Equal(SkillTable.Lookup("cure light"), f.Item.Value[1]);
+        Assert.Equal(-1, f.Item.Value[2]);
+        Assert.Contains("[v1] Spell:  cure light\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("[v2] Spell:  none\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADrinkContainerTakesItsLiquidByName()
+    {
+        Fixture f = new();
+
+        f.Run("type drinkcontainer");
+        f.Run("v0 30");
+        f.Run("v1 12");
+        f.Run("v2 water");
+        f.Run("v3 on");
+
+        Assert.Equal(30, f.Item.Value[0]);
+        Assert.Equal(12, f.Item.Value[1]);
+        Assert.Equal(Liquids.Water, f.Item.Value[2]);
+        Assert.Equal(1, f.Item.Value[3]);
+        Assert.Contains("MAXIMUM AMOUT OF LIQUID HOURS SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("CURRENT AMOUNT OF LIQUID HOURS SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v3] Poisoned:     Yes\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUnknownLiquidFallsBackToWater()
+    {
+        Fixture f = new();
+
+        f.Run("type fountain");
+        f.Run("v2 bogwater");
+
+        Assert.Equal(Liquids.Water, f.Item.Value[2]);
+    }
+
+    [Fact]
+    public void AFoodTypeHasNoSecondValueButDoesHaveAPoisonSlot()
+    {
+        Fixture f = new();
+
+        f.Run("type food");
+        f.Run("v0 6");
+        f.Run("v2 4");
+        f.Run("v3 on");
+
+        Assert.Equal(6, f.Item.Value[0]);
+        Assert.Equal(0, f.Item.Value[2]);
+        Assert.Equal(1, f.Item.Value[3]);
+        Assert.Contains("HOURS OF FOOD SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v3] Poisoned:   Yes\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AContainerRefusesAKeyThatIsNotAnItem()
+    {
+        Fixture f = new();
+
+        f.Run("type container");
+        f.Run("v2 9999");
+
+        Assert.Equal(0, f.Item.Value[2]);
+        Assert.Contains("THERE IS NO SUCH ITEM.\n\r\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AContainerRefusesAKeyThatIsNotAKey()
+    {
+        Fixture f = new();
+
+        f.Run("type container");
+        f.Run("v2 3004");
+
+        Assert.Equal(0, f.Item.Value[2]);
+        Assert.Contains("THAT ITEM IS NOT A KEY.\n\r\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AContainerAcceptsARealKeyAndNamesIt()
+    {
+        Fixture f = new();
+
+        f.Run("type container");
+        f.Run("v2 3005");
+
+        Assert.Equal(3005, f.Item.Value[2]);
+        Assert.Contains("CONTAINER KEY SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("[v2] Key:     a brass key [3005]\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APortalWritesItsFlagsByWord()
+    {
+        Fixture f = new();
+
+        f.Run("type portal");
+        f.Run("v0 4");
+        f.Run("v1 closed");
+        f.Run("v2 random");
+        f.Run("v3 3001");
+
+        Assert.Equal(4, f.Item.Value[0]);
+        Assert.NotEqual(0, f.Item.Value[1]);
+        Assert.NotEqual(0, f.Item.Value[2]);
+        Assert.Equal(3001, f.Item.Value[3]);
+        Assert.Contains("EXIT FLAGS SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("PORTAL FLAGS SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnArmorPieceNamesItsFourClasses()
+    {
+        Fixture f = new();
+
+        f.Run("type armor");
+        f.Run("v0 5");
+        f.Run("v3 7");
+
+        Assert.Equal([5, 0, 0, 7, 0], f.Item.Value);
+        Assert.Contains("AC PIERCE SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.Contains("AC EXOTIC SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v3] Ac exotic       [7]\n\r", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MoneyTakesGoldAndSilverButShowsGoldAlone()
+    {
+        Fixture f = new();
+
+        f.Run("type money");
+        f.Run("v1 12");
+
+        Assert.Equal(12, f.Item.Value[1]);
+        Assert.Contains("SILVER AMOUNT SET.\n\r\n\r", f.Output, StringComparison.Ordinal);
+        Assert.EndsWith("[v0] Gold:   [0]\n\r", f.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("[v1]", f.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATypeWithNoValuesAcceptsARowAndChangesNothing()
+    {
+        Fixture f = new();
+
+        f.Run("type treasure");
+
+        int written = f.Output.Length;
+
+        f.Run("v0 9");
+
+        Assert.Equal(0, f.Item.Value[0]);
+        Assert.Equal("", f.Output[written..]);
     }
 
     [Fact]
@@ -432,7 +660,7 @@ public class ObjectEditorTests
             })
             {
                 Rooms = [CommandFixtures.CreateRoomData(3001, "The Test Room")],
-                Objects = [Sword()],
+                Objects = [Sword(), Key()],
             };
 
             Item = Area.Objects[0];
@@ -491,6 +719,20 @@ public class ObjectEditorTests
             Level = 10,
             Weight = 50,
             Cost = 500,
+            Condition = 100,
+        };
+
+        /// <summary>A key prototype, so a container's <c>v2</c> has a real one to name.</summary>
+        private static ObjectData Key() => new()
+        {
+            Vnum = 3005,
+            Name = "key brass",
+            ShortDescription = "a brass key",
+            Description = "A brass key lies here.\n\r",
+            Material = "brass",
+            ItemType = ItemTypes.Key,
+            Weight = 1,
+            Cost = 5,
             Condition = 100,
         };
     }

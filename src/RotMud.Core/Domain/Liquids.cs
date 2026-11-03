@@ -106,4 +106,34 @@ public static class Liquids
     /// <param name="liquid">Liquid index.</param>
     /// <returns>The colour, or water's when the index is out of range.</returns>
     public static string ColourOf(int liquid) => Get(liquid).Colour;
+
+    /// <summary>
+    /// Finds a liquid by name, the <c>liq_lookup</c> port from <c>handler.c:140</c>.
+    /// </summary>
+    /// <param name="name">Word typed by a builder.</param>
+    /// <returns>The liquid index, or -1 when nothing matches.</returns>
+    /// <remarks>
+    /// The first letter must match and the rest is a prefix, in table order, which is why
+    /// <c>red</c> finds red wine before it reaches the rows that merely contain the word.
+    /// </remarks>
+    public static int Lookup(ReadOnlySpan<char> name)
+    {
+        if (name.IsEmpty)
+        {
+            return -1;
+        }
+
+        for (int liquid = 0; liquid < Table.Length; liquid++)
+        {
+            string entry = Table[liquid].Name;
+
+            if (char.ToLowerInvariant(entry[0]) == char.ToLowerInvariant(name[0])
+                && entry.AsSpan().StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return liquid;
+            }
+        }
+
+        return -1;
+    }
 }
