@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The `rotmud: run` VS Code task starts in the Development environment. It passes
+  `--no-launch-profile`, so it used to start in Production and refuse the development `admin`
+  account even when `ADMIN_PASS` was set. The task sets `ASPNETCORE_ENVIRONMENT` itself and keeps
+  its default URL, http://localhost:5000.
 - The server keeps a log file as well as the terminal output. `Logging:File:Path` names it
   (`logs/rotmud.log` under the content root by default), `Logging:File:Level` sets that sink's
   floor so the file can be noisier or quieter than the console, and `Logging:File:Enabled` turns
@@ -3819,3 +3823,11 @@ and `Logging__File__Level=Information`: the console printed only the admin warni
 carried the boot lines and the `Application is shutting down...` line after SIGINT. Four tests in
 `FileLoggerTests`; suite at 3793. The unhandled exception itself still prints to standard error
 only, because a process that aborts never reaches a logger.
+2026-11-03: [Fixed] - The `rotmud: run` VS Code task started in Production. It passes
+`--no-launch-profile`, which is what keeps the task on the Kestrel default URL, but it also means
+`launchSettings.json` is skipped, so nothing set `ASPNETCORE_ENVIRONMENT`; a live run reported
+`Hosting environment: Production` and refused the development `admin` account. The task now sets
+`ASPNETCORE_ENVIRONMENT=Development` in its own `options.env`, so the run is Development without
+changing the port, and the detail line says so. Verified by running the task: the log now says
+`Hosting environment: Development` and the development admin account is enabled. No code change;
+the suite is unchanged at 3793.

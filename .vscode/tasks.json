@@ -66,7 +66,7 @@
 		},
 		{
 			"label": "rotmud: run",
-			"detail": "Start RotMud.Server on the Kestrel default URL (http://localhost:5000).",
+			"detail": "Start RotMud.Server in the Development environment on http://localhost:5000.",
 			"type": "shell",
 			"command": "dotnet",
 			"args": [
@@ -76,7 +76,10 @@
 				"--no-launch-profile"
 			],
 			"options": {
-				"cwd": "${workspaceFolder}"
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"ASPNETCORE_ENVIRONMENT": "Development"
+				}
 			},
 			"isBackground": true,
 			"problemMatcher": [],
