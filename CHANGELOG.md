@@ -1058,6 +1058,12 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A name the source refuses is refused at the name prompt. The port enforced two of
+  `check_parse_name`'s nine rules, so a character called `Al`, `Immortal`, `Alander`, `Lonerx`,
+  `Bob2`, or `Illill` walked straight in, and a name a mobile already answers to was the worst of
+  them: every later lookup found the prototype before the player for the rest of that
+  character's life. A refused name now gets the source's five lines, beginning
+  `Illegal name, try another.`, and the prompt again on the same connection.
 - A builder writing a sign reads `Sign too long.` rather than the board's `Note too long.`. The
   source keeps the same 4096 character cap for both drafts and words the refusal its own way, and
   the port had been sending the board's sentence to both.
@@ -3630,3 +3636,23 @@ and the `wiznet` lines from 2.83, so it is corrected rather than left for the ne
 test: `Sign_AnOverlongDraftSaysSignNotNote` pins the sign's sentence and the empty draft, while the
 existing `Note_AnOverlongDraft_IsRefused` keeps the board's. Suite at 3711, and Phase 2 is complete
 again.
+2026-11-02: [Implemented] - The login name rules (milestone 3.8). `LoginFlow.HandleName` enforced two
+of `check_parse_name`'s nine rules (`comm.c:2672`), so a name of one character, a prefix of a
+reserved word, a clan's name, a name carrying `immortal`, and a name a mobile already answers to all
+reached a character and then stayed with it. `NameRules` in `RotMud.Core.Domain` now applies all of
+them in the source's order and reports which one fired as a `NameVerdict`, so the whole set is
+testable without a server: the reserved list matched the way `is_name` matches, which refuses a
+prefix as readily as the word, the `Alander` pair, the fifteen `clan_table` names from index one
+matched the other way round, the six `str_infix` screens, the two to twelve length, letters only,
+the `IllIll` rule, and the caps rule. Two matching directions are the source's and both are easy to
+invert, so `NameRulesTests` pins each rule on both sides of its boundary and pins the order where
+two rules meet: `Immortal` is refused as reserved, not as profanity, and `Al` as reserved, not as
+too short. The mobile half is `MudWorld.MatchesMobileKeyword`, which walks the loaded areas on each
+login rather than holding an index, because the source walks `mob_index_hash` too and `medit
+create` or an area reload would leave an index stale. `LoginFlow.RefuseName` writes the source's
+five lines and asks again, which is what a player now reads instead of being logged in under a name
+the world cannot tell from a mobile. The development account's name is checked before the source
+rules, so somebody who types `ADMIN` is told the name is reserved rather than being turned away for
+its capitals. Two transport probes changed character: `Speaker` is a keyword of a wizard in
+`hitower.are` and `Lister` of a snake in `midgaard.are`, so both are renamed and `LoginAsync` now
+says why. Suite at 3756, and Phase 3 is complete again.

@@ -34,8 +34,8 @@ namespace RotMud.Server.Net;
 /// </remarks>
 public sealed partial class LoginFlow
 {
-    /// <summary>Longest accepted player name.</summary>
-    public const int MaxNameLength = 12;
+    /// <summary>Longest accepted player name, from <c>check_parse_name</c>.</summary>
+    public const int MaxNameLength = NameRules.MaximumLength;
 
     /// <summary>Prompt shown while collecting a name.</summary>
     public const string NamePrompt = "By what name do you wish to be known? ";
@@ -47,13 +47,29 @@ public sealed partial class LoginFlow
     public const string IllegalNameMessage = "Illegal name, try another.";
 
     /// <summary>
+    /// The five lines <c>nanny</c> prints when <c>check_parse_name</c> refuses a name
+    /// (<c>comm.c:2004-2008</c>), in the source's own wording.
+    /// </summary>
+    /// <remarks>
+    /// One block answers every rule, because the source writes the same block for all of them, and
+    /// the block explains the mobile rule to a player whose name a mobile already owns.
+    /// </remarks>
+    public static IReadOnlyList<string> IllegalNameLines { get; } =
+    [
+        IllegalNameMessage,
+        "(If you've used this name here before, and are no",
+        " longer able to, it may be because we've added a",
+        " new mobile that uses the same name. Log in with",
+        " a new name, and let an IMM know, and we will fix it.)",
+    ];
+
+    /// <summary>
     /// Shown when a name is reserved, before the name prompt is repeated.
     /// </summary>
     /// <remarks>
-    /// ROT 1.4 keeps a reserved list of its own in <c>check_parse_name</c> (<c>comm.c:2672</c>):
-    /// <c>all auto immortal immortals self someone something the you demise balance circle loner
-    /// honor</c>. The port does not carry that list, but it does reserve the development account's
-    /// name, which the source has no equivalent for.
+    /// ROT 1.4's own reserved list lives in <see cref="NameRules"/>, which is the
+    /// <c>check_parse_name</c> port. This check is the port's own addition: the development account's
+    /// name, which the source has no equivalent for and which no player may take.
     /// </remarks>
     public const string ReservedNameMessage = "That name is reserved.";
 
@@ -251,26 +267,31 @@ public sealed partial class LoginFlow
             return;
         }
 
-        if (trimmed.Length > MaxNameLength)
-        {
-            // nanny rejects the name and asks again rather than truncating it, which
-            // would quietly log the player in under a different name.
-            _writer.WriteLine(session, IllegalNameMessage);
-            _writer.WriteText(session, NamePrompt);
-            return;
-        }
+        // nanny upper-cases the first letter before it validates, and one rule reads the capitals,
+        // so the name the rules see is the name the character would carry (comm.c:2000).
+        string candidate = Capitalize(trimmed);
 
-        if (IsReservedName(trimmed))
+        if (IsReservedName(candidate))
         {
             // The development account answers to this name, so no player may hold it. Refusing
             // here covers both halves: a new character cannot take it, and a stored character
-            // that somehow has it cannot log in to sit on top of the account.
+            // that somehow has it cannot log in to sit on top of the account. The check runs
+            // before the source rules so a shouted ADMIN is told which name it hit rather than
+            // being turned away for its capitals.
             _writer.WriteLine(session, ReservedNameMessage);
             _writer.WriteText(session, NamePrompt);
             return;
         }
 
-        session.PendingName = Capitalize(trimmed);
+        if (NameRules.Check(candidate, _world.MatchesMobileKeyword) != NameVerdict.Accepted)
+        {
+            // check_parse_name refuses the name and nanny prints its five lines and asks again
+            // rather than truncating it, which would quietly log the player in under a new name.
+            RefuseName(session);
+            return;
+        }
+
+        session.PendingName = candidate;
         session.TrySetState(ConnectionState.GetOldPassword);
         SendState(session);
 
@@ -443,6 +464,23 @@ public sealed partial class LoginFlow
         }
 
         EnterWorldOrReroll(session, save);
+    }
+
+    /// <summary>
+    /// Writes the source's five-line refusal and asks for a name again.
+    /// </summary>
+    /// <param name="session">Connection answering the prompt.</param>
+    private void RefuseName(DescriptorData session)
+    {
+        foreach (string line in IllegalNameLines)
+        {
+            _writer.WriteLine(session, line);
+        }
+
+        // The block ends with a blank line before the prompt, which is how nanny writes it.
+        _writer.WriteLine(session, "");
+        _writer.WriteText(session, NamePrompt);
+        session.PromptPending = false;
     }
 
     /// <summary>

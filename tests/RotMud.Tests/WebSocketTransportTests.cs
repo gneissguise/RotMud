@@ -80,7 +80,7 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         using CancellationTokenSource cts = new(Timeout);
         using WebSocket socket = await ConnectAsync(cts.Token);
 
-        await LoginAsync(socket, "Speaker", cts.Token);
+        await LoginAsync(socket, "Orator", cts.Token);
         await SendTextAsync(socket, "say hello there\n", cts.Token);
 
         Frame frame = await ReadUntilAsync(socket, candidate => Text(candidate, "hello there"), cts.Token);
@@ -149,10 +149,10 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         using CancellationTokenSource cts = new(Timeout);
         using WebSocket socket = await ConnectAsync(cts.Token);
 
-        await LoginAsync(socket, "Lister", cts.Token);
+        await LoginAsync(socket, "Roster", cts.Token);
         await SendTextAsync(socket, "who\n", cts.Token);
 
-        await ReadUntilAsync(socket, candidate => Text(candidate, "Lister"), cts.Token);
+        await ReadUntilAsync(socket, candidate => Text(candidate, "Roster"), cts.Token);
     }
 
     [Fact]
@@ -305,6 +305,9 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         return await client.ConnectAsync(new Uri(_factory.Server.BaseAddress, "ws"), cancellationToken);
     }
 
+    // The name has to be one that no mobile answers to. The corpus this factory loads holds a green
+    // tree snake called lister and a wizard called speaker, and the login rules refuse any name a
+    // loaded mobile already answers to.
     private static async Task LoginAsync(WebSocket socket, string name, CancellationToken cancellationToken)
     {
         await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cancellationToken);

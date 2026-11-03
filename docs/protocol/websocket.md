@@ -185,6 +185,20 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002. Code 4004 mean
 the player answered the takeover question on a second connection, so the client
 should say so rather than treat it as a failure.
 
+### Refused names
+
+A name is refused, never trimmed or quietly replaced. The rules are `check_parse_name`
+(`ROT1_4Src/src/comm.c`), applied in the source's order and case-insensitively: a prefix of a
+reserved word (`all`, `auto`, `immortal`, `self`, `you`, `loner`, `honor`, and the rest), an
+`Alander` variant, a name one of the `clan_table` names is a prefix of, one carrying `immortal`, a
+space, or one of the screened words, a length under two or over twelve, a character that is not a
+letter, a name built only from `i` and `l`, adjacent capitals, and finally a name a loaded mobile
+already answers to. A refused name reads the source's five lines, beginning
+`Illegal name, try another.`, then the prompt again on the same connection: the state stays
+`get-name` and nothing is written to storage. The development account's own name is refused ahead of
+those rules with the single line `That name is reserved.`, so a shouted `ADMIN` is told which name
+it hit rather than being turned away for its capitals.
+
 ### The takeover question
 
 Logging in a name that is already in play sets the descriptor to

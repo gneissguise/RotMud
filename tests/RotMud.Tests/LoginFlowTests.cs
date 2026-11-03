@@ -198,6 +198,90 @@ public class LoginFlowTests
         Assert.Equal("Adminx", harness.Session.PendingName);
     }
 
+    [Theory]
+    [InlineData("Al")]        // a prefix of "all" is reserved as readily as the word
+    [InlineData("Alanderx")]  // everybody called Alan but Alander loses
+    [InlineData("Lonerx")]    // a clan name is a prefix of it
+    [InlineData("Bob2")]      // names are letters only
+    [InlineData("Illill")]    // thin letters only
+    [InlineData("AB")]        // adjacent capitals
+    public void ANameTheSourceRulesRefuseGetsTheWholeBlockAndThePrompt(string name)
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        harness.Begin();
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle(name);
+        string text = harness.Text(frames);
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        Assert.Equal("", harness.Session.PendingName);
+
+        foreach (string line in LoginFlow.IllegalNameLines)
+        {
+            Assert.Contains(line, text, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("wish to be known", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANameAMobileAlreadyAnswersToIsRefused()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        Area area = new(new AreaHeader
+        {
+            FileName = "mobiles.are",
+            Name = "Mobiles",
+            MinVnum = 4000,
+            MaxVnum = 4999,
+        });
+
+        area.Mobiles.Add(new MobileData
+        {
+            Vnum = 4001,
+            PlayerName = "guardsman cityguard",
+            ShortDescription = "the guardsman",
+            LongDescription = "A guardsman stands here.",
+            Description = "",
+        });
+        harness.World.AddArea(area);
+        harness.Begin();
+
+        List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle("guar");
+
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+        Assert.Contains(LoginFlow.IllegalNameMessage, harness.Text(frames), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMobileNamedAnotherWayDoesNotBlockTheName()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.Rejected()));
+        Area area = new(new AreaHeader
+        {
+            FileName = "mobiles.are",
+            Name = "Mobiles",
+            MinVnum = 4000,
+            MaxVnum = 4999,
+        });
+
+        area.Mobiles.Add(new MobileData
+        {
+            Vnum = 4001,
+            PlayerName = "guardsman cityguard",
+            ShortDescription = "the guardsman",
+            LongDescription = "A guardsman stands here.",
+            Description = "",
+        });
+        harness.World.AddArea(area);
+        harness.Begin();
+
+        harness.Handle("guardi");
+
+        Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
+        Assert.Equal("Guardi", harness.Session.PendingName);
+    }
+
     [Fact]
     public void BlankNameClosesTheConnection()
     {

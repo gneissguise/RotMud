@@ -409,6 +409,35 @@ public sealed class MudWorld
     /// <returns>The prototype, or null when the vnum is unknown.</returns>
     public MobileData? GetMobilePrototype(int vnum) => _mobilesByVnum.GetValueOrDefault(vnum);
 
+    /// <summary>
+    /// Whether any loaded mobile already answers to a name, the <c>mob_index_hash</c> sweep at the
+    /// tail of <c>check_parse_name</c> (<c>comm.c:2740</c>).
+    /// </summary>
+    /// <param name="name">Candidate player name.</param>
+    /// <returns>Whether a mobile's keywords start with it.</returns>
+    /// <remarks>
+    /// The source walks the whole hash table on every attempt rather than keeping a lookup, because
+    /// the test is a prefix of a keyword rather than an equality and a builder can add a mobile at
+    /// any time. This walks <see cref="Areas"/> for the same reason: an index would have to be
+    /// invalidated by <c>medit create</c>, by an area reload, and by the OLC writer, and the corpus
+    /// is small enough that the walk is a few microseconds on a login.
+    /// </remarks>
+    public bool MatchesMobileKeyword(ReadOnlySpan<char> name)
+    {
+        foreach (Area area in _areas)
+        {
+            foreach (MobileData prototype in area.Mobiles)
+            {
+                if (NameRules.MatchesKeywordList(name, prototype.PlayerName))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Looks up an object prototype by vnum.</summary>
     /// <param name="vnum">Object vnum.</param>
     /// <param name="prototype">The prototype, or null when the vnum is unknown.</param>
