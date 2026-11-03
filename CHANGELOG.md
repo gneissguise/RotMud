@@ -3578,3 +3578,35 @@ can be justified by worn equipment that the login re-wears, so clearing it would
 tests: one round trip covering a modified affect, a flag-only affect, and a duration of `-1`; the
 version 4 body; armour still applied after a relog; poison still costing hit points on the next
 tick; and the pet's list through the nested body. Suite at 3710.
+
+2026-11-02: [Verified] - A seventh source audit, run against the three documents no earlier sweep
+compared. The six before it each took one spine: `cmd_table`, the pulse code, the port's own
+remarks, `fwrite_char` and `fwrite_obj` against the save DTOs, `nanny` creation, and finally every
+function name plus every string literal. This one re-ran the function and string diffs first, to
+confirm that the sixth audit's result had not drifted, then read every C function whose name
+appears nowhere in the C# and every remark that still stands, and diffed `check_parse_name`,
+`redit_oreset`, and the keys of `fwrite_obj` against the code that answers them. It found four
+gaps. `check_parse_name` (`comm.c:2672`, called at `:2002`) is not ported beyond the twelve
+character cap: `LoginFlow.HandleName` applies two of the nine rules and prints one of the five
+lines, so a character called `guard`, `Immortal`, `Alander`, or `assassin` reaches the password
+prompt, and the mobile-keyword rule is the one with teeth because every later lookup finds the
+prototype first. `redit_oreset`'s mobile branch (`olc_act.c:2002-2185`) still answers
+`REdit:  Loading into a mobile is not available yet.`, a line the source does not contain, which is
+the branch 4.7 handed to 4.9 and 4.9 never took. `fwrite_obj`'s `Ityp` key (`save.c:541`) is absent
+from `ItemSaveData`, so the one object type the port changes at runtime, the body part the death
+cry turns to trash (`Fight.cs:2553`), reverts at the next login; 2.90 had recorded the blocker as a
+per-instance item type `GameObject` does not carry, and `GameObject.ItemType` has been on the model
+since the object graph landed. And `parse_sign`'s too-long line says `Note too long.` where
+`sign.c:108` says `Sign too long.`. Three functions join the dead-code list: `check_killer` is
+declared at `merc.h:2572` and defined nowhere, `check_adr` (`ban.c:56`) is unreachable because it
+reads an uninitialised buffer and its caller is commented out (`comm.c:2032`), and the `ooc` row is
+commented out (`interp.c:91`) while `do_ooc`, the `noooc` bit, its colour slot, and its `channels`
+line all still exist. Two suspicions the audit closed rather than reopened: `parse_note` and
+`parse_sign` both match their words with `str_prefix`, so the port's prefix matching is right, and
+`do_group` has no quest or duelling half for 2.34 to have deferred.
+2026-11-02: [Architectural Decision] - Reopened Phase 2, Phase 3, Phase 4, and Phase 6 for the
+seventh audit's four gaps, as 2.97, 3.8, 4.11, and 6.12, rather than folding them into closed
+milestones, because each needs work and test coverage of its own and two of them sit in a document
+whose phase read complete. The roadmap now carries five open milestones: 0.9 (optional CI) and
+those four. Its remaining-work table is corrected in the same pass, since it read `302 of 306`
+rows: it predated 4.9 and Phase 5, and every one of the 306 active rows has been bound since.
