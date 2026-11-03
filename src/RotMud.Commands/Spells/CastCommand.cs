@@ -24,19 +24,19 @@ namespace RotMud.Commands.Spells;
 /// </para>
 /// <para>
 /// Kept: the two word syntax, the stunned refusal, the knowledge check through the table, the
-/// position refusal, the mana formula with its fifty point first level, the six target kinds
-/// this slice needs, the safe-target refusal, the charmed-follower refusal, the mana check,
-/// the incantation, the lag, the concentration roll with its half mana loss, the cast itself
-/// with the reduced level a non-mana class suffers, and the retaliation when an offensive spell
-/// lands.
+/// position refusal, the mana formula with its fifty point first level, the seven target kinds,
+/// the safe-target refusal, the charmed-follower refusal, the mana check, the incantation, the
+/// lag, the concentration roll with its half mana loss, the cast itself with the reduced level a
+/// non-mana class suffers, and the retaliation when an offensive spell lands.
 /// </para>
 /// <para>
-/// Deferred: <c>TAR_OBJ_TRAN</c> and its carry checks, the "socket" check that stops two
-/// characters on one connection from spelling each other, the object branches of the spells
-/// themselves, <c>obj_cast_spell</c> for magical objects, and <c>check_improve</c>. Every row of
-/// the source's table that names a routine now has one, but <c>transport</c> targets
-/// <c>TAR_OBJ_TRAN</c>, so it stays unreachable from this verb exactly as it is in the source,
-/// where no verb resolves that target kind either.
+/// <c>TAR_OBJ_TRAN</c> is the one kind that never reaches a spell routine, because the source
+/// carries its whole hand-off in the target switch: <c>do_cast</c> resolves the object and the
+/// recipient, runs the carry checks, and moves the piece itself, which is why <c>spell_transport</c>
+/// is a bare <c>return</c> in the same file. <see cref="Transport"/> answers for both. Its one
+/// gap is the same-socket refusal, which compares the address two players connected from: the
+/// transport owns that address, so the check runs when a directory is present and is skipped
+/// rather than guessed when one is not, which is the unit test and REPL case.
 /// </para>
 /// </remarks>
 public static class CastCommand
@@ -268,6 +268,10 @@ public static class CastCommand
                 target = SpellTargetKind.Object;
                 break;
 
+            case SpellTargets.ObjectTransport:
+                Transport(context, ch, skill, mana, rest);
+                return;
+
             default:
                 SendToCharacter.WriteLine(context, "That spell is not available yet.");
                 return;
@@ -310,6 +314,204 @@ public static class CastCommand
 
         Retaliate(context, fight, skill, ch, victim, target);
     }
+
+    /// <summary>
+    /// The <c>TAR_OBJ_TRAN</c> branch of <c>do_cast</c> (<c>magic.c:585-700</c>): hand one
+    /// carried object to another player anywhere in the world.
+    /// </summary>
+    /// <param name="context">Command context.</param>
+    /// <param name="ch">Caster.</param>
+    /// <param name="skill">Spell slot, used for the lag, the skill roll, and training.</param>
+    /// <param name="mana">Mana the cast costs.</param>
+    /// <param name="rest">Everything typed after the spell name.</param>
+    /// <remarks>
+    /// Every refusal keeps the source's order, which a player can feel: the mana test comes
+    /// before the worn test, the recipient's purse is never consulted, and the lag is charged
+    /// before the object can still refuse to move, so a piece the caster cannot let go of costs
+    /// a third of the mana and the whole wait. The moved piece lands in the recipient's inventory
+    /// through <see cref="Character.AddCarried"/>, which detaches it from the caster the way
+    /// <c>obj_from_char</c> then <c>obj_to_char</c> does.
+    /// </remarks>
+    private static void Transport(
+        in CommandContext context,
+        Character ch,
+        int skill,
+        int mana,
+        ReadOnlySpan<char> rest)
+    {
+        ReadOnlySpan<char> objectWord = ArgumentReader.Word(rest, out ReadOnlySpan<char> after);
+        ReadOnlySpan<char> victimWord = ArgumentReader.Word(after, out _);
+
+        if (objectWord.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Transport what to whom?");
+            return;
+        }
+
+        if (victimWord.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Transport it to whom?");
+            return;
+        }
+
+        if (ObjectSearch.FindCarried(ch, objectWord) is not GameObject item)
+        {
+            SendToCharacter.WriteLine(context, "You are not carrying that.");
+            return;
+        }
+
+        Character? victim = WorldSearch.FindCharacter(context, victimWord);
+
+        if (victim is null || victim.IsNpc)
+        {
+            SendToCharacter.WriteLine(context, "They aren't here.");
+            return;
+        }
+
+        if (ch.Vitals.Mana < mana)
+        {
+            SendToCharacter.WriteLine(context, "You don't have enough mana.");
+            return;
+        }
+
+        if (item.WearLoc != WearSlots.None)
+        {
+            SendToCharacter.WriteLine(context, "You must remove it first.");
+            return;
+        }
+
+        // PLR_NOTRAN is compared against SQUIRE (MAX_LEVEL - 8), which is this port's
+        // Levels.Immortal. The player bits share the character's act field, exactly as the
+        // source keeps ACT_* and PLR_* in one word.
+        if ((victim.Act & (ActFlags)PlayerFlags.NoTran) != 0 && ch.Level < Levels.Immortal)
+        {
+            SendToCharacter.WriteLine(context, "They don't want it.");
+            return;
+        }
+
+        if (victim.CarryNumber + item.TotalNumber > victim.CarryCapacityNumber)
+        {
+            Act.Write(context, "$N has $S hands full.", ActTarget.ToChar, victim);
+            return;
+        }
+
+        if (victim.CarryWeight + item.TotalWeight > victim.CarryCapacityWeight)
+        {
+            Act.Write(context, "$N can't carry that much weight.", ActTarget.ToChar, victim);
+            return;
+        }
+
+        if (!Visibility.CanSeeObject(victim, item, context.World))
+        {
+            Act.Write(context, "$N can't see it.", ActTarget.ToChar, victim);
+            return;
+        }
+
+        if (SharesSocket(context, ch, victim))
+        {
+            SendToCharacter.WriteLine(context, "Spell failed.");
+            return;
+        }
+
+        ch.Wait = Math.Max(ch.Wait, SkillTable.BeatsOf(skill));
+
+        if (!ObjectSearch.CanDrop(ch, item) || (item.ExtraFlags & ExtraFlags.Quest) != 0)
+        {
+            SendToCharacter.WriteLine(context, "It seems happy where it is.");
+            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
+            SpendMana(ch, mana / 3);
+            return;
+        }
+
+        if (item.Prototype.Vnum == ObjectVnums.Voodoo && ch.Level <= Levels.Hero)
+        {
+            SendToCharacter.WriteLine(context, "You can't transport voodoo dolls.");
+            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
+            SpendMana(ch, mana / 3);
+            return;
+        }
+
+        if (Roll.Percent(context.Generator) > CombatMath.SkillPercent(ch, skill))
+        {
+            SendToCharacter.WriteLine(context, "You lost your concentration.");
+            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
+            SpendMana(ch, mana / 2);
+            return;
+        }
+
+        SpendMana(ch, mana);
+
+        victim.AddCarried(item);
+
+        Act.Write(context, "$p glows {Ggreen{x, then disappears.", ActTarget.ToChar, victim, item);
+        Act.Write(
+            context,
+            "$p suddenly appears in your inventory.",
+            ActTarget.ToVictim,
+            victim,
+            item);
+        Act.Write(
+            context,
+            "$p glows {Ggreen{x, then disappears from $n's inventory.",
+            ActTarget.ToNotVictim,
+            victim,
+            item);
+
+        SkillImprove.Check(context, ch, skill, true, SpellImproveMultiplier);
+
+        // A forced piece dresses the recipient, which is how the source's own shops deliver
+        // a purchase.
+        if ((item.ExtraFlags & ExtraFlags.Forced) != 0 && victim.Level <= Levels.Hero)
+        {
+            WearCommand.Wear(context.For(victim), item);
+        }
+    }
+
+    /// <summary>
+    /// Whether two players connected from the same address, the <c>ch-&gt;pcdata-&gt;socket</c>
+    /// comparison that stops one connection from moving items between its own characters.
+    /// </summary>
+    /// <param name="context">Command context, which may carry a connection directory.</param>
+    /// <param name="ch">Caster.</param>
+    /// <param name="victim">Recipient.</param>
+    /// <returns>Whether both share an address.</returns>
+    /// <remarks>
+    /// The source skips the test for a spell whose <c>skill_table[].socket</c> is set, and
+    /// <c>transport</c> sets it false, so the test always applies to the one row that reaches
+    /// here. Immortals are exempt, and so is naming oneself.
+    /// </remarks>
+    private static bool SharesSocket(in CommandContext context, Character ch, Character victim)
+    {
+        if (ReferenceEquals(ch, victim)
+            || ch.IsImmortal
+            || victim.IsImmortal
+            || context.Connections is null)
+        {
+            return false;
+        }
+
+        string? mine = null;
+        string? theirs = null;
+
+        foreach (SessionInfo session in context.Connections.Snapshot())
+        {
+            if (ReferenceEquals(session.Character, ch))
+            {
+                mine = session.Host;
+            }
+            else if (ReferenceEquals(session.Character, victim))
+            {
+                theirs = session.Host;
+            }
+        }
+
+        return mine is not null
+            && theirs is not null
+            && string.Equals(mine, theirs, StringComparison.Ordinal);
+    }
+
+    private static void SpendMana(Character ch, int amount) =>
+        ch.Vitals.Mana = (short)Math.Max(0, ch.Vitals.Mana - amount);
 
     /// <summary>
     /// The tail of <c>do_cast</c>: an offensive spell that lands starts a fight if the victim

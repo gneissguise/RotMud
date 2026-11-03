@@ -278,9 +278,11 @@ public static partial class Spells
     /// <param name="victim">Unused.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
-    /// The source routine is a bare <c>return</c>, and the row targets <c>TAR_OBJ_TRAN</c>, which
-    /// no verb in the source implements either. Both are kept: the spell is listed, costs its
-    /// beats and mana, and does nothing at all.
+    /// The routine is a bare <c>return</c> in the source and stays one here, because
+    /// <c>do_cast</c> carries the whole <c>TAR_OBJ_TRAN</c> hand-off in its target switch and
+    /// never calls the routine at all: <c>CastCommand.Transport</c> resolves the object and the
+    /// recipient, runs every carry check, and moves the piece itself. The row still resolves so
+    /// the slot stays listed, priced, and dispatched, which is what keeps the spell table whole.
     /// </remarks>
     public static void Transport(
         in SpellContext context,
