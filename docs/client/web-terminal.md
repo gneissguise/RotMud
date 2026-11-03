@@ -1,11 +1,10 @@
 # Browser Terminal Client
 
-**Status:** design contract for Phase 8, implemented through milestone 8.3. The
-transport is live, `wwwroot` serves the shell (8.1) with the emulator mounted in
-it (8.2), and `terminal.js` now speaks the wire protocol itself (8.3): it opens
-`/ws`, hands the server its `client.hello`, renders text frames, and sends one
-line per keystroke-run. Password masking is the one item left, and it is 8.4. The
-wire contract is in [the WebSocket protocol](../protocol/websocket.md).
+**Status:** design contract for Phase 8, implemented. The transport is live, `wwwroot`
+serves the shell (8.1) with the emulator mounted in it (8.2), `terminal.js` speaks
+the wire protocol and owns the line editor (8.3), and a password is hidden
+while it is typed (8.4). The wire contract is in
+[the WebSocket protocol](../protocol/websocket.md).
 
 ## 1. Stack
 
@@ -62,8 +61,10 @@ queued until the socket is open.
 
 ## 4. Input
 
-**Implemented in 8.3**, except the masking below, which is 8.4: `server.echo`
-is recorded and not yet applied, so a password is still echoed as it is typed.
+**Implemented in 8.3 and 8.4.** The mask is the client's whole job, because the
+server never echoes: `insert`, `backspace`, `repaint`, the history, Ctrl+L, and
+Up/Down all consult the flag `server.echo` sets, so a masked line is never drawn
+and never replayed.
 
 - Assemble input into a line buffer. Send each completed line as a text frame
   with a trailing `\n`.
@@ -94,7 +95,7 @@ Client handles:
 | Message | Action |
 | --- | --- |
 | `server.hello` | Validate `protocol`, store `maxLine`, enable rendering |
-| `server.echo` | Toggle local echo masking |
+| `server.echo` | Toggle local echo masking. It arrives before the prompt it applies to, so record it and repaint nothing |
 | `server.state` | Optional debug display; never show raw state to players |
 | `server.ping` | Reply `client.pong` with the same nonce |
 | `server.error` | Show a non-blocking notice in the status bar |

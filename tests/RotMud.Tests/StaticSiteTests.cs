@@ -115,6 +115,21 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     }
 
     [Fact]
+    public async Task TheClientHidesTypedInputWhileTheServerSaysTo()
+    {
+        using HttpClient client = _factory.CreateClient();
+
+        string script = await client.GetStringAsync("/terminal.js");
+
+        // The server never echoes, so masking is the client's whole job: the flag comes from
+        // server.echo, and every path that would draw or replay the line consults it.
+        Assert.Contains("session.masked = message.mask === true", script, StringComparison.Ordinal);
+        Assert.Contains("if (session.masked) {", script, StringComparison.Ordinal);
+        // A secret must not be replayed from history on the next command line.
+        Assert.Contains("text.length > 0 && !session.masked", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task IndexIsReachableByItsOwnName()
     {
         using HttpClient client = _factory.CreateClient();

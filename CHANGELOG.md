@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Passwords are hidden as they are typed. The server says when a prompt is sensitive and the
+  client stops drawing the line, so a password never reaches the screen, the scrollback, or the
+  Up-arrow history, and a prompt that collects one says `input hidden` in the status bar.
 - The page is a working game client. It connects to the server on its own, prints the banner, and
   carries a whole login: name, password, race, sex, class, alignment, the customization question,
   and a weapon, then it plays. Typing happens locally, with backspace, cursor keys, word and line
@@ -3377,3 +3380,18 @@ the browser reports when the server dies without a close frame. Masking is recor
 because 8.4 owns it. Verified live: a full login through creation into play, `look` and `score`, the
 edit keys, history in both directions, a synthetic frame proving the repaint, and a server kill and
 restart proving the backoff and the automatic recovery. Suite at 3633.
+2026-11-02: [Implemented] - Phase 8.4, password masking, and with it the phase. The server needed
+nothing: `DescriptorData.IsMasking` with `TrySetMasking`, the `server.echo` frames around all three
+password states, and `PromptWriter`'s prompt suppression were all in place, so the row's second file
+went untouched. `terminal.js` now draws nothing while the flag is set: insert and backspace update
+the buffer silently, repaint writes the prompt and stops, a masked line never enters the history,
+and Ctrl+L and Up/Down are ignored so a password prompt cannot recall a command that would then be
+sent as one. The one ordering fact that shaped the handler is that `server.echo` arrives before the
+prompt it applies to, so the frame records the flag and repaints nothing; repainting there would
+have rewritten the previous prompt and left the new one appended to it. The status bar says
+`input hidden`, which is the only signal a player gets. `ConnectionStates.IsPasswordState` was found
+to have no caller and is recorded rather than rewired, because each flow writes the mask frame and
+its prompt in that order and deriving the mask from the state would put it after. Verified live: at
+`Password: ` typing, Backspace and Up left the line untouched, both of a new character's password
+prompts were hidden, echo returned at the race question, and three Up presses at play recalled
+`sword`, `n`, `n` with no password among them. Suite at 3634.

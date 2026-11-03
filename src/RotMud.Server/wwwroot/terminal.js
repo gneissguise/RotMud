@@ -255,8 +255,10 @@
                 break;
 
             case "server.echo":
-                // Recorded, not applied: masking is milestone 8.4 and owns how a keystroke is echoed.
+                // The frame arrives before the prompt it applies to, so nothing is repainted here:
+                // only the keystroke path changes, and it reads the flag as it goes.
                 session.masked = message.mask === true;
+                setNotice(session.masked ? "input hidden" : "");
                 break;
 
             case "server.ping":
@@ -325,6 +327,12 @@
         // past the 254 character cap at any ordinary window width.
         terminal.write("\r\x1b[K");
         terminal.write(prompt);
+
+        // A masked line is never drawn, so the cursor stays where the prompt ended.
+        if (session.masked) {
+            return;
+        }
+
         terminal.write(edit.text.slice(0, edit.cursor));
 
         const tail = edit.text.length - edit.cursor;
@@ -345,6 +353,10 @@
         edit.text = edit.text.slice(0, edit.cursor) + text + edit.text.slice(edit.cursor);
         edit.cursor += text.length;
 
+        if (session.masked) {
+            return;
+        }
+
         if (atEnd) {
             terminal.write(text);
         } else {
@@ -359,6 +371,10 @@
 
         edit.text = edit.text.slice(0, edit.cursor - 1) + edit.text.slice(edit.cursor);
         edit.cursor -= 1;
+
+        if (session.masked) {
+            return;
+        }
 
         if (edit.cursor === edit.text.length) {
             terminal.write("\b \b");
@@ -449,7 +465,7 @@
         draft = "";
         setNotice("");
 
-        if (text.length > 0) {
+        if (text.length > 0 && !session.masked) {
             history.push(text);
 
             if (history.length > MAX_HISTORY) {
@@ -486,6 +502,11 @@
                 break;
 
             case 12: // Ctrl+L
+                // A clear while a secret is being typed would leave the session looking blank.
+                if (session.masked) {
+                    break;
+                }
+
                 terminal.clear();
                 prompt = "";
                 repaint();
@@ -528,6 +549,11 @@
     }
 
     function handleEscape(sequence) {
+        // Recalling an earlier command into a password prompt is a trap, and so is drawing it.
+        if (session.masked && (sequence === "\x1b[A" || sequence === "\x1b[B")) {
+            return;
+        }
+
         switch (sequence) {
             case "\x1b[A": historyUp(); break;
             case "\x1b[B": historyDown(); break;
