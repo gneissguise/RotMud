@@ -3702,3 +3702,20 @@ divergence the step could reconstruct. `Cond` is recorded as settled rather than
 ROT 1.4 writes `obj->condition` outside `oset condition`, which edits the index, so the figure
 `stat obj` prints from the prototype is the one a player file would hold. Four tests, suite at
 3774, and Phase 6 is complete again.
+2026-11-02: [Verified] - The eighth audit read the C as data rather than as code: every numeric
+`#define` in `merc.h` against the constants the port keeps, every field of the eight big `merc.h`
+structs against the C# model, and every bit of the `comm`, `plr`, and `act` tables against at least
+one reader in the port. The struct spine came up clean, apart from the three permanent vital maxima
+2.65b recorded as deliberately unported and the `true_sex` field 2.65d closed, which is worth
+recording because it is the spine that would have found a whole missing subsystem. Six gaps the
+code-shaped sweeps could not see are recorded as 2.98 and 3.9 and
+left open: `do_cast`'s `restore mana` mana override, the `That's not a spell!` line the 46
+`spell_null` rows answer, `spell_detect_hidden`'s own sentence, `equip_char`'s zap pair, the `'P'`
+reset branch's missing player guard, and `nanny`'s landing ladder with its `ROOM_VNUM_CHAT` arm. The
+flag spine came up clean: every `comm`, `plr`, and `act` bit has the readers the source gives it,
+including `ACT_IS_HEALER`, `ACT_IS_CHANGER`, `PLR_PERMIT`, and `COMM_NOOOC`, which a first pass read
+as orphaned because the port spells three of them differently from `merc.h`. One deviation is
+recorded rather than given work: `COMM_TELNET_GA` is settable and inert, because a WebSocket frame
+has no telnet go-ahead. The boot weather pressure is the fixed 1010 mm the port already documented,
+where the C draws 960 plus a random spread inside every band. No code changed, so the suite and the
+release section stay as they were.

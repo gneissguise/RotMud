@@ -285,6 +285,53 @@ with `str_prefix`, so the port's prefix matching is right and only the too-long 
 And the "quest and duelling halves of `do_group`" that 2.34 deferred do not exist: `do_group` lists,
 adds, and removes, and does nothing else.
 
+### The eighth audit (2026-11-02): the constants, the structs, and the flag readers
+
+The seven audits above all read the C as code: rows, functions, strings, remarks, save keys. This
+one read it as data. Three spines no earlier sweep used: every numeric `#define` in `merc.h` against
+the constants the port keeps, every field of the eight big `merc.h` structs against the C# model, and
+every bit of the `comm`, `plr`, and `act` tables against at least one reader in the port. A bit that
+nothing reads is a missing rule, and a constant that no class carries is usually a branch that was
+never written.
+
+| Gap | C source | Milestone |
+| --- | --- | --- |
+| `nanny`'s landing ladder: the chat room for an immortal, the evil temple for an evil character, the temple otherwise | `comm.c:2621-2635`, `ROOM_VNUM_CHAT` at `merc.h:1250` | 3.9 |
+| `restore mana` costs one mana, not the formula's ten to fifty | `magic.c:363-364` | 2.98 |
+| Casting a skill `const.c` points at `spell_null` says `That's not a spell!` | `magic.c:4135` | 2.98 |
+| `spell_detect_hidden` says `Your awareness improves.` | `magic.c:2120` | 2.98 |
+| `equip_char`'s zap writes its own two lines, and `WearCommand` writes `group_gain`'s | `handler.c:1722-1723` against `fight.c:2919-2920` | 2.98 |
+| The `'P'` reset branch is frozen while players stand in the area, as `'O'` already is | `db.c:1783` | 2.98 |
+
+The struct spine came up clean, which is worth stating because it is the spine that would have found
+a whole missing feature rather than a branch: `char_data`, `pc_data`, `obj_data`, `obj_index_data`,
+`room_index_data`, `mob_index_data`, `area_data`, and the four small records have no field the C#
+model lacks, apart from the three permanent vital maxima that 2.65b recorded as deliberately
+unported because the port keeps one maximum per vital, and `true_sex`, which 2.65d closed. The
+constants spine found one vnum the port never named, `ROOM_VNUM_CHAT`, and it is the immortal half
+of the same `nanny` ladder.
+
+The flag spine came up clean too, which is the other result worth stating. Every bit of the three
+tables has the readers the source gives it, including the ones that look orphaned: `ACT_IS_HEALER`
+is read by `do_heal` and `ACT_IS_CHANGER` by the money changer branch of `give` (the port names
+them `ActFlags.IsHealer` and `ActFlags.IsChanger`, which is why a grep for the C spelling finds
+neither), `PLR_PERMIT` has exactly one reader in the ban gate as it does in the source, and
+`COMM_NOOOC`'s only reader is the `channels` listing, because the `ooc` row is commented out of
+`cmd_table`. `COMM_NOSOCIAL` lost its only reader when the sixth audit found `do_social` dead, which
+is the source's own state. One bit is carried and inert: `COMM_TELNET_GA`, because the source's
+`write_to_descriptor` emits a telnet go-ahead after output and a WebSocket frame has no such byte,
+so `flag char comm +telnet_ga` sets a name the transport cannot honour. And the boot weather
+pressure is a fixed 1010 millimetres rather than `960 + number_range(1, 80)`, or the one to fifty
+spread the summer months take, which is the same determinism choice 2.29 made for the clock: 1010
+lies inside both bands and starts the sky cloudy with room to drift either way, which is what its
+remark already says.
+
+Two rules the audit checked and left alone. `do_cast`'s `restore mana` comparison is `strcmp`, an
+exact match against one row, so the override cannot leak onto a similarly named skill. And
+`count_obj_list`'s three callers are all reset-time limits, which is why the one missing guard above
+is the whole of that finding: `'O'` and `'P'` are the only two branches in `reset_room` that test
+`nplayer`, and the port has the first.
+
 
 ## Phase 0: Repository Baseline & Diagnostics
 
@@ -321,7 +368,7 @@ Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.
 
 ## Phase 2: Core Domain Model & Deterministic Loop
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 Every milestone planned through 2.60 is closed. The 2026-10-29 scan then found 74 rows of
 `cmd_table` still unported in this phase, plus 15 spell routines and 25 special procedures, so the
@@ -356,6 +403,10 @@ too-long line, which `parse_note` and `parse_sign` word differently, plus a clas
 calls `wecho` half-built while the same file calls both halves. It is the smallest reopen this phase
 has had, and it exists because a wrong remark is how 2.83 came to lose eight `wiznet` lines. 2.97 is
 closed, so every milestone in the phase is `- [x]` and the phase is complete.
+The 2026-11-02 eighth audit reopened it a seventh time, for 2.98 and only for numbers and words:
+two mana and message divergences in the cast path, `equip_char`'s own zap pair, `spell_detect_hidden`'s
+line, and the one `reset_room` branch that lost its player guard. Nothing in it is a missing verb or
+a missing subsystem; it is the residue a spine built on data rather than on code can still see.
 - [x] **2.1** Currency. File: `src/RotMud.Core/Money/Currency.cs`. Namespace: `RotMud.Core.Money`. `readonly record struct` with `long Platinum, Gold, Silver`; `TotalSilver`; `Normalize()`; add/subtract; weight. Verify: xUnit `CurrencyTests` (1 plat = 100 gold = 10,000 silver; carry). Depends: Phase 1.
 - [x] **2.2** Vitals. File: `src/RotMud.Core/Domain/Vitals.cs`. Namespace: `RotMud.Core.Domain`. `Hit/Mana/Move` with `MaxHit/MaxMana/MaxMove` (signed `short`, cap 32767); `int Stun` counter. Verify: xUnit `VitalsTests`. Depends: Phase 1. Parallel with 2.1.
 - [x] **2.3** Cyclic entity graph. Files: `src/RotMud.Core/Domain/Character.cs`, `Area.cs`, `Room.cs`, `Exit.cs`, `GameObject.cs`. Namespace: `RotMud.Core.Domain`. Cyclic refs: `Character.Fighting`, `Character.InRoom`, `Room.People`, `Character.Leader/Followers` (followers by scan). Verify: xUnit `EntityGraphTests` (cycles traverse safely, abandoned cycles collected). Depends: 2.2.
@@ -477,10 +528,12 @@ existing numbering stays intact.
 - [x] **2.96** The deferral remarks whose blockers are all built. Files: `src/RotMud.Commands/Verbs/DropCommand.cs`, `GetCommand.cs`, `WhoCommand.cs`, `InventoryCommand.cs`, `CharacterInfoCommands.cs`, `MovementCommands.cs`, `AdvanceCommand.cs`, `src/RotMud.Commands/Money/SplitCommand.cs`, `GiveCommand.cs`, `src/RotMud.Commands/Comm/Comm.cs`, `TellCommand.cs`, `CommSettingCommands.cs`, `src/RotMud.Commands/Commerce/Shop.cs`, `src/RotMud.Commands/Progression/LevelUps.cs`, `src/RotMud.Core/Progression/Experience.cs`, `src/RotMud.Commands/Spells/AffectsCommand.cs`, `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Olc/ObjectEditor.cs`, `src/RotMud.Core/Mobiles/MobileUpdate.cs`. Namespace: n/a. Twenty `<remarks>` blocks still say "Deferred" against a blocker that has since been built, which is exactly how 2.83 came to believe its wiznet sweep was complete and how 2.70 came to call `TAR_OBJ_TRAN` unreachable. Each was read against the port and is closed: the coin branch of `drop` (2.22), coin looting, `can_loot` and `can_quest` in `get` (2.22, 2.81), the clan column of `who` (2.87), the nested `show_obj_to_char` block of `inventory` (2.87), the ghost clause of `where` and `scan` (2.65d), the exit and entry triggers and the gate exits of `move_char` (5.8, 2.79), the wizlist line of `advance` (2.67), the bribe trigger of `give` (5.8; `do_split` has none in the source either, so `SplitCommand` is corrected rather than completed), the forget list of the channels (2.51), the scroll line of `channels` (2.74), the pet shop (2.77), the clan armour rebuild of the level-up (2.90), the wiznet level line and `last_level` of `gain_exp` (2.82, 2.83), the pager of `affects` (2.74), the weapon procs of `one_hit` (2.42), and `set_obj_values` of `oedit`, which is the one that is real and becomes 4.10. Rewrite each to describe the code of 2026-11-02 and say what now stands in its place. Verify: `dotnet build` and the full suite still green, since no behaviour changes; every remark that records a live difference is left alone, which after this leaves the link-dead model, the greeting rotation, the permanent vital pools, and the portal timer. Done, with six corrections. The list of twenty files was two too many: `MobileUpdate` had already been rewritten by 2.93 and `ObjectEditor` never said "Deferred" at all, only "deliberately not ported", which now points at 4.10. Seventeen blocks did still say it, and six of them could not be retired by prose alone, because the blocker was built and the clause behind the remark had never been ported: `tell` never scanned the forget list, `channels` never printed the snoop-proof line or the two scroll lines, `get` never ran the forced-wear or voodoo-doll tails, `give` never refused a shopkeeper, a quest item, or a doll, `move_char` and `enter_exit` gated the departure line on sneak alone so an invisible or ghosted character announced itself while a mobile's say description never greeted a room, and a keeper's `G` or `E` reset never set `ITEM_INVENTORY` or the level-zero stock rule. All six are ported now. One existing test was re-baselined with them: `SneakingCharacterLeavesSilently` asserted that a sneaking character still announced its arrival, and the source gates both lines with the same three part test, so it is `SneakingCharacterArrivesAndLeavesSilently`. The pager is the one item the list called closed that is not: `ICommandSink.Page` is used by `help` and the OLC record dumps, and the other long reports still stream in one frame, which the three remarks now record as a choice rather than a gap, because the browser terminal carries scrollback. Twelve tests, suite at 3690.
 - [x] **2.97** The sign's own length line and two stale remarks. Files: `src/RotMud.Commands/Verbs/NoteCommands.cs`, `src/RotMud.Commands/Verbs/StaffChannelCommands.cs`. Namespace: `RotMud.Commands.Verbs`. Two items. `parse_sign` caps a draft at the same 4096 characters a board draft gets but words the refusal its own way, `Sign too long.` (`sign.c:108`), where `parse_note` says `Note too long.` (`note.c:853`); `NoteCommands.AppendLine` takes the draft kind and never looks at it for that line, so a builder whose sign draft runs past the cap reads the board's sentence. Second, the `StaffChannelCommands` class remark still says the restore and peace halves of `wecho` "are deferred, because neither command is ported yet", while the method's tail calls `StaffWorldCommands.Restore(context, "all")` and `StaffPunishmentCommands.AllPeace(context, [])`, which 2.66 and 2.68 bound. The remark is corrected rather than left, because this is exactly the shape that hid the `transport` branch from 2.70 and the `wiznet` lines from 2.83. Verify: xUnit `NoteCommandTests` (an oversized sign answers `Sign too long.`, an oversized board note still answers `Note too long.`), plus `dotnet build` for the remark. Depends: 2.58, 2.67. Done, with two corrections. The cap is a `>=` test of the characters already drafted plus the new line, so a draft that lands exactly on 4096 is refused, and the check runs after the draft is opened, which is why a refused sign line still leaves an empty sign draft behind: that is `sign_attach` running before `parse_sign` measures the text. And the sentence is chosen from the draft's kind rather than from a second copy of the cap, so every board kind keeps the note wording through the one shared helper while the sign alone says its own line. The remark now names `StaffWorldCommands.Restore` and `StaffPunishmentCommands.AllPeace` and the order `wecho` calls them in.
 
+- [ ] **2.98** The numbers and words the eighth audit found. Files: `src/RotMud.Core/Magic/SpellSave.cs`, `src/RotMud.Commands/Spells/CastCommand.cs`, `src/RotMud.Commands/Spells/Spells.Status.cs`, `src/RotMud.Commands/Verbs/WearCommand.cs`, `src/RotMud.Core/Resets/AreaReset.cs`, `tests/RotMud.Tests/CastCommandTests.cs`, `tests/RotMud.Tests/StatusSpellTests.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`, `tests/RotMud.Tests/AreaResetTests.cs`. Namespace: `RotMud.Core.Magic`, `RotMud.Commands.Spells`, `RotMud.Commands.Verbs`, `RotMud.Core.Resets`. Five items, none of them a missing feature. First, `do_cast` forces `mana = 1` for `restore mana` after the formula (`magic.c:363-364`), a row every class learns at level 102, so the source's immortal pays one point where `SpellSave.ManaCost` charges `100 / (2 + level - 102)`, which is fifty at 102 and ten at 110. The override belongs in `CastCommand` because it keys on the skill's name and the formula is shared with `ObjCast`. Second, casting a skill that `const.c` points at `spell_null` answers `That's not a spell!` (`magic.c:4135`), and all 46 of those rows reach `Spells.Find` as null, which the port reports as `That spell is not available yet.`, the sentence it keeps for a row nobody has ported. Third, `spell_detect_hidden` prints `Your awareness improves.` (`magic.c:2120`) where the four siblings print `Your eyes tingle.`, and the shared `Detection` helper prints the sibling line for all five. Fourth, `equip_char`'s alignment, clan, and class zap writes `{RYou are {Yzapped {Rby $p and drop it.{x` and `{R$n is {Yzapped {Rby $p and drops it.{x` (`handler.c:1722-1723`), and `WearCommand` writes `group_gain`'s `{cYou are {Wzapped{c by $p.{x` pair (`fight.c:2919-2920`) instead, so the same event reads differently depending on whether the piece was worn or awarded. Fifth, the `'P'` reset branch is frozen while players stand in the area, exactly as the `'O'` branch above it is (`db.c:1783` against `:1750`): `AreaReset.ResetObject` has the `room.Area.PlayerCount > 0` test and `ResetObjectInside` has neither the test nor the room, so a container refills in front of whoever is standing there on the age 15 and age 31 resets, which is the reset the source guards hardest. Verify: xUnit additions to `CastCommandTests` (a level 102 caster pays one mana for `restore mana` and one for nothing else, `cast kick` answers the source's line), `StatusSpellTests` (all five detection spirits and their two refusal lines), `ObjectCommandTests` (the two zap pairs side by side), and `AreaResetTests` (a `'P'` record is skipped with a player in the area and applied without one, and `'O'` still behaves as it did). Depends: 2.21, 2.32, 2.37, 2.18.
+
 ## Phase 3: Network Transport & WebSocket Protocol
 
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 The 2026-10-29 scan found nothing outstanding here. The transport rows that remain (`disconnect`,
 `wizlock`, `newlock`, and the ban family) are Phase 2 verbs that consume the transport rather than
@@ -497,6 +550,9 @@ The 2026-11-02 seventh audit reopened the phase for one milestone, 3.8. The logi
 name with two of `check_parse_name`'s nine rules, and the function's name appears nowhere in the
 port, so no earlier sweep could see it: every scan read the command layer, and this is the one
 place the C runs before a character exists to run a command.
+
+The 2026-11-02 eighth audit reopened it again for 3.9, and for the same reason: `nanny`'s landing
+ladder sits three lines after the name prompt 3.8 fixed, and nothing in the port owned it either.
 
 - [x] **3.1** WebSocket endpoint. Files: `src/RotMud.Server/Net/RotMudWebSocketEndpoint.cs`, `WebConstants.cs`, `WebSocketCloseCode`, `TextFrameLineReader.cs`, `ClientControlMessage.cs`, `ControlMessageReader.cs`, `ControlMessageWriter.cs`. Namespace: `RotMud.Server.Net`. Accepts `/ws`, rejects a foreign `Origin` with 4003, splits text frames into canonical lines and queues them on `ConnectionChannel`, enforces the 8 KiB frame cap and the 64-line cap (1008), rejects NUL and invalid UTF-8 (1007), and parses binary control frames strictly. Verify: xUnit `TextFrameLineReaderTests`, `ControlMessageReaderTests`, `WebSocketTransportTests`. Depends: 2.7.
 - [x] **3.2** Descriptor state machine and login. Files: `src/RotMud.Server/Net/ConnectionState.cs`, `DescriptorData.cs`, `SessionRegistry.cs`, `ILoginAuthenticator.cs`, `LoginFlow.cs`, `LoginOptions.cs`, `DevelopmentAuthenticator.cs`, `RejectingAuthenticator.cs`, `DescriptorRouter.cs`, `ICommandExecutor.cs`, `PlaceholderCommandExecutor.cs`, `RoomDescriber.cs`. Namespace: `RotMud.Server.Net`. All 16 `CON_*` states with ROT numbering and kebab wire names; a working banner, name, masked-password, then `CON_PLAYING` loop behind `ILoginAuthenticator`. The character-creation states (`CON_GET_NEW_PASSWORD` through `CON_GET_ALIGNMENT`) landed with Phase 6, so a new name now walks password, race, sex, class, and alignment before play. Verify: xUnit `ConnectionStateTests`, `SessionRegistryTests`, `WebSocketTransportTests`, `LoginPersistenceTests`. Depends: 2.7, 2.4. Parallel with 3.1.
@@ -515,6 +571,8 @@ development account's name is now checked before the source rules, so a player w
 told the name is reserved instead of being turned away for its capitals. Two transport probes were
 renamed in the same pass, because `Speaker` and `Lister` are keywords of a wizard in `hitower.are`
 and of a snake in `midgaard.are`, so the door now refuses both the way the source does.
+
+- [ ] **3.9** The landing ladder. Files: `src/RotMud.Server/Net/LoginFlow.Play.cs`, `src/RotMud.Core/Domain/RoomVnums.cs`, `tests/RotMud.Tests/LoginTakeoverTests.cs`. Namespace: `RotMud.Server.Net`, `RotMud.Core.Domain`. Where a character stands when a session reaches play, which is three lines of `nanny` (`comm.c:2621-2635`) that no milestone has owned. A brand-new character goes to `ROOM_VNUM_SCHOOL`, which the port does. A returning character is put back where it saved, `char_to_room(ch, ch->in_room)`, and only when that room is null does the ladder begin: an immortal goes to `ROOM_VNUM_CHAT` (1200, `merc.h:1250`), an evil character to `ROOM_VNUM_TEMPLEB` (3365), and everybody else to `ROOM_VNUM_TEMPLE` (3001). `Attach` in the port resolves the saved vnum, else a configured `StartRoomVnum` of 3001, else the first room the world happens to hold, so an immortal is put in the mortal temple, an evil character is put in the good one, and a saved room whose area no longer loads drops the character into an arbitrary room instead of the temple. `RoomVnums` carries `Temple`, `TempleEvil`, `Altar`, `Pit`, `Limbo`, and `Corner` and has no `Chat`. Verify: xUnit `LoginTakeoverTests` additions (an immortal with no saved room lands in 1200, an evil one in 3365, a good one in 3001, a saved vnum that is not loaded falls to the same ladder, and a saved vnum that is loaded wins). Depends: 3.8, 3.2.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 
