@@ -1,8 +1,11 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
 using RotMud.Scripting.MobProg;
 using RotMud.Server.Configuration;
+using RotMud.Server.Logging;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -33,6 +36,30 @@ if (builder.Configuration["ADMIN_PASS"] is { Length: > 0 } adminPass
 // sources a test host adds are merged after CreateBuilder returns. A singleton rather than a
 // bound copy keeps one instance for the whole process.
 builder.Services.AddSingleton(sp => BindOptions(sp.GetRequiredService<IConfiguration>()));
+
+// Logging goes to the console (the framework default) and to a file beside it, so an operator
+// still has the shutdown trail after the terminal has scrolled. Both the provider and its level
+// are resolved through DI rather than at builder time, because a test host merges its own
+// configuration after CreateBuilder returns and must be able to switch the sink off.
+builder.Services.Configure<FileLogOptions>(builder.Configuration.GetSection(FileLogOptions.SectionName));
+builder.Services.AddSingleton<ILoggerProvider>(sp => BuildFileLogger(sp));
+
+// A provider-specific rule makes Logging:File:Level a floor for this sink alone, so the file can
+// be more verbose than the console. Category rules under Logging:LogLevel still narrow both.
+builder.Services.AddOptions<LoggerFilterOptions>()
+    .Configure<IOptions<FileLogOptions>>((filters, fileLog) =>
+    {
+        FileLogOptions options = fileLog.Value;
+
+        if (options.Enabled)
+        {
+            filters.Rules.Add(new LoggerFilterRule(
+                typeof(FileLoggerProvider).FullName,
+                categoryName: null,
+                options.Level,
+                filter: null));
+        }
+    });
 
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<IConnectionDirectory, SessionDirectory>();
@@ -223,6 +250,20 @@ static ServerOptions BindOptions(IConfiguration configuration)
         .Get<string[]>() ?? [];
 
     return options;
+}
+
+static ILoggerProvider BuildFileLogger(IServiceProvider services)
+{
+    FileLogOptions options = services.GetRequiredService<IOptions<FileLogOptions>>().Value;
+
+    if (!options.Enabled)
+    {
+        return NullLoggerProvider.Instance;
+    }
+
+    string contentRoot = services.GetRequiredService<IHostEnvironment>().ContentRootPath;
+
+    return new FileLoggerProvider(options, options.ResolvePath(contentRoot));
 }
 
 static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)

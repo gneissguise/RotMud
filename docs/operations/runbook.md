@@ -62,6 +62,9 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Repl:LoginTimeout` | `00:00:30` | How long a connection may sit at the login prompts |
 | `RotMud:AdminPassword` | empty | Password of the development-only `admin` account; from `ADMIN_PASS` |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
+| `Logging:File:Enabled` | `true` | Write the log to a file as well as the console |
+| `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
+| `Logging:File:Level` | `Information` | Floor for the file sink; category rules under `Logging:LogLevel` still apply |
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
 every live player on the tick and the save worker writes them. `save` and `quit`
@@ -192,6 +195,17 @@ blocking. Capture a stack dump before restarting if the process is still alive.
 
 ## 7. Logs
 
+- The console provider stays on. A second provider appends to `Logging:File:Path`, which is
+  `logs/rotmud.log` under the content root by default, so a stop leaves a record after the
+  terminal has scrolled. `Logging:File:Enabled` turns it off.
+- `Logging:File:Level` is a floor for the file sink alone, so a file at `Information` beside a
+  console at `Warning` is a supported split. The category rules under `Logging:LogLevel`
+  (`Microsoft.AspNetCore` is `Warning` by default) still narrow both sinks.
+- The file is opened lazily by one background writer and each line is flushed as it is written.
+  The queue is bounded and drops its oldest entry when full, so a full disk cannot stall the pulse
+  loop. Rotation is the operator's job: the sink never renames a file it holds open.
+- An unhandled exception is printed to standard error by the runtime, not through the logging
+  pipeline, so a fatal crash reaches the terminal and not the file.
 - Use structured logging with categories: `RotMud.Server.Net`,
   `RotMud.Server.Loop`, `RotMud.Server.Persistence`, `RotMud.IO.Area`,
   `RotMud.Scripting.MobProg`.

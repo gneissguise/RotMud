@@ -29,6 +29,10 @@ BenchmarkDotNet.Artifacts/
 *.db-wal
 *.db-shm
 
+# Application log output (default Logging:File:Path is logs/ under the content root)
+logs/
+*.log
+
 # Local secrets read at startup. .env.example is committed and shows the shape.
 .env
 

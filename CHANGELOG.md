@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The server keeps a log file as well as the terminal output. `Logging:File:Path` names it
+  (`logs/rotmud.log` under the content root by default), `Logging:File:Level` sets that sink's
+  floor so the file can be noisier or quieter than the console, and `Logging:File:Enabled` turns
+  it off. The writer runs on its own thread behind a bounded, drop-oldest queue, so a slow or full
+  disk cannot stall the pulse loop, and every line is flushed as it is written, which keeps the
+  shutdown trail on disk after the terminal has scrolled.
+
 - The last of the small tails behind several verbs. `channels` reports the snoop-proof flag and
   the scroll length it never mentioned, `tell` refuses a message from somebody the recipient put
   on their forget list, `get` wears a `forced` piece for you and starts the decay timer of a
@@ -3798,3 +3805,17 @@ down from 32006 ms, no unhandled exception; the client sees 1006 because cancell
 aborts the transport, and `terminal.js` already treats that code as reconnectable. Five tests
 (`SessionRegistryTests` twice, `SessionShutdownServiceTests`, `CharacterWorkerTests`,
 `GameLoopTests`); suite at 3789.
+2026-11-03: [Implemented] - A file log beside the console. The server logged only to stdout, so
+an operator had nothing to read after the scrollback was gone. `Logging:File` now binds
+`FileLogOptions` (`Enabled`, `Path`, `Level`, plus `QueueCapacity`), and the provider is resolved
+through DI rather than configured on the builder, because a test host merges its configuration
+after `CreateBuilder` returns; the probe factory sets `Enabled` to false so a test run writes no
+file. The writer owns one background thread reading a bounded drop-oldest channel, appends to the
+file lazily, and flushes every line, so neither a slow disk nor a full queue can block the pulse
+loop. `Logging:File:Level` is added as a provider-specific `LoggerFilterRule`, which makes it a
+floor for this sink alone: the category rules under `Logging:LogLevel` still apply, but the global
+`Default` level no longer caps the file. Verified live with `Logging__LogLevel__Default=Warning`
+and `Logging__File__Level=Information`: the console printed only the admin warning while the file
+carried the boot lines and the `Application is shutting down...` line after SIGINT. Four tests in
+`FileLoggerTests`; suite at 3793. The unhandled exception itself still prints to standard error
+only, because a process that aborts never reaches a logger.
