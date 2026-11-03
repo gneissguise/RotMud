@@ -81,6 +81,9 @@
     // 1008 and 4003 are policy rejections, so they are deliberately absent.
     const RECONNECTABLE = [1001, 1006, 1011, 4000, 4002];
     const RECONNECT_MAX_SECONDS = 15;
+    // Consecutive automatic retries before the client waits for the user. A successful open
+    // resets the count, so three failed attempts in a row is the whole budget for one outage.
+    const MAX_RECONNECT_ATTEMPTS = 3;
     const SEQUENCES = [
         "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D",
         "\x1b[H", "\x1b[F", "\x1b[3~", "\x1b[1~", "\x1b[4~",
@@ -89,6 +92,18 @@
 
     const status = document.getElementById("connection");
     const notice = document.getElementById("notice");
+    const reconnectButton = document.getElementById("reconnect");
+    const disconnectButton = document.getElementById("disconnect");
+
+    reconnectButton?.addEventListener("click", () => {
+        connect();
+        terminal.focus();
+    });
+
+    disconnectButton?.addEventListener("click", () => {
+        disconnect();
+        terminal.focus();
+    });
 
     const session = {
         socket: null,
@@ -96,7 +111,9 @@
         maxLine: 254,
         pending: [],
         retrySeconds: 0,
+        retryAttempt: 0,
         retryTimer: 0,
+        manualClose: false,
     };
 
     // The local line buffer, plus the text the server last left on the active line. That text is
@@ -112,6 +129,24 @@
             status.dataset.state = state;
             status.textContent = label;
         }
+
+        updateControls();
+    }
+
+    // The two controls mirror the connection: reconnect is offered while nothing is live, and
+    // disconnect while there is a socket to close or a retry to cancel.
+    function updateControls() {
+        const socket = session.socket;
+        const active = socket !== null && socket.readyState <= WebSocket.OPEN;
+        const retrying = session.retryTimer !== 0;
+
+        if (reconnectButton) {
+            reconnectButton.disabled = active;
+        }
+
+        if (disconnectButton) {
+            disconnectButton.disabled = !active && !retrying;
+        }
     }
 
     function setNotice(text) {
@@ -125,14 +160,45 @@
         prompt = "";
     }
 
+    // Manual connection: the user asked for it, so the retry ladder starts again from the top.
     function connect() {
-        if (session.socket && session.socket.readyState <= WebSocket.OPEN) {
+        cancelRetry();
+        session.retryAttempt = 0;
+        session.retrySeconds = 0;
+        open();
+    }
+
+    // Ends the connection at the user's request, and cancels any automatic retry waiting behind
+    // it. Closing a socket that is still connecting reports 1006, which is otherwise
+    // reconnectable, so the manual flag is what keeps the close handler from scheduling another.
+    function disconnect() {
+        cancelRetry();
+        session.retryAttempt = 0;
+        session.retrySeconds = 0;
+
+        const socket = session.socket;
+
+        if (!socket) {
+            setStatus("offline", "disconnected");
+            setNotice("disconnected");
+            writeNotice("Disconnected. Reconnect with the button or press Enter.");
             return;
         }
 
+        session.manualClose = true;
+        socket.close(1000, "client disconnect");
+    }
+
+    function cancelRetry() {
         if (session.retryTimer) {
             clearTimeout(session.retryTimer);
             session.retryTimer = 0;
+        }
+    }
+
+    function open() {
+        if (session.socket && session.socket.readyState <= WebSocket.OPEN) {
+            return;
         }
 
         const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -143,7 +209,12 @@
         setNotice("");
 
         socket.addEventListener("open", () => {
+            if (session.socket !== socket) {
+                return;
+            }
+
             session.retrySeconds = 0;
+            session.retryAttempt = 0;
             setStatus("online", "connected");
             sendControl({ type: "client.hello", protocol: PROTOCOL, client: CLIENT_NAME });
             reportResize();
@@ -160,15 +231,32 @@
         });
 
         socket.addEventListener("close", (event) => {
+            if (session.socket !== socket) {
+                // A socket replaced by a manual reconnect finished closing; its state is stale.
+                return;
+            }
+
             session.socket = null;
             // A line queued for a session that just died must not arrive on the next login.
             session.pending.length = 0;
+
+            const manual = session.manualClose;
+            session.manualClose = false;
+
             setStatus("offline", "disconnected");
+
+            if (manual) {
+                setNotice("disconnected");
+                return;
+            }
+
             const detail = event.reason ? `: ${event.reason}` : "";
             writeNotice(`Connection closed (${event.code}${detail}).`);
 
             if (RECONNECTABLE.includes(event.code)) {
                 scheduleReconnect();
+            } else {
+                setNotice("reconnect with the button or press Enter");
             }
         });
 
@@ -176,19 +264,35 @@
         socket.addEventListener("error", () => setNotice("the connection failed"));
     }
 
-    // Exponential backoff, capped, per the reconnect contract: 1, 2, 4, 8, then 15 seconds.
+    // Exponential backoff, capped and finite: 1, then 2, then 4 seconds. After the third
+    // automatic retry the client stops, so a host that stays down is not hammered forever.
     function scheduleReconnect() {
+        if (session.retryAttempt >= MAX_RECONNECT_ATTEMPTS) {
+            session.retryAttempt = 0;
+            session.retrySeconds = 0;
+            setStatus("offline", "disconnected");
+            setNotice(`gave up after ${MAX_RECONNECT_ATTEMPTS} retries`);
+            writeNotice(
+                `Gave up after ${MAX_RECONNECT_ATTEMPTS} retries. ` +
+                "Reconnect with the button or press Enter.");
+            return;
+        }
+
+        session.retryAttempt += 1;
         session.retrySeconds = session.retrySeconds === 0
             ? 1
             : Math.min(session.retrySeconds * 2, RECONNECT_MAX_SECONDS);
 
+        const attempt = session.retryAttempt;
         const seconds = session.retrySeconds;
-        setStatus("connecting", `reconnecting in ${seconds}s`);
-        writeNotice(`Reconnecting in ${seconds} second${seconds === 1 ? "" : "s"}, or press Enter now.`);
+        setStatus("connecting", `reconnecting in ${seconds}s (${attempt}/${MAX_RECONNECT_ATTEMPTS})`);
+        writeNotice(
+            `Reconnecting in ${seconds} second${seconds === 1 ? "" : "s"} ` +
+            `(attempt ${attempt} of ${MAX_RECONNECT_ATTEMPTS}), or press Enter now.`);
 
         session.retryTimer = setTimeout(() => {
             session.retryTimer = 0;
-            connect();
+            open();
         }, seconds * 1000);
     }
 
@@ -624,5 +728,5 @@
     connect();
 
     // The handles the rest of the client (and a console session) can use.
-    window.rotmud = { terminal, fit, connect, session };
+    window.rotmud = { terminal, fit, connect, disconnect, session };
 })();

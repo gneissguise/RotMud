@@ -104,12 +104,19 @@ Unknown message types are ignored.
 
 ## 6. Connection and reconnect
 
-**Implemented in 8.3**, with one addition to the code list: `1006`, which is what
-a browser reports when the server dies without a close frame, is retried too,
-because it is the commonest disconnect of all. A successful open resets the
-backoff.
+**Implemented in 8.3**, with two additions: `1006`, which is what a browser
+reports when the server dies without a close frame, is retried too because it is
+the commonest disconnect of all, and the ladder is bounded so a dead host stops
+consuming attempts.
 
-- Reconnect with exponential backoff: 1, 2, 4, 8, then 15 seconds, capped at 15.
+- Reconnect automatically at most three times per outage: 1, 2, then 4 seconds.
+  After the third failure the client stops and reports `gave up after 3 retries`.
+- A successful open resets the counter, so the next outage gets a full ladder.
+- The `disconnect` button closes the socket with `1000` and cancels any pending
+  retry. A deliberate disconnect never starts the ladder.
+- The `reconnect` button opens a fresh socket and resets the counter. It is the
+  way back in after the ladder gives up, and pressing Enter in the terminal does
+  the same thing while the socket is closed.
 - Do not auto-reconnect after close code 1008 or 4003. Those are policy
   rejections and will repeat.
 - After reconnect, the player must authenticate again. There is no session
@@ -131,7 +138,11 @@ Show a small status bar with:
 
 - Connection state (connecting, open, reconnecting, closed).
 - The last `server.error` code in human-readable form.
-- A reconnect button when closed.
+- Bottom controls, to the right of the connection light and the notice label
+  after it: `reconnect` is enabled whenever the socket is not open or already
+  trying, and `disconnect` is enabled only while the socket is open or a retry
+  is pending. The notice keeps its own width and the controls follow it, so a
+  long message pushes them along instead of hiding underneath.
 
 Map close codes:
 
@@ -172,8 +183,11 @@ Manual checks:
 2. Type a command, see output and the prompt on the same line.
 3. Resize the window, confirm text reflows and the socket stays open.
 4. Trigger a password prompt, confirm no characters render.
-5. Kill the server, confirm reconnect backoff and the status bar.
-6. Paste multi-line text, confirm each line is sent as a command.
+5. Kill the server, confirm the 1, 2, 4 second retries and the `gave up after 3
+   retries` notice, then press `reconnect` once the server is back.
+6. Press `disconnect`, confirm the socket closes with `1000`, the buttons swap
+   enabled state, and no retry starts.
+7. Paste multi-line text, confirm each line is sent as a command.
 
 ## Related
 

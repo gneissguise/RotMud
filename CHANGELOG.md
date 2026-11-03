@@ -933,9 +933,17 @@ notice, or tagged by anyone below their level.
   builders, `resets` lists, adds, and deletes a room's reset commands by number, and `asave` writes
   an area, every area the builder owns, the changed ones, or the startup listing. The file it
   produces is read back by the same loader, so a builder's edit survives a save.
+- The terminal footer carries `reconnect` and `disconnect` buttons. `disconnect` closes the socket
+  with `1000` and cancels any pending retry, so a deliberate drop never starts the reconnect
+  ladder, and `reconnect` opens a fresh socket at once, which is the way back in after the ladder
+  has given up. Each button is enabled only when it can do something.
 
 ### Changed
 
+- The client stops retrying after three attempts instead of backing off to fifteen seconds and
+  beyond. An outage now costs 1, 2, then 4 seconds and ends with `gave up after 3 retries`, so a
+  server that is down for the evening no longer keeps a dead tab awake, and a successful open
+  resets the ladder for the next one.
 - `oedit` speaks each item type's own value vocabulary. The five `v0` to `v4` rows take and print
   words rather than five bare numbers, so a light reads its hours, a wand its charges and spell, a
   weapon its class and dice and damage type, a container its capacity and key, a drink its liquid,
@@ -3864,3 +3872,27 @@ in every environment. The development `admin` account is unaffected because it i
 application default. Verified with a plain Development run and no overrides: a free name answers
 `New character.`, and `Torvold` with his stored password loads at level 110. The runbook records
 the opt-in for a credential-free transport session. Suite at 3793.
+2026-11-03: [Implemented] - The terminal footer gained `reconnect` and `disconnect`, and the retry
+ladder became bounded. `disconnect` cancels the pending timer, sets a `manualClose` flag so the
+close handler does not start a retry, and closes with `1000`; `reconnect` cancels the timer, resets
+the counter, and opens at once. `scheduleReconnect` now gives up once `retryAttempt` reaches three,
+after 1, 2, and 4 seconds, and says so in the notice line instead of climbing to fifteen seconds
+forever. `updateControls` keeps each button enabled only while it can act, and the socket identity
+is checked in `open` and `onclose` so a superseded socket cannot flip the state of a live one.
+Verified in a browser against an isolated instance: `disconnect` left the LED at `disconnected` with
+no retry over the next twelve seconds, killing the server produced exactly three failed handshakes
+at 1, 2, and 4 second spacing followed by `gave up after 3 retries`, and `reconnect` recovered once
+the server returned. No server code changed and the suite is untouched at 3795.
+2026-11-03: [Modified] - The two controls moved beside the connection light rather than sitting
+right-aligned past the notice. The order is now light, `reconnect`, `disconnect`, notice, spacer,
+protocol label, so the state and the action that follows from it read left to right and the notice
+grows into the free space instead of pushing the buttons around; `.statusbar .notice` gained
+`min-width: 0` so a long notice still truncates rather than overflow. Measured in the browser: the
+light ends at 113 px, the buttons run 123 to 295, and `gave up after 3 retries` sits at 305.
+2026-11-03: [Modified] - The controls moved again, to the right of the notice label rather than
+between it and the light, which is the arrangement the label's own width asks for: the reading
+order is now light, notice, `reconnect`, `disconnect`, spacer, protocol label, and the buttons
+follow the message instead of the message appearing after them. `.statusbar .notice` does not grow,
+so an empty notice leaves the buttons beside the light and a long one pushes them along. Measured
+in the browser with `gave up after 3 retries`: the light ends at 93 px, the notice spans 102 to
+260, and the buttons run 270 to 442.
