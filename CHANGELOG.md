@@ -3296,3 +3296,11 @@ repairs were confirmed rather than assumed: a shopkeeper extracted from the temp
 with none and a `AreaReset.ResetRoom` put one back at its prototype level, and `:quit` answered
 `Session closed.` with `/healthz` moving from 2803 bodies to 2804 while the session was open and
 back to 2803 afterwards with `storedCharacters` still 0.
+2026-11-02: [Fixed] - Two documents promised that a session cannot touch the filesystem, and a live
+session showed the opposite: `System.IO` is defined in the core library every compilation carries,
+so `using System.IO;` compiles and `File.WriteAllText` wrote `163169` bytes of area text without
+complaint. `System.Diagnostics.Process` is the one that is genuinely absent. Section 8 of the guide
+and `docs/architecture/security.md` now say the containment is the credential and the loopback bind
+rather than the reference list, section 5.10 says a relative path resolves from the server's working
+directory, and section 6.5 gained the `asave` equivalent: `AreaWriter.Write` returns the file body,
+so a session chooses the path itself.

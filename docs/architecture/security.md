@@ -135,7 +135,10 @@ behavior.
   own `IMMORTAL` macro (`MAX_LEVEL - 5`). The socket session takes the lower
   `LEVEL_IMMORTAL` (102) because it asks for a password first.
 - Reference allowlist: `RotMud.Core`, `RotMud.IO`, and a small BCL subset.
-  No `System.IO`, process APIs, or reflection escape hatches by default.
+  `System.IO` arrives with the core library, so a session reads and writes files
+  with the server's permissions, and reflection is defined there too. Only
+  process APIs are genuinely absent. Containment is the credential and the
+  loopback bind, not the reference list.
 - Reject submissions that can terminate the process. The allowlist cannot remove
   `Environment.Exit`, so the gate is the credential and the loopback bind.
 - Run submissions on the pulse loop, one at a time per session, and catch every

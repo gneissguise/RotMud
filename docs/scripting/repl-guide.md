@@ -551,9 +551,12 @@ The rule behind the table is that the session repairs state. Anything that is a
 verb with its own lag, messages, and refusals stays in the game, and section 8
 explains why a mutation that fights the pulse loses.
 
-A session also has no file access and no process control of its own: the
-referenced assemblies carry no `System.IO` facade and no `System.Diagnostics`, so
-`using System.IO;` does not compile.
+A session runs with the server's own file permissions. The reference list is
+short, but `System.IO` is part of the core library every compilation must carry,
+so `File`, `Directory`, and `Path` all work, and a relative path resolves from
+the server's working directory (`src/RotMud.Server` under `dotnet run`).
+`System.Diagnostics.Process` is the one that is genuinely absent, so no session
+can start or signal a process.
 
 ## 6. Recipes
 
@@ -1088,6 +1091,27 @@ if (room is not null) {
 room?.Contents?.ShortDescription
 ```
 
+**The `asave` write, from the prompt.** `asave` reaches the disk through
+`IAreaSaver`, which lives in `RotMud.Server` and is out of reach, so a session
+names the path itself. `AreaWriter.Write` returns the whole file, and it is the
+same text the command writes:
+
+```csharp
+using RotMud.IO.Area;
+
+Area? area = World.GetAreaForVnum(3001);
+
+if (area is not null) {
+    System.IO.File.WriteAllText("/tmp/" + area.Header.FileName, AreaWriter.Write(area));
+}
+```
+
+Write somewhere other than the live area directory unless replacing the file is
+the intent: those are the files a restart loads, so a half-repaired area written
+there is the state the next boot inherits. A character has no equivalent from
+here, because the save queue is in `RotMud.Server` too; section 5.10 has the
+substitute.
+
 **Shops: who trades, and on what terms.** The price, the two profit margins, and
 the opening hours are the fields the haggling path reads:
 
@@ -1172,12 +1196,15 @@ Rules:
   submission now runs inside that single thread, so a change made from either
   path is the loop's own. It is still ordered against one pulse, not against the
   game design: a repair that fights a reset handler will lose on the next tick.
-- **Restrict references.** The compilation references exactly the core library,
-  `System.Linq`, `RotMud.Core`, `RotMud.IO`, and `RotMud.Scripting`, so
-  `System.IO` and `System.Diagnostics.Process` cannot be named. `RotMud.IO` is
-  included on purpose: an operator can read and rewrite an area file from the
-  prompt, which is also why the surface is gated. Reflection is not excluded,
-  because the core library defines it and no allow-list can take it away.
+- **Restrict references, not capabilities.** The compilation references exactly
+  the core library, `System.Linq`, `RotMud.Core`, `RotMud.IO`, and
+  `RotMud.Scripting`. That is a list of assemblies rather than a list of things a
+  session cannot do: `System.IO` is defined in the core library, so a session
+  reads and writes files with the server's permissions, and `RotMud.IO` is
+  included on purpose so `AreaWriter` can rebuild an area file from the live
+  records. `System.Diagnostics.Process` really is absent, and reflection is not
+  excluded because the core library defines it. The gate is the loopback bind and
+  the authenticated immortal, not the compiler.
 - **No process exit, within reason.** The reference allow-list cannot take
   `Environment.Exit` away, because `Environment` is defined in the core library
   that every compilation must reference. The gate is therefore the loopback bind
