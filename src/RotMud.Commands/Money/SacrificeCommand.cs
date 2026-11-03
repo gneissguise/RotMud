@@ -24,10 +24,9 @@ namespace RotMud.Commands.Money;
 /// A sacrifice pays three silver per level of the object, capped at its cost unless it is a
 /// corpse, and a player corpse still holding anything is refused because the deity will not
 /// take a body that has not been stripped. Naming yourself offers the character instead, which
-/// the source answers with a joke.
-/// </para>
-/// <para>
-/// Deferred: the auto-split tail, which arrives with the group commands.
+/// the source answers with a joke. With auto-split on, the coins are handed to
+/// <see cref="SplitCommand"/> before the offering is announced, so the group is paid rather than
+/// the offerer.
 /// </para>
 /// </remarks>
 public static class SacrificeCommand
@@ -90,6 +89,18 @@ public static class SacrificeCommand
 
         ch.Currency += new RotMud.Core.Money.Currency(0, 0, silver);
 
+        // The source hands the coins straight back to do_split before it announces the offering,
+        // so a group sees the purse divided instead of the offerer keeping the lot. Its own
+        // tally counts a charmed member and the split it calls then does not, which is the
+        // source's inconsistency and is kept.
+        if (((ulong)ch.Act & (ulong)PlayerFlags.AutoSplit) != 0
+            && ch.InRoom is Room burnt
+            && silver > 1
+            && CountGroup(burnt, ch) > 1)
+        {
+            SplitCommand.Split(context, silver, 0, 0);
+        }
+
         Act.Write(context, "$n sacrifices $p to $G.", ActTarget.ToRoom, null, item);
 
         WiznetBroadcast.Send(
@@ -103,5 +114,26 @@ public static class SacrificeCommand
 
         item.Detach();
         context.World.RemoveGameObject(item);
+    }
+
+    /// <summary>
+    /// Counts the members of the offerer's group who are in the room, the sacrifice's own tally.
+    /// </summary>
+    /// <param name="room">Room the offering happens in.</param>
+    /// <param name="character">Character making the offering.</param>
+    /// <returns>How many group members are present, the offerer included.</returns>
+    private static int CountGroup(Room room, Character character)
+    {
+        int members = 0;
+
+        for (Character? other = room.People; other is not null; other = other.NextInRoom)
+        {
+            if (CombatMath.IsSameGroup(other, character))
+            {
+                members++;
+            }
+        }
+
+        return members;
     }
 }

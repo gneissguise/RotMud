@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A bare `enter` now answers. It used to do nothing at all, which read as a dropped command, and
+  now says `Nope, can't do it.` the way the source does. A sacrifice with autosplit on also hands
+  its coins to the group before the offering is announced, so the deity's payment is divided
+  instead of dropping into one purse.
 - A dark room gives away what you cannot see. An occupant you cannot make out who can see in the
   dark shows as `You see glowing red eyes watching YOU!` instead of nothing at all, which is the
   only warning an unseen watcher gives. `look in` on a flask or a fountain also reports how full
@@ -3485,3 +3489,15 @@ free, and only its remark grew the drink clause. Eight cases in `LookCommandTest
 the dark, the same room seen by an infrared viewer, a lit room that says nothing, the three fill
 levels, the empty flask, the `holds:` header, and `examine` reaching the same sentence. Suite at
 3673.
+2026-11-02: [Implemented] - The two verb tails the audit found (milestone 2.95). `do_enter` answers
+`Nope, can't do it.` to a bare verb, which the port had been dropping in silence, and the source has
+no empty-argument branch behind it: the whole portal body sits inside a test for a non-empty argument
+and a bare verb falls through to that line at the tail, so the fighting guard still comes first and a
+named object that is not there still gets `You don't see that here.` `do_sacrifice` gained its
+autosplit tail, which runs after the coins are awarded and before the object is extracted because
+`do_split` re-deducts the offerer's share and hands out the rest. The sacrifice counts group members
+without the charm exclusion that `do_split` applies, so a charmed follower can trigger a split that
+then refuses with `Just keep it all.`, which is the source's own inconsistency and is recorded in the
+remark instead of being smoothed over. Five cases in `PlayerUtilityCommandTests`: the bare verb, a
+named object that is absent, autosplit with a groupmate, autosplit off, and autosplit alone in the
+room. Suite at 3678.

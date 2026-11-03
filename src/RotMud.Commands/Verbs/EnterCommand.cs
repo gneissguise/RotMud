@@ -42,8 +42,17 @@ public static class EnterCommand
     {
         Character ch = context.Character;
 
-        if (ch.Fighting is not null || argument.IsEmpty)
+        if (ch.Fighting is not null)
         {
+            return;
+        }
+
+        // The source has no empty-argument branch of its own: a bare enter skips the whole portal
+        // block and lands on the line at the tail of the function, which is why a player who
+        // types `enter` alone is told the command cannot be done rather than what to enter.
+        if (argument.IsEmpty)
+        {
+            SendToCharacter.WriteLine(context, "Nope, can't do it.");
             return;
         }
 

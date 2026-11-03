@@ -55,7 +55,8 @@ public static class SplitCommand
     }
 
     /// <summary>
-    /// Shares an exact purse, which is what <c>get</c> calls when auto-split is on.
+    /// Shares an exact purse, which is what <c>get</c> calls when auto-split is on, and what a
+    /// sacrifice hands its coins back to.
     /// </summary>
     /// <param name="context">Command context.</param>
     /// <param name="silver">Silver to share.</param>

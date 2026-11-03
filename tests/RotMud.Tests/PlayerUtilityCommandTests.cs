@@ -670,6 +670,72 @@ public class PlayerUtilityCommandTests
         Assert.False(player.OnQuest);
     }
 
+    // --------------------------------------------- the enter and sacrifice tails
+
+    [Fact]
+    public void Enter_WithNoArgument_SaysItCannotBeDone()
+    {
+        Fixture f = Setup();
+
+        Assert.Contains("Nope, can't do it.", f.Run("enter"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Enter_AtAMissingObject_StillNamesWhatIsMissing()
+    {
+        Fixture f = Setup();
+
+        Assert.Contains("You don't see that here.", f.Run("enter portal"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Nope, can't do it.", f.Run("enter portal"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sacrifice_WithAutoSplit_HandsTheCoinsRoundTheGroup()
+    {
+        Fixture f = Setup();
+        Character mate = f.Player("Bob");
+
+        mate.Leader = f.Actor;
+        f.Actor.Act |= (ActFlags)PlayerFlags.AutoSplit;
+        f.Drop("sword");
+
+        string text = f.Run("sacrifice sword");
+
+        Assert.Contains("You split 3 silver coins. Your share is 2 silver.", text, StringComparison.Ordinal);
+        Assert.Equal(2L, f.Actor.Currency.TotalSilver);
+        Assert.Equal(1L, mate.Currency.TotalSilver);
+    }
+
+    [Fact]
+    public void Sacrifice_WithoutAutoSplit_KeepsTheCoins()
+    {
+        Fixture f = Setup();
+        Character mate = f.Player("Bob");
+
+        mate.Leader = f.Actor;
+        f.Drop("sword");
+
+        f.Run("sacrifice sword");
+
+        Assert.Equal(3L, f.Actor.Currency.TotalSilver);
+        Assert.Equal(0L, mate.Currency.TotalSilver);
+    }
+
+    [Fact]
+    public void Sacrifice_WithAutoSplitAndNoGroup_KeepsTheCoins()
+    {
+        Fixture f = Setup();
+
+        f.Actor.Act |= (ActFlags)PlayerFlags.AutoSplit;
+        f.Drop("sword");
+
+        string text = f.Run("sacrifice sword");
+
+        Assert.Contains("gives you", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("You split", text, StringComparison.Ordinal);
+        Assert.Equal(3L, f.Actor.Currency.TotalSilver);
+    }
+
     private static int IndexOfAttack(int damageClass)
     {
         for (int index = 0; index < AttackTable.Rows; index++)
