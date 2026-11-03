@@ -57,16 +57,27 @@ public sealed partial class LoginFlow
 
         // nanny dismisses any of the entering player's own alternate characters that are
         // already in play, so only one of them can hold the world at a time.
-        QuitCommand.DismissDuplicates(new CommandContext(character, _world, _sink));
+        CommandContext arriving = new(character, _world, _sink);
+        QuitCommand.DismissDuplicates(arriving);
 
-        // nanny announces a mortal arrival before the look, and gives an immortal only
-        // the wiznet line, which this port does not send yet.
-        if (!character.IsImmortal)
+        // nanny gives a mortal the info line before the look and an immortal only the wiznet
+        // line; the wiznet line itself follows the look down the mortal branch.
+        if (character.IsImmortal)
         {
-            Announce.EnteredWorld(new CommandContext(character, _world, _sink));
+            WiznetLines.EnteredWorld(_world, _sink, character);
+        }
+        else
+        {
+            Announce.EnteredWorld(arriving);
         }
 
         _executor.Execute(session, "look auto");
+
+        if (!character.IsImmortal)
+        {
+            WiznetLines.EnteredWorld(_world, _sink, character);
+        }
+
         session.PromptPending = true;
     }
 
@@ -173,6 +184,11 @@ public sealed partial class LoginFlow
     /// </remarks>
     private void EnterWorldOrReroll(DescriptorData session, CharacterSaveData save)
     {
+        // The site report comes before the reroll branch, which is where the source puts it:
+        // after the takeover question and after check_reconnect, which this port has no
+        // link-dead body to answer.
+        WiznetLines.Connected(_world, _sink, save.Name, session.RemoteAddress, TrustOf(save));
+
         if (((PlayerFlags)save.Act & PlayerFlags.Reroll) != 0)
         {
             BeginReroll(session, save);
@@ -181,6 +197,21 @@ public sealed partial class LoginFlow
 
         EnterWorld(session, save);
     }
+
+    /// <summary>
+    /// The <c>get_trust</c> figure for a document that is not attached to a body yet.
+    /// </summary>
+    /// <param name="save">Verified document.</param>
+    /// <returns>The trust value the character will have once attached.</returns>
+    /// <remarks>
+    /// <see cref="TrustResolver.Resolve"/> needs a character, and nothing is attached at this
+    /// point, so the parked trust and the <c>COMM_TRUE_TRUST</c> opt-in are read off the
+    /// document instead.
+    /// </remarks>
+    private static int TrustOf(CharacterSaveData save) =>
+        save.Trust != 0 && ((CommFlags)save.Comm & CommFlags.TrueTrust) != 0
+            ? save.Trust
+            : save.Level;
 
     /// <summary>
     /// Throws away a rerolled character and drops the session back into creation at the race

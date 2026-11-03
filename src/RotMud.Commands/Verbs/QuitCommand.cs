@@ -178,6 +178,8 @@ public static class QuitCommand
 
         Act.Write(context, "$n has left the game.", ActTarget.ToRoom);
 
+        WiznetLines.Rejoined(context.World, context.Sink, character);
+
         context.Sink.SaveCharacter(character);
         context.Sink.CloseSession(character);
     }

@@ -2,6 +2,8 @@ using System.Buffers;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
+using RotMud.Commands.Comm;
+using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
@@ -96,6 +98,7 @@ public static class RotMudWebSocketEndpoint
         ConnectionChannel channel = new();
         OutboundBuffer output = new();
         DescriptorData session = new(registry.NextId(), channel, output, remote);
+        ICommandSink sink = services.GetRequiredService<ICommandSink>();
         session.MarkActivity(clock.GetUtcNow());
 
         registry.Add(session);
@@ -119,7 +122,8 @@ public static class RotMudWebSocketEndpoint
 
         try
         {
-            await ReceiveLoopAsync(socket, session, channel, clock, linked.Token);
+            await ReceiveLoopAsync(
+                socket, world, sink, session, channel, clock, linked.Token);
         }
         catch (OperationCanceledException)
         {
@@ -143,7 +147,7 @@ public static class RotMudWebSocketEndpoint
                 {
                     loop.RemoveConnection(channel);
                     registry.UnbindCharacter(session);
-                    DetachCharacter(world, saver, session.Character);
+                    DetachCharacter(world, sink, saver, session.Character);
                 }
                 finally
                 {
@@ -170,6 +174,7 @@ public static class RotMudWebSocketEndpoint
     /// Snapshots the departing character, then takes them out of the world.
     /// </summary>
     /// <param name="world">World the character belongs to.</param>
+    /// <param name="sink">Text sink the lost-link report is written through.</param>
     /// <param name="saver">Persistence queue for the farewell snapshot.</param>
     /// <param name="character">Character to release, or null before login finishes.</param>
     /// <remarks>
@@ -186,7 +191,11 @@ public static class RotMudWebSocketEndpoint
     /// state rather than a duplicate write worth avoiding.
     /// </para>
     /// </remarks>
-    private static void DetachCharacter(MudWorld world, CharacterSaver saver, Character? character)
+    private static void DetachCharacter(
+        MudWorld world,
+        ICommandSink sink,
+        CharacterSaver saver,
+        Character? character)
     {
         if (character is null)
         {
@@ -194,6 +203,12 @@ public static class RotMudWebSocketEndpoint
         }
 
         saver.Save(character);
+
+        // close_socket reports a playing descriptor going away on WIZ_LINKS. The source sends
+        // it while the body is still in the room; the reader check excludes the departing
+        // character itself either way.
+        WiznetLines.NetDeath(world, sink, character);
+
         character.LeaveRoom();
         world.RemoveCharacter(character);
         ReleaseCarried(world, character.Carrying);
@@ -249,6 +264,8 @@ public static class RotMudWebSocketEndpoint
 
     private static async Task ReceiveLoopAsync(
         WebSocket socket,
+        MudWorld world,
+        ICommandSink sink,
         DescriptorData session,
         ConnectionChannel channel,
         TimeProvider clock,
@@ -307,7 +324,8 @@ public static class RotMudWebSocketEndpoint
                     return;
                 }
 
-                if (!HandleTextFrame(session, channel, chars.AsSpan(0, charCount), staging))
+                if (!HandleTextFrame(
+                    world, sink, session, channel, chars.AsSpan(0, charCount), staging))
                 {
                     return;
                 }
@@ -321,6 +339,8 @@ public static class RotMudWebSocketEndpoint
     }
 
     private static bool HandleTextFrame(
+        MudWorld world,
+        ICommandSink sink,
         DescriptorData session,
         ConnectionChannel channel,
         ReadOnlySpan<char> text,
@@ -353,10 +373,12 @@ public static class RotMudWebSocketEndpoint
                 case CommandInputResult.RepeatWarning:
                     // The first warning is a log and a wiznet in the C server, so the
                     // player sees nothing yet.
+                    QueueSpamReport(world, sink, session);
                     break;
 
                 case CommandInputResult.RepeatLid:
                     SendText(session, staging, RepeatLidMessage);
+                    QueueSpamReport(world, sink, session);
                     break;
 
                 case CommandInputResult.ForcedQuit:
@@ -377,6 +399,32 @@ public static class RotMudWebSocketEndpoint
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Posts the input-spam report to the pulse thread, <c>comm.c:1544</c> to <c>:1562</c>.
+    /// </summary>
+    /// <param name="world">World the broadcaster walks.</param>
+    /// <param name="sink">Text sink the report is written through.</param>
+    /// <param name="session">Session that repeated itself.</param>
+    /// <remarks>
+    /// <c>read_from_buffer</c> runs inside the game loop, so its <c>wiznet</c> call is safe
+    /// there. This frame handler runs on the transport task and may not touch the character
+    /// list, so the report is posted and reads the session's character when the pulse drains
+    /// it. The repeated line is captured now, because the session's own copy moves on with the
+    /// next line of the frame.
+    /// </remarks>
+    private static void QueueSpamReport(MudWorld world, ICommandSink sink, DescriptorData session)
+    {
+        string line = session.Input.LastCommand;
+
+        world.EnqueueAction(() =>
+        {
+            if (session.Character is Character spammer)
+            {
+                WiznetLines.Spam(world, sink, spammer, line);
+            }
+        });
     }
 
     private static bool HandleControlFrame(DescriptorData session, ReadOnlySpan<byte> payload, PooledBufferWriter staging)

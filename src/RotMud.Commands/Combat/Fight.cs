@@ -1166,6 +1166,8 @@ public sealed partial class Fight
                 }
             }
 
+            WiznetLines.Toasted(_world, _sink, victim, ch);
+
             RawKill(victim, ch);
 
             if (ch is not null

@@ -1,4 +1,5 @@
 using System.Buffers;
+using RotMud.Commands.Comm;
 using RotMud.Core.Domain;
 using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
@@ -340,10 +341,18 @@ public sealed partial class LoginFlow
             return;
         }
 
-        session.PendingSave = (session.PendingSave ?? NewPlayer.Create(session.PendingName, _clock.GetUtcNow())) with
+        CharacterSaveData pending =
+            session.PendingSave ?? NewPlayer.Create(session.PendingName, _clock.GetUtcNow());
+
+        session.PendingSave = pending with
         {
             Class = classIndex,
         };
+
+        // nanny reports the new player to the staff at this prompt, the creation notice first
+        // and then the site report, before it offers the alignment question.
+        WiznetLines.Newbie(_world, _sink, session.PendingName);
+        WiznetLines.NewPlayer(_world, _sink, session.PendingName, session.RemoteAddress, pending.Level);
 
         session.TrySetState(ConnectionState.GetAlignment);
         SendState(session);

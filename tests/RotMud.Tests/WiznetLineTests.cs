@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Progression;
 using RotMud.Core.Domain;
@@ -9,12 +10,13 @@ using RotMud.Server.Loop;
 namespace RotMud.Tests;
 
 /// <summary>
-/// The five <c>wiznet</c> lines that no milestone owned until this one: the area reset, the level
-/// gain, the two clan penalties, the failed theft, and the burnt offering.
+/// The <c>wiznet</c> lines the engine raises for itself: the area reset, the level gain, the two
+/// clan penalties, the failed theft, the burnt offering, and the arrival, departure, lost link,
+/// site, new-player, kill, and spam reports added with them.
 /// </summary>
 /// <remarks>
 /// Each case pins the same two things: the line says what the source says, and it reaches only the
-/// readers who asked for that class of news.
+/// readers who asked for that class of news, at the trust floor the source passes.
 /// </remarks>
 public sealed class WiznetLineTests
 {
@@ -209,6 +211,181 @@ public sealed class WiznetLineTests
             "Tester sends up a big rock as a burnt offering.",
             sink.TextFor(watcher),
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Arrival_ReachesReadersWhoAskedForEitherChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character both = Wire(world, room, "Both", WiznetFlags.Logins | WiznetFlags.Sites);
+        Character loginsOnly = Wire(world, room, "Logins", WiznetFlags.Logins);
+        Character sitesOnly = Wire(world, room, "Sites", WiznetFlags.Sites);
+        Character neither = Wire(world, room, "Neither", WiznetFlags.None);
+        Character arriver = CommandFixtures.CreatePlayer(world, "Arriver", room, level: Levels.Immortal);
+        RecordingSink sink = new();
+
+        WiznetLines.EnteredWorld(world, sink, arriver);
+
+        // IS_SET is an overlap test, so the two bits together admit a reader who asked for
+        // either one.
+        Assert.Contains("Arriver has entered RoD.", sink.TextFor(both), StringComparison.Ordinal);
+        Assert.Contains("Arriver has entered RoD.", sink.TextFor(loginsOnly), StringComparison.Ordinal);
+        Assert.Contains("Arriver has entered RoD.", sink.TextFor(sitesOnly), StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(neither));
+        Assert.Equal("", sink.TextFor(arriver));
+    }
+
+    [Fact]
+    public void Departure_ReachesTheLoginsChannelAndSkipsTheDepartingCharacter()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character quitter = CommandFixtures.CreatePlayer(world, "Quitter", room, level: Levels.Immortal);
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Logins);
+        Character other = Wire(world, room, "Other", WiznetFlags.None);
+        RecordingSink sink = new();
+
+        new Interpreter().Execute(
+            new CommandContext(quitter, world, sink, new ScriptedRandom(0)),
+            "quit");
+
+        Assert.Contains(
+            "Quitter rejoins the real world.",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("rejoins the real world", sink.TextFor(other), StringComparison.Ordinal);
+        Assert.DoesNotContain("rejoins the real world", sink.TextFor(quitter), StringComparison.Ordinal);
+        Assert.Contains(quitter, sink.ClosedSessions);
+    }
+
+    [Fact]
+    public void LostLink_ReportsOnTheLinksChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character lost = CommandFixtures.CreatePlayer(world, "Lost", room, level: Levels.Immortal);
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Links);
+        Character other = Wire(world, room, "Other", WiznetFlags.Deaths);
+        RecordingSink sink = new();
+
+        WiznetLines.NetDeath(world, sink, lost);
+
+        Assert.Contains(
+            "Net death has claimed Lost.",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(other));
+    }
+
+    [Fact]
+    public void Connected_ReportsTheSiteOnTheSitesChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Sites);
+        Character other = Wire(world, room, "Other", WiznetFlags.Logins);
+        RecordingSink sink = new();
+
+        WiznetLines.Connected(world, sink, "Tester", "10.0.0.7", trust: 1);
+
+        Assert.Contains(
+            "Tester@10.0.0.7 has connected.",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(other));
+    }
+
+    [Fact]
+    public void Connected_KeepsTheSiteLineAboveTheConnectingTrust()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Sites);
+        RecordingSink sink = new();
+
+        WiznetLines.Connected(world, sink, "Tester", "10.0.0.7", trust: Levels.MaxLevel);
+
+        Assert.Equal("", sink.TextFor(watcher));
+    }
+
+    [Fact]
+    public void NewCharacter_ReportsTheCreationNoticeAndTheSiteSeparately()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character newbies = Wire(world, room, "Newbies", WiznetFlags.Newbie);
+        Character sites = Wire(world, room, "Sites", WiznetFlags.Sites);
+        RecordingSink sink = new();
+
+        WiznetLines.Newbie(world, sink, "Fresh");
+        WiznetLines.NewPlayer(world, sink, "Fresh", "10.0.0.9", trust: 1);
+
+        Assert.Contains(
+            "Newbie alert!  Fresh sighted.",
+            sink.TextFor(newbies),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("new player", sink.TextFor(newbies), StringComparison.Ordinal);
+        Assert.Contains(
+            "Fresh@10.0.0.9 new player.",
+            sink.TextFor(sites),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Newbie alert", sink.TextFor(sites), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Kill_ReportsAMobileDeathOnTheMobileDeathsChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.MobDeaths);
+        Character other = Wire(world, room, "Other", WiznetFlags.Deaths);
+        Character killer = CommandFixtures.CreatePlayer(world, "Killer", room, level: 20);
+        Character victim = CommandFixtures.CreateMobile(world, "goblin", "a goblin", room);
+        RecordingSink sink = new();
+
+        WiznetLines.Toasted(world, sink, victim, killer);
+
+        Assert.Contains(
+            "a goblin got toasted by Killer at The Test Room [room 3001]",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(other));
+    }
+
+    [Fact]
+    public void Kill_ReportsAPlayerDeathOnTheDeathsChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Deaths);
+        Character other = Wire(world, room, "Other", WiznetFlags.MobDeaths);
+        Character killer = CommandFixtures.CreateMobile(world, "troll", "a troll", room);
+        Character victim = CommandFixtures.CreatePlayer(world, "Victim", room, level: 20);
+        RecordingSink sink = new();
+
+        WiznetLines.Toasted(world, sink, victim, killer);
+
+        Assert.Contains(
+            "Victim got toasted by a troll at The Test Room [room 3001]",
+            sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(other));
+    }
+
+    [Fact]
+    public void RepeatedInput_ReportsTheComplaintAndTheLineOnTheSpamChannel()
+    {
+        (MudWorld world, Room room) = MakeWorld();
+        Character spammer = CommandFixtures.CreatePlayer(world, "Spammer", room, level: 10);
+        Character watcher = Wire(world, room, "Watcher", WiznetFlags.Spam);
+        Character other = Wire(world, room, "Other", WiznetFlags.None);
+        RecordingSink sink = new();
+
+        WiznetLines.Spam(world, sink, spammer, "north");
+
+        string text = sink.TextFor(watcher);
+
+        Assert.Contains(
+            "Spam spam spam Spammer spam spam spam spam spam!",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains("north", text, StringComparison.Ordinal);
+        Assert.Equal("", sink.TextFor(other));
+        Assert.Single(sink.LoggedCommands);
+        Assert.Equal(spammer, sink.LoggedCommands[0].Author);
     }
 
     private static (MudWorld World, Room Room) MakeWorld()

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The staff channels that had a subscription with nothing behind it now carry news: `wiznet
+  logins` reports an arrival and a departure, `wiznet links` reports a client whose socket died
+  mid-game, `wiznet sites` reports the address of everybody who reaches the password prompt and of
+  every character just created, `wiznet newbies` warns that somebody is rolling a new character,
+  `wiznet deaths` and `wiznet mobdeaths` report each kill with the room it happened in, and
+  `wiznet spam` reports a client that has sent the same line twenty five times along with the line
+  it is stuck on. Each keeps the source's channel and trust floor.
 - `cast 'transport' <object> <person>` hands a carried object to another player anywhere in the
   world, which is the one spell whose work the source does in the casting verb rather than in the
   spell routine. It keeps every refusal the source has: the object must be carried and unworn, a
@@ -3404,3 +3411,25 @@ prompts were hidden, echo returned at the race question, and three Up presses at
 2026-11-02: [Verified] - A sixth source audit, run against the C rather than against the port's own account of itself: every function definition in the 46 files of `ROT1_4Src/src/` was extracted and matched to the C# by name (963 functions), and every player-facing string literal in the C was diffed against the port (87 unmatched, about seventy of them C-side diagnostics, log lines, translated OLC messages, or strings the port composes from parts). It found eight gaps, five of them behaviour no roadmap entry owned: `cast 'transport'` and its whole `TAR_OBJ_TRAN` branch (`magic.c:585-700`, which 2.70 had called unreachable because `spell_transport` is a bare `return`, missing that `do_cast` resolves the target kind itself); eight `wiznet` messages with no sender (`logins`, `links`, `sites`, `newbies`, `spam`, `deaths`, `mobdeaths`, all present in the table since 2.60, which 2.83's sweep missed); the shopkeeper's purse top-up in `mobile_update` (`update.c:483`); the dark-room infravision line, the drink-container listing and the `$p holds:` header in `do_look` (`act_info.c:627`, `:1323`); and `enter`'s empty-argument line plus `do_sacrifice`'s autosplit tail. The other three are the object editor's per-item-type value vocabulary (`set_obj_values`/`show_obj_values`, `olc_act.c:2197-2718`, skipped by 4.9 while its own text claimed the slots were covered), the character affect list that `fwrite_char` writes as one `Affc` line per effect and `CharacterSaveData` drops, and twenty `<remarks>` blocks whose "Deferred" blocker had already been built, which is the mechanism that hid the two audit misses above. Four differences are recorded as deliberate rather than missing: the immediate detach on socket death (6.7) where ROT goes link-dead, the fixed login banner in place of the `greeting1` to `greeting5` rotation whose shipped entries are the literal text "This is Greeting #1", the loader trusting `#AREADATA`'s vnum range where `assign_area_vnum` widens it, and an exception on a duplicate vnum where the C logs and continues. Six more functions join the dead-code list: `do_social` and `social_channel` (and `COMM_NOSOCIAL`'s only live reader with them), `do_slookup`, `aedit_recall`, `medit_shield`, and `material_lookup`, which returns zero for every word.
 2026-11-02: [Architectural Decision] - Reopened three completed phases for the eight gaps that audit found, as 2.91 to 2.96, 4.10, and 6.11, rather than folding them into closed milestones, because each one needs work and test coverage of its own and two of them contradict the text of the milestone that closed the area. The roadmap now carries nine open milestones: 0.9 (optional CI) and those eight.
 2026-11-02: [Implemented] - `cast 'transport'` (milestone 2.91), the last unreachable target kind. `do_cast` resolves `TAR_OBJ_TRAN` in its target switch and never calls the routine, which is why `spell_transport` is a bare `return` and why 2.70 read the emptiness as proof that no verb could reach it. `CastCommand.Transport` now carries the branch: three words, a carried and unworn object, a recipient anywhere in the world and never a mobile, the mana test before the worn test, `PLR_NOTRAN` compared against `SQUIRE` (which `merc.h` defines as `MAX_LEVEL - 8`, so 102 here and not a separate rank), both carry caps, `can_see_obj`, the same-address refusal through `IConnectionDirectory.Snapshot()` when a directory exists, the lag charged before the piece can still refuse to move, a third of the mana for a piece the caster cannot release, the voodoo doll gate, the concentration roll, and then the move with its three act lines and the forced-wear tail. The routine stays empty and the test that pins its silence still holds; the remark in `Spells.Uncategorized` now explains why instead of calling the kind unreachable. Fifteen cases in `TransportSpellTests`; suite at 3649.
+2026-11-02: [Implemented] - The eight `wiznet` lines with no sender (milestone 2.92). Every flag
+was already in `WiznetTable` since 2.60 and nothing emitted any of them, so an immortal with
+`wiznet logins on` sat in silence while people logged in and out beneath him. The lines now live
+in one new `WiznetLines` type in `RotMud.Commands.Comm`, because four of them are raised by the
+login flow and the transport and the rest by the quit path and the combat loop, and the literal,
+the channel, and the trust floor belong beside each other: arrival on `WIZ_LOGINS|WIZ_SITES` from
+both halves of `nanny`, departure on `WIZ_LOGINS` from the farewell `do_quit` and `force_quit`
+share, the lost link on `WIZ_LINKS` from the socket teardown, the two site reports on `WIZ_SITES`,
+`Newbie alert!` on `WIZ_NEWBIE`, the kill report on `WIZ_MOBDEATHS` or `WIZ_DEATHS` from the death
+branch of `damage`, and the spam pair on `WIZ_SPAM`. Four things were found on the way. The repeat
+counter the row asked for already existed: `CommandInput.Canonicalize` counts identical lines and
+reports the 25, 35, and 45 thresholds that `CommandInputTests` already pin, so only the two wiznet
+lines and the `log_string` behind them were missing, and the report is posted to the pulse thread
+because the frame handler runs on the transport task and may not walk the character list. `IS_SET`
+is an overlap test, not an all-bits test, so the arrival line reaches a reader who asked for either
+of its two bits, which the row assumed it would not. `damage_mock` never kills here, so the second
+pair of `toasted` sites has no analogue and one call covers both. A new player has no body yet at
+the class prompt, so the creation notice splices the name into its literal instead of passing a
+speaker, which is the only line whose `$N` slot is filled by hand. The reconnect line,
+`$N groks the fullness of $S link.`, stays unported and the reason is recorded on the type: it
+belongs to `check_reconnect`, and this port removes a body when its socket closes rather than
+holding it link-dead. Nine cases added to `WiznetLineTests`; suite at 3658. Verified live with two connections against a running server: an immortal at the top level, subscribed to `logins`, `sites`, `links`, and `spam`, read `Prober@127.0.0.1 has connected.`, then `Prober has entered RoD.` as the second connection logged in, `Prober rejoins the real world.` when it quit, `Net death has claimed Prober.` when its socket was closed mid-game, and the spam pair on the twenty fifth repeated `look`.
