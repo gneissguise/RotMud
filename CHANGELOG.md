@@ -1081,6 +1081,11 @@ REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
 
 ### Fixed
 
+- A light source travels with you. The room's light count was only maintained when a light was
+  worn or removed, so a torch lit in one room left a phantom count behind and the next outdoor
+  room still read as pitch black at dusk. Moving now gives the old room its count back and adds it
+  to the new one, which is what `char_from_room` and `char_to_room` do, so the school banner lights
+  the forest west of Midgaard.
 - Ctrl+C stops the server in about a second and exits cleanly. A live WebSocket is an in-flight
   Kestrel request for the life of the connection, and nothing closed one during a stop, so the
   host sat in Kestrel's graceful wait until the 30-second shutdown timeout expired. The
@@ -3839,6 +3844,16 @@ only, because a process that aborts never reaches a logger.
 changing the port, and the detail line says so. Verified by running the task: the log now says
 `Hosting environment: Development` and the development admin account is enabled. No code change;
 the suite is unchanged at 3793.
+2026-11-03: [Fixed] - A carried light did not follow the character. `Character.Wear` and `Unwear`
+adjust `room_index_data.light` for the light slot, mirroring `equip_char` and `unequip_char`, but
+`Room.AddCharacter` and `RemoveCharacter` omitted the other half of the same bookkeeping:
+`char_from_room` decrements the old room and `char_to_room` increments the new one. The result was
+a phantom light left in the room where the torch was put on, and darkness in every outdoor room
+walked into afterwards, which is what the player saw at `haon.are` #6000 at dusk. Both methods now
+test the equipped light slot for a burning `ITEM_LIGHT` and adjust the count, and a burned-out
+light changes nothing. Verified with a REPL probe against the live corpus: wearing the school
+banner in 3001 and moving to 6000 with `Sunlight.Dark` left 3001 at light 0 and 6000 at light 1.
+Two tests in `EquipmentAffectTests`; suite at 3795.
 2026-11-03: [Modified] - Development logins now use the character store. `appsettings.Development.json`
 carried `"AllowAnyLogin": true`, so `DevelopmentAuthenticator` answered every login with a
 transient character and `PersistentAuthenticator` was unreachable locally: a save updated no row,

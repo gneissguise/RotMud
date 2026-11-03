@@ -192,6 +192,74 @@ public class EquipmentAffectTests
     }
 
     [Fact]
+    public void Moving_CarriesALitLightIntoTheNextRoom()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(
+            CommandFixtures.CreateRoomData(3001),
+            CommandFixtures.CreateRoomData(3002));
+        Room from = world.GetRoom(3001)!;
+        Room to = world.GetRoom(3002)!;
+        Character ch = CommandFixtures.CreatePlayer(world, "Hero", from, level: 10);
+
+        GameObject torch = new(new ObjectData
+        {
+            Vnum = 3504,
+            Name = "torch",
+            ShortDescription = "a torch",
+            Description = "",
+            ItemType = ItemTypes.Light,
+            WearFlags = WearFlags.Take,
+            Value = [0, 0, 50, 0, 0],
+        });
+
+        world.AddGameObject(torch);
+        ch.AddCarried(torch);
+
+        Assert.True(ch.Wear(torch, WearSlots.Light));
+        Assert.Equal(1, from.Light);
+
+        ch.MoveToRoom(to);
+
+        // char_from_room hands the old room's count back, so a torch carried west lights the
+        // next room instead of leaving a phantom light behind.
+        Assert.Equal(0, from.Light);
+        Assert.Equal(1, to.Light);
+    }
+
+    [Fact]
+    public void Moving_ABurnedOutLightChangesNothing()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(
+            CommandFixtures.CreateRoomData(3001),
+            CommandFixtures.CreateRoomData(3002));
+        Room from = world.GetRoom(3001)!;
+        Room to = world.GetRoom(3002)!;
+        Character ch = CommandFixtures.CreatePlayer(world, "Hero", from, level: 10);
+
+        GameObject torch = new(new ObjectData
+        {
+            Vnum = 3505,
+            Name = "torch",
+            ShortDescription = "a dead torch",
+            Description = "",
+            ItemType = ItemTypes.Light,
+            WearFlags = WearFlags.Take,
+            Value = [0, 0, 0, 0, 0],
+        });
+
+        world.AddGameObject(torch);
+        ch.AddCarried(torch);
+
+        Assert.True(ch.Wear(torch, WearSlots.Light));
+        Assert.Equal(0, from.Light);
+
+        ch.MoveToRoom(to);
+
+        Assert.Equal(0, from.Light);
+        Assert.Equal(0, to.Light);
+    }
+
+    [Fact]
     public void Wear_RefusesASlotThatIsAlreadyFull()
     {
         (MudWorld world, Character ch, _) = Room();

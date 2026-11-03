@@ -79,6 +79,13 @@ public sealed class Room
         character.InRoom = this;
         character.Zone = Area;
 
+        // char_to_room counts the light the character carries in. Without this, a torch lit
+        // in one room and carried west leaves that room's count behind and the new room dark.
+        if (HasLitLight(character))
+        {
+            Light++;
+        }
+
         // char_to_room counts players per area and wakes the area up; area_update reads
         // both numbers to decide when a reset is safe.
         if (!character.IsNpc && Area is not null)
@@ -98,6 +105,12 @@ public sealed class Room
         if (!ReferenceEquals(character.InRoom, this))
         {
             return;
+        }
+
+        // char_from_room hands back the light the character was carrying.
+        if (HasLitLight(character) && Light > 0)
+        {
+            Light--;
         }
 
         if (ReferenceEquals(People, character))
@@ -127,6 +140,13 @@ public sealed class Room
             Area.PlayerCount--;
         }
     }
+
+    /// <summary>Whether the character has a burning light in the light slot.</summary>
+    /// <param name="character">Character to test.</param>
+    /// <returns>True when the equipped light is lit.</returns>
+    private static bool HasLitLight(Character character) =>
+        character.GetEquipment(WearSlots.Light) is { ItemType: ItemTypes.Light } light
+        && light.Value[2] != 0;
 
     /// <summary>Adds an object at the head of the room list, mirroring <c>obj_to_room</c>.</summary>
     /// <param name="item">Detached object.</param>
