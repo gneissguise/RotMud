@@ -1071,6 +1071,14 @@ This release no longer reads `RotMud:StartRoomVnum`. Where a login lands is the 
 ladder now, so the key only decides which room the transient `admin` character joins in for the
 REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
 
+### Changed
+
+- Logins read the character store in Development too. `appsettings.Development.json` used to set
+  `RotMud:AllowAnyLogin` to `true`, so every local login was a transient character that no save
+  could write, and a stored character could not be played locally at all. The setting is now
+  `false` in every environment. Set `RotMud__AllowAnyLogin=true` when you want a credential-free
+  transport session; the account it builds is still transient and never saved.
+
 ### Fixed
 
 - Ctrl+C stops the server in about a second and exits cleanly. A live WebSocket is an in-flight
@@ -3831,3 +3839,13 @@ only, because a process that aborts never reaches a logger.
 changing the port, and the detail line says so. Verified by running the task: the log now says
 `Hosting environment: Development` and the development admin account is enabled. No code change;
 the suite is unchanged at 3793.
+2026-11-03: [Modified] - Development logins now use the character store. `appsettings.Development.json`
+carried `"AllowAnyLogin": true`, so `DevelopmentAuthenticator` answered every login with a
+transient character and `PersistentAuthenticator` was unreachable locally: a save updated no row,
+and the stored characters could not be played at all outside Production. The flag is now `false`
+in every environment. The development `admin` account is unaffected because it is gated on
+`ADMIN_PASS` plus the Development environment name, not on this flag. The probe hosts already set
+`RotMud:AllowAnyLogin` explicitly in both directions, so the suite does not depend on the
+application default. Verified with a plain Development run and no overrides: a free name answers
+`New character.`, and `Torvold` with his stored password loads at level 110. The runbook records
+the opt-in for a credential-free transport session. Suite at 3793.

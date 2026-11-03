@@ -52,7 +52,7 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Areas:ListPath` | `ROT1_4Src/area/area.lst` | Area load order |
 | `RotMud:AreasDirectory` | `ROT1_4Src/area` | Area file directory |
 | `RotMud:StartRoomVnum` | `3001` | Room the transient `admin` character joins in, for the REPL and `AllowAnyLogin` |
-| `RotMud:AllowAnyLogin` | `false`, `true` in Development | Accept any login with a transient character; when off, logins use Argon2id and the character store |
+| `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
 | `RotMud:BoardsDirectory` | `data/boards` | Note board files, the bug and typo reports, and the `dump` report, which lands as `mem.txt` |
 | `RotMud:Repl:Enabled` | `false` | Start the loopback C# session |
@@ -65,6 +65,11 @@ variables and command-line arguments). The planned application settings are:
 | `Logging:File:Enabled` | `true` | Write the log to a file as well as the console |
 | `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
 | `Logging:File:Level` | `Information` | Floor for the file sink; category rules under `Logging:LogLevel` still apply |
+
+`RotMud:AllowAnyLogin` is off in every environment, Development included, so a local login
+reads the same character store a deployment does. Set it explicitly (`RotMud__AllowAnyLogin=true`)
+for a transport session that should not need credentials; the character it builds is transient and
+is never written.
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
 every live player on the tick and the save worker writes them. `save` and `quit`
