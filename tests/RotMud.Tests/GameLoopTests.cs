@@ -194,6 +194,29 @@ public class GameLoopTests
         Assert.True(running.IsCompletedSuccessfully);
     }
 
+    [Fact]
+    public async Task RunAsync_DrainsQueuedActionsBeforeCompleting()
+    {
+        MudWorld world = new();
+        TaskCompletionSource stepped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        GameLoop loop = new(world, [new DelegateHandler(PulsePhase.Every, () => stepped.TrySetResult())]);
+
+        using CancellationTokenSource cancellation = new();
+        Task running = loop.RunAsync(cancellation.Token);
+
+        await stepped.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // The transport posts socket teardown this way, and that teardown queues the farewell
+        // snapshot. A cancelled timer must not strand it.
+        int drained = 0;
+        world.EnqueueAction(() => drained++);
+
+        await cancellation.CancelAsync();
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, drained);
+    }
+
     private sealed class RecordingHandler(PulsePhase phase, List<PulsePhase> log) : IPulseHandler
     {
         public PulsePhase Phase { get; } = phase;

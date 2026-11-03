@@ -1062,6 +1062,15 @@ REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
 
 ### Fixed
 
+- Ctrl+C stops the server in about a second and exits cleanly. A live WebSocket is an in-flight
+  Kestrel request for the life of the connection, and nothing closed one during a stop, so the
+  host sat in Kestrel's graceful wait until the 30-second shutdown timeout expired. The
+  persistence workers stop after Kestrel, so they were handed an already-cancelled token and
+  their drain threw out of `StopAsync`: a normal shutdown ended in an unhandled
+  `AggregateException` and exit code 134. Live sessions are now asked to close with 1001 as soon
+  as the host begins stopping, and a drain that loses the race with the timeout logs what is
+  still queued instead of faulting the stop. The pulse loop also runs one last drain of queued
+  world actions, so a closing socket's farewell snapshot is not stranded.
 - A body part cut from something inedible stays trash. The death cry reclassifies the part in
   memory and the save document carried no per-instance item type, so at the next login the part
   came back as the food it was cut from, and a player could keep eating something the game had
@@ -3771,3 +3780,21 @@ configuration key now only places the transient `admin` character. The first-roo
 for a world holding none of the ladder's rooms, where `char_to_room(ch, NULL)` would crash on the
 next look. Six tests in `LoginTakeoverTests`, over a world whose first room is a decoy, and the
 save-path and runbook documents say what the ladder does. Suite at 3784.
+2026-11-03: [Fixed] - Ctrl+C crashed the process after a 30-second wait. Kestrel counts an
+upgraded WebSocket as an in-flight request and waits for it during a graceful stop, and nothing
+closed the sockets, so the host stayed inside that wait until `ShutdownTimeout` fired. The
+persistence workers stop after Kestrel, so they received an already-cancelled token and
+`WaitAsync` threw `TaskCanceledException`; `Host.ForeachService` aggregated the three into an
+unhandled `AggregateException`, and the runtime exited through `SIGABRT`. `SessionRegistry` gains
+`CloseAll`, and the new `SessionShutdownService` calls it from
+`IHostApplicationLifetime.ApplicationStopping`, which is cancelled before the first service stops;
+1001 is the code the protocol document already tells the client to treat as reconnectable.
+`CharacterSaveWorker`, `CharacterDeleteWorker`, and `BanSaveWorker` now catch a cancelled shutdown
+token, log what is still queued, and return instead of faulting the host. `GameLoop.RunAsync`
+drains the queued world actions in a `finally`, because a socket's teardown, and the farewell
+snapshot with it, is posted from the transport thread and would otherwise be stranded once the
+timer is cancelled. Verified with a live SIGINT probe: 1003 ms to exit with one client attached,
+down from 32006 ms, no unhandled exception; the client sees 1006 because cancelling the receive
+aborts the transport, and `terminal.js` already treats that code as reconnectable. Five tests
+(`SessionRegistryTests` twice, `SessionShutdownServiceTests`, `CharacterWorkerTests`,
+`GameLoopTests`); suite at 3789.

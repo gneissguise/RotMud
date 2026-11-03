@@ -51,9 +51,20 @@ public sealed class BanSaveWorker : IHostedService
     {
         _store.Complete();
 
-        if (_loop is not null)
+        if (_loop is null)
+        {
+            return;
+        }
+
+        try
         {
             await _loop.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The host gave up waiting. Reporting the loss keeps the exit clean; throwing here
+            // would abort the rest of the shutdown over a snapshot the next change rewrites.
+            _logger.LogWarning("Shutdown timed out before the ban list queue drained.");
         }
     }
 

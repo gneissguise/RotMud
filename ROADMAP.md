@@ -688,6 +688,18 @@ the active affect list, one `Affc` line per effect. 6.9 and 6.10 are both still 
 was open underneath them. 6.11 is closed, so every milestone in the phase is `- [x]` and the phase
 is complete.
 
+Verified on 2026-11-03 that 6.6 held only with no client connected. A live socket kept Kestrel's
+graceful stop waiting until the 30-second `ShutdownTimeout` expired, and the three workers that
+stop after Kestrel were then handed an already-cancelled token, so Ctrl+C ended in an unhandled
+`AggregateException` and `SIGABRT` (134). No milestone is reopened: the queue drain 6.6 added is
+unchanged and still correct. What was missing is the step before it, closing the sockets so
+Kestrel's wait can finish, plus a drain that reports a lost race instead of faulting the host.
+`SessionRegistry.CloseAll` and `SessionShutdownService` are that step, `GameLoop.RunAsync` now
+drains the queued world actions once more so a closing socket still queues its snapshot, and the
+three workers log rather than throw when the shutdown token is cancelled. A live SIGINT probe with
+one client attached exits in about a second, down from 32 seconds; the details are in
+`CHANGELOG.md`.
+
 The 2026-11-02 seventh audit reopened it for one milestone, 6.12: the per-instance `Ityp` key that
 `fwrite_obj` writes, which 6.10's rewrite of `ItemSaveData` left out because the field behind it,
 `GameObject.ItemType`, arrived with the object editor's work rather than with the save work, so the

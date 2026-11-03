@@ -113,6 +113,10 @@ builder.Services.AddSingleton<IScriptEvaluator, EvalConsole>();
 // inside this, and a hung disk is abandoned rather than blocking the process forever.
 builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
+// Kestrel's graceful stop waits for in-flight requests, and an upgraded WebSocket stays in
+// flight for the life of the connection. The sockets have to be asked to close before that wait
+// starts, not after the shutdown timeout has already expired.
+builder.Services.AddHostedService<SessionShutdownService>();
 builder.Services.AddHostedService<CharacterSaveWorker>();
 builder.Services.AddHostedService<CharacterDeleteWorker>();
 builder.Services.AddHostedService<BanSaveWorker>();

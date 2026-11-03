@@ -71,9 +71,23 @@ public sealed class CharacterSaveWorker : IHostedService
         // services stop in reverse order, so it is already down when this runs.
         _saver.Complete();
 
-        if (_loop is not null)
+        if (_loop is null)
+        {
+            return;
+        }
+
+        try
         {
             await _loop.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The host gave up waiting. Throwing here aborts every later service and turns a
+            // normal Ctrl+C into an unhandled exception, so the loss is reported and the process
+            // is allowed to leave; anything unwritten stays in the closed queue.
+            _logger.LogWarning(
+                "Shutdown timed out with {Pending} character snapshots still queued.",
+                _saver.PendingCount);
         }
     }
 

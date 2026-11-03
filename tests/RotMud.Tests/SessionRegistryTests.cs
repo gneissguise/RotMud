@@ -52,4 +52,38 @@ public class SessionRegistryTests
 
         Assert.Equal(first + 1, second);
     }
+
+    [Fact]
+    public void CloseAllRequestsEveryOpenSessionAndReportsTheCount()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData first = CreateSession(1);
+        using DescriptorData second = CreateSession(2);
+        registry.Add(first);
+        registry.Add(second);
+
+        int closing = registry.CloseAll(WebSocketCloseCode.GoingAway);
+
+        Assert.Equal(2, closing);
+        Assert.True(first.IsClosed);
+        Assert.True(second.IsClosed);
+        Assert.Equal(WebSocketCloseCode.GoingAway, first.RequestedCloseCode);
+        Assert.Equal(WebSocketCloseCode.GoingAway, second.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void CloseAllLeavesAnAlreadyClosingSessionAlone()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData session = CreateSession(1);
+        registry.Add(session);
+
+        session.RequestClose(WebSocketCloseCode.Idle);
+
+        Assert.Equal(0, registry.CloseAll(WebSocketCloseCode.GoingAway));
+
+        // The first close wins, which is what tells a player dropped for idling apart from one
+        // dropped because the server is leaving.
+        Assert.Equal(WebSocketCloseCode.Idle, session.RequestedCloseCode);
+    }
 }

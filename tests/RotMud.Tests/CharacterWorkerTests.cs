@@ -133,4 +133,49 @@ public class CharacterWorkerTests
 
         Assert.Equal(0, saver.PendingCount);
     }
+
+    [Fact]
+    public async Task AnExpiredShutdownTokenDoesNotFaultTheStop()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+        CharacterSaver saver = new(TimeProvider.System);
+
+        for (int index = 0; index < Queued; index++)
+        {
+            Assert.True(await repository.CreateAsync(
+                CharacterSaveData.FromCharacter(Player($"Player{index}", 1), DateTimeOffset.UnixEpoch),
+                "argon2-placeholder"));
+
+            saver.Save(Player($"Player{index}", 55));
+        }
+
+        CharacterSaveWorker worker = new(
+            saver,
+            repository,
+            NullLogger<CharacterSaveWorker>.Instance);
+
+        await worker.StartAsync(CancellationToken.None);
+
+        // The host cancels this token when the shutdown budget runs out. Draining is best effort
+        // from that point, so StopAsync must report the loss rather than throw: one round ago the
+        // rethrow escaped StopAsync as an unhandled AggregateException after a normal Ctrl+C.
+        using CancellationTokenSource expired = new();
+        await expired.CancelAsync();
+
+        await worker.StopAsync(expired.Token).WaitAsync(TimeSpan.FromSeconds(5));
+
+        // The queue was closed, not emptied, so a second stop still writes everything.
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.Equal(0, saver.PendingCount);
+
+        for (int index = 0; index < Queued; index++)
+        {
+            CharacterSaveData loaded = Assert.IsType<CharacterSaveData>(
+                await repository.LoadAsync($"player{index}"));
+
+            Assert.Equal(55, loaded.Level);
+        }
+    }
 }

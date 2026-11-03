@@ -184,6 +184,31 @@ public sealed class GameLoop
         {
             // Shutdown path.
         }
+        finally
+        {
+            DrainQueuedActionsOnShutdown();
+        }
+    }
+
+    /// <summary>
+    /// Runs the cross-thread actions still queued when the pulse stops.
+    /// </summary>
+    /// <remarks>
+    /// A closing socket posts its teardown, and the farewell snapshot with it, through
+    /// <see cref="MudWorld.EnqueueAction"/> from the transport thread. Cancelling the timer ends
+    /// the loop, so without this last drain that work would be stranded even though the save
+    /// worker is still waiting to write it.
+    /// </remarks>
+    private void DrainQueuedActionsOnShutdown()
+    {
+        try
+        {
+            _world.DrainActions();
+        }
+        catch (Exception exception)
+        {
+            _reportError?.Invoke("The shutdown drain failed.", exception);
+        }
     }
 
     private static bool IsDue(PulsePhase phase, PulseDue due) => phase switch

@@ -55,6 +55,33 @@ public sealed class SessionRegistry
     public bool Remove(ConnectionChannel channel, out DescriptorData? session) =>
         _sessions.Remove(channel, out session);
 
+    /// <summary>Asks every open session to close with a close code. Safe from any thread.</summary>
+    /// <param name="closeCode">One of the <see cref="WebSocketCloseCode"/> values.</param>
+    /// <returns>The number of sessions that were still open and are now closing.</returns>
+    /// <remarks>
+    /// Called when the host begins shutting down. An upgraded WebSocket is an in-flight Kestrel
+    /// request for the life of the connection, and a graceful stop waits for in-flight requests,
+    /// so a socket nobody closes keeps the host inside that wait until the shutdown timeout
+    /// expires.
+    /// </remarks>
+    public int CloseAll(int closeCode)
+    {
+        int closing = 0;
+
+        foreach (DescriptorData session in _sessions.Values)
+        {
+            if (session.IsClosed)
+            {
+                continue;
+            }
+
+            session.RequestClose(closeCode);
+            closing++;
+        }
+
+        return closing;
+    }
+
     /// <summary>
     /// Indexes a session by its character so commands can address a recipient.
     /// Call on the pulse thread once the character is attached.

@@ -185,6 +185,14 @@ short message and offer reconnect for 1001, 1011, 4000, and 4002. Code 4004 mean
 the player answered the takeover question on a second connection, so the client
 should say so rather than treat it as a failure.
 
+On a host shutdown the server asks every live connection to close with 1001 before
+Kestrel's graceful stop starts, which keeps the stop to about a second instead of
+waiting out the 30-second shutdown timeout. Cancelling the socket receive aborts the
+transport at the same moment, so a browser can observe 1006 instead of the close frame,
+and 1006 is already on the reconnect list above. The endpoint queues the departing
+character's snapshot on the pulse thread, and the pulse loop drains the queue once more
+before it stops, so a shutdown does not lose it.
+
 ### Refused names
 
 A name is refused, never trimmed or quietly replaced. The rules are `check_parse_name`
