@@ -77,6 +77,41 @@ public class CharacterSaveDataTests
         return character;
     }
 
+    /// <summary>One room and one object prototype, which is all an item restore needs.</summary>
+    /// <param name="prototype">Object the world should load.</param>
+    /// <returns>The assembled world.</returns>
+    private static MudWorld CreateWorldWith(ObjectData prototype)
+    {
+        MudWorld world = new();
+
+        Area area = new(new AreaHeader
+        {
+            FileName = "test.are",
+            Name = "Test",
+            MinVnum = 3000,
+            MaxVnum = 3999,
+        })
+        {
+            Rooms = [CommandFixtures.CreateRoomData(3001)],
+            Objects = [prototype],
+        };
+
+        world.AddArea(area);
+        return world;
+    }
+
+    /// <summary>A food prototype, which the death cry is the only thing that reclassifies.</summary>
+    /// <returns>The prototype.</returns>
+    private static ObjectData FoodHaunch() => new()
+    {
+        Vnum = 3101,
+        Name = "haunch meat",
+        ShortDescription = "a haunch of meat",
+        Description = "A haunch of meat lies here.",
+        ItemType = ItemTypes.Food,
+        WearFlags = WearFlags.Take,
+    };
+
     [Fact]
     public void NormalizeName_TrimsAndLowercases()
     {
@@ -340,9 +375,116 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
-    public void Json_RoundTripsTheNestedPetBody()
+    public void AnUntouchedObjectCarriesNoTypeOfItsOwn()
     {
-        Character character = BuildCharacter();
+        // fwrite_obj writes Ityp only when the instance has diverged, and this document writes the
+        // key as null instead of leaving it out, which restores the prototype's type either way.
+        MudWorld world = CreateWorldWith(FoodHaunch());
+        Character character = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!);
+        GameObject haunch = GameObject.FromPrototype(world.GetObjectPrototype(3101)!);
+        character.AddCarried(haunch);
+
+        string json = JsonSerializer.Serialize(
+            CharacterSaveData.FromCharacter(character, StoredAt),
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.Contains("\"itemType\":null", json, StringComparison.Ordinal);
+
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(
+            json,
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.Null(Assert.Single(reloaded.Items).ItemType);
+    }
+
+    [Fact]
+    public void Json_RoundTripsAnObjectsOwnType()
+    {
+        MudWorld world = CreateWorldWith(FoodHaunch());
+        Character character = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!);
+        GameObject part = GameObject.FromPrototype(world.GetObjectPrototype(3101)!);
+        part.ItemType = ItemTypes.Trash;
+        character.AddCarried(part);
+
+        string json = JsonSerializer.Serialize(
+            CharacterSaveData.FromCharacter(character, StoredAt),
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.Contains("\"itemType\":13", json, StringComparison.Ordinal);
+
+        CharacterSaveData? reloaded = JsonSerializer.Deserialize(
+            json,
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(reloaded);
+        Assert.Equal(ItemTypes.Trash, Assert.Single(reloaded.Items).ItemType);
+    }
+
+    [Fact]
+    public void ABodyPartTurnedToTrashIsStillTrashAfterARelog()
+    {
+        MudWorld world = CreateWorldWith(FoodHaunch());
+        Character original = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!);
+        GameObject part = GameObject.FromPrototype(world.GetObjectPrototype(3101)!);
+
+        // What a death cry does to a part cut from something inedible.
+        part.ItemType = ItemTypes.Trash;
+        original.AddCarried(part);
+
+        string json = JsonSerializer.Serialize(
+            CharacterSaveData.FromCharacter(original, StoredAt),
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        CharacterSaveData? document = JsonSerializer.Deserialize(
+            json,
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(document);
+
+        Character restored = CommandFixtures.CreatePlayer(world, "Returned", world.GetRoom(3001)!);
+
+        document.ApplyTo(restored, world);
+
+        Assert.Equal(ItemTypes.Trash, restored.Carrying!.ItemType);
+    }
+
+    [Fact]
+    public void AVersionFiveBodyLoadsAtThePrototypeType()
+    {
+        // A row written before the key existed described an object that had not diverged, which
+        // is the type its prototype still carries.
+        MudWorld world = CreateWorldWith(FoodHaunch());
+        Character original = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!);
+        GameObject haunch = GameObject.FromPrototype(world.GetObjectPrototype(3101)!);
+        original.AddCarried(haunch);
+
+        string json = JsonSerializer.Serialize(
+            CharacterSaveData.FromCharacter(original, StoredAt) with { Version = 5 },
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        CharacterSaveData? document = JsonSerializer.Deserialize(
+            json,
+            CharacterSaveJsonContext.Default.CharacterSaveData);
+
+        Assert.NotNull(document);
+        Assert.Null(Assert.Single(document.Items).ItemType);
+
+        Assert.True(SaveDataMigrator.TryPrepare(document, out CharacterSaveData prepared, out SaveDataRefusal refusal));
+
+        Assert.Equal(SaveDataRefusal.None, refusal);
+        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
+
+        Character restored = CommandFixtures.CreatePlayer(world, "Returned", world.GetRoom(3001)!);
+
+        prepared.ApplyTo(restored, world);
+
+        Assert.Equal(ItemTypes.Food, restored.Carrying!.ItemType);
+    }
+
+    [Fact]
+    public void Json_RoundTripsTheNestedPetBody()
+    {        Character character = BuildCharacter();
 
         character.Pet = new Character(9, "puppy")
         {

@@ -82,6 +82,12 @@ public static class SaveDataMigrator
     /// vectors an affect sets but no affect, so nothing on that character ever expired, and the
     /// most the step can honestly do is leave it with none.
     /// </para>
+    /// <para>
+    /// Version 6 carries <c>Ityp</c>, the per-instance item type. A body without it restores the
+    /// type from the object's prototype, which is what the source's conditional write means: the
+    /// key only ever names a type that has diverged, and a body that predates it described no
+    /// divergence that this step could reconstruct.
+    /// </para>
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
@@ -90,6 +96,7 @@ public static class SaveDataMigrator
         (3, SeedConditionCounters),
         (4, StampVersionFour),
         (5, StampVersionFive),
+        (6, StampVersionSix),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -239,4 +246,17 @@ public static class SaveDataMigrator
     /// </remarks>
     private static CharacterSaveData StampVersionFive(CharacterSaveData document) =>
         document with { Version = 5 };
+
+    /// <summary>
+    /// Stamps the version that introduced the per-instance item type.
+    /// </summary>
+    /// <param name="document">Document being stepped.</param>
+    /// <returns>The document at version 6.</returns>
+    /// <remarks>
+    /// Nothing is rewritten. An absent <c>Ityp</c> reads as null per object and the restore path
+    /// takes the prototype's type, which is the same object the source would have written no key
+    /// for.
+    /// </remarks>
+    private static CharacterSaveData StampVersionSix(CharacterSaveData document) =>
+        document with { Version = 6 };
 }

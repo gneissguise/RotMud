@@ -101,6 +101,18 @@ public sealed record ItemSaveData
     /// <summary>Per-instance weight, or null to take the prototype's.</summary>
     public int? Weight { get; init; }
 
+    /// <summary>
+    /// Per-instance item type, or null to take the prototype's.
+    /// </summary>
+    /// <remarks>
+    /// The <c>Ityp</c> key of <c>fwrite_obj</c> (<c>save.c:541</c>), which the source writes only
+    /// when <c>obj-&gt;item_type</c> differs from its prototype and reads back at <c>:1763</c>. The
+    /// port keeps the same bargain: an untouched object carries no key, so a document only has to
+    /// say something about the one case that changes the type, which is a death cry cutting a body
+    /// part from something inedible and reclassifying the part as trash (<c>Fight.cs:2553</c>).
+    /// </remarks>
+    public int? ItemType { get; init; }
+
     /// <summary>Objects inside this one, empty for anything that is not a container.</summary>
     public List<ItemSaveData> Contents { get; init; } = [];
 }

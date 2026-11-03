@@ -42,9 +42,10 @@ public sealed record CharacterSaveData
     /// object: its own strings, extra descriptions, affects, flags, clan, class, cost, and
     /// weight, which <c>fwrite_obj</c> writes and the earlier document dropped. Version 5 carries
     /// the character's own affect list, the <c>Affc</c> lines, which no earlier body stored while
-    /// it stored the flag vectors those affects set.
+    /// it stored the flag vectors those affects set. Version 6 carries <c>Ityp</c>, the one
+    /// object column a death cry can diverge from its prototype.
     /// </remarks>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
@@ -621,6 +622,7 @@ public sealed record CharacterSaveData
             Class = item.Class,
             Cost = item.Cost,
             Weight = item.Weight,
+            ItemType = item.ItemType == item.Prototype.ItemType ? null : item.ItemType,
             Contents = contents,
         };
     }
@@ -892,6 +894,10 @@ public sealed record CharacterSaveData
         item.Timer = saved.Timer;
         item.Enchanted = saved.Enchanted;
         item.WearLoc = WearSlots.IsValid(saved.WearLoc) ? saved.WearLoc : WearSlots.None;
+
+        // The one type change the port can make, and the reason the key exists: a death cry can
+        // turn a body part of something inedible into trash, and that has to survive the relog.
+        item.ItemType = saved.ItemType ?? prototype.ItemType;
 
         // Every column below was absent from a document written before version 4, and each one is
         // something a builder can edit, so null means "take the prototype's value" rather than an

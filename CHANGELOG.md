@@ -1058,6 +1058,11 @@ generator that keeps answering the same value.
 
 ### Fixed
 
+- A body part cut from something inedible stays trash. The death cry reclassifies the part in
+  memory and the save document carried no per-instance item type, so at the next login the part
+  came back as the food it was cut from, and a player could keep eating something the game had
+  already decided was refuse. The document carries the type now, the way `fwrite_obj` writes
+  `Ityp`, and a piece that has not diverged restores its prototype's type.
 - An object can be loaded into a mobile from the room editor. `edit room`'s `oreset` handled the
   floor and a container and answered `Loading into a mobile is not available yet.` for the third
   branch, a line RoT 1.4 does not contain, so a builder could not give a reset piece to a
@@ -3681,3 +3686,19 @@ interpreter, which is where `OlcEditors.Room` sits: it is ported as `AreaReset.R
 `Room reset.`, which the milestone had asked to delete on the reading that the branch was a port
 invention. All three `oreset` branches now end with `$n has created $p!`, the tail the two shorter
 branches had omitted. Fourteen tests, suite at 3770, and Phase 4 is complete again.
+2026-11-02: [Implemented] - `Ityp`, the per-instance item type (milestone 6.12). `fwrite_obj` writes
+the key whenever `obj->item_type` differs from its prototype (`save.c:541`) and reads it back at
+`:1763`, and `ItemSaveData` covered the seventeen keys around it. `GameObject.ItemType` exists,
+is settable, and is written at runtime in exactly one place, the death cry that turns a body part
+cut from something inedible into trash, so the divergence survived until the next login and no
+longer: the part came back as the food it was cut from, because the restore path took the
+prototype's type. `ItemSaveData.ItemType` is nullable and reads as the prototype's type when
+absent, which is the shape 6.10 gave the instance half. `CaptureItem` writes the key only when the
+instance has diverged, matching the source's conditional write, so an untouched object stores null
+rather than a copy of the prototype's number; the document writes the key as null rather than
+omitting it, because the serializer context writes every member, and the two read back the same.
+`CurrentVersion` is 6 and the step only stamps, since a body without the key described no
+divergence the step could reconstruct. `Cond` is recorded as settled rather than missing: nothing in
+ROT 1.4 writes `obj->condition` outside `oset condition`, which edits the index, so the figure
+`stat obj` prints from the prototype is the one a player file would hold. Four tests, suite at
+3774, and Phase 6 is complete again.
