@@ -20,7 +20,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("speech", "help", "mob echo The guard perks up.");
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "say please help me");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "say please help me", scene.Generator);
 
         Assert.Contains("The guard perks up.", text, StringComparison.Ordinal);
     }
@@ -30,7 +30,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("speech", "help", "mob echo The guard perks up.");
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "say good morning");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "say good morning", scene.Generator);
 
         Assert.DoesNotContain("The guard perks up.", text, StringComparison.Ordinal);
     }
@@ -42,7 +42,7 @@ public class MobProgTriggerTests
 
         scene.Mobile.Position = Positions.Sleeping;
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "say help");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "say help", scene.Generator);
 
         Assert.DoesNotContain("The guard perks up.", text, StringComparison.Ordinal);
     }
@@ -52,7 +52,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("speech", "help", "mob echo The guard perks up.");
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "tell guard I need help");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "tell guard I need help", scene.Generator);
 
         Assert.Contains("The guard perks up.", text, StringComparison.Ordinal);
     }
@@ -62,7 +62,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("act", "bows", "mob echo The guard bows back.");
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "emote bows deeply");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "emote bows deeply", scene.Generator);
 
         Assert.Contains("The guard bows back.", text, StringComparison.Ordinal);
     }
@@ -77,7 +77,7 @@ public class MobProgTriggerTests
 
         try
         {
-            text = CommandFixtures.Run(scene.World, scene.Player, "emote bows deeply");
+            text = CommandFixtures.Run(scene.World, scene.Player, "emote bows deeply", scene.Generator);
         }
         finally
         {
@@ -93,7 +93,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("exit", "0", "mob echo The guard blocks the way.");
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "north");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "north", scene.Generator);
 
         Assert.Contains("The guard blocks the way.", text, StringComparison.Ordinal);
         Assert.Same(scene.Room, scene.Player.InRoom);
@@ -106,7 +106,7 @@ public class MobProgTriggerTests
 
         scene.Mobile.Position = Positions.Fighting;
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "north");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "north", scene.Generator);
 
         Assert.DoesNotContain("The guard blocks the way.", text, StringComparison.Ordinal);
         Assert.Same(scene.Beyond, scene.Player.InRoom);
@@ -119,7 +119,7 @@ public class MobProgTriggerTests
 
         scene.Mobile.Position = Positions.Fighting;
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "north");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "north", scene.Generator);
 
         Assert.Contains("The guard roars.", text, StringComparison.Ordinal);
     }
@@ -132,7 +132,7 @@ public class MobProgTriggerTests
         scene.Player.LeaveRoom();
         scene.Beyond.AddCharacter(scene.Player);
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "south");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "south", scene.Generator);
 
         Assert.Contains("Welcome.", text, StringComparison.Ordinal);
     }
@@ -144,7 +144,7 @@ public class MobProgTriggerTests
 
         Character witness = CommandFixtures.CreatePlayer(scene.World, "witness", scene.Beyond);
 
-        string text = CommandFixtures.Run(scene.World, scene.Mobile, "north");
+        string text = CommandFixtures.Run(scene.World, scene.Mobile, "north", scene.Generator);
 
         Assert.NotNull(witness);
         Assert.Contains("The guard arrives.", text, StringComparison.Ordinal);
@@ -156,7 +156,7 @@ public class MobProgTriggerTests
         Scene scene = Scene.Build("give", "sword", "mob echo The guard weighs the sword.");
         GameObject sword = scene.PlayerItem(3100, "sword long", ItemTypes.Weapon);
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard", scene.Generator);
 
         Assert.Contains("The guard weighs the sword.", text, StringComparison.Ordinal);
         Assert.Same(scene.Mobile, sword.CarriedBy);
@@ -168,7 +168,7 @@ public class MobProgTriggerTests
         Scene scene = Scene.Build("give", "3100", "mob echo The guard weighs the sword.");
         scene.PlayerItem(3100, "sword long", ItemTypes.Weapon);
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard", scene.Generator);
 
         Assert.Contains("The guard weighs the sword.", text, StringComparison.Ordinal);
     }
@@ -179,7 +179,7 @@ public class MobProgTriggerTests
         Scene scene = Scene.Build("give", "bread", "mob echo The guard weighs the sword.");
         scene.PlayerItem(3100, "sword long", ItemTypes.Weapon);
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "give sword guard", scene.Generator);
 
         Assert.DoesNotContain("The guard weighs the sword.", text, StringComparison.Ordinal);
     }
@@ -273,13 +273,50 @@ public class MobProgTriggerTests
 
         fight.SetFighting(scene.Player, scene.Mobile);
 
-        string text = CommandFixtures.Run(scene.World, scene.Player, "surrender");
+        string text = CommandFixtures.Run(scene.World, scene.Player, "surrender", scene.Generator);
 
         Assert.Contains("The guard accepts.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("cowardly", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void APhraseOfOneHundredStillMissesOnARollOfOneHundred()
+    {
+        // number_percent is 1 to 100 and mp_percent_trigger fires only when the roll is below the
+        // phrase, so the phrase a builder writes for "always" is one hundred times in a hundred
+        // minus one. This pins that the port keeps the source's edge rather than treating 100 as
+        // a certainty, and it is the only case here that samples the roll on purpose.
+        Scene misses = Scene.Build("entry", "100", "mob echo The guard arrives.");
+        Scene fires = Scene.Build("entry", "100", "mob echo The guard arrives.");
+
+        CommandFixtures.CreatePlayer(misses.World, "witness", misses.Beyond);
+        CommandFixtures.CreatePlayer(fires.World, "witness", fires.Beyond);
+
+        // ScriptedRandom answers 1 + value % 100, so 99 rolls a 100 and 98 rolls a 99.
+        string hundred = CommandFixtures.Run(misses.World, misses.Mobile, "north", new ScriptedRandom(99));
+        string ninetynine = CommandFixtures.Run(fires.World, fires.Mobile, "north", new ScriptedRandom(98));
+
+        Assert.DoesNotContain("The guard arrives.", hundred, StringComparison.Ordinal);
+        Assert.Contains("The guard arrives.", ninetynine, StringComparison.Ordinal);
+    }
+
     /// <summary>One room with a guard whose prototype carries one program and one binding.</summary>
+    /// <remarks>
+    /// <para>
+    /// <see cref="Generator"/> is a scripted zero, so every percentage trigger answers a roll of
+    /// 1 and fires. The alternative is <see cref="Random.Shared"/>, which the command context falls
+    /// back to, and that made these tests a lottery: <c>number_percent</c> is 1 to 100 and
+    /// <c>mp_percent_trigger</c> fires only on a roll below the phrase, so a phrase of 100 misses
+    /// one time in a hundred in the source too. A test that proves the wiring should not inherit
+    /// that one percent, and <see cref="APhraseOfOneHundredStillMissesOnARollOfOneHundred"/> is
+    /// where the real rule is pinned.
+    /// </para>
+    /// <para>
+    /// <see cref="Build"/> asserts the program compiled, because a compile failure leaves a set
+    /// with no program and every test here would then read as a behaviour bug rather than a build
+    /// one.
+    /// </para>
+    /// </remarks>
     private sealed class Scene
     {
         private Scene(MudWorld world, Room room, Room beyond, Character player, Character mobile, RecordingSink sink)
@@ -293,6 +330,9 @@ public class MobProgTriggerTests
         }
 
         public MudWorld World { get; }
+
+        /// <summary>Generator the command context rolls from, scripted so a trigger cannot miss.</summary>
+        public ScriptedRandom Generator { get; } = new(0);
 
         public Room Room { get; }
 
@@ -319,6 +359,8 @@ public class MobProgTriggerTests
             world.Areas[0].MobProgs.Add(new MobProgData { Vnum = 3500, Source = source });
 
             MobProgSet programs = MobProgSet.Compile("test.are", world.Areas[0].MobProgs);
+
+            Assert.Empty(programs.Failures);
 
             world.Programs = programs.Find;
 

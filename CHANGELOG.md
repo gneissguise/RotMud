@@ -1093,6 +1093,15 @@ REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
 
 ### Fixed
 
+- The MobProg trigger tests no longer flip a coin. They ran each command through a context with no
+  generator, so `context.Generator` was `Random.Shared`, and the percentage triggers are the one
+  place where that decides an outcome: `number_percent` answers 1 to 100 and `mp_percent_trigger`
+  fires only when the roll is below the phrase, so a binding whose phrase is 100 misses one run in
+  a hundred, which is exactly what the source does and exactly why the test class saw an
+  intermittent failure. `CommandFixtures.Run` now takes the generator, the test scene scripts it to
+  a roll of 1, `Scene.Build` asserts the program compiled so a build failure cannot read as a
+  behaviour one, and a new case pins the real edge by rolling 100 against a phrase of 100 and 99
+  against the same phrase.
 - A light source travels with you. The room's light count was only maintained when a light was
   worn or removed, so a torch lit in one room left a phantom count behind and the next outdoor
   room still read as pitch black at dusk. Moving now gives the old room its count back and adds it
@@ -4166,3 +4175,25 @@ is exact in both directions: a new writer fails it, and an allowlisted file that
 fails it too, because either way the list is no longer true. Verified: the new test passes against
 the tree, and a throwaway `File.WriteAllText` class planted in `src/RotMud.Server` made it fail with
 the planted file named in the diff before it was removed.
+2026-11-03: [Fixed] - The intermittent `MobProgTriggerTests` failure was a test lottery, not a
+trigger bug, and the cause was found by reproduction rather than by guessing. The reported output was
+`"You surrender to the guard!\n\rthe guard su"...` with `The guard accepts.` missing, which reads as
+a program that never ran. It is a percent miss. `CommandFixtures.Run` built its `CommandContext`
+without a generator, so `context.Generator` fell back to `Random.Shared`; `Triggers.Percent` fires
+on `Roll.Percent(...) < phrase`, `Roll.Percent` is `number_percent`, which answers 1 to 100, and the
+scenes pass a phrase of 100. A roll of exactly 100 misses, and `mp_percent_trigger` in
+`ROT1_4Src/src/mob_prog.c:1108` is `number_percent() < atoi(prg->trig_phrase)` with the same edge,
+so the port was right and the test was wrong. The earlier hypothesis, a Roslyn compile failure
+swallowed by `MobProgSet.Compile`, was checked and ruled out first: the MobProg pipeline holds no
+shared mutable state, every image loads into its own collectible context, and 200 consecutive
+isolated runs passed. Setting the scene's generator to `ScriptedRandom(99)`, which answers a roll of
+100, reproduced the reported failure text byte for byte. The fix: `CommandFixtures.Run` gained an
+optional `Random` that reaches the context, `Scene` carries a `ScriptedRandom(0)` so every percentage
+roll answers 1 and `surrender`, `greet`, and `entry` cannot miss, all 15 scene-driven calls pass it,
+and `Scene.Build` asserts `MobProgSet.Compile` recorded no failures so a compile failure from now on
+names itself instead of looking like a behaviour bug. One new case keeps the source's edge visible
+rather than hidden by the scripted generator:
+`APhraseOfOneHundredStillMissesOnARollOfOneHundred` runs `entry` twice, once with a roll of 100 and
+once with 99, against a phrase of 100. `docs/development/testing.md` records both rules, the fixture
+argument and the 1-to-100 edge. Verified: the class 30 consecutive times at 21 passing, the
+reproduction above, and the full suite at 3818.

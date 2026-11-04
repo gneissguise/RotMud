@@ -677,6 +677,16 @@ both directions, the syntax line, an absent name, and that the flag is not persi
   drive the loop with a fake timer.
 - Never use `Random.Shared` in tests that assert exact outcomes. Inject a
   seeded `Random` or a small deterministic source.
+- A command test gets its generator from `CommandFixtures.Run`, whose fourth
+  argument is the `Random` the `CommandContext` rolls from. Leave it out and the
+  context falls back to `Random.Shared`, which is only safe when the command
+  under test does not roll, or rolls against a zero skill.
+- The percentage triggers are the case that catches people. `Roll.Percent`
+  answers 1 to 100 and `Triggers.Percent` fires only when the roll is below the
+  binding's phrase, so a phrase of 100 fires 99 times in 100 in the source too.
+  `MobProgTriggerTests` scripts its generator to a roll of 1 for exactly that
+  reason and pins the edge separately in
+  `APhraseOfOneHundredStillMissesOnARollOfOneHundred`.
 - Never depend on hash-set or dictionary enumeration order for assertions.
 - Use `[Theory]` with `InlineData` for the letter and number tables rather than
   looping inside one test.

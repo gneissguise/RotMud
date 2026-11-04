@@ -156,10 +156,10 @@ internal static class CommandFixtures
     /// <param name="character">Acting character.</param>
     /// <param name="line">Command line.</param>
     /// <returns>Recorded output text.</returns>
-    public static string Run(MudWorld world, Character character, string line)
+    public static string Run(MudWorld world, Character character, string line, Random? generator = null)
     {
         RecordingSink sink = new();
-        CommandContext context = new(character, world, sink);
+        CommandContext context = new(character, world, sink, generator);
         new Interpreter().Execute(context, line);
         return sink.Text;
     }
