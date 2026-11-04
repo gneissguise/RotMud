@@ -218,40 +218,123 @@ public class MigrationRunnerTests
         using TempDirectory root = new();
         string path = Path.Combine(root.Path, "legacy.db");
 
-        // A database the retired Initialize built: the current tables, user_version 4, no ledger.
-        SqliteDatabase legacy = new(path);
-
-        {
-            using SqliteConnection connection = legacy.Open();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText =
-                "CREATE TABLE characters (id INTEGER PRIMARY KEY, name_normalized TEXT NOT NULL, account_id INTEGER, "
-                + "level INTEGER NOT NULL DEFAULT 0, clan_id INTEGER, password_hash TEXT NOT NULL, updated_at TEXT "
-                + "NOT NULL, data TEXT NOT NULL);"
-                + "CREATE UNIQUE INDEX ux_characters_name ON characters (name_normalized);"
-                + "CREATE INDEX ix_characters_level ON characters (level);"
-                + "CREATE INDEX ix_characters_clan ON characters (clan_id);"
-                + "CREATE TABLE bans (id INTEGER PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 0, "
-                + "flags INTEGER NOT NULL DEFAULT 0);"
-                + "PRAGMA user_version = 4;";
-            command.ExecuteNonQuery();
-
-            using SqliteCommand insert = connection.CreateCommand();
-            insert.CommandText =
-                "INSERT INTO characters (id, name_normalized, level, password_hash, updated_at, data) "
-                + "VALUES (1, 'keeper', 12, 'phc', '2026-11-03T00:00:00Z', '{}');";
-            insert.ExecuteNonQuery();
-        }
+        // Exactly what the retired Initialize built: the whole shape, user_version 4, no ledger.
+        CreateLegacyDatabase(path);
+        Assert.Equal(4L, UserVersion(new SqliteDatabase(path)));
 
         SqliteDatabase adopted = new(path);
+
         MigrationReport report = Apply(adopted, MigrationCatalog.Shipped);
 
-        // The baseline is idempotent, so replaying it is what credits an existing file with version
-        // 1 without touching its rows. The shape comparison that replaces this is the next
-        // milestone's job.
+        // Adoption records the baseline rather than running it, so nothing was applied.
+        Assert.Equal(0, report.Applied);
         Assert.Equal(1, report.Version);
         Assert.Equal(1L, UserVersion(adopted));
         Assert.Equal(1L, Scalar(adopted, "SELECT COUNT(*) FROM characters WHERE name_normalized = 'keeper';"));
+        Assert.Equal(1L, Scalar(adopted, "SELECT COUNT(*) FROM schema_migrations;"));
+    }
+
+    [Fact]
+    public void TheBaselineAndTheRetiredScriptCreateTheSameShape()
+    {
+        using TempDirectory root = new();
+        string legacyPath = Path.Combine(root.Path, "legacy.db");
+        string migratedPath = Path.Combine(root.Path, "migrated.db");
+
+        CreateLegacyDatabase(legacyPath);
+        Apply(new SqliteDatabase(migratedPath), MigrationCatalog.Shipped);
+
+        SchemaShape legacy = ShapeOf(legacyPath);
+        SchemaShape migrated = ShapeOf(migratedPath);
+
+        Assert.Empty(legacy.CompareTo(migrated));
+        Assert.Empty(migrated.CompareTo(legacy));
+        Assert.Contains("characters", legacy.TableNames);
+    }
+
+    [Fact]
+    public void AFileWithAnExtraColumnIsRefusedAndNamesIt()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "extra.db");
+
+        CreateLegacyDatabase(path);
+        Execute(path, "ALTER TABLE characters ADD COLUMN stray TEXT;");
+
+        MigrationException refusal = Assert.Throws<MigrationException>(
+            () => Apply(new SqliteDatabase(path), MigrationCatalog.Shipped));
+
+        Assert.Contains("cannot be adopted", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("extra column 'stray'", refusal.Message, StringComparison.Ordinal);
+
+        // Nothing was written at all: no ledger table, and the stamp is still the old one.
+        Assert.Equal(
+            0L,
+            Scalar(
+                new SqliteDatabase(path),
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations';"));
+
+        Assert.Equal(4L, UserVersion(new SqliteDatabase(path)));
+        Assert.Equal(1L, Scalar(new SqliteDatabase(path), "SELECT COUNT(*) FROM characters;"));
+    }
+
+    [Fact]
+    public void AFileMissingAColumnIsRefusedAndNamesIt()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "short.db");
+
+        CreateLegacyDatabase(path);
+        Execute(path, "ALTER TABLE characters DROP COLUMN account_id;");
+
+        MigrationException refusal = Assert.Throws<MigrationException>(
+            () => Apply(new SqliteDatabase(path), MigrationCatalog.Shipped));
+
+        Assert.Contains("table 'characters' is missing column 'account_id'", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFileMissingATableIsRefusedAndNamesIt()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "partial.db");
+
+        CreateLegacyDatabase(path);
+        Execute(path, "DROP TABLE wizlist;");
+
+        MigrationException refusal = Assert.Throws<MigrationException>(
+            () => Apply(new SqliteDatabase(path), MigrationCatalog.Shipped));
+
+        Assert.Contains("missing table 'wizlist'", refusal.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Builds a file the retired <c>Initialize</c> would have built.</summary>
+    /// <param name="path">Database file to create.</param>
+    private static void CreateLegacyDatabase(string path)
+    {
+        SqliteDatabase database = new(path);
+
+        Execute(path, RetiredSchemaScript.Sql);
+        Execute(
+            path,
+            "INSERT INTO characters (id, name_normalized, level, password_hash, updated_at, data) "
+            + "VALUES (1, 'keeper', 12, 'phc', '2026-11-03T00:00:00Z', '{}');");
+
+        _ = database;
+    }
+
+    private static SchemaShape ShapeOf(string path)
+    {
+        using SqliteConnection connection = new SqliteDatabase(path).Open();
+        return SchemaShape.Capture(connection);
+    }
+
+    private static void Execute(string path, string sql)
+    {
+        using SqliteConnection connection = new SqliteDatabase(path).Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
     }
 
     private static MigrationReport Apply(SqliteDatabase database, MigrationCatalog catalog) =>

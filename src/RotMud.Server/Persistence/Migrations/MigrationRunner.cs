@@ -87,9 +87,23 @@ public static class MigrationRunner
         DateTimeOffset now = (clock ?? TimeProvider.System).GetUtcNow();
 
         using SqliteConnection connection = database.Open();
-        MigrationLedger.Ensure(connection);
 
-        IReadOnlyList<AppliedMigration> applied = MigrationLedger.Read(connection);
+        // Nothing is written before this decision is taken. A file that has tables and an empty
+        // ledger predates the runner, so it is adopted rather than migrated: the first version is
+        // credited only once its shape proves it already ran, and a refusal leaves the file alone.
+        IReadOnlyList<AppliedMigration> applied = MigrationLedger.Exists(connection)
+            ? MigrationLedger.Read(connection)
+            : [];
+
+        if (applied.Count == 0 && migrations.Scripts.Count > 0 && HasUserTables(connection))
+        {
+            Adopt(connection, migrations.Scripts[0], now, log);
+            applied = MigrationLedger.Read(connection);
+        }
+        else
+        {
+            MigrationLedger.Ensure(connection);
+        }
 
         CheckLedgerMatchesScripts(applied, migrations);
 
@@ -209,6 +223,97 @@ public static class MigrationRunner
         }
 
         return new RollbackReport(reverted, skipped, MigrationLedger.NewestVersion(connection));
+    }
+
+    /// <summary>Whether the file already holds tables a version would have created.</summary>
+    /// <param name="connection">Open connection with the ledger present.</param>
+    /// <returns><see langword="true"/> when there is game state to protect.</returns>
+    private static bool HasUserTables(SqliteConnection connection)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT 1 FROM sqlite_master
+            WHERE type = 'table'
+              AND name NOT LIKE 'sqlite\_%' ESCAPE '\'
+              AND name <> 'schema_migrations'
+            LIMIT 1;
+            """;
+
+        return command.ExecuteScalar() is not null;
+    }
+
+    /// <summary>
+    /// Credits a pre-ledger database with the first version, after proving its shape is that version.
+    /// </summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="baseline">First version this build ships.</param>
+    /// <param name="now">Stamp to record.</param>
+    /// <param name="log">Logger for the adoption line.</param>
+    /// <returns>Nothing. It either records the version or throws.</returns>
+    /// <exception cref="MigrationException">
+    /// The live shape is not what the first version creates, so nothing is credited.
+    /// </exception>
+    /// <remarks>
+    /// Replaying the baseline would also converge a matching file, because every statement in it is
+    /// <c>IF NOT EXISTS</c>. It would also credit a file that merely looks close: a table missing a
+    /// column would be left alone and the ledger would claim the shape was current. Comparing first
+    /// turns that from a silent credit into a refusal that names what is wrong.
+    /// </remarks>
+    private static void Adopt(
+        SqliteConnection connection,
+        MigrationScript baseline,
+        DateTimeOffset now,
+        ILogger log)
+    {
+        SchemaShape live = SchemaShape.Capture(connection);
+        IReadOnlyList<string> differences = live.CompareTo(SchemaShape.FromScript(baseline));
+
+        if (differences.Count > 0)
+        {
+            const int Shown = 8;
+
+            string detail = string.Join("; ", differences.Take(Shown));
+
+            throw new MigrationException(
+                $"This database has tables but no migration ledger, and its shape is not the one "
+                + $"{baseline.Label} creates, so it cannot be adopted: {detail}"
+                + (differences.Count > Shown
+                    ? $"; and {(differences.Count - Shown).ToString(CultureInfo.InvariantCulture)} more"
+                    : "")
+                + ". Restore a backup, or start from an empty file and let the scripts build it.");
+        }
+
+        using SqliteTransaction transaction = connection.BeginTransaction(
+            System.Data.IsolationLevel.Serializable,
+            deferred: false);
+
+        try
+        {
+            // The ledger is created inside the transaction, so a failure here leaves the file as
+            // unmanaged as it was.
+            MigrationLedger.Ensure(connection, transaction);
+            MigrationLedger.Record(connection, transaction, baseline, now);
+            Stamp(connection, transaction, baseline.Version);
+            transaction.Commit();
+        }
+        catch
+        {
+            try
+            {
+                transaction.Rollback();
+            }
+            catch (InvalidOperationException)
+            {
+                // The transaction was already rolled back by the provider when the statement failed.
+            }
+
+            throw;
+        }
+
+        log.LogInformation(
+            "Adopted the existing database at {Version}; its shape matches the script.",
+            baseline.Label);
     }
 
     /// <summary>Refuses a ledger that this build cannot continue from.</summary>

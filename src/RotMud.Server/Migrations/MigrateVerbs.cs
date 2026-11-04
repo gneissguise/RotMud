@@ -255,7 +255,8 @@ public static class MigrateVerbs
 
         output.WriteLine(unmanaged
             ? $"This file has no ledger, so it predates the runner. Version {Describe(current)} of "
-              + $"{Describe(catalog.NewestVersion)}, {Describe(pending)} pending; the next boot adopts it."
+              + $"{Describe(catalog.NewestVersion)}, {Describe(pending)} pending; the next boot adopts it, which "
+              + $"requires its shape to be what {catalog.Scripts[0].Label} creates."
             : $"Version {Describe(current)} of {Describe(catalog.NewestVersion)}, {Describe(pending)} pending.");
 
         return 0;

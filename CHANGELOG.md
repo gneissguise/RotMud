@@ -1346,6 +1346,12 @@ its line break, so the first object below it was printed on the same line.
   was.
 - `migrations/README.md` documents the format: both files required, numeric ordering, one concern
   per version, never edit an applied script, and how to get a fresh database in one command.
+- A database that predates the ledger is adopted only on proof of its shape. `SchemaShape` compares
+  the live `sqlite_master` objects and `PRAGMA table_info` columns against the first script, applied
+  to a scratch database in memory, so a matching file is credited with version 1 without running any
+  DDL, and a file that is nearly right is refused with the missing or extra object named. The
+  comparison is structural because SQLite stores statement text verbatim and the retired C# constant
+  indented every statement by eight spaces; a refusal writes nothing, not even the ledger table.
 - The ledger has an operator surface. `--migrate status` prints every version with its `applied_at`
   or `pending`, `up [--to N]` rolls forward, `down --to N` runs the `down.sql` files in reverse one
   transaction at a time, and `dump --table T` prints a table as `INSERT` statements so a snapshot
@@ -4309,3 +4315,29 @@ back to the version it started from, dry runs, `up --to` stopping at the ceiling
 quoted value and a NULL, an unknown table refused, and six malformed command lines), the suite at
 3850, and live CLI probes including `status` against this repository's real version 4 file, which
 printed the unmanaged note and left the file untouched.
+2026-11-03: [Implemented] - Milestone 6.21, adoption by comparison. 6.19 credited a pre-ledger
+database by replaying the baseline over it, which worked only because every statement in that script
+is `IF NOT EXISTS` and which would have equally credited a file that merely looked close, leaving a
+missing column in place and a ledger claiming the shape was current. `SchemaShape` closes that: it
+captures the live objects from `sqlite_master` and the columns from `PRAGMA table_info`, applies the
+first script to an in-memory database, compares the two, and either records the version without
+running any DDL or refuses with the object named. Three corrections. The comparison is structural
+rather than textual, and it has to be: SQLite keeps each statement exactly as written, and the
+retired C# constant indented every line by eight spaces, so a byte comparison would have refused
+every database that exists today; the retired constant is kept in the suite as
+`RetiredSchemaScript` with its indentation intact so both halves of that fact are pinned. The
+comparison target is the script itself rather than a second copy of its expectations, so a version
+cannot describe one shape in SQL and another in C#. And the adoption trigger is an empty ledger
+rather than a missing ledger table, because a refused boot had been leaving an empty
+`schema_migrations` behind, and keying on the table's absence would have sent that file down the
+replay path on the next start and credited it after all; a refusal now writes nothing, not even the
+ledger table. `SqliteDatabaseTests` gains a guard that no file under `src/` may write DDL except the
+ledger's own `CREATE TABLE`, proven by planting one and watching it fail. Verified: sixteen
+`MigrationRunnerTests` (adoption of a file built by the retired constant with its rows intact and
+its stamp moved to 1, the two shapes comparing equal in both directions, and three refusals naming
+an extra column, a missing column, and a missing table, each leaving `user_version` at 4 with no
+ledger table), the fourteen `SqliteDatabaseTests`, the suite at 3855, and live boots of a copy of
+this repository's real version 4 database, which logged `Adopted the existing database at
+0001_initial_schema; its shape matches the script.` and left the three characters readable, and of a
+copy with one column added, which aborted naming `table 'characters' has an extra column 'stray'`
+with the file's hash unchanged.

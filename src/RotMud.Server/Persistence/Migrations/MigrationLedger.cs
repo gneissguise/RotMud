@@ -35,12 +35,14 @@ public static class MigrationLedger
 
     /// <summary>Creates the ledger when it is missing, which is the only schema the runner owns.</summary>
     /// <param name="connection">Open connection.</param>
+    /// <param name="transaction">Transaction the creation belongs to, or null for none.</param>
     /// <exception cref="ArgumentNullException"><paramref name="connection"/> is null.</exception>
-    public static void Ensure(SqliteConnection connection)
+    public static void Ensure(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
 
         using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = CreateTable;
         command.ExecuteNonQuery();
     }

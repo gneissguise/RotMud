@@ -63,6 +63,15 @@ the ordered scripts under `migrations/` through `MigrationRunner`, which records
 the statements themselves are the contract from here on, and the DDL below is a transcription of
 `migrations/0001_initial_schema/up.sql` kept for readers.
 
+A database that already has tables and no ledger predates the runner, so it is adopted rather than
+migrated. `SchemaShape` captures the live objects with `sqlite_master` and `PRAGMA table_info`, applies
+the first script to a scratch database in memory, and compares the two. Equal shapes mean the version
+is recorded without running it; a difference means the boot refuses and names the object or column,
+because crediting a file that is nearly right would hide the column that is missing for good. The
+comparison is structural on purpose: SQLite stores statement text exactly as written, and the retired
+C# constant indented every statement by eight spaces, so two identical shapes do not have identical
+`sqlite_master` text. A refusal writes nothing at all, not even the ledger table.
+
 ```sql
 CREATE TABLE characters (
     id              INTEGER PRIMARY KEY,

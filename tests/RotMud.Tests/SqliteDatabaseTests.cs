@@ -72,6 +72,56 @@ public class SqliteDatabaseTests
     }
 
     [Fact]
+    public void TheSchemaIsOnlyWrittenInTheMigrationScripts()
+    {
+        // The shape left C# in 6.19. Only the ledger table may still be created by code, because the
+        // runner has to own its own bookkeeping before it can record anything.
+        string root = RepositoryRoot();
+        List<string> writers = [];
+
+        foreach (string file in Directory.GetFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            foreach (string line in File.ReadLines(file))
+            {
+                ReadOnlySpan<char> trimmed = line.AsSpan().TrimStart();
+
+                if (trimmed.StartsWith("//", StringComparison.Ordinal)
+                    || trimmed.StartsWith("*", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (line.Contains("CREATE TABLE", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("CREATE INDEX", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("CREATE UNIQUE INDEX", StringComparison.OrdinalIgnoreCase))
+                {
+                    writers.Add(Path.GetRelativePath(root, file).Replace('\\', '/'));
+                    break;
+                }
+            }
+        }
+
+        Assert.Equal(["src/RotMud.Server/Persistence/Migrations/MigrationLedger.cs"], writers.Order(StringComparer.Ordinal));
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "RotMud.slnx")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("Could not find RotMud.slnx above the test binaries.");
+    }
+
+    [Fact]
     public void Open_AppliesTheConnectionPragmas()
     {
         using TempDatabase temp = new();
