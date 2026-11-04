@@ -58,7 +58,7 @@ Notes:
 
 The shape is not written in C# any more. A brand new database is an empty file, and the boot replays
 the ordered scripts under `migrations/` through `MigrationRunner`, which records each version in
-`schema_migrations(version, name, checksum, applied_at)` and mirrors the newest one into
+`schema_migrations(version, name, checksum, applied_at, down_checksum)` and mirrors the newest one into
 `PRAGMA user_version`. The format and the rules for writing a version are in `migrations/README.md`;
 the statements themselves are the contract from here on, and the DDL below is a transcription of
 `migrations/0001_initial_schema/up.sql` kept for readers.
@@ -113,11 +113,21 @@ required. Versions apply in ascending numeric order and roll back in reverse, ea
 failing statement leaves the file at the version before it. `migrations/README.md` is the format and
 the rules for writing one; this paragraph is only the summary.
 
-Two refusals keep the ledger honest. A checksum that no longer matches the script on disk means an
-applied version was edited, which forks history, so it is refused with both hashes printed. A ledger
-that is not a prefix of the scripts means a newer build wrote the file, which is refused the same way
-a character document from a newer build is. Boot only ever rolls forward; `--migrate down --to N` is
-an operator verb with a printed plan and a backup first.
+The ledger records a hash of both files, `checksum` for `up.sql` and `down_checksum` for `down.sql`,
+because the way out of a version is history too. A row written before the second column existed reads
+as null and is not blamed for a hash it never had; the column is added by the runner when it opens an
+older ledger, since the ledger is the one table it owns outright and cannot migrate itself.
+
+Three refusals keep the ledger honest. A checksum that no longer matches either script on disk means
+an applied version was edited, which forks history, so it is refused with both hashes printed. A
+ledger that is not a prefix of the scripts means a newer build wrote the file, which is refused the
+same way a character document from a newer build is. And `PRAGMA user_version` is checked against the
+ledger on every run: it is written with each apply and revert so an outside tool can read the level in
+one query, and a file where the two disagree is a file something wrote without keeping them in step.
+`status` asks the same three questions before it prints, so the health check cannot report `applied`
+for a file the next boot will reject. Boot only ever rolls forward; `--migrate down --to N` is an
+operator verb with a printed plan and a backup first, and `--migrate verify` proves the newest
+versions apply and revert on a throwaway replay before a release ships them.
 
 ```sql
 CREATE TABLE characters (

@@ -64,6 +64,10 @@ which lands with the CLI milestone.
 - A snapshot of content is `--migrate dump --table T` redirected into a new directory, with a
   `down.sql` that deletes the same keys. Do not commit an empty snapshot as a placeholder: an
   applied script can never be edited, so the first real snapshot gets its own number.
+- Both files are hashed into the ledger, so editing either an applied `up.sql` or its `down.sql` is
+  refused as a fork. `--migrate verify` proves the newest versions apply and revert on a throwaway
+  replay of the history, which is the one check a `down.sql` cannot make about itself; run it before
+  a release ships a version.
 - Prefer `--migrate snapshot --table T`, which writes the directory for you: a guarded `up.sql` with
   no exported rowid, a `down.sql` that compares before it deletes, and a round trip on a fresh file
   before the command returns. It refuses a table an earlier `seed_` version already covers, because

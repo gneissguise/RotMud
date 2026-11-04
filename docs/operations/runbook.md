@@ -240,7 +240,7 @@ The database starts as an empty file. Its shape comes from the ordered scripts u
 version in `schema_migrations(version, name, checksum, applied_at)` and mirroring the newest one into
 `PRAGMA user_version`. `migrations/README.md` is the format; this section is the operator's half.
 
-Five verbs, all of which exit without serving:
+Six verbs, all of which exit without serving:
 
 ```bash
 dotnet RotMud.Server.dll --migrate status
@@ -248,6 +248,7 @@ dotnet RotMud.Server.dll --migrate up [--to N] [--dry-run]
 dotnet RotMud.Server.dll --migrate down [--to N] [--dry-run] [--force]
 dotnet RotMud.Server.dll --migrate dump --table T
 dotnet RotMud.Server.dll --migrate snapshot --table T
+dotnet RotMud.Server.dll --migrate verify [--dry-run]
 ```
 
 Put host arguments, such as `--urls`, before `--migrate`; everything after the switch belongs to the
@@ -260,6 +261,7 @@ file both apply.
 | You want to see where a file stands | `--migrate status`, which prints every version with its `applied_at` or `pending` |
 | A release must be rolled back | `--migrate down --to N --dry-run`, then the same without `--dry-run`, after a backup |
 | You want to undo the newest version only | `--migrate down`, with no target |
+| You are about to ship new versions | `--migrate verify`, which applies and reverts them on a throwaway replay of the history |
 | A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
 | You want a table as a committed snapshot | `--migrate snapshot --table T`, which writes and proves the version |
 | The file was seeded by a snapshot | Rotate or delete the seeded accounts before the server is reachable. See [Security posture](#11-security-posture) |
@@ -305,9 +307,18 @@ on its own: the file it was exported from is already migrated and already holds 
 
 Refusals, and why they are refusals:
 
-- **A checksum mismatch.** An applied script was edited. History cannot be rewritten, because a
-  database that ran the old statement has a different shape. Add a new version that changes the
-  same thing.
+- **A checksum mismatch, in either file.** An applied script was edited. History cannot be
+  rewritten, because a database that ran the old statement has a different shape, and the way out
+  of a version is history too: the ledger keeps a hash of `down.sql` beside the one for `up.sql`,
+  so editing either is refused the same way. Add a new version that changes the same thing.
+- **A ledger and a `user_version` stamp that disagree.** `PRAGMA user_version` is written with every
+  apply and revert so an outside tool can read the level with one query, and it is checked against
+  the ledger on every run. Two records of one fact that drifted apart means the file was written by
+  something that did not keep them in step, and neither can be trusted.
+
+`status` asks those two questions before it prints anything, and exits non-zero when the answer is a
+refusal: a health check that reported `applied` for a file the next boot will reject would be worse
+than no check at all.
 - **A ledger this build does not know.** The file was migrated by a newer build. Use the release
   that wrote it, or restore a backup.
 - **A target below the baseline without `--force`.** That is every table gone. The command says so
@@ -328,6 +339,25 @@ Back up before a downgrade. A `down.sql` is destructive by definition: a schema 
 and the data in them, and a content revert deletes rows. The rule for writing one is that it removes
 only what its own `up.sql` put there, which is what `0002_seed_characters` demonstrates by comparing
 the row before it deletes it, but a backup is what makes a mistake recoverable.
+
+### Verifying a release
+
+`--migrate verify` answers the question a `down.sql` cannot answer about itself: has it ever run?
+It replays the shipped history into a throwaway file up to the version the live database has
+installed, captures the shape and the row count of every table, applies everything newer, captures
+again, reverts to the installed version, and compares. Then it applies once more and compares
+again.
+
+```bash
+dotnet RotMud.Server.dll --migrate verify --dry-run   # what it would exercise
+dotnet RotMud.Server.dll --migrate verify             # do it
+```
+
+It never writes to the live file, so it is safe to run against production before a release. When
+nothing is pending it takes the newest applied version and proves its round trip instead, which is
+what an operator wants to know before a downgrade. A failure names the version and what did not come
+back, and there are two things to look for: a shape that did not return, and a table whose row count
+did not, which means a down script did not remove what its up script inserted.
 
 ### In a container
 

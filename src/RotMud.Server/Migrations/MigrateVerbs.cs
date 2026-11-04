@@ -24,6 +24,9 @@ public enum MigrateVerb
 
     /// <summary>Write one table's rows as a version, with a guarded up script and a matching down.</summary>
     Snapshot,
+
+    /// <summary>Prove the newest versions apply and revert on a throwaway replay of the history.</summary>
+    Verify,
 }
 
 /// <summary>One parsed <c>--migrate</c> invocation.</summary>
@@ -74,6 +77,7 @@ public static class MigrateVerbs
         + "  --migrate down [--to N] [--dry-run] [--force]\n"
         + "  --migrate dump --table T\n"
         + "  --migrate snapshot --table T\n"
+        + "  --migrate verify [--dry-run]\n"
         + "Without --to, down reverts the newest applied version only.\n"
         + "Host arguments go before --migrate.";
 
@@ -113,6 +117,7 @@ public static class MigrateVerbs
                 "down" => MigrateVerb.Down,
                 "dump" => MigrateVerb.Dump,
                 "snapshot" => MigrateVerb.Snapshot,
+                "verify" => MigrateVerb.Verify,
                 _ => null,
             } is not MigrateVerb verb)
         {
@@ -228,6 +233,7 @@ public static class MigrateVerbs
                 MigrateVerb.Status => Status(databasePath, catalog, output),
                 MigrateVerb.Up => Up(command, database, catalog, output),
                 MigrateVerb.Down => Down(command, database, catalog, output),
+                MigrateVerb.Verify => Verify(command, databasePath, catalog, output),
                 _ => 1,
             };
         }
@@ -246,6 +252,17 @@ public static class MigrateVerbs
     private static int Status(string databasePath, MigrationCatalog catalog, TextWriter output)
     {
         IReadOnlyList<AppliedMigration> applied = ReadApplied(databasePath, out bool unmanaged);
+
+        // The same two questions the boot asks, asked before a line is printed: a status that
+        // reported "applied" for a file the next start would refuse is a health check that lies.
+        if (!unmanaged && applied.Count > 0)
+        {
+            MigrationRunner.CheckLedgerMatchesScripts(applied, catalog);
+
+            using SqliteConnection connection = new SqliteDatabase(databasePath).Open();
+            MigrationRunner.CheckStamp(connection, applied);
+        }
+
         Dictionary<int, AppliedMigration> byVersion = applied.ToDictionary(row => row.Version);
 
         output.WriteLine($"{"version",7}  {"name",-28}  {"applied_at",-20}  state");
@@ -451,6 +468,48 @@ public static class MigrateVerbs
         output.WriteLine("Review both files, then commit them; the next boot applies the version.");
 
         return 0;
+    }
+
+    /// <summary>Proves the newest versions on a throwaway replay, or prints what it would prove.</summary>
+    /// <param name="command">Parsed verb.</param>
+    /// <param name="databasePath">Live database, read only for its ledger.</param>
+    /// <param name="catalog">Scripts this build ships.</param>
+    /// <param name="output">Writer for the report.</param>
+    /// <returns>Zero.</returns>
+    private static int Verify(
+        MigrateCommand command,
+        string databasePath,
+        MigrationCatalog catalog,
+        TextWriter output)
+    {
+        if (command.DryRun)
+        {
+            output.WriteLine(
+                $"Would replay the shipped history into a throwaway file, apply every version above version "
+                + $"{Describe(InstalledVersion(databasePath))}, revert to it, and apply again.");
+            return 0;
+        }
+
+        VerifyResult result = MigrationVerifier.Verify(databasePath, catalog);
+
+        foreach (string label in result.Verified)
+        {
+            output.WriteLine($"verified  {label}");
+        }
+
+        output.WriteLine($"Verified from version {Describe(result.From)} to {Describe(result.To)}: {result.Proof}.");
+
+        return 0;
+    }
+
+    /// <summary>Reads what a file has installed, for the plan a dry run prints.</summary>
+    /// <param name="databasePath">Database to read.</param>
+    /// <returns>Newest applied version, or zero.</returns>
+    private static int InstalledVersion(string databasePath)
+    {
+        IReadOnlyList<AppliedMigration> applied = ReadApplied(databasePath, out _);
+
+        return applied.Count == 0 ? 0 : applied[^1].Version;
     }
 
     /// <summary>Reads the ledger, or says the file has none.</summary>

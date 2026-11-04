@@ -279,6 +279,88 @@ public class MigrationVerbsTests
     }
 
     [Fact]
+    public void StatusRefusesAForkInsteadOfCallingItApplied()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "forked.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        File.WriteAllText(
+            Path.Combine(root.Path, "0001_first", MigrationScript.UpFileName),
+            "SELECT 1;");
+
+        Result status = Run(["--migrate", "status"], database, root.Path);
+
+        // A health check that reported "applied" for a file the next boot will refuse is worse than
+        // no check at all.
+        Assert.Equal(1, status.Code);
+        Assert.Contains("checksum", status.Error, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, status.Output);
+    }
+
+    [Fact]
+    public void VerifyProvesTheNewestVersionsOnAThrowawayFileAndLeavesOursAlone()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "live.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        WriteScript(
+            root.Path,
+            new Version(
+                "0002_notes",
+                "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO note (body) VALUES ('a');",
+                "DROP TABLE note;"));
+
+        // The live file has the baseline only, so the second version is what a release would add.
+        Assert.Equal(0, Run(["--migrate", "up", "--to", "1"], database, root.Path).Code);
+
+        Result verified = Run(["--migrate", "verify"], database, root.Path);
+
+        Assert.Equal(0, verified.Code);
+        Assert.Equal(string.Empty, verified.Error);
+        Assert.Contains("verified  0002_notes", verified.Output, StringComparison.Ordinal);
+        Assert.Contains("row count unchanged", verified.Output, StringComparison.Ordinal);
+
+        // The live file is only read: it is still at the baseline, with no note table.
+        Assert.Equal(1L, UserVersion(database));
+        Assert.False(TableExists(database, "note"));
+    }
+
+    [Fact]
+    public void VerifyRefusesADownScriptThatLeavesARowBehind()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "leaky.db");
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0001_first",
+                "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT);"));
+
+        // The version inserts into a table an earlier one created, and its down script forgets to
+        // remove the row. The shape comes back, so only a row count notices, and this is the shape
+        // of mistake that shows up the day somebody rolls back.
+        WriteScript(
+            root.Path,
+            new Version(
+                "0002_notes",
+                "INSERT INTO note (body) VALUES ('a');",
+                "SELECT 1;"));
+
+        // The live file has the table already, so the version under test is the insert alone.
+        Assert.Equal(0, Run(["--migrate", "up", "--to", "1"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "verify"], database, root.Path);
+
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("1 row(s) instead of 0", refused.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DownWithoutATargetRevertsTheNewestVersionOnly()
     {
         using TempDirectory root = new();

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The migration ledger keeps a hash of `down.sql` as well as `up.sql`, so editing either half of
+  an applied version is refused as a fork instead of surfacing on the day somebody rolls back.
+  `PRAGMA user_version` is checked against the ledger on every run, and `--migrate status` now
+  asks the boot's own questions before it prints, so the health check cannot report `applied` for
+  a file the next start will reject.
+- `--migrate verify` proves the newest versions apply and revert on a throwaway replay of the
+  history, comparing the shape and every row count, without touching the live database. It is the
+  check to run before a release ships a version, and before a downgrade, since a `down.sql` that
+  has never run is otherwise a claim rather than a fact.
 - `--migrate snapshot --table T` turns a table's rows into a version. It writes a guarded
   `up.sql` and a matching `down.sql` into the next free directory, then proves the pair on a fresh
   file that replays the earlier versions before it returns. The guards are the decisions a
@@ -4487,3 +4496,33 @@ literal, ordering, and column reading the dump and the snapshot share. Verified:
 the twice-seeded refusal, and `down` with no target), the suite at 3868, and a live probe in which
 a generated `0002_seed_characters` applied to a fresh file, reverted with `--migrate down`, and
 reapplied with all three rows intact.
+
+2026-11-04: [Implemented] - Milestone 6.26, the ledger's second half and `--migrate verify`. A
+review of the migration system against what it claims found four things true only by assertion.
+`MigrationScript` hashed `up.sql` and nothing else, so the way out of a version could be edited
+with no detection until a rollback ran the edited file. `PRAGMA user_version` was written by every
+apply and revert and read by no decision, a second record of one fact with nothing keeping the two
+in step. `status` printed `applied` without asking the questions the boot asks. And a `down.sql`
+that had never run was a claim rather than a fact, since only `snapshot` proved its own pair. All
+four are closed together: the script record hashes both files, the ledger records `down_checksum`
+in a new column and the prefix check compares it, `CheckStamp` refuses a file whose stamp and
+ledger disagree, `status` runs both checks before it prints, and `--migrate verify` replays the
+history into a throwaway database, capturing the shape and every row count at the installed
+version, applying the newer versions, reverting, comparing, and applying again to compare once
+more. The column is added by `MigrationLedger.Ensure` rather than by a version, because the ledger
+cannot migrate itself before it can record a version; a row written before the column existed
+reads as null and is not blamed for a hash it never had. Three corrections. `Read` had to become
+tolerant before `Ensure` could upgrade, because reading an older ledger selected a column it did
+not have: the select now reports null for a missing column, and `Apply` brings an existing ledger
+up to shape before reading it, so the order of the two calls cannot matter. The row-count half of
+`verify` fires before the shape half when a down script removes nothing at all, so the test for
+it inserts into a table an earlier version created; a version that creates its own table and
+forgets to drop it fails on the shape, and both refusals are correct. And `status` deliberately
+does not write, so a ledger that predates the column keeps its shape until the next apply, which
+is the next boot. Verified: three new `MigrationRunnerTests` (an edited down script refused by
+its own hash, a drifted stamp refused, and a four-column ledger read and upgraded), three new
+`MigrationVerbsTests` (`status` refusing a fork without printing a row, `verify` proving a pending
+version and leaving the live file alone, and `verify` refusing a down script that leaves a row),
+the suite at 3874, and live probes in which an edited `down.sql`, a stamp of 9, and a down script
+that skipped a row were each refused with the version named, while `verify` on a copy of the
+development database reported one version applied, reverted, and applied again.

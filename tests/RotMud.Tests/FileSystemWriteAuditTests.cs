@@ -35,6 +35,10 @@ public class FileSystemWriteAuditTests
         // The opt-in log sink: the one diagnostics path, off unless Logging:File:Enabled is set.
         "src/RotMud.Server/Logging/FileLogWriter.cs",
 
+        // The verifier: it replays the shipped history into a throwaway database and deletes it
+        // again, so an operator can prove a version applies and reverts without touching theirs.
+        "src/RotMud.Server/Migrations/MigrationVerifier.cs",
+
         // The maintenance half of the ledger: `--migrate snapshot` writes the two scripts it
         // generates into the migrations directory, and the temporary file it proves them on. It
         // runs from an operator's checkout and is never reached from a boot, so the serving

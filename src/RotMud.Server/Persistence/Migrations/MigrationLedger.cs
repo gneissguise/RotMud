@@ -6,9 +6,18 @@ namespace RotMud.Server.Persistence.Migrations;
 /// <summary>One row of <c>schema_migrations</c>: a version this database has applied.</summary>
 /// <param name="Version">Version number.</param>
 /// <param name="Name">Directory name after the digits.</param>
-/// <param name="Checksum">Lowercase hex SHA-256 the script had when it ran.</param>
+/// <param name="Checksum">Lowercase hex SHA-256 <c>up.sql</c> had when it ran.</param>
 /// <param name="AppliedAt">When the script ran, as an ISO 8601 UTC stamp.</param>
-public sealed record AppliedMigration(int Version, string Name, string Checksum, string AppliedAt);
+/// <param name="DownChecksum">
+/// Lowercase hex SHA-256 <c>down.sql</c> had when it ran, or null for a row written before the
+/// ledger kept it.
+/// </param>
+public sealed record AppliedMigration(
+    int Version,
+    string Name,
+    string Checksum,
+    string AppliedAt,
+    string? DownChecksum = null);
 
 /// <summary>
 /// The <c>schema_migrations</c> table: what ran, when, and against which bytes.
@@ -23,28 +32,73 @@ public static class MigrationLedger
     /// <summary>Ledger table name.</summary>
     public const string TableName = "schema_migrations";
 
+    /// <summary>Column added after the ledger shipped, kept here rather than in a script.</summary>
+    public const string DownChecksumColumn = "down_checksum";
+
     private const string CreateTable =
         """
         CREATE TABLE IF NOT EXISTS schema_migrations (
-            version    INTEGER PRIMARY KEY,
-            name       TEXT    NOT NULL,
-            checksum   TEXT    NOT NULL,
-            applied_at TEXT    NOT NULL
+            version       INTEGER PRIMARY KEY,
+            name          TEXT    NOT NULL,
+            checksum      TEXT    NOT NULL,
+            applied_at    TEXT    NOT NULL,
+            down_checksum TEXT
         );
         """;
 
-    /// <summary>Creates the ledger when it is missing, which is the only schema the runner owns.</summary>
+    /// <summary>Creates the ledger when it is missing, and brings an older one up to shape.</summary>
     /// <param name="connection">Open connection.</param>
     /// <param name="transaction">Transaction the creation belongs to, or null for none.</param>
     /// <exception cref="ArgumentNullException"><paramref name="connection"/> is null.</exception>
+    /// <remarks>
+    /// The ledger is the one table the runner owns outright, so its own shape is maintained here
+    /// rather than in a version: a script that alters the ledger would have to run before the
+    /// ledger can record it, which cannot work. Adding a column is idempotent and costs one pragma
+    /// per boot, and it means a file written by an older build gains the new column without a
+    /// version that would appear in every history as a no-op.
+    /// </remarks>
     public static void Ensure(SqliteConnection connection, SqliteTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
 
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = CreateTable;
+            command.ExecuteNonQuery();
+        }
+
+        if (!HasColumn(connection, transaction, DownChecksumColumn))
+        {
+            using SqliteCommand alter = connection.CreateCommand();
+            alter.Transaction = transaction;
+            alter.CommandText = $"ALTER TABLE {TableName} ADD COLUMN {DownChecksumColumn} TEXT;";
+            alter.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Whether one column is present in the ledger.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="transaction">Transaction the read belongs to, or null for none.</param>
+    /// <param name="column">Column name to look for.</param>
+    /// <returns><see langword="true"/> when the column exists.</returns>
+    private static bool HasColumn(SqliteConnection connection, SqliteTransaction? transaction, string column)
+    {
         using SqliteCommand command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = CreateTable;
-        command.ExecuteNonQuery();
+        command.CommandText = $"PRAGMA table_info({TableName});";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Reads every applied version.</summary>
@@ -56,7 +110,15 @@ public static class MigrationLedger
         ArgumentNullException.ThrowIfNull(connection);
 
         using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT version, name, checksum, applied_at FROM schema_migrations ORDER BY version;";
+        // A ledger written by a build that did not keep the down checksum still reads: the column
+        // is absent, so every row reports null and no row is blamed for a hash it never had.
+        string downChecksum = HasColumn(connection, transaction: null, DownChecksumColumn)
+            ? DownChecksumColumn
+            : "NULL";
+
+        command.CommandText =
+            $"SELECT version, name, checksum, applied_at, {downChecksum} "
+            + $"FROM {TableName} ORDER BY version;";
 
         List<AppliedMigration> rows = [];
 
@@ -68,7 +130,8 @@ public static class MigrationLedger
                 reader.GetInt32(0),
                 reader.GetString(1),
                 reader.GetString(2),
-                reader.GetString(3)));
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4)));
         }
 
         return rows;
@@ -113,13 +176,14 @@ public static class MigrationLedger
         command.Transaction = transaction;
         command.CommandText =
             """
-            INSERT INTO schema_migrations (version, name, checksum, applied_at)
-            VALUES (@version, @name, @checksum, @applied);
+            INSERT INTO schema_migrations (version, name, checksum, applied_at, down_checksum)
+            VALUES (@version, @name, @checksum, @applied, @downChecksum);
             """;
 
         command.Parameters.AddWithValue("@version", script.Version);
         command.Parameters.AddWithValue("@name", script.Name);
         command.Parameters.AddWithValue("@checksum", script.Checksum);
+        command.Parameters.AddWithValue("@downChecksum", script.DownChecksum);
         command.Parameters.AddWithValue(
             "@applied",
             appliedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));

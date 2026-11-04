@@ -93,9 +93,20 @@ public static class MigrationRunner
         // Nothing is written before this decision is taken. A file that has tables and an empty
         // ledger predates the runner, so it is adopted rather than migrated: the first version is
         // credited only once its shape proves it already ran, and a refusal leaves the file alone.
-        IReadOnlyList<AppliedMigration> applied = MigrationLedger.Exists(connection)
-            ? MigrationLedger.Read(connection)
-            : [];
+        IReadOnlyList<AppliedMigration> applied;
+
+        if (MigrationLedger.Exists(connection))
+        {
+            // An older build's ledger may be missing a column this one records, so it is brought
+            // up to shape before it is read. A file with no ledger is left alone until the adoption
+            // decision below, because a refusal must not create one.
+            MigrationLedger.Ensure(connection);
+            applied = MigrationLedger.Read(connection);
+        }
+        else
+        {
+            applied = [];
+        }
 
         if (applied.Count == 0 && migrations.Scripts.Count > 0 && HasUserTables(connection))
         {
@@ -108,6 +119,7 @@ public static class MigrationRunner
         }
 
         CheckLedgerMatchesScripts(applied, migrations);
+        CheckStamp(connection, applied);
 
         int appliedNow = 0;
         int skipped = 0;
@@ -187,6 +199,7 @@ public static class MigrationRunner
         IReadOnlyList<AppliedMigration> applied = MigrationLedger.Read(connection);
 
         CheckLedgerMatchesScripts(applied, migrations);
+        CheckStamp(connection, applied);
 
         int current = applied.Count == 0 ? 0 : applied[^1].Version;
 
@@ -329,7 +342,11 @@ public static class MigrationRunner
     /// <param name="applied">Rows in the ledger.</param>
     /// <param name="migrations">Scripts this build ships.</param>
     /// <exception cref="MigrationException">The ledger is not a prefix of the scripts.</exception>
-    private static void CheckLedgerMatchesScripts(
+    /// <remarks>
+    /// Public so the operator verbs can ask the same question the boot does. `status` that answered
+    /// "applied" for a fork would be a health check that lies.
+    /// </remarks>
+    internal static void CheckLedgerMatchesScripts(
         IReadOnlyList<AppliedMigration> applied,
         MigrationCatalog migrations)
     {
@@ -362,6 +379,50 @@ public static class MigrationRunner
                     + $"disk is {script.Checksum}. An applied script is history and cannot be edited: add a new "
                     + "version that changes the same thing.");
             }
+
+            // Rows written before the ledger kept this are null, and a null cannot be checked
+            // without pretending the current file is what ran.
+            if (applied[index].DownChecksum is { } recorded
+                && !string.Equals(script.DownChecksum, recorded, StringComparison.Ordinal))
+            {
+                throw new MigrationException(
+                    $"Migration {script.Label} was applied with {MigrationScript.DownFileName} checksum {recorded} and "
+                    + $"the file on disk is {script.DownChecksum}. The way out of a version is history too: add a "
+                    + "new version that changes the same thing.");
+            }
+        }
+    }
+
+    /// <summary>Refuses a ledger and a <c>user_version</c> stamp that disagree.</summary>
+    /// <param name="connection">Open connection with the ledger present.</param>
+    /// <param name="applied">Rows in the ledger.</param>
+    /// <exception cref="MigrationException">The two disagree, so neither can be trusted.</exception>
+    /// <remarks>
+    /// <c>PRAGMA user_version</c> is written with every apply and every revert so an outside tool
+    /// can see the level with one read. Nothing used to read it back, which left two records of the
+    /// same fact that could drift apart silently. It is checked here instead, so the stamp is either
+    /// true or the file stops.
+    /// </remarks>
+    internal static void CheckStamp(SqliteConnection connection, IReadOnlyList<AppliedMigration> applied)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        int expected = applied.Count == 0 ? 0 : applied[^1].Version;
+        int recorded;
+
+        using (SqliteCommand command = connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA user_version;";
+            recorded = Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        if (recorded != expected)
+        {
+            throw new MigrationException(
+                $"The ledger's newest version is {expected.ToString(CultureInfo.InvariantCulture)} and PRAGMA "
+                + $"user_version says {recorded.ToString(CultureInfo.InvariantCulture)}. The file was written by "
+                + "something that did not keep the two in step, so neither can be trusted: restore a backup, or "
+                + "rebuild it from the scripts.");
         }
     }
 

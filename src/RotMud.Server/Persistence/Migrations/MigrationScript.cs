@@ -21,13 +21,20 @@ public sealed record MigrationScript
     /// <summary>Name of the statement that reverts a version.</summary>
     public const string DownFileName = "down.sql";
 
-    private MigrationScript(int version, string name, string upSql, string downSql, string checksum)
+    private MigrationScript(
+        int version,
+        string name,
+        string upSql,
+        string downSql,
+        string checksum,
+        string downChecksum)
     {
         Version = version;
         Name = name;
         UpSql = upSql;
         DownSql = downSql;
         Checksum = checksum;
+        DownChecksum = downChecksum;
     }
 
     /// <summary>Version number, which is the leading digits of the directory name.</summary>
@@ -44,6 +51,12 @@ public sealed record MigrationScript
 
     /// <summary>Lowercase hex SHA-256 of <c>up.sql</c>, which is what the ledger records.</summary>
     public string Checksum { get; }
+
+    /// <summary>
+    /// Lowercase hex SHA-256 of <c>down.sql</c>, recorded alongside the up checksum so both halves
+    /// of a version are immutable once it has run.
+    /// </summary>
+    public string DownChecksum { get; }
 
     /// <summary>What a log line or an error calls this version, for example <c>0001_initial_schema</c>.</summary>
     public string Label => Version.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + "_" + Name;
@@ -81,13 +94,18 @@ public sealed record MigrationScript
         }
 
         byte[] image = File.ReadAllBytes(upPath);
+        byte[] downImage = File.ReadAllBytes(downPath);
 
         return new MigrationScript(
             version,
             name,
             Encoding.UTF8.GetString(image),
+
+            // ReadAllText rather than a decode of the bytes, because it drops a byte order mark that
+            // SQLite would otherwise see as the first token of the statement.
             File.ReadAllText(downPath),
-            Convert.ToHexString(SHA256.HashData(image)).ToLowerInvariant());
+            Convert.ToHexString(SHA256.HashData(image)).ToLowerInvariant(),
+            Convert.ToHexString(SHA256.HashData(downImage)).ToLowerInvariant());
     }
 
     /// <summary>Splits a directory name into a version and a name.</summary>

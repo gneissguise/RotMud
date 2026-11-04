@@ -353,6 +353,98 @@ public class MigrationRunnerTests
     }
 
     [Fact]
+    public void AnEditedDownScriptIsRefusedByItsOwnChecksum()
+    {
+        using TempDirectory root = new();
+        string scripts = Path.Combine(root.Path, "scripts");
+        string database = Path.Combine(root.Path, "forked-down.db");
+
+        WriteScript(
+            scripts,
+            "0001_first",
+            "CREATE TABLE first (id INTEGER PRIMARY KEY);",
+            "DROP TABLE first;");
+
+        SqliteDatabase store = new(database);
+        Assert.Equal(1, Apply(store, MigrationCatalog.Load(scripts)).Applied);
+
+        File.WriteAllText(
+            Path.Combine(scripts, "0001_first", MigrationScript.DownFileName),
+            "SELECT 1;");
+
+        MigrationException refusal = Assert.Throws<MigrationException>(
+            () => Apply(store, MigrationCatalog.Load(scripts)));
+
+        // The way out of a version is history too: an edited down script is a fork, exactly as an
+        // edited up script is.
+        Assert.Contains("down.sql", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("history", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALedgerAndAStampThatDisagreeStopTheRun()
+    {
+        using TempDirectory root = new();
+        string scripts = Path.Combine(root.Path, "scripts");
+        string database = Path.Combine(root.Path, "drifted.db");
+
+        WriteScript(scripts, "0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);");
+
+        SqliteDatabase store = new(database);
+        Assert.Equal(1, Apply(store, MigrationCatalog.Load(scripts)).Applied);
+
+        Execute(database, "PRAGMA user_version = 9;");
+
+        MigrationException refusal = Assert.Throws<MigrationException>(
+            () => Apply(store, MigrationCatalog.Load(scripts)));
+
+        // The stamp is written with every apply and revert so an outside tool can read the level.
+        // Nothing used to check it, which left two records of one fact free to drift.
+        Assert.Contains("user_version says 9", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("newest version is 1", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALedgerFromBeforeTheDownChecksumIsReadAndBroughtUpToShape()
+    {
+        using TempDirectory root = new();
+        string scripts = Path.Combine(root.Path, "scripts");
+        string database = Path.Combine(root.Path, "old-ledger.db");
+
+        WriteScript(
+            scripts,
+            "0001_first",
+            "CREATE TABLE first (id INTEGER PRIMARY KEY);",
+            "DROP TABLE first;");
+
+        MigrationScript script = Assert.Single(MigrationCatalog.Load(scripts).Scripts);
+
+        // Exactly the four-column ledger an older build wrote, with its row already recorded.
+        Execute(
+            database,
+            "CREATE TABLE schema_migrations ("
+            + "version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum TEXT NOT NULL, "
+            + "applied_at TEXT NOT NULL);");
+        Execute(
+            database,
+            "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (1, 'first', '"
+            + script.Checksum + "', '2026-11-03T00:00:00Z');");
+        Execute(database, "CREATE TABLE first (id INTEGER PRIMARY KEY);");
+        Execute(database, "PRAGMA user_version = 1;");
+
+        SqliteDatabase store = new(database);
+
+        // Nothing is pending, and the row cannot be checked against a down hash it never had, so
+        // the run succeeds and the column is added for the rows that follow.
+        Assert.Equal(0, Apply(store, MigrationCatalog.Load(scripts)).Applied);
+        Assert.Equal(
+            1L,
+            Scalar(
+                store,
+                "SELECT COUNT(*) FROM pragma_table_info('schema_migrations') WHERE name = 'down_checksum';"));
+    }
+
+    [Fact]
     public async Task AFreshFileGainsTheSeedAndAStaffRowThatCanAuthenticate()
     {
         using TempDirectory root = new();
