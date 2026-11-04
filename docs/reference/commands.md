@@ -1,7 +1,8 @@
 # Command Dispatch Reference
 
-**Status:** implemented for milestones 4.1 to 4.5. Behaviour is taken from
-`ROT1_4Src/src/interp.c`, `handler.c`, and `merc.h`. The code lives in
+**Status:** Reference. All 306 active `cmd_table` rows are bound, in source
+order. Behaviour is taken from `ROT1_4Src/src/interp.c`, `handler.c`, and
+`merc.h`, and was checked against the port on 2026-11-04. The code lives in
 `src/RotMud.Commands/Interp/` (`CommandTable`, `Interpreter`, `CommandDef`,
 `TrustResolver`, `ICommandSink`), `src/RotMud.Commands/Lookup/`
 (`ArgumentReader`, `KeywordResolver`, `Visibility`), and
@@ -145,9 +146,9 @@ With no argument the room hears `others_no_arg` and the actor sees
 `char_found`, and the target sees `vict_found`. Targeting yourself uses the
 `*_auto` pair, and a keyword that matches nobody answers `They aren't here.`
 
-Deferred: the C tail that makes a mobile sometimes answer a social (9 in 16
-mirror, 4 in 16 slap, 3 in 16 ignore). It needs a gameplay RNG seam on the
-command context so the suite stays deterministic. `char_not_found` is parsed but
+A mobile in the room answers a social on a sixteen part roll: nine times it
+mirrors the action, four times it slaps the speaker, and three times it ignores
+them. A charmed or sleeping mobile never answers. `char_not_found` is parsed but
 unused, because ROT's `check_social` answers `They aren't here.` instead.
 
 ## 7. Logging and snooping
@@ -158,8 +159,9 @@ unused, because ROT's `check_social` answers `They aren't here.` instead.
 - Logging goes to wiznet (`WIZ_SECURE`) and the server log.
 - Snoop copies the log line to the snooping descriptor with a `% ` prefix.
 
-**Data only for now.** Every row carries its `log` value, but no logging or
-snooping service consumes it yet.
+Logging and snooping are live. `ICommandSink` copies the line to any snooper
+and to the server log, and a line that misses the command table is logged as
+`LOG_NORMAL`, because that is the policy ROT's scan ends on.
 
 ## 8. Ordering examples from the shipped table
 
@@ -287,8 +289,9 @@ the verb it points at.
   line, one trailing break.
 - `InventoryCommand` is the reading half of the `do_inventory` port: the
   `You are carrying:` header, one line per carried object, and a `(count)` suffix
-  on a container. Deferred: the colouring by item type, merging identical items,
-  the nested content description, and the pager.
+  on a container. The listing marks invisible, hidden, evil, blessed, magical,
+  glowing, humming, and quest items, merges identical lines for a viewer with
+  `COMM_COMBINE`, and pages.
 
 ### Deliberate deviations
 
@@ -323,17 +326,17 @@ the verb it points at.
   clan members only, and a clan name for one clan. A player on a quest carries a `[{GQ{x] `
   marker ahead of the flag column, a player with a `who` description set shows that string in
   place of the race and class columns, and a running global quest adds its own line above the
-  count. `who` runs the same noon housekeeping `count` does. Deferred: the clan bracket between
-  the quest marker and the flags, and the pager.
+  count. `who` runs the same noon housekeeping `count` does. The clan column sits between the
+  quest marker and the flags, in the colour the clan table gives it, and the list pages.
   `MudWorld.PeakPlayers` holds that counter, and `count` and `who` are what roll it over.
 - `score` is the `do_score` port: the title line, level and age, effective trust,
   race, sex, and class, the vitals, the five attributes at their current
   effective value, the three currency tiers, the experience line with the amount
   still needed, the position line, and the four armour ratings with the source's
   thresholds. The age is `PlayerClock.Age`, which is seventeen plus one year per
-  twenty hours of play. Deferred: the practice and training counters, carried count
-  and weight, wimpy, the drunk, thirst, and hunger conditions, and the immortal
-  holy-light block.
+  twenty hours of play. It also reports practices and training sessions, the
+  carried count and weight against both caps, the wimpy threshold, the drunk,
+  thirsty, and hungry flags, and the immortal wizinvis block.
 - `time` is the `do_time` port: the twelve-hour face with am and pm, the day name
   and its ordinal suffix, the month name, and the boot and system time lines. The
   source reads the host clock for those last two; the port takes them from
@@ -347,16 +350,17 @@ the verb it points at.
   wording. A taken object is detached from the room or container first, so it is
   never listed twice. Coin objects are banked into the purse and destroyed, and
   `PLR_AUTOSPLIT` shares them with the group. A quest item is refused while the taker already
-  carries one, which is the source's one-quest-at-a-time rule. Deferred: the pit rules, forced
-  wear, and the voodoo timer.
+  carries one, which is the source's one-quest-at-a-time rule, and a donation pit refuses
+  `get all` for anybody below immortal, as `act_obj.c:398` does.
 - `DropCommand` is the `do_drop` port: `drop <obj>`, `drop all`, `drop all.<obj>`,
   and the coin form `drop <n> coins`, which builds a money object on the floor. The
   `ITEM_NODROP` refusal and the unequip on the way down are honoured, and `drop all`
   skips worn objects, as the source does.
 - `GiveCommand` is `do_give`: `give <obj> <victim>` and `give <n> coins <victim>`,
   with the unworn, drop, carry capacity, and visibility refusals, and the fifty
-  thousand coin ceiling. Deferred: the bribe trigger, the money changer, and the
-  quest and voodoo refusals.
+  thousand coin ceiling. A mobile with a `bribe` trigger prices the gift in
+  silver, a money changer answers with the refusal ROT 1.4 left in place, and a
+  mortal may not hand over a quest item or a voodoo doll.
 - `SplitCommand` is `do_split`: silver, gold, then platinum, divided by the group
   size with the remainder broken down into the next metal, and the splitter keeping
   the loose silver. Exposed as a body of its own so the auto-split coin pickup can
@@ -371,13 +375,16 @@ the verb it points at.
   is already worn. The wear itself is `Character.Wear`, the `equip_char` port, so a
   worn piece subtracts its armour contribution, applies its prototype and instance
   affects, and lights the room; `Character.Unwear` undoes each of them and re-checks
-  the flag bits. Deferred: the two-handed and shield interaction, the weapon skill
-  comment, the class proficiency ladder, and the alignment zap.
+  the flag bits. A two-handed weapon and a shield refuse each other, wielding
+  prints the seven-step skill line from `$p feels like a part of you!` down to
+  `You don't even know which end is up on $p.`, and a clan, class, or alignment
+  refusal zaps the piece off and drops it.
 - `RemoveCommand` is `do_remove`, sharing the `remove_obj` helper with
   `WearCommand` because `wear` needs the same transition when it clears a slot.
 - `EquipmentCommand` is `do_equipment`: the `where_name` labels walked in
-  `where_order`, and `Nothing.` for an empty sheet. Deferred: the
-  `format_obj_to_char` decorations.
+  `where_order`, and `Nothing.` for an empty sheet. Each slot carries the same
+  status and decoration markers an object list does, and an observer with
+  `autopeek` and a successful roll sees inside.
 - `look in <container>` lists the contents through the same helper `inventory`
   uses, refusing a closed lid and anything that is not a container.
 - Objects are named in sentences through `Act`'s `$p` and `$P` tokens, which read
@@ -390,7 +397,8 @@ the verb it points at.
   `attacker`, which the flee penalty reads.
 - `MurderCommand` is `do_murder`, and `do_murde` answers
   `If you want to MURDER, spell it out.` so the short form cannot reach the long
-  one. Deferred: the `yell` the victim makes, which needs the channel commands.
+  one. The victim yells `Help!  I am being attacked by <name>!` to the room and
+  its neighbours.
 - `FleeCommand` is `do_flee`, with the escape itself in `Fight.Flee` because a
   wimpy threshold trips the same code. Six door attempts, a daze failure chance,
   `You lost 10 exp.`, the thief's `You snuck away safely.`, and the wrath of Thoth
@@ -433,7 +441,10 @@ the verb it points at.
   rather than applied to a character, or a food or weapon flag is read or written.
   Anything else answers `That spell is not available yet.` A cast that lands, and a cast that
   slips away, both train the spell through `SkillImprove`, as `do_cast` does at its
-  concentration roll. Deferred: `TAR_OBJ_TRAN` and the socket check.
+  concentration roll. `cast 'transport' <object> <person>` hands a carried object to another
+  player anywhere in the world, which is the one branch ROT implements in the casting verb
+  rather than in the spell. The same-socket refusal is skipped when no connection directory is
+  available.
   Two of the ported spells resolve their own targets and can therefore be cast with no name
   after them: `earthquake` is `TAR_IGNORE` and reaches every occupant the caster may legally
   hit, and `cancellation` is `TAR_CHAR_DEFENSIVE` so it lands on the caster unless another
@@ -758,8 +769,10 @@ the verb it points at.
 - `CommSettingCommands` is `channels`, `deaf`, `quiet`, `afk`, and `replay`: the status
   listing, the two silences, the away flag with its waiting count, and the drain of held
   tells. `Act` gained `$t` and `$T` for the spoken line, which every one of these verbs
-  needs. Deferred: the forget list and the `forget` verb, the link-dead hold, the scroll line
-  in `channels`, snoop proof, and the `ooc` and quest gossip channels.
+  needs. A forgotten speaker is silenced for that listener, a tell to a link-dead player is
+  held for `replay`, `channels` reports the snoop-proof flag and the scroll length, and
+  `qgossip` carries the quest channel. The `ooc` row is commented out of the source's table,
+  so nobody can speak on it.
 - `ClanCommands` is `clan`, `cgossip` and its `=` short form, `clead`, `guild`, `member`, and
   `noclan`. `clan` is the `{F` clan channel: a message reaches the members of the speaker's own
   clan, a bare `clan` toggles the channel, and `clan list` prints the roster frame. It costs no
@@ -770,7 +783,8 @@ the verb it points at.
   takes that away, `guild` sets a membership or clears it with `none`, `member` is both halves
   of an invitation (a leader types a name, the invited character types `accept` or `deny`) and
   the leader's way of expelling a member, and `noclan` is the immortal ban on joining pkill
-  clans. Deferred: the clan roster, which ROT 1.4 never builds.
+  clans. The runtime roster of `clans.c` is dead weight in ROT 1.4, because nothing ever
+  builds it, so it is not ported.
 - `ToggleCommands` is the whole of the source's configuration block: `autolist`, the seven
   `auto` toggles (`autoassist`, `autoexit`, `autogold`, `autoloot`, `autosac`, `autosplit`,
   `autopeek`), `autostore`, the four display toggles (`brief`, `compact`, `long`, `show`),
@@ -793,13 +807,13 @@ the verb it points at.
   than fourteen levels away in either direction, removes a member who is already in the
   group, and lists the party in the source's column format when no name is given. `nofollow`
   toggles `PLR_NOFOLLOW` and releases the followers it was holding. `report` says the three
-  vitals and the experience to the room. Deferred: the pet half of `stop_follower`, `gtell`,
-  and the quest and duelling halves of `do_group`.
+  vitals and the experience to the room. A pet released by `stop_follower` decays after six
+  hours, `gtell` reaches every member including sleepers, and `do_group` has no quest or
+  duelling halves in ROT 1.4.
 
-- Extra descriptions, container inspection, the `look` `chain` portal special
-  case, equipment lists and peek in `show_char_to_char_1`, and the status
-  affixes in `show_char_to_char_0` are deferred to the object and affects
-  phases.
+- Extra descriptions, container inspection, the `look` `chain` portal case,
+  equipment lists and peek in `show_char_to_char_1`, and the status affixes in
+  `show_char_to_char_0` are all implemented.
 
 ## 9. Arguments
 

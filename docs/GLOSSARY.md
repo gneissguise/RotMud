@@ -16,7 +16,7 @@
 | **Flag letter token** | A single character in a flag expression. `A` to `Z` are bits 0 to 25; `a` to `z` are bits 26 to 51. |
 | **`gsn`** | Skill index name in the C source (`gsn_bash`, `gsn_dodge`). The port uses stable skill names. |
 | **Hit points** | The `Hit` and `MaxHit` vital. In prose, "hit points"; in code, `Hit` and `MaxHit`. |
-| **Link-dead** | A player whose socket closed but whose character remains in the world until the link-dead rules expire. |
+| **Link-dead** | A player whose socket closed. ROT 1.4 keeps the character for `check_reconnect`; the port closes the session at once, so there is no link-dead window. |
 | **Mobile** | A non-player creature at runtime. "Mob" appears in legacy names such as MobProg, `#MOBILES`, and the `mob` command prefix. |
 | **MobProg** | A legacy script attached to a mobile trigger (`act`, `speech`, `greet`, and so on), compiled to CIL in the port. |
 | **NPC** | Non-player character. Prefer "mobile" when referring to the creature itself. |

@@ -1,10 +1,10 @@
 # Security Model
 
-**Status:** implemented core with open items. The transport, login flow, SQLite
-persistence, and the loopback C# session exist, and the session is behind an
-authenticated immortal gate since milestone 7.5. Constants are from
-`ROT1_4Src/src/merc.h`, and the password and token rules in section 4 are live
-code in `RotMud.Server/Security`.
+**Status:** Reference. The transport, login flow, SQLite persistence, and
+loopback C# session are implemented, and the session sits behind an
+authenticated immortal gate. Constants are from `ROT1_4Src/src/merc.h`, and the
+password and token rules in section 4 are live code in `RotMud.Server/Security`.
+Checked against the port on 2026-11-04.
 
 ## 1. Boundaries
 
@@ -36,8 +36,10 @@ character creation. The password verifier is Argon2id with the parameters in
 
 Rules:
 
-- A missing name and a wrong password must take the same path and produce the
-  same message. Do not leak account existence.
+- Name reuse is deliberate and visible: an unused name starts character creation
+  and answers `New character.`. Never leak anything else about an account. A
+  wrong password answers exactly as ROT does, with no hint that the name exists
+  and the password was merely wrong.
 - Rate-limit attempts per account and per source address, with backoff.
 - Never migrate a DES `crypt` hash as the active verifier. Force a reset.
 - Rehash on successful login when the stored parameters are below policy.

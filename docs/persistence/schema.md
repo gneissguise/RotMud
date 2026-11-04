@@ -1,6 +1,6 @@
 # Persistence and Database Design
 
-**Status:** implemented (Phase 6, milestones 6.1 to 6.24). The store lives in
+**Status:** Reference. Implemented through milestones 6.1 to 6.26. The store lives in
 `RotMud.Server/Persistence`, the document type in `RotMud.Core/Serialization`, and the schema plus
 its content in `migrations/`. This page is the contract; the code implements it.
 
@@ -315,9 +315,11 @@ The step list is a chain, one entry per version it produces:
 | 4 | Stamps the version that introduced the instance half of a carried object. Nothing is rewritten: an item body without the new keys restores each of them from its prototype. |
 | 5 | Stamps the version that introduced the character affect list. An older body has no such key, so it loads with no affects and keeps the `affectedBy` and `shieldedBy` vectors it stored, because a bit can be justified by worn equipment that the login re-wears. |
 
-The example below predates the implemented document in several respects (it also shows named
-skill keys and an `equipment` object, where the port uses the dense `learned` array and one
-`items` tree). It is kept for the intended shape rather than as a literal sample.
+**Do not copy the sample below.** It shows an older shape, with named skill keys
+and an `equipment` object, and the port stores neither: skills live in one dense
+`learned` array and a worn object is a carried object with a wear slot. The
+sample is kept to show the intent. The authoritative key list is
+`CharacterSaveData` itself, and `docs/persistence/save-path.md` summarizes it.
 
 ```json
 {

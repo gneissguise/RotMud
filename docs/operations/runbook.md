@@ -1,8 +1,8 @@
 # Operations Runbook
 
-**Status:** operator guide. The scaffold now serves the WebSocket endpoint, the
-game loop, and SQLite character persistence; the REPL and the browser client
-arrive in Phases 7 and 8.
+**Status:** Operator guide. Covers the server as shipped: WebSocket endpoint,
+game loop, SQLite persistence, OLC, the REPL, the browser client, and the
+migration ledger. Checked against the port on 2026-11-04.
 
 ## 1. Build and run
 
@@ -25,9 +25,9 @@ passed. The pipeline target is `net10.0` and `global.json` pins SDK 10.0.302.
 
 | Port | Endpoint | Status |
 | --- | --- | --- |
-| 5000 | Kestrel HTTP root `/` | Serves the placeholder page from `wwwroot` |
-| 5000 | WebSocket `/ws` | Live since Phase 3 |
-| 4040 | C# session, loopback only | Live since 7.2, and off unless enabled |
+| 5000 | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
+| 5000 | WebSocket `/ws` | Live |
+| 4040 | C# session, loopback only | Live, and off unless enabled |
 
 Kestrel uses the default URL when `ASPNETCORE_URLS` is unset. Set it explicitly
 in containers:
@@ -43,8 +43,9 @@ reachable, so keep it local.
 
 ## 3. Configuration
 
-Current configuration is framework-standard (`ASPNETCORE_*` environment
-variables and command-line arguments). The planned application settings are:
+Settings come from `ASPNETCORE_*` environment variables, command-line
+arguments, and `appsettings.json`, in that precedence order. The application
+settings are:
 
 | Key | Default | Purpose |
 | --- | --- | --- |
@@ -193,7 +194,7 @@ data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.
 
 | Check | Expected |
 | --- | --- |
-| `GET /` | HTTP 200, placeholder page until the client lands in Phase 8 |
+| `GET /` | HTTP 200, the browser client |
 | `GET /healthz` | HTTP 200 JSON: `status`, `areas`, `rooms`, `characters`, `connections` |
 | Loop pulse counter | Increases 4 times per second |
 | Area count | Nonzero and equal to the entries in `area.lst` |

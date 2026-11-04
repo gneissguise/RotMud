@@ -1,6 +1,7 @@
 # Persistence: character documents
 
-**Status:** implemented (Phase 6, milestones 6.1 to 6.7).
+**Status:** Reference. Implemented through milestone 6.26. Checked against the
+port on 2026-11-04.
 
 Two pages cover this area: [`schema.md`](schema.md) for the database contract,
 and this page for how a character actually travels from the pulse loop to disk.
@@ -157,30 +158,34 @@ the PHC string. `CharacterRegistrar` commits the finished document and the
 credential in one `INSERT`, and a duplicate name is a rejection rather than an
 overwrite. The finished character then walks the normal attach path.
 
-Deferred: the customization branch (`CON_DEFAULT_CHOICE` through
-`CON_PICK_WEAPON`) and the group, skill, and starting-object handouts, because
-the engine has no skill, group, or object system yet. Race attribute scores are
-also absent until attributes exist.
+The creation flow covers the whole `nanny` sequence, including the customization
+menu (`CON_DEFAULT_CHOICE` through `CON_PICK_WEAPON`), the group and skill
+handouts, and the starting equipment. See
+[progression](../systems/progression.md).
 
 ## 3. What is stored
 
-`CharacterSaveData` carries the fields `save_char_obj` writes: identity, the four
-description strings, level and trust, class, race, sex, position and default
-position, the `act`/`affected_by`/`shielded_by`/`comm` vectors, prompt and
-prefix, colour, experience, alignment, hit/dam roll, damage dice and attack type,
-armour class, the offence/immunity/resistance/vulnerability/form/parts vectors,
-size, material, group, staff invisibility and incognito, the six vitals, the
-three currency tiers, the room vnum, and a UTC timestamp.
+`CharacterSaveData` carries everything `save_char_obj` writes, and more: identity,
+the four description strings, level and trust, class, race, true and current sex,
+position, the `act`/`affected_by`/`shielded_by`/`comm`/`wiznet` vectors, prompt,
+prefix, colour and channel colours, experience, alignment, hit roll, damage dice
+and damage type, the four armour classes, the offence/immunity/resistance/
+vulnerability/form/parts vectors, size, material, group, security, staff
+invisibility levels, the six vitals, the four conditions, the wimpy threshold and
+saving throw, the three currency tiers, quest points, practices, training, the
+dense `learned` array, known groups, note read stamps, aliases and forgotten
+names, the bamf lines and goto point, the pager length, the room vnum, time played
+and the last level stamp, the carried tree with every instance field, one record
+per active affect, and the pet's body.
 
 Deliberately absent:
 
-- **The stun counter.** It is a combat-round value; a restart is not a round, so
-  `ApplyTo` sets it to zero.
-- **Carried objects and equipment.** The object system is not implemented yet, so
-  there is nothing coherent to serialise. This is the first thing to add when
-  inventory lands.
-- **Clan, playtime, and last-opponent tracking.** There are no domain fields for
-  them yet.
+- **Round state.** `Stun`, `Wait`, `Daze`, and `Fighting` are cleared or rebuilt
+  on login, because a restart is not a combat round.
+- **Derived values.** Hit roll, damage roll, and armour class are recomputed from
+  equipment and affects when the character wears them again.
+- **`logon`.** Stamped when the session attaches, because it measures the session
+  rather than the character.
 
 ## 4. Deviations from ROT
 

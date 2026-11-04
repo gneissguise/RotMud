@@ -1,10 +1,10 @@
 # OLC Editors
 
-**Status:** the modal stack, the string editor, the room, mobile, object, and area editors,
-the three save and listing rows, and the area writer are in place (milestones 4.6 to 4.9).
-What is left of OLC is the MobProg program editor and the two bindings that reach it, which
-are milestone 5.7. This document is both the reference for the ROT 1.4 behavior and the
-record of the port's own design decisions.
+**Status:** Reference. All five editors work: `aedit`, `redit`, `oedit`, `medit`,
+and `mpedit`, with the modal stack, the string editor, the save and listing rows,
+and the area writer. This page is both the reference for the ROT 1.4 behavior and
+the record of the port's own design decisions. Checked against the port on
+2026-11-04.
 
 OLC (online creation) edits areas, rooms, objects, mobiles, and MobProgs while
 the server runs. The source is `ROT1_4Src/src/olc.c`, `olc_act.c`,
@@ -160,8 +160,9 @@ Three details of `redit` are worth knowing before editing it:
 | `ed` | Add, edit, or delete an extra description |
 | `show` | Display the object |
 
-Every row above is bound. `oedit_table` has no MobProg row, so there is nothing left for
-Phase 5 here. Two details worth knowing:
+Every row above is bound. `oedit_table` has no MobProg row, so the MobProg
+bindings live in the mobile editor's `prog` row and in `mpedit`, not here. Two
+details worth knowing:
 
 - The five value slots are one row with a slot number rather than five rows, and `type`
   clears all five before the new type is stored, which is what `set_obj_values` does. Each
@@ -248,6 +249,9 @@ Port save design, as built in 4.9:
 
 ## 5. Validation before save
 
+`AreaWriter` writes what the world holds; the loader is the strict side. For a
+saved area to load again, it must satisfy these rules:
+
 - Area vnum bounds include every record in the area.
 - Every room exit target resolves or is intentionally null.
 - Every reset references an existing mobile, object, or room.
@@ -256,10 +260,8 @@ Port save design, as built in 4.9:
 - Flag letters and numbers are within the 64-bit domain.
 - No string contains a bare `~` that would terminate a record early.
 
-The source validates none of this on the way out, and neither does the port: `AreaWriter`
-writes what the world holds. The loader is the strict side, and it rejects a bad file with a
-line and column rather than repairing it, which is why the corpus round trip is a test rather
-than a runtime gate.
+A violation is rejected at load with a line and column rather than repaired,
+which is why the corpus round trip is a test rather than a runtime gate.
 
 ## 6. Reloading
 

@@ -1,8 +1,8 @@
 # Classes, Races, and Progression
 
-**Status:** reference manual for the Phase 2 domain model and the Phase 4
-character commands. Values come from `ROT1_4Src/src/merc.h`, `const.c`,
-`class.c`, `skills.c`, and `update.c`.
+**Status:** Reference. Values come from `ROT1_4Src/src/merc.h`, `const.c`,
+`class.c`, `skills.c`, and `update.c`, and were checked against the port on
+2026-11-04.
 
 ## 1. Constants
 
@@ -52,9 +52,8 @@ Two tables describe a race:
 
 `RaceTable` ports the nineteen playable entries in source order, so the index is
 the value `char_data.race` stores. Each carries its who-name, point cost, size,
-`StartingStats`, `MaxStats`, and the five flag vectors. Still missing: the
-per-class experience multipliers and the bonus skill groups, which wait on the
-experience and skill systems.
+`StartingStats`, `MaxStats`, the five flag vectors, its per-class experience
+multiplier, and its bonus skill groups.
 
 Modern mobiles OR the race bits into their own vectors. `#MOBOLD` records copy
 `off`, `imm`, `res`, `vuln`, `form`, and `parts` but not `act`, `aff`, or
@@ -111,10 +110,10 @@ experience or the level reaches `LEVEL_HERO`. Each level grants gains once.
 `Compute` returns the numbers, `Apply` adds them to the three maxima and leaves
 the current values alone, which is what the C code does, then grants the level's
 `wis_app` practices and its single training session. Both take an injected
-`Random`, so tests seed it. Steps 1, 8, and 9 are deferred: there is no played
-time, no separate permanent pools, and no equipment to recompute. Step 2 is the
-caller's job, and every caller sets the title through
-`CharacterCreation.TitleFor`.
+`Random`, so tests seed it. Step 1 is `PlayerClock`, step 2 is the caller's job,
+step 8 has no counterpart because the port keeps one maximum per vital, and step
+9 rebuilds clan armour through the same wear path. Every caller sets the title
+through `CharacterCreation.TitleFor`.
 
 The gain message lives in `LevelUps`, the message half of `gain_exp`. Every caller of
 `Experience.Grant` passes the result to `LevelUps.Announce`, which writes
@@ -129,9 +128,9 @@ printing it, so the totals on the right of each slash are that level's, not the 
 The source can only produce this through one enormous `gain_exp` award, since it saves on each
 level and the loop is bounded by the threshold arithmetic.
 
-Deferred with the messages: the wiznet line to the immortals, the `last_level` played-time
-stamp, the separate permanent pools, and the clan armour armour-class recompute, which only
-matters once clan armour scales with the wearer's level.
+`last_level` is stamped from played time, the wiznet line reaches the immortals
+through `LevelUps.Announce`, and clan armour is rebuilt on every level gain. The
+port keeps one maximum per vital, so there is no separate permanent pool.
 
 Attributes come from `Character.GetCurrentStat`, the `get_curr_stat` port:
 `perm_stat + mod_stat`, floored at 3 and capped at the race maximum plus four,
@@ -156,8 +155,9 @@ The original section follows, with the C ordering intact.
 8. Update permanent maxima (`perm_hit`, `perm_mana`, `perm_move`).
 9. Recompute clan equipment AC for the new level.
 
-The gains are added to both current and permanent maxima. Experience loss is
-clamped at one level's cost and does not lower the character's level.
+The gains are added to the three maxima. Current vitals are left alone, as in
+the C code, so a level-up raises the ceiling and not the pool. Experience loss
+is clamped at one level's cost and does not lower the character's level.
 
 ## 6. Skills and practices
 

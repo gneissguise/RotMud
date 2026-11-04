@@ -1,8 +1,9 @@
 # WebSocket Protocol
 
-**Status:** implemented contract for milestones 3.1 to 3.6. The `/ws` endpoint,
-control messages, login flow, outbound writer, origin allowlist, and heartbeat
-are live; the browser client follows in 8.2 to 8.4.
+**Status:** Reference. The `/ws` endpoint, control messages, login flow,
+outbound writer, origin allowlist, heartbeat, and browser client are live. This
+page is the canonical wire contract; the client page links here. Checked against
+the port on 2026-11-04.
 
 The transport replaces Telnet with WebSocket over Kestrel. The browser client
 renders with xterm.js. There is no Telnet negotiation, no IAC byte stream, and

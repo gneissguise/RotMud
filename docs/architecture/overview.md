@@ -1,10 +1,8 @@
 # System Topology
 
-**Status:** implemented through Phase 3. The domain model, world assembly, the
-pulse loop, the per-connection mailbox, and the WebSocket transport are in place;
-the command table lands in Phase 4.
-Sections that describe the interpreter, scripts, persistence, and the browser
-client are still target design.
+**Status:** Reference. The domain model, world assembly, pulse loop, mailbox,
+transport, command table, persistence, scripting, REPL, and browser client are
+all implemented; checked against the port on 2026-11-04.
 
 ## The core constraint
 
@@ -213,7 +211,7 @@ behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
 
 ## Where the code lives
 
-| Responsibility | Project | Planned path |
+| Responsibility | Project | Path |
 | --- | --- | --- |
 | Pulse constants, world, entities | `RotMud.Core` | `Domain/` |
 | Area lexing and loading | `RotMud.IO` | `Lexing/`, `Area/` |

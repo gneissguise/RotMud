@@ -1,10 +1,10 @@
 # ANSI and Prompt Reference
 
-**Status:** implemented. `src/RotMud.IO/Ansi/AnsiParser.cs` landed early as
-milestone 3.5, and `src/RotMud.Server/Net/PromptWriter.cs` as milestone 3.3.
-Behavior is taken from `send_to_char`, `colour`, `write_to_buffer`, and
-`bust_a_prompt` in `ROT1_4Src/src/comm.c` and the `C_*` constants in
-`ROT1_4Src/src/merc.h`.
+**Status:** Reference. `src/RotMud.IO/Ansi/AnsiParser.cs` and
+`src/RotMud.Server/Net/PromptWriter.cs` implement it. Behaviour is taken from
+`send_to_char`, `colour`, `write_to_buffer`, and `bust_a_prompt` in
+`ROT1_4Src/src/comm.c` and the `C_*` constants in `ROT1_4Src/src/merc.h`.
+Checked against the port on 2026-11-04.
 
 ## 1. When the transform runs
 
@@ -142,9 +142,10 @@ Source notes on the three tokens that are less obvious than they look:
   `%o` last wrote for `%O` and `%R`, while an immortal outside an editor gets the
   empty string `olc_ed_name` and `olc_ed_vnum` return.
 
-Port note: `%O` and `%R` report nothing for an immortal until the descriptor
-carries OLC editor state (Phase 4.6); outside an editor that is exactly what the
-source prints, because both functions return an empty string.
+Port note: `%O` and `%R` read the open editor state, so they report the editor
+name and the record's vnum for a builder inside `aedit`, `redit`, `oedit`,
+`medit`, or `mpedit`. Outside an editor both print the empty string, which is
+exactly what the source returns.
 
 ## 5. Default prompt and gating
 

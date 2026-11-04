@@ -1,10 +1,10 @@
 # Browser Terminal Client
 
-**Status:** design contract for Phase 8, implemented. The transport is live, `wwwroot`
-serves the shell (8.1) with the emulator mounted in it (8.2), `terminal.js` speaks
-the wire protocol and owns the line editor (8.3), and a password is hidden
-while it is typed (8.4). The wire contract is in
-[the WebSocket protocol](../protocol/websocket.md).
+**Status:** Reference. `wwwroot` serves the shell with the xterm.js emulator
+mounted in it, `terminal.js` speaks the wire protocol and owns the line editor,
+and a password is hidden while it is typed. The wire contract is in
+[the WebSocket protocol](../protocol/websocket.md). Checked against the port on
+2026-11-04.
 
 ## 1. Stack
 
@@ -172,7 +172,7 @@ Map close codes:
 
 ## 10. File layout and tests
 
-Planned files:
+Files:
 
 ```
 src/RotMud.Server/wwwroot/index.html

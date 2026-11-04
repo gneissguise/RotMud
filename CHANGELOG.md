@@ -1437,6 +1437,33 @@ its line break, so the first object below it was printed on the same line.
   with a thirty-second timeout, and a refusal is logged with the peer, the name, and the attempt
   number, never with the password.
 
+### Changed
+
+- The reference set describes the shipped engine again. Every page in `docs/` now opens with a
+  status line naming what it covers and the date it was checked, and the seven stale "Phase N"
+  status paragraphs are gone: `README.md`, `docs/architecture/overview.md`,
+  `docs/operations/runbook.md`, `docs/protocol/websocket.md`, `docs/development/testing.md`,
+  `docs/systems/engine-mechanics.md`, and `docs/reference/commands.md`. The runbook no longer
+  calls the browser client a placeholder, and `docs/persistence/save-path.md` no longer says the
+  object system is unimplemented or that creation has no skill, group, or equipment handouts.
+- Contradictions that survived several audits are resolved. `docs/architecture/security.md` now
+  states the real rule, that an unused name starts creation and answers `New character.`, instead
+  of claiming no account existence is revealed. `docs/GLOSSARY.md` defines link-dead as a ROT
+  behaviour the port does not have. `docs/systems/progression.md` no longer says race multipliers
+  and bonus groups are missing, and says the maxima alone are raised on a level rather than both
+  maxima and current values. `CONTRIBUTING.md` gives `PULSE_TICK` as 240.
+- Closed deferrals are removed rather than left as noise. The per-verb notes in
+  `docs/reference/commands.md` describe the implemented social reply, the clan column, the score
+  tail, the pit refusal, the bribe trigger, the wield skill line, the two-handed ladder, the
+  murder yell, `cast 'transport'`, the forget list, the tell hold, and the pet lifecycle, and the
+  "Deferred in combat" block in `docs/systems/engine-mechanics.md` is gone because every item in
+  it shipped.
+- `docs/quickstart.md` is new: build, run, connect, log in, play, and open the REPL, with
+  transcripts copied from a real session on 2026-11-04. `docs/development/documentation.md` is
+  new: the status-line rule, the show-then-tell rule, the punctuation rule, and the pre-commit
+  checklist. `docs/README.md` indexes both and its status taxonomy now matches what pages
+  actually carry.
+
 ## [0.1.0] - 2026-10-25
 
 Initial build of the engine, recorded in one release because no public version
@@ -4557,3 +4584,20 @@ low scores in the scan were checked and are deliberate: the OLC editors' securit
 Spanish in the original and English here, and `memory` and `dump` report the managed heap
 instead of the original's allocator pools, because there is no pool to count. Verified: the
 suite at 3877.
+
+2026-11-04: [Modified] - Documentation accuracy pass, phase one. Every page in `docs/` was
+diffed against the port and the C source. Seven stale status paragraphs claimed the project was
+mid-Phase 4 or waiting on scripting, the REPL, or the browser client, when Phases 1 to 8 are
+complete and only optional 0.9 is open, so each now carries a Reference or Operator guide line
+with the date it was checked. Four contradictions are resolved: `security.md` claimed account
+existence was never revealed while the login answers `New character.` for a free name, the
+glossary described a link-dead window the port does not have, `progression.md` said race
+multipliers and bonus groups were missing and that a level raises current and maximum vitals
+(only the maxima move), and `save-path.md` said objects were not persisted and that creation had
+no skill, group, or equipment handouts. `CONTRIBUTING.md` gave `PULSE_TICK` as 120 where
+`PulseConstants` uses 240. Eighteen closed "Deferred" notes were removed from the command and
+combat pages, `area-file-spec.md` no longer claims the corpus load order comes from the
+`startup` script, and OLC's validation section now describes the loader rules it was already
+listing. Two pages are new: `docs/quickstart.md`, built from a live session and a live REPL
+session, and `docs/development/documentation.md`, the style rules for keeping this from
+drifting again. Verified: `dotnet build RotMud.slnx` clean.

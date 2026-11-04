@@ -1,8 +1,8 @@
 # Area File Specification
 
-**Status:** reference manual for the format read by
-`src/RotMud.IO/Area/AreaLoader.cs` (milestone 1.5) through
-`src/RotMud.IO/Lexing/AreaSpanLexer.cs` (milestone 1.1).
+**Status:** Reference. Describes the format read by
+`src/RotMud.IO/Area/AreaLoader.cs` through
+`src/RotMud.IO/Lexing/AreaSpanLexer.cs`. Checked against the port on 2026-11-04.
 
 The files under `ROT1_4Src/area/` are read exactly as shipped. The loader never
 rewrites them. All behavior below is taken from `ROT1_4Src/src/db.c`,
@@ -59,8 +59,9 @@ with `$` ends the file.
 | `#SPECIALS` | `load_specials` | Special procedure bindings |
 
 Sections may appear in any order after the header, but records within a section
-must be complete. Files are read in `area.lst` order. `ROT1_4Src/area/startup`
-lists the files.
+must be complete. Files are read in the order `ROT1_4Src/area/area.lst` gives,
+which is the list the corpus probe loads, all 62 entries in order. The
+`startup` script beside it is a relaunch helper, not a load list.
 
 ## 3. Area headers
 
@@ -345,19 +346,27 @@ Triggers: `act`, `bribe`, `death`, `entry`, `fight`, `give`, `greet`, `grall`,
 `phrase` is a substring for speech and act triggers, a percentage for `random`
 and `hpcnt`, and a minimum amount for `bribe`.
 
-## 11. `#HELPS`, `#SHOPS`, `#SOCIALS`, `#SPECIALS`
+## 11. Help, shop, social, and special sections
+
+### `#HELPS`
 
 `#HELPS` records are `<level> <keyword~> <text~>`. The section ends when the
 keyword string begins with `$`; the text is not read for that record.
+
+### `#SHOPS`
 
 `#SHOPS` records are `<keeper vnum> <buy type x5> <profit buy> <profit sell>
 <open hour> <close hour>`. Keeper vnum 0 ends the section. Each buy type is a
 numeric item type.
 
+### `#SPECIALS`
+
 `#SPECIALS` records are `M <mobile vnum> <procedure name>`; `S` ends the
 section and `*` starts a comment line. The name is matched as a prefix against
 the `spec_table` rows, so `spec_breath_` resolves to `spec_breath_any`; the port
 does this once at load time and stamps a `SpecFun` on the mobile prototype.
+
+### `#SOCIALS`
 
 `#SOCIALS` records begin with a name token; any remaining text on that line is
 ignored. Eight lines follow, each of which may be `$` for no message:
@@ -395,7 +404,7 @@ same order the C `social_table` fills in.
 ## 13. ROM 2.4 normalization
 
 Vintage ROM area files use the same letter encoding but a different semantic
-table in places. The normalizer (`Rom24Normalizer`, milestone 1.6) detects the
+table in places. The normalizer (`Rom24Normalizer`) detects the
 flavor and applies these rules:
 
 1. **Flavor detection.** A legacy `#AREA` header starts with a format string.

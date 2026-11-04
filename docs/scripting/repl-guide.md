@@ -1,10 +1,10 @@
 # Admin REPL and Debugging Guide
 
-**Status:** operator guide for the live C# REPL, current through milestone 7.6.
-Everything it describes is in: the session and its globals (7.1), the loopback
-listener (7.2), the in-game `eval` command (7.3), the thread-safety review (7.4),
-the credential gate (7.5), and the development `admin` account with its `.env`
-reader (7.6). Nothing in `ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so
+**Status:** Operator guide for the live C# REPL. Everything it describes is in:
+the session and its globals, the loopback listener, the in-game `eval` command,
+the thread-safety review, the credential gate, and the development `admin`
+account with its `.env` reader. Checked against the port on 2026-11-04. Nothing
+in `ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so
 the REPL is a port addition rather than a port, and the contract below is the
 design rather than a citation.
 

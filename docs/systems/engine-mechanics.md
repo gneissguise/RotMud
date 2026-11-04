@@ -1,9 +1,8 @@
 # Engine Mechanics
 
-**Status:** reference manual for `src/RotMud.Core/Domain/` and the combat and
-update paths. The Phase 2 value types and entity graph are in place; the combat,
-regeneration, and reset routines described here arrive in later phases. Values
-come from `ROT1_4Src/src/merc.h`, `fight.c`, `update.c`, and `db.c`.
+**Status:** Reference. Every rule on this page is implemented in the port.
+Values come from `ROT1_4Src/src/merc.h`, `fight.c`, `update.c`, and `db.c`, and
+were checked against the port on 2026-11-04.
 
 This document covers the rules the engine executes. The file formats that feed
 those rules are in [the area specification](../formats/area-file-spec.md).
@@ -296,16 +295,6 @@ One quest rule sits outside combat. `can_quest` refuses a second quest item to a
 already carries one, which is `get`'s guard rather than a fight rule: the check is on the item
 being taken and on what the taker carries, and a mobile forced to run `get` has no descriptor so
 the source lets it through.
-
-### Deferred in combat
-
-- The weight drop `affect_modify` performs when a strength affect changes under a wielded
-  weapon.
-- The food-to-trash conversion of a body part cut from something inedible, which needs a
-  per-instance item type.
-- The acid and poison effects, which nothing calls yet: the poison proc applies its affect
-  directly, as the source does.
-- MobProg triggers on a fight, on a kill, and on death; and wiznet.
 
 ### Death, the body, and the money
 

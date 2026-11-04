@@ -1,7 +1,8 @@
 # Testing and Benchmarking
 
-**Status:** reference manual with the test layers in use. Phase 2 closed with 383
-xUnit tests, all deterministic and wall-clock free.
+**Status:** Reference. The suite covers ingestion, the engine, commands,
+persistence, transport, and the static site, and it is deterministic and
+wall-clock free. Checked against the port on 2026-11-04.
 
 ## 1. Projects and packages
 
@@ -13,7 +14,7 @@ xUnit tests, all deterministic and wall-clock free.
 | Coverage | `coverlet.collector` 6.0.4 |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test project | `tests/RotMud.Tests` |
-| References | Core, IO, Scripting, Server (`Commands` added in Phase 4) |
+| References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
 ## 2. Running tests
@@ -711,8 +712,8 @@ Milestone 1.7 is implemented by `AreaLoaderFullCorpusTests`:
 
 Exit target resolution and the `ROOM_NO_MOB` fixup are covered by
 `WorldAssemblerTests`, which assembles the same corpus through
-`AreaCorpusLoader` and `WorldAssembler`. MobProg delegate binding remains with
-Phase 5.6.
+`AreaCorpusLoader` and `WorldAssembler`. MobProg delegate binding is covered by
+`MobProgTriggerTests` and `MobProgRuntimeTests`.
 
 Run it with:
 
@@ -752,8 +753,8 @@ When no arguments are passed it injects `--filter *`, because the switcher
 otherwise prompts.
 
 `WordScanBenchmarks` is a scaffold benchmark. It compares a span word scan with
-`string.Split` and must report 0 B allocated on the span path. It is replaced by
-real lexer and dice benchmarks in Phase 1.
+`string.Split` and must report 0 B allocated on the span path. The real lexer
+and dice benchmarks live beside it in the same project.
 
 Benchmark rules:
 
@@ -768,7 +769,8 @@ Benchmark rules:
 
 ## 8. Continuous integration
 
-Milestone 0.9 is still open. The intended workflow on push and pull request:
+Milestone 0.9 is still open, so CI is a documented intent rather than a running
+workflow. The workflow to add on push and pull request:
 
 1. `dotnet restore`
 2. `dotnet build RotMud.slnx -c Release`

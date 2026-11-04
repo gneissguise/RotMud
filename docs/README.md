@@ -1,34 +1,43 @@
 # RotMud Reference Documentation
 
 Deep-dive manuals for the RotMud engine. They record two things: the behavior of
-the ROT 1.4 source under `ROT1_4Src/`, and the target design of the C# port.
-They are reference material, not tutorials. Start with the repository
-`README.md` for build steps and `ROADMAP.md` for implementation status.
+the ROT 1.4 source under `ROT1_4Src/`, and how the C# port implements it. Start
+with [the quickstart](quickstart.md) to get a server running, then come back
+here for the area you are working on. The repository `README.md` has the build
+steps and `ROADMAP.md` has the milestone state.
 
 ## Document status
 
-Every document opens with a **Status** line using one of these labels:
+Every document opens with a **Status** line: one of the labels below, then one
+sentence saying what the page covers, then the date it was last checked against
+the port.
 
 | Label | Meaning |
 | --- | --- |
-| Design contract | The target behavior. The code may not exist yet. |
 | Reference | Verified behavior of the C source or an implemented module. Includes the format, command, and glossary references. |
 | Operator guide | Instructions for running or administering the server. |
+| Design contract | The target behavior for work not yet built. The code does not exist yet. |
 | Living document | The repository `README.md`, `ROADMAP.md`, and `CHANGELOG.md`, updated with every change. |
 
-Design contracts are still binding. When implementation and a design contract
-disagree, either the code or the document must be corrected in the same change.
+When the code and a page disagree, the code wins and the page is corrected in
+the same change. There are no design contracts at the moment, because every
+phase is implemented.
 
 ## Reading paths
 
 | Goal | Order |
 | --- | --- |
+| Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
 | Understand the engine | [Topology](architecture/overview.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
 | Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md) |
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
+| Write documentation | [Documentation style](development/documentation.md) |
+
+New here? [The quickstart](quickstart.md) is five minutes from a clone to a
+fight, a shop, and a live C# session.
 
 ## Architecture
 
@@ -82,10 +91,14 @@ disagree, either the code or the document must be corrected in the same change.
 
 ## Operations and development
 
+- [Quickstart](quickstart.md): build, run, connect, and play in five minutes,
+  with real transcripts of a game session and a REPL session.
 - [Operations runbook](operations/runbook.md): build, ports, configuration,
   startup, shutdown, health checks, backups, and incident procedures.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
+- [Documentation style](development/documentation.md): status lines, voice,
+  example rules, and the checks to run before committing a doc change.
 
 ## Client
 
@@ -128,7 +141,7 @@ disagree, either the code or the document must be corrected in the same change.
   is already established in the same section.
 - Use "hit points" in prose, and `Hit` or `MaxHit` for domain fields.
 - Write plain punctuation. No em dashes or en dashes.
-- The reference set was last checked against `ROT1_4Src/` on 2026-10-24.
+- The reference set was last checked against `ROT1_4Src/` and the port on 2026-11-04.
 
 ## Maintenance
 

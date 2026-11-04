@@ -1,7 +1,8 @@
 # Bitvectors and Flags
 
-**Status:** reference manual for `src/RotMud.Core/Flags/` (milestones 1.3 and
-1.4) and `src/RotMud.IO/Lexing/AreaSpanLexer.ReadFlag` (milestone 1.1).
+**Status:** Reference. Describes `src/RotMud.Core/Flags/` and
+`src/RotMud.IO/Lexing/AreaSpanLexer.ReadFlag`. Checked against the port on
+2026-11-04.
 
 ROT stores every flag set as a bitvector. The file format writes letters, one
 character per bit. The port stores `ulong` and exposes each set as a distinct

@@ -35,7 +35,7 @@ The world has a single-threaded authority. Only the pulse step mutates
 `MudWorld`.
 
 - The loop is driven by `PeriodicTimer` at 4 pulses per second (250 ms).
-- Pulse phases: `PULSE_VIOLENCE` (12), `PULSE_MOBILE` (16), `PULSE_TICK` (120).
+- Pulse phases: `PULSE_VIOLENCE` (12), `PULSE_MOBILE` (16), `PULSE_TICK` (240).
 - Network readers, WebSocket handlers, background workers, and the REPL must
   never mutate characters, rooms, or objects directly.
 - Cross-thread work is marshalled into the pulse step:

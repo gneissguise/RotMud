@@ -1,14 +1,11 @@
 # MobProgs and the Roslyn Pipeline
 
-**Status:** design contract for `src/RotMud.Scripting/MobProg/` and
-`src/RotMud.Commands/MobCmds/` (milestones 5.1 to 5.8). `ProgContext` (5.1),
-`MobProgParser` (5.2), `MobProgTranspiler` (5.3), `MobProgCompiler` (5.4), the
-collectible load context (5.5), the per-area `MobProgSet` (5.6), the statement
-library with the mob interpreter and the program editor (5.7), and the triggers
-with the host-side library (5.8) are in. A program now runs: `MobProgRuntime`
-answers the generated code's checks and commands, `MobProgramText` resolves its
-`$` tokens, `mob`, `mpstat`, `mpdump`, and `mpedit` are bound rows, and
-`RotMud.Commands.MobProg.Triggers` fires the bindings the world actually raises.
+**Status:** Reference. The pipeline is implemented in
+`src/RotMud.Scripting/MobProg/` and `src/RotMud.Commands/MobCmds/`. A program now
+runs: `MobProgRuntime` answers the generated code's checks and commands,
+`MobProgramText` resolves its `$` tokens, `mob`, `mpstat`, `mpdump`, and `mpedit`
+are bound rows, and `RotMud.Commands.MobProg.Triggers` fires the bindings the
+world actually raises. Checked against the port on 2026-11-04.
 
 MobProgs are the legacy scripting layer shipped in `#MOBPROGS` blocks. The port
 never interprets them line by line at runtime. It parses each block once,
@@ -400,8 +397,8 @@ Failures never take down the loop.
   (`Character`), the character the program acts on (`Victim`), the room the
   mobile started in (`Room`), the trigger's raw argument text (`Argument`), the
   gameplay generator (`Generator`), and the `Runtime` seam. The statement
-  library that turns that state into output and world changes is section 6's
-  sibling work, not the record's.
+  library that turns that state into output and world changes is section 9's
+  subject, not the record's.
 - Delegates are synchronous and return `void`. They cannot spawn tasks, await,
   or capture the context beyond the call.
 - All commands emitted by a program go through the same interpreter and output

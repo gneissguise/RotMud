@@ -8,13 +8,10 @@ with a high-throughput, zero-allocation .NET engine.
 
 ## Status
 
-Phases 0 to 4 are complete, and Phase 6 is in place: area ingestion, the core
-domain model, world assembly, the deterministic pulse loop with its
-per-connection mailbox, the WebSocket transport with the login flow, the ordered
-command dispatcher with `look`, `say`, movement, socials, `help`, `quit`, and
-`save`, and SQLite character persistence behind Argon2id credentials. Scripting,
-the REPL, and the browser client are next; see the [roadmap](ROADMAP.md) for the
-current phase.
+Playable and complete through Phase 8. Area ingestion, the engine, the WebSocket
+transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
+and SQLite persistence are in place. The only open item is optional milestone
+0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone ledger.
 
 ## Project documents
 
