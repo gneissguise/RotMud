@@ -1319,6 +1319,16 @@ its line break, so the first object below it was printed on the same line.
   can ship its own copy of `content/licensing.are` instead of the repository's. The default is the
   path the server always used.
 
+### Changed
+
+- The file log sink is off unless an operator asks for it. The terminal was never the only sink, so
+  an image that mounted only the database still wrote `logs/rotmud.log` under its content root.
+  `Logging:File:Enabled` now defaults to `false`, in `FileLogOptions` and in `appsettings.json`, and
+  the process writes exactly one path: the SQLite database with its `-wal` and `-shm` files. The
+  sink is still there for a console session that wants the record after the terminal has scrolled:
+  set `Logging:File:Enabled=true`, and a container points `Logging:File:Path` at a mounted volume.
+  Nothing else about it changed, including the level floor and the flush on every line.
+
 ### Security
 
 - The loopback C# session is no longer open to any local process. Reaching the port is not
@@ -4099,3 +4109,25 @@ are skipped on Windows, where the ACLs do not express this cheaply, leaving the 
 carry the test there. Verified: `ReadOnlyCorpusTests` twice, three consecutive full runs at 3814
 passing, and a Python check that a 0400 file and a 0500 directory refuse an append and a create
 under the same scheme.
+2026-11-03: [Implemented] - Milestone 6.18, the database as the only writable path.
+`Logging:File:Enabled` defaulted to `true`, so a deployment that mounted only `RotMud:DatabasePath`
+still wrote `logs/rotmud.log` under its content root and needed a second writable directory nobody
+had chosen. The sink is now off by default in both places the default lives, `FileLogOptions.Enabled`
+and `appsettings.json`, and stays fully supported: `Logging:File:Enabled=true` brings it back, its
+level floor and per-line flush are untouched, and its writer, provider, and four writer tests are
+unchanged. `appsettings.Development.json` needed no edit because it never set `Logging:File`, so the
+same default reaches every environment. `FileLoggerTests` gained two host-level cases over the real
+pipeline with no areas: with no `Logging:File:Enabled` key the resolved option is `false`, no file
+appears at the configured path, and not even its directory is created, because
+`Program.BuildFileLogger` returns `NullLoggerProvider` before a provider exists; with an explicit
+`true` the line lands in the file. Its four writer cases now construct their options with
+`Enabled = true`, so none of them reads as though the provider checked the switch itself. The
+runbook and the architecture overview record the rule and what a container mounts: the database with
+its WAL and shared-memory files, with the corpus, the licence help file, and the songs baked into the
+image and opened read-only, and a wanted log sink on a mounted volume. The phase-6 paragraph in
+`ROADMAP.md` that said the log keeps writing now says it does not, and phase 6 is complete. Verified:
+the six `FileLoggerTests`, the full suite at 3816, and a live server started with
+`ASPNETCORE_CONTENTROOT` pointed at an empty directory and no `Logging:File` override, whose
+`/healthz` reported 62 areas and 4072 rooms, whose content root held zero entries after a clean
+stop, and whose stdout carried the two boot phase lines, the world totals, and
+`Application is shutting down...`.

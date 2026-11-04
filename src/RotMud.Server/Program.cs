@@ -38,10 +38,12 @@ if (builder.Configuration["ADMIN_PASS"] is { Length: > 0 } adminPass
 // bound copy keeps one instance for the whole process.
 builder.Services.AddSingleton(sp => BindOptions(sp.GetRequiredService<IConfiguration>()));
 
-// Logging goes to the console (the framework default) and to a file beside it, so an operator
-// still has the shutdown trail after the terminal has scrolled. Both the provider and its level
-// are resolved through DI rather than at builder time, because a test host merges its own
-// configuration after CreateBuilder returns and must be able to switch the sink off.
+// Logging goes to the console, which is the only sink a container needs and the one its log driver
+// collects. The file sink is opt-in: an operator who wants the shutdown trail after the terminal
+// has scrolled sets Logging:File:Enabled, and the process then writes exactly one extra path. Both
+// the provider and its level are resolved through DI rather than at builder time, because a test
+// host merges its own configuration after CreateBuilder returns and must be able to switch the
+// sink either way.
 builder.Services.Configure<FileLogOptions>(builder.Configuration.GetSection(FileLogOptions.SectionName));
 builder.Services.AddSingleton<ILoggerProvider>(sp => BuildFileLogger(sp));
 

@@ -62,7 +62,7 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:Repl:LoginTimeout` | `00:00:30` | How long a connection may sit at the login prompts |
 | `RotMud:AdminPassword` | empty | Password of the development-only `admin` account; from `ADMIN_PASS` |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
-| `Logging:File:Enabled` | `true` | Write the log to a file as well as the console |
+| `Logging:File:Enabled` | `false` | Write the log to a file as well as the console; off so a container writes only its database |
 | `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
 | `Logging:File:Level` | `Information` | Floor for the file sink; category rules under `Logging:LogLevel` still apply |
 
@@ -200,9 +200,17 @@ blocking. Capture a stack dump before restarting if the process is still alive.
 
 ## 7. Logs
 
-- The console provider stays on. A second provider appends to `Logging:File:Path`, which is
-  `logs/rotmud.log` under the content root by default, so a stop leaves a record after the
-  terminal has scrolled. `Logging:File:Enabled` turns it off.
+- The console provider stays on and is the only sink by default. `Logging:File:Enabled` adds a
+  second provider that appends to `Logging:File:Path`, which is `logs/rotmud.log` under the content
+  root unless it is rooted, so a stop leaves a record after the terminal has scrolled. The key is
+  off in `appsettings.json` because that is what a container wants: the log driver already collects
+  stdout, and a file would be a second copy in a directory the operator did not choose.
+- A container therefore mounts exactly one writable path, the SQLite file at `RotMud:DatabasePath`
+  with its `-wal` and `-shm` partners. Everything else is baked into the image and opened read
+  only: the corpus at `RotMud:AreasDirectory`, the licence help at `RotMud:LicensingHelpPath`, and
+  the songs beside the corpus. `ReadOnlyCorpusTests` is the regression test for that promise. A sink
+  an operator does want in a container goes to a mounted volume: set `Logging:File:Enabled=true`
+  and point `Logging:File:Path` at it.
 - `Logging:File:Level` is a floor for the file sink alone, so a file at `Information` beside a
   console at `Warning` is a supported split. The category rules under `Logging:LogLevel`
   (`Microsoft.AspNetCore` is `Warning` by default) still narrow both sinks.

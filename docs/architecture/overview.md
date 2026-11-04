@@ -91,6 +91,17 @@ Characters are the one store outside both phases: a character is read when its s
 which is phase two applied per login. `GameLoop.RunAsync` then starts the pulse timer, and after
 that point nothing mutates the world except the pulse step.
 
+**What the process writes.**
+
+One path, the SQLite file at `RotMud:DatabasePath` with its `-wal` and `-shm` partners. Characters,
+area documents, the saved area order, notes, reports, the roster, and the ban list are all rows in
+it. Everything phase one reads is baked into the image and opened read only: the corpus, the licence
+help file, and the songs. The file log sink is the one other thing that could write, so it is off
+unless `Logging:File:Enabled` says otherwise, and the console is the log a container's driver
+collects. `ReadOnlyCorpusTests` holds the line: it runs a whole builder session against a corpus
+with its write permission removed and asserts every change is a row and every corpus file keeps its
+hash.
+
 ## Pulse schedule
 
 `PULSE_PER_SECOND` is 4, so one pulse is 250 ms. Phase lengths come from

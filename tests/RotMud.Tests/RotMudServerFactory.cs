@@ -60,7 +60,8 @@ public abstract class ProbeServerFactory : WebApplicationFactory<Program>
                 // A probe must never write a database into the repository.
                 ["RotMud:DatabasePath"] = _databasePath,
 
-                // Nor a log file, which would otherwise land beside the server project.
+                // The sink is off by default since 6.18; this keeps a probe that flips it on in one
+                // place from leaking a log file beside the server project.
                 ["Logging:File:Enabled"] = "false",
             };
 

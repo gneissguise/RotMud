@@ -6,16 +6,27 @@ namespace RotMud.Server.Logging;
 /// Settings for the file log sink, bound from <c>Logging:File</c>.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The sink writes beside the console rather than replacing it: the terminal is still the first
 /// place an operator looks at boot, and the file is what survives the scrollback.
+/// </para>
+/// <para>
+/// It is off by default. A deployment that mounts only <c>RotMud:DatabasePath</c> has exactly one
+/// writable path, and the log driver already collects stdout, so a file would be a second copy in
+/// a place the operator did not choose. A console session that wants the record after the terminal
+/// has scrolled sets <see cref="Enabled"/> explicitly.
+/// </para>
 /// </remarks>
 public sealed class FileLogOptions
 {
     /// <summary>Configuration section the options are bound from.</summary>
     public const string SectionName = "Logging:File";
 
-    /// <summary>Whether the sink writes at all.</summary>
-    public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// Whether the sink writes at all. Off unless an operator asks for it, because the console is
+    /// the one log a container already collects.
+    /// </summary>
+    public bool Enabled { get; set; }
 
     /// <summary>Log file path, relative to the content root unless it is rooted.</summary>
     public string Path { get; set; } = "logs/rotmud.log";
