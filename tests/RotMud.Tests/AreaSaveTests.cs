@@ -1,11 +1,14 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/olc_save.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.IO.Area;
+using RotMud.Server.Configuration;
+using RotMud.Server.Persistence;
 using Xunit;
 
 namespace RotMud.Tests;
@@ -299,6 +302,76 @@ public class AreaSaveTests
         f.Command("asave area");
 
         Assert.Equal("Area save failed: disk is full\n", f.Output);
+    }
+
+    [Fact]
+    public void Save_RefusesToWriteIntoTheReadOnlyCorpus()
+    {
+        using TempDirectory corpus = new();
+        string existing = Path.Combine(corpus.Path, "test.are");
+        File.WriteAllText(existing, "original");
+
+        AreaSaver saver = new(
+            corpus.Path,
+            Path.Combine(corpus.Path, "area.lst"),
+            corpus.Path,
+            NullLogger<AreaSaver>.Instance);
+
+        string? failure = saver.Save(BuildTestArea());
+        string? listFailure = saver.SaveList([BuildTestArea()]);
+
+        Assert.NotNull(failure);
+        Assert.Contains("read-only", failure!, StringComparison.Ordinal);
+        Assert.NotNull(listFailure);
+        Assert.Equal("original", File.ReadAllText(existing));
+        Assert.False(File.Exists(Path.Combine(corpus.Path, "area.lst")));
+    }
+
+    [Fact]
+    public void Save_RefusesACorpusTargetReachedThroughADotDotPath()
+    {
+        using TempDirectory root = new();
+        string corpus = Path.Combine(root.Path, "corpus");
+        Directory.CreateDirectory(corpus);
+
+        AreaSaver saver = new(
+            Path.Combine(corpus, "..", "corpus"),
+            Path.Combine(root.Path, "area.lst"),
+            corpus,
+            NullLogger<AreaSaver>.Instance);
+
+        Assert.NotNull(saver.Save(BuildTestArea()));
+        Assert.False(File.Exists(Path.Combine(corpus, "test.are")));
+    }
+
+    [Fact]
+    public void Save_WritesOutsideTheCorpusAndCreatesItsDirectory()
+    {
+        using TempDirectory root = new();
+        string corpus = Path.Combine(root.Path, "corpus");
+        Directory.CreateDirectory(corpus);
+        string write = Path.Combine(root.Path, "data", "areas");
+
+        AreaSaver saver = new(
+            write,
+            Path.Combine(write, "area.lst"),
+            corpus,
+            NullLogger<AreaSaver>.Instance);
+
+        Assert.Null(saver.Save(BuildTestArea()));
+        Assert.True(File.Exists(Path.Combine(write, "test.are")));
+        Assert.Null(saver.SaveList([BuildTestArea()]));
+        Assert.True(File.Exists(Path.Combine(write, "area.lst")));
+    }
+
+    [Fact]
+    public void Options_PointTheWriteTargetsOutsideTheCorpus()
+    {
+        ServerOptions options = new();
+
+        Assert.NotEqual(options.AreasDirectory, options.AreasWriteDirectory);
+        Assert.DoesNotContain("ROT1_4Src", options.AreasWriteDirectory, StringComparison.Ordinal);
+        Assert.DoesNotContain("ROT1_4Src", options.AreasWriteListPath, StringComparison.Ordinal);
     }
 
     /// <summary>Builds an area that touches every section the writer emits.</summary>

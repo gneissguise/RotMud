@@ -238,8 +238,13 @@ Port save design, as built in 4.9:
 4. The guard against a bad write is the test suite rather than runtime validation.
    `AreaSaveTests` loads all 62 files on the shipped `area.lst`, writes each one, reads the
    text back with the same loader, and compares every column of every record.
-5. Nothing writes into `ROT1_4Src/area/`. The shipped corpus is read only, and that
-   directory is where a builder would have to point the server deliberately.
+5. Nothing writes into `ROT1_4Src/area/`. The loader reads the corpus and `AreaSaver` writes
+   elsewhere: `RotMud:AreasWriteDirectory` (default `data/areas`) and
+   `RotMud:AreasWriteListPath` (default `data/areas/area.lst`) are the saver's keys, separate from
+   the loader's, and the saver refuses any resolved target that is the corpus directory or sits
+   under it. A deployment that points the write keys there anyway gets
+   `Area save refused: the area files are read-only.`, the refusal is logged at error level, and
+   the file is left alone.
 
 ## 5. Validation before save
 

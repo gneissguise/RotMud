@@ -29,6 +29,9 @@ BenchmarkDotNet.Artifacts/
 *.db-wal
 *.db-shm
 
+# Area files a builder saved (AreaSaver writes here, never into ROT1_4Src)
+data/areas/
+
 # Application log output (default Logging:File:Path is logs/ under the content root)
 logs/
 *.log

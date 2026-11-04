@@ -1282,6 +1282,15 @@ its line break, so the first object below it was printed on the same line.
   character goes to the school, a returning one to the room it saved in, and only when the world
   no longer holds that room does the ladder run, sending an immortal to the chat room (1200), an
   evil character to the evil temple (3365), and everybody else to the temple (3001).
+- `asave` wrote into the read-only corpus. The area loader and the area saver shared two options,
+  both of which default to `ROT1_4Src/area`, so `asave world` by an immortal would have rewritten
+  all 62 shipped files and `asave list` would have rewritten `area.lst`. The saver has its own
+  keys now, `RotMud:AreasWriteDirectory` (default `data/areas`) and
+  `RotMud:AreasWriteListPath`, and refuses any resolved target inside the corpus with
+  `Area save refused: the area files are read-only.`, logged at error level. It also reaches the
+  live server for the first time: `GameCommandExecutor` never passed the saver into the command
+  context, so `asave` had always answered `Area files are not available here.` whatever the
+  configuration said.
 
 ### Security
 
@@ -3955,3 +3964,33 @@ damaged the tree. The rest of the sweep found no other writer: `NoteRepository` 
 store are the whole set. `Program.BuildWorld` reads every world store from disk and never queries
 the database, so there is no second boot phase yet. No runtime behaviour changed in this entry; the
 work is planned as 6.13 to 6.17 and the suite is untouched.
+2026-11-03: [Fixed] - Milestone 6.13, the write guard, and the reason it mattered more than the
+audit said: `asave` had never reached a saver in a live server. `GameCommandExecutor` builds its own
+`CommandContext` for every dispatched line and passed the connection directory, the control surface,
+the ban list, the archive, and the scripts, but not `IAreaSaver`, so the live verb answered
+`Area files are not available here.` and `AreaSaveTests` could not see it because the fixture hands
+`areas:` to a context itself. The executor carries the saver now. With that fixed, the defect the
+audit named came into view: `Program` built the saver from `AreasDirectory` and `AreasListPath`,
+which default to `ROT1_4Src/area`, so `asave world` would have rewritten the corpus.
+`RotMud:AreasWriteDirectory` (`data/areas`) and `RotMud:AreasWriteListPath`
+(`data/areas/area.lst`) are separate keys, the saver compares the fully resolved target against the
+corpus root and refuses anything equal to it or under it, a sibling such as `area-old` stays
+writable, and a symlink into the corpus is deliberately not resolved. The refusal is a line the
+builder reads and an error-level log line, and the file is left alone. The saver also creates the
+directory it writes into, which the corpus target never needed, and `data/areas/` is ignored so a
+builder's saved copy stays out of `git status` until 6.14 moves it into the database. Verified live
+on a Development server: with the write keys pointed at the corpus the boot logged the refusal and
+`asave list` answered `Area save refused: the area files are read-only.` while `sha256sum -c`
+reported every corpus file unchanged; with the defaults the same command wrote
+`data/areas/area.lst`. Four new tests, suite at 3799.
+2026-11-03: [Architectural Decision] - The target deployment is a container, so the rule from the
+persistence-surface audit gets one more clause: the running image has exactly one writable path,
+the SQLite file at `RotMud:DatabasePath` with its WAL and shared-memory files. Everything else is
+baked into the image and opened read-only, which 6.14 to 6.17 deliver for the area documents, the
+boards, the reports, and the roster. Two things do not. The `data/areas` directory 6.13 introduced
+as a stopgap until the area documents reach the database is deleted by 6.14, with its `.gitignore`
+entry, because after that milestone no code path writes an area file. The file log sink defaults to
+`true`, so it writes under the content root even when nothing else does; milestone 6.18 defaults it
+off, and a deployment that cannot wait sets `Logging__File__Enabled=false` and reads stdout. The
+legacy import sources are read once and never written, so a container can mount `data/boards` (and
+`data/areas` before 6.14) read-only or bake them in.

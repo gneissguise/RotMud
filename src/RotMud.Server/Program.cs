@@ -90,15 +90,15 @@ builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
     sp.GetRequiredService<ServerOptions>().BoardsDirectory,
     LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 
-// asave writes the area it was asked to save and the startup listing beside it, so the saver
-// owns the same two paths the loader read at boot.
+// asave writes the area it was asked to save and the startup listing beside it. The loader reads
+// the corpus and the saver writes elsewhere, because ROT1_4Src is ground truth: AreaSaver refuses
+// any target inside the corpus even when a deployment points the write keys there.
+string repositoryRoot = LocateRepositoryRoot(builder.Environment.ContentRootPath);
+
 builder.Services.AddSingleton<IAreaSaver>(sp => new AreaSaver(
-    Resolve(
-        sp.GetRequiredService<ServerOptions>().AreasDirectory,
-        LocateRepositoryRoot(builder.Environment.ContentRootPath)),
-    Resolve(
-        sp.GetRequiredService<ServerOptions>().AreasListPath,
-        LocateRepositoryRoot(builder.Environment.ContentRootPath)),
+    Resolve(sp.GetRequiredService<ServerOptions>().AreasWriteDirectory, repositoryRoot),
+    Resolve(sp.GetRequiredService<ServerOptions>().AreasWriteListPath, repositoryRoot),
+    Resolve(sp.GetRequiredService<ServerOptions>().AreasDirectory, repositoryRoot),
     sp.GetRequiredService<ILoggerFactory>().CreateLogger<AreaSaver>()));
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
