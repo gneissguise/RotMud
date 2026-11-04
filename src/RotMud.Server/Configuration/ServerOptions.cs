@@ -42,6 +42,13 @@ public sealed class ServerOptions
     public string DatabasePath { get; set; } = "data/rotmud.db";
 
     /// <summary>
+    /// Directory holding the ordered migration scripts, read once at boot to bring the database up to
+    /// the version this build ships. Read only: the process never writes a script. Relative paths
+    /// resolve against the repository root.
+    /// </summary>
+    public string MigrationsDirectory { get; set; } = "migrations";
+
+    /// <summary>
     /// Directory the legacy board and roster files are read from, once, when their tables are
     /// still empty. Nothing writes there: the boards live in the database. Relative paths resolve
     /// against the repository root.

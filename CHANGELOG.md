@@ -1331,6 +1331,21 @@ its line break, so the first object below it was printed on the same line.
   naming a write API are the log sink and `SqliteDatabase`, which creates the directory its own file
   lives in. It is the static half of the one-writable-path rule: `ReadOnlyCorpusTests` proves the
   paths a session reaches, and this proves the ones it does not.
+- The database schema is versioned scripts rather than a C# string. A brand new database is an
+  empty file, and the boot replays `migrations/<NNNN>_<name>/{up,down}.sql` in numeric order,
+  recording each version in a `schema_migrations` ledger with the SHA-256 of the statement that ran
+  and mirroring the newest version into `PRAGMA user_version`. `SqliteDatabase` holds no DDL at
+  all, `RotMud:MigrationsDirectory` names the directory (read only, baked into the image), and a
+  database that predates the ledger is credited with version 1 by replaying the baseline, which is
+  idempotent on purpose.
+- The migration runner refuses rather than repairs. A checksum that no longer matches means an
+  applied script was edited, so the boot stops and says both hashes; a ledger that is not a prefix
+  of the scripts means the file was migrated by a newer build, so the boot stops and says which
+  version it found. Each script runs in one `BEGIN IMMEDIATE` transaction with its ledger row
+  inside it, so a statement that fails rolls the whole version back and leaves the file where it
+  was.
+- `migrations/README.md` documents the format: both files required, numeric ordering, one concern
+  per version, never edit an applied script, and how to get a fresh database in one command.
 
 ### Changed
 
@@ -4226,3 +4241,34 @@ it: the runbook makes rotating or deleting those accounts the first step of a re
 warns while the seeded staff row has never been saved, which `schema_migrations.applied_at` makes
 checkable without knowing the password. `SaveDataMigrator` is untouched and stays the other kind of
 version: one character document, migrated per row at login.
+2026-11-03: [Implemented] - Milestone 6.19, the migration ledger and the runner. The schema was a
+`const string SchemaScript` full of `CREATE TABLE IF NOT EXISTS` that `Initialize` ran on every boot
+and stamped into `PRAGMA user_version`, which meant one shape or none, no history, and no way back.
+It is now `migrations/0001_initial_schema/up.sql` plus `down.sql`, applied by `MigrationRunner`
+through a `MigrationCatalog` in ascending numeric order, with each version recorded in
+`schema_migrations(version, name, checksum, applied_at)` inside the same `BEGIN IMMEDIATE`
+transaction that ran it, and `PRAGMA user_version` moved to it. `SqliteDatabase` creates the
+directory, sets WAL, and calls the runner; it holds no DDL. `RotMud:MigrationsDirectory` (default
+`migrations`) resolves like the corpus, and the scripts are read-only inputs. Four corrections to
+the plan. The baseline had to land here rather than in 6.21, because a runner with nothing to apply
+leaves a fresh file shapeless and `Initialize` could not stop creating tables; 6.21 now owns
+adoption by comparison and the proof that the baseline equals the retired constant. Adoption already
+works, by accident worth understanding: every statement in the baseline is `IF NOT EXISTS`, so
+replaying it over a database that predates the ledger credits that database with version 1 without
+touching a row, which is safe for the shape this repository has and unsafe for any other, because a
+table missing a column would be credited rather than repaired. The newer-build refusal keys on the
+ledger, not on `user_version`, since the legacy stamp is 4 and the baseline is 1 and comparing those
+would refuse every database that exists; the ledger is checked as a prefix of the scripts, which
+catches an unknown version, a gap, and a newer build in one rule. And the parameterless
+`Initialize()` applies `MigrationCatalog.Shipped`, which walks up from the binaries for
+`migrations/`, because about three hundred fixtures build a `TempDatabase` and none should have to
+learn a path. `SqliteDatabase.SchemaVersion` is gone with the constant, and `SqliteDatabaseTests`
+asserts the newest shipped version and the ledger row count instead. Verified: twelve
+`MigrationRunnerTests` (order, idempotence, a failing script rolled back to the previous version, an
+edited script refused by checksum, a newer build refused, numeric ordering with 1, 2, and 10,
+duplicate and malformed directories refused, a version inserted behind the ledger refused, the
+shipped set creating all seven tables, and adoption of a v4 file), the suite at 3831, and live
+boots: a fresh file logged `Applied migration 0001_initial_schema.` and `Character store ready at
+... (schema 1, 1 migrations applied).`, the second boot logged `(schema 1, 0 migrations applied)`,
+and a copy of the real v4 database logged the same single apply with `user_version` moving from 4 to
+1 and all three characters still readable.

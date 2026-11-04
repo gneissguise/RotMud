@@ -3,6 +3,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Money;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
+using RotMud.Server.Persistence.Migrations;
 
 namespace RotMud.Tests;
 
@@ -34,14 +35,26 @@ public class SqliteDatabaseTests
     }
 
     [Fact]
-    public void Initialize_RecordsTheSchemaVersion()
+    public void Initialize_RecordsTheNewestShippedVersion()
     {
         using TempDatabase temp = new();
         using SqliteConnection connection = temp.Database.Open();
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version;";
 
-        Assert.Equal((long)SqliteDatabase.SchemaVersion, command.ExecuteScalar());
+        // The stamp is a mirror of the ledger, so the newest script is what it has to agree with.
+        Assert.Equal((long)MigrationCatalog.Shipped.NewestVersion, command.ExecuteScalar());
+    }
+
+    [Fact]
+    public void Initialize_RecordsTheLedger()
+    {
+        using TempDatabase temp = new();
+        using SqliteConnection connection = temp.Database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM schema_migrations;";
+
+        Assert.Equal((long)MigrationCatalog.Shipped.Scripts.Count, command.ExecuteScalar());
     }
 
     [Fact]

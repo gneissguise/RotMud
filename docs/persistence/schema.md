@@ -6,7 +6,9 @@
 
 | Piece | Type | Job |
 | --- | --- | --- |
-| `SqliteDatabase` | `RotMud.Server.Persistence` | Connection string, WAL pragmas, schema, `PRAGMA user_version` |
+| `SqliteDatabase` | `RotMud.Server.Persistence` | Connection string, WAL and connection pragmas, and the call that applies the migrations |
+| `MigrationRunner` | `RotMud.Server.Persistence.Migrations` | Applies the ordered scripts in `migrations/` and records each one in `schema_migrations` |
+| `MigrationLedger` | `RotMud.Server.Persistence.Migrations` | The `schema_migrations` table: what ran, when, and against which checksum |
 | `CharacterRepository` | `RotMud.Server.Persistence` | `LoadAsync`, `LoadPasswordHashAsync`, `CreateAsync`, `SaveAsync`, `CountAsync` |
 | `CharacterSaver` | `RotMud.Server.Persistence` | Snapshots a character on the pulse thread into a bounded queue |
 | `CharacterSaveWorker` | `RotMud.Server.Persistence` | Drains the queue and writes, one row at a time, off the loop |
@@ -53,6 +55,13 @@ Notes:
 - `busy_timeout` prevents transient `SQLITE_BUSY` failures during checkpoints.
 
 ## 3. Schema
+
+The shape is not written in C# any more. A brand new database is an empty file, and the boot replays
+the ordered scripts under `migrations/` through `MigrationRunner`, which records each version in
+`schema_migrations(version, name, checksum, applied_at)` and mirrors the newest one into
+`PRAGMA user_version`. The format and the rules for writing a version are in `migrations/README.md`;
+the statements themselves are the contract from here on, and the DDL below is a transcription of
+`migrations/0001_initial_schema/up.sql` kept for readers.
 
 ```sql
 CREATE TABLE characters (

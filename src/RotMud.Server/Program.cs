@@ -10,6 +10,7 @@ using RotMud.Server.Logging;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
+using RotMud.Server.Persistence.Migrations;
 using RotMud.Server.Repl;
 using RotMud.Server.Security;
 
@@ -294,13 +295,17 @@ static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment e
 {
     string root = LocateRepositoryRoot(environment.ContentRootPath);
     SqliteDatabase database = new(Resolve(options.DatabasePath, root));
+    ILogger log = loggers.CreateLogger("RotMud.Server.Persistence");
 
-    database.Initialize();
+    MigrationReport migrations = database.Initialize(
+        MigrationCatalog.Load(Resolve(options.MigrationsDirectory, root)),
+        log);
 
-    loggers.CreateLogger("RotMud.Server.Persistence").LogInformation(
-        "Character store ready at {Path} (schema {Version}).",
+    log.LogInformation(
+        "Character store ready at {Path} (schema {Version}, {Applied} migrations applied).",
         database.DatabasePath,
-        SqliteDatabase.SchemaVersion);
+        migrations.Version,
+        migrations.Applied);
 
     return database;
 }
