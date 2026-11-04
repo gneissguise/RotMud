@@ -32,7 +32,9 @@ public static class SaveCommands
     /// <param name="argument">Unused.</param>
     /// <remarks>
     /// The column widths are the source's own, including the truncations, so a long area name is
-    /// cut at twenty-nine characters rather than wrapped.
+    /// cut at twenty-nine characters rather than wrapped. The trailing column is a port addition:
+    /// it says whether the area came from the corpus file or from a stored document, which is the
+    /// one thing a builder needs to know before saving over it.
     /// </remarks>
     public static void ListAreas(in CommandContext context, ReadOnlySpan<char> argument)
     {
@@ -40,27 +42,29 @@ public static class SaveCommands
 
         text.Append(string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
-            "[{0,3}] [{1,-27}] ({2,-5}-{3,5}) [{4,-10}] {5,3} [{6,-10}]\n\r",
+            "[{0,3}] [{1,-27}] ({2,-5}-{3,5}) [{4,-10}] {5,3} [{6,-10}] [{7,-8}]\n\r",
             "Num",
             "Area Name",
             "lvnum",
             "uvnum",
             "Filename",
             "Sec",
-            "Builders"));
+            "Builders",
+            "Source"));
 
         foreach (Area area in context.World.Areas)
         {
             text.Append(string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                "[{0,3}] {1,-29} ({2,-5}-{3,5}) {4,-12} [{5}] [{6,-10}]\n\r",
+                "[{0,3}] {1,-29} ({2,-5}-{3,5}) {4,-12} [{5}] [{6,-10}] [{7,-8}]\n\r",
                 area.Vnum,
                 Truncate(area.Name, 29),
                 area.MinVnum,
                 area.MaxVnum,
                 Truncate(area.Header.FileName, 12),
                 area.Header.Security,
-                Truncate(area.Header.Builders, 10)));
+                Truncate(area.Header.Builders, 10),
+                area.FromDatabase ? "database" : "corpus"));
         }
 
         SendToCharacter.Write(context, text.ToString());
@@ -113,7 +117,12 @@ public static class SaveCommands
                 return;
             }
 
-            Report(context, saver.SaveList(context.World.Areas), null);
+            if (!Report(context, saver.SaveList(context.World.Areas), null))
+            {
+                return;
+            }
+
+            Report(context, saver.Save(numbered), "Area saved.");
             return;
         }
 

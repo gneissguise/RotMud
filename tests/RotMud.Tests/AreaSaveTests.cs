@@ -7,7 +7,6 @@ using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.IO.Area;
-using RotMud.Server.Configuration;
 using RotMud.Server.Persistence;
 using Xunit;
 
@@ -237,6 +236,18 @@ public class AreaSaveTests
     }
 
     [Fact]
+    public void Save_NumberedAreaWritesThatAreaAndItsListing()
+    {
+        Fixture f = new();
+
+        f.Command("asave 0");
+
+        Assert.Equal(1, f.Saver.Lists);
+        Assert.Same(f.Area, Assert.Single(f.Saver.Saved));
+        Assert.Equal("Area saved.\n", f.Output);
+    }
+
+    [Fact]
     public void Save_NumberedAreaRefusesANonBuilderAndWritesNothing()
     {
         Fixture f = new(builders: "None", security: 2);
@@ -305,73 +316,147 @@ public class AreaSaveTests
     }
 
     [Fact]
-    public void Save_RefusesToWriteIntoTheReadOnlyCorpus()
+    public void Save_QueuesTheAreaTextAndTheWorkerWritesARow()
     {
-        using TempDirectory corpus = new();
-        string existing = Path.Combine(corpus.Path, "test.are");
-        File.WriteAllText(existing, "original");
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaSaver saver = new(NullLogger<AreaSaver>.Instance);
+        Area area = BuildTestArea();
 
-        AreaSaver saver = new(
-            corpus.Path,
-            Path.Combine(corpus.Path, "area.lst"),
-            corpus.Path,
-            NullLogger<AreaSaver>.Instance);
+        Assert.Null(saver.Save(area));
+        Drain(saver, store);
 
+        StoredArea document = Assert.Single(store.LoadAreas());
+        Assert.Equal(area.Vnum, document.AreaVnum);
+        Assert.Equal("test.are", document.FileName);
+        Assert.StartsWith("#AREADATA\nName The Test Area~\n", document.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveList_StoresTheListingAndReadsItBack()
+    {
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaSaver saver = new(NullLogger<AreaSaver>.Instance);
+        Area area = BuildTestArea();
+
+        Assert.Null(saver.SaveList([area]));
+        Drain(saver, store);
+
+        string? text = store.LoadList();
+
+        Assert.NotNull(text);
+        Assert.Equal(AreaWriter.WriteAreaList([area]), text);
+        Assert.Contains("test.are", AreaCorpusLoader.ParseAreaList(text!), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void ParseAreaList_DropsARepeatedName()
+    {
+        IReadOnlyList<string> names = AreaCorpusLoader.ParseAreaList(
+            "help.are\nlimbo.are\nhelp.are\n$");
+
+        Assert.Equal(["help.are", "limbo.are"], names);
+    }
+
+    [Fact]
+    public void Save_ReturnsARefusalWhenTheQueueIsClosed()
+    {
+        AreaSaver saver = new(NullLogger<AreaSaver>.Instance);
+
+        saver.Complete();
         string? failure = saver.Save(BuildTestArea());
-        string? listFailure = saver.SaveList([BuildTestArea()]);
 
         Assert.NotNull(failure);
-        Assert.Contains("read-only", failure!, StringComparison.Ordinal);
-        Assert.NotNull(listFailure);
-        Assert.Equal("original", File.ReadAllText(existing));
-        Assert.False(File.Exists(Path.Combine(corpus.Path, "area.lst")));
+        Assert.Contains("shutting down", failure!, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Save_RefusesACorpusTargetReachedThroughADotDotPath()
+    public void Overlay_ReplacesTheCorpusCopyWithTheStoredDocument()
     {
-        using TempDirectory root = new();
-        string corpus = Path.Combine(root.Path, "corpus");
-        Directory.CreateDirectory(corpus);
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaFile corpus = Load(TestAreaText(), "test.are");
+        string edited = TestAreaText().Replace(
+            "The Test Room~\n",
+            "The Renamed Room~\n",
+            StringComparison.Ordinal);
 
-        AreaSaver saver = new(
-            Path.Combine(corpus, "..", "corpus"),
-            Path.Combine(root.Path, "area.lst"),
-            corpus,
-            NullLogger<AreaSaver>.Instance);
+        store.SaveArea(0, "test.are", edited);
 
-        Assert.NotNull(saver.Save(BuildTestArea()));
-        Assert.False(File.Exists(Path.Combine(corpus, "test.are")));
+        AreaFile applied = Assert.Single(AreaOverlay.Apply([corpus], store, NullLogger.Instance));
+
+        Assert.True(applied.FromDatabase);
+        Assert.Equal("The Renamed Room", applied.Rooms[0].Name);
     }
 
     [Fact]
-    public void Save_WritesOutsideTheCorpusAndCreatesItsDirectory()
+    public void Overlay_KeepsTheHelpEntriesTheWriterDoesNotCarry()
     {
-        using TempDirectory root = new();
-        string corpus = Path.Combine(root.Path, "corpus");
-        Directory.CreateDirectory(corpus);
-        string write = Path.Combine(root.Path, "data", "areas");
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaFile corpus = Load(TestAreaText(), "test.are") with
+        {
+            Helps = [new HelpData { Level = -1, Keywords = "help", Text = "Body." }],
+        };
 
-        AreaSaver saver = new(
-            write,
-            Path.Combine(write, "area.lst"),
-            corpus,
-            NullLogger<AreaSaver>.Instance);
+        store.SaveArea(0, "test.are", TestAreaText());
 
-        Assert.Null(saver.Save(BuildTestArea()));
-        Assert.True(File.Exists(Path.Combine(write, "test.are")));
-        Assert.Null(saver.SaveList([BuildTestArea()]));
-        Assert.True(File.Exists(Path.Combine(write, "area.lst")));
+        AreaFile applied = Assert.Single(AreaOverlay.Apply([corpus], store, NullLogger.Instance));
+
+        Assert.True(applied.FromDatabase);
+        Assert.Single(applied.Helps);
+        Assert.Equal("help", applied.Helps[0].Keywords);
     }
 
     [Fact]
-    public void Options_PointTheWriteTargetsOutsideTheCorpus()
+    public void Overlay_KeepsTheCorpusCopyWhenTheStoredDocumentDoesNotParse()
     {
-        ServerOptions options = new();
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaFile corpus = Load(TestAreaText(), "test.are");
 
-        Assert.NotEqual(options.AreasDirectory, options.AreasWriteDirectory);
-        Assert.DoesNotContain("ROT1_4Src", options.AreasWriteDirectory, StringComparison.Ordinal);
-        Assert.DoesNotContain("ROT1_4Src", options.AreasWriteListPath, StringComparison.Ordinal);
+        store.SaveArea(0, "test.are", "not an area at all");
+
+        AreaFile kept = Assert.Single(AreaOverlay.Apply([corpus], store, NullLogger.Instance));
+
+        Assert.False(kept.FromDatabase);
+        Assert.Equal("The Test Area", kept.Header.Name);
+    }
+
+    [Fact]
+    public void Overlay_IgnoresADocumentThatMatchesNoArea()
+    {
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaFile corpus = Load(TestAreaText(), "test.are");
+
+        store.SaveArea(0, "elsewhere.are", TestAreaText());
+
+        AreaFile kept = Assert.Single(AreaOverlay.Apply([corpus], store, NullLogger.Instance));
+
+        Assert.False(kept.FromDatabase);
+        Assert.Equal("The Test Area", kept.Header.Name);
+    }
+
+    [Fact]
+    public void Overlay_LeavesTheCorpusAloneWhenNothingIsStored()
+    {
+        using TempDatabase database = new();
+        AreaStore store = new(database.Database);
+        AreaFile corpus = Load(TestAreaText(), "test.are");
+
+        AreaFile kept = Assert.Single(AreaOverlay.Apply([corpus], store, NullLogger.Instance));
+
+        Assert.False(kept.FromDatabase);
+    }
+
+    private static void Drain(AreaSaver saver, AreaStore store)
+    {
+        while (saver.TryRead(out AreaWork? work) && work is not null)
+        {
+            AreaSaver.Apply(work, store);
+        }
     }
 
     /// <summary>Builds an area that touches every section the writer emits.</summary>

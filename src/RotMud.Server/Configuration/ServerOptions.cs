@@ -16,18 +16,6 @@ public sealed class ServerOptions
     public string AreasListPath { get; set; } = "ROT1_4Src/area/area.lst";
 
     /// <summary>
-    /// Directory the builder commands write an edited area into. It is never the corpus: the
-    /// loader reads <see cref="AreasDirectory"/> and <c>asave</c> writes here.
-    /// </summary>
-    public string AreasWriteDirectory { get; set; } = "data/areas";
-
-    /// <summary>
-    /// Path the builder commands write the startup listing to. Relative paths resolve against
-    /// the repository root, like every other path in this section.
-    /// </summary>
-    public string AreasWriteListPath { get; set; } = "data/areas/area.lst";
-
-    /// <summary>
     /// Origins allowed to open <c>/ws</c>, bound from <c>RotMud:Web:AllowedOrigins</c>.
     /// An empty list allows same-origin only. Behind a TLS proxy, list the public
     /// origin explicitly.

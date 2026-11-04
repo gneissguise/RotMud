@@ -230,21 +230,21 @@ Port save design, as built in 4.9:
 
 1. `AreaWriter.Write` renders the area to text in `RotMud.IO.Area`, beside the loader and
    using the same name tables, so the two cannot disagree about a column.
-2. `asave` reaches the disk through `IAreaSaver`, which `RotMud.Server` implements as
-   `AreaSaver`. The command layer never touches a file.
-3. The write is synchronous and truncates the target, exactly as `save_area` does. There is
-   no temporary file, no backup copy, and no read-back check at save time: the source has
-   none of the three, and the milestone that claimed a backup was wrong about it.
+2. `asave` reaches storage through `IAreaSaver`, which `RotMud.Server` implements as
+   `AreaSaver`. The command layer never touches a file or a database. The area's text is rendered
+   on the pulse thread, because that is pure string work, and the row is written by
+   `AreaSaveWorker` so the loop never waits on SQLite.
+3. The write replaces a row in `area_documents`, keyed by the area file name. Nothing is written
+   to the filesystem: the corpus is read-only ground truth, and a container has one writable
+   path, the database. The row holds the same text `AreaWriter.Write` produces, so a stored area
+   is parsed by the same loader the corpus uses.
 4. The guard against a bad write is the test suite rather than runtime validation.
    `AreaSaveTests` loads all 62 files on the shipped `area.lst`, writes each one, reads the
-   text back with the same loader, and compares every column of every record.
-5. Nothing writes into `ROT1_4Src/area/`. The loader reads the corpus and `AreaSaver` writes
-   elsewhere: `RotMud:AreasWriteDirectory` (default `data/areas`) and
-   `RotMud:AreasWriteListPath` (default `data/areas/area.lst`) are the saver's keys, separate from
-   the loader's, and the saver refuses any resolved target that is the corpus directory or sits
-   under it. A deployment that points the write keys there anyway gets
-   `Area save refused: the area files are read-only.`, the refusal is logged at error level, and
-   the file is left alone.
+   text back with the same loader, and compares every column of every record. `AreaOverlay`
+   reads a stored document at boot and ignores one that no longer parses, leaving the corpus
+   copy live.
+5. Nothing writes into `ROT1_4Src/area/`. The loader reads the corpus, `asave` writes a row, and
+   `alist` prints a `[Source]` column saying which copy is live: `corpus` or `database`.
 
 ## 5. Validation before save
 

@@ -72,7 +72,8 @@ builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton(sp => BuildWorld(
     sp.GetRequiredService<ServerOptions>(),
     builder.Environment,
-    sp.GetRequiredService<ILoggerFactory>()));
+    sp.GetRequiredService<ILoggerFactory>(),
+    sp.GetRequiredService<AreaStore>()));
 builder.Services.AddSingleton<LoginOptions>();
 builder.Services.AddSingleton(sp => BuildDatabase(
     sp.GetRequiredService<ServerOptions>(),
@@ -90,16 +91,12 @@ builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
     sp.GetRequiredService<ServerOptions>().BoardsDirectory,
     LocateRepositoryRoot(builder.Environment.ContentRootPath))));
 
-// asave writes the area it was asked to save and the startup listing beside it. The loader reads
-// the corpus and the saver writes elsewhere, because ROT1_4Src is ground truth: AreaSaver refuses
-// any target inside the corpus even when a deployment points the write keys there.
-string repositoryRoot = LocateRepositoryRoot(builder.Environment.ContentRootPath);
-
-builder.Services.AddSingleton<IAreaSaver>(sp => new AreaSaver(
-    Resolve(sp.GetRequiredService<ServerOptions>().AreasWriteDirectory, repositoryRoot),
-    Resolve(sp.GetRequiredService<ServerOptions>().AreasWriteListPath, repositoryRoot),
-    Resolve(sp.GetRequiredService<ServerOptions>().AreasDirectory, repositoryRoot),
-    sp.GetRequiredService<ILoggerFactory>().CreateLogger<AreaSaver>()));
+// asave writes a row, not a file. The corpus is read-only ground truth and a container has one
+// writable path, so an edited area is kept in area_documents and laid over the loaded corpus at
+// boot. The saver only queues; AreaSaveWorker owns the write.
+builder.Services.AddSingleton<AreaStore>();
+builder.Services.AddSingleton<AreaSaver>();
+builder.Services.AddSingleton<IAreaSaver>(sp => sp.GetRequiredService<AreaSaver>());
 builder.Services.AddSingleton<IPasswordHasher, Argon2idPasswordHasher>();
 builder.Services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
 builder.Services.AddSingleton<Pager>();
@@ -148,6 +145,7 @@ builder.Services.AddHostedService<CharacterSaveWorker>();
 builder.Services.AddHostedService<CharacterDeleteWorker>();
 builder.Services.AddHostedService<BanSaveWorker>();
 builder.Services.AddHostedService<BoardSaveWorker>();
+builder.Services.AddHostedService<AreaSaveWorker>();
 builder.Services.AddSingleton<IPulseHandler, AutosaveHandler>();
 builder.Services.AddSingleton<ILoginAuthenticator>(sp => sp.GetRequiredService<ServerOptions>().AllowAnyLogin
     ? ActivatorUtilities.CreateInstance<DevelopmentAuthenticator>(sp)
@@ -266,7 +264,11 @@ static ILoggerProvider BuildFileLogger(IServiceProvider services)
     return new FileLoggerProvider(options, options.ResolvePath(contentRoot));
 }
 
-static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
+static MudWorld BuildWorld(
+    ServerOptions options,
+    IWebHostEnvironment environment,
+    ILoggerFactory loggers,
+    AreaStore areaStore)
 {
     if (!options.AreasEnabled)
     {
@@ -279,9 +281,7 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
     string directory = Resolve(options.AreasDirectory, root);
     string listPath = Resolve(options.AreasListPath, root);
 
-    IReadOnlyList<AreaFile> files = File.Exists(listPath)
-        ? AreaCorpusLoader.Load(listPath, directory)
-        : AreaCorpusLoader.LoadDirectory(directory);
+    IReadOnlyList<AreaFile> files = LoadCorpus(listPath, directory, areaStore, loggers);
 
     MudWorld world = WorldAssembler.Assemble(files);
     world.BootTime = TimeProvider.System.GetLocalNow();
@@ -361,6 +361,74 @@ static MudWorld BuildWorld(ServerOptions options, IWebHostEnvironment environmen
 }
 
 static string Resolve(string path, string root) => Path.IsPathRooted(path) ? path : Path.Combine(root, path);
+
+/// <summary>
+/// Reads the corpus, then lays every stored area document over it.
+/// </summary>
+/// <remarks>
+/// The listing comes from the database when a builder saved one with <c>asave list</c>, and from
+/// the file on disk otherwise. The overlay runs before assembly, so a saved area replaces its
+/// file before any prototype is registered and nothing is indexed twice.
+/// </remarks>
+static IReadOnlyList<AreaFile> LoadCorpus(
+    string listPath,
+    string directory,
+    AreaStore store,
+    ILoggerFactory loggers)
+{
+    ILogger log = loggers.CreateLogger("RotMud.IO.Area");
+    string? storedList = store.LoadList();
+    IReadOnlyList<AreaFile> files;
+
+    if (storedList is not null)
+    {
+        IReadOnlyList<string> names = AreaCorpusLoader.ParseAreaList(storedList);
+        List<AreaFile> listed = new(names.Count);
+
+        foreach (string name in names)
+        {
+            string path = Path.Combine(directory, name);
+
+            if (!File.Exists(path))
+            {
+                log.LogWarning(
+                    "The stored area listing names {File}, which the corpus no longer has; skipped.",
+                    name);
+                continue;
+            }
+
+            listed.Add(AreaLoader.Load(path));
+        }
+
+        log.LogInformation("Read the stored area listing with {Files} files.", listed.Count);
+        files = listed;
+    }
+    else if (File.Exists(listPath))
+    {
+        files = AreaCorpusLoader.Load(listPath, directory);
+    }
+    else
+    {
+        files = AreaCorpusLoader.LoadDirectory(directory);
+    }
+
+    IReadOnlyList<AreaFile> merged = AreaOverlay.Apply(files, store, log);
+    int stored = 0;
+
+    foreach (AreaFile file in merged)
+    {
+        stored += file.FromDatabase ? 1 : 0;
+    }
+
+    if (stored > 0)
+    {
+        log.LogInformation(
+            "{Areas} stored area documents replaced their corpus copies.",
+            stored);
+    }
+
+    return merged;
+}
 
 static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
 {

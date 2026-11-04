@@ -24,6 +24,15 @@ public sealed record AreaFile
     /// <summary>Detected source flavor. Normalized areas keep the original flavor.</summary>
     public AreaFlavor Flavor { get; init; } = AreaFlavor.Rot14;
 
+    /// <summary>
+    /// Whether this area came from a stored area document rather than from the corpus file.
+    /// </summary>
+    /// <remarks>
+    /// Set by the overlay that applies a builder's save at boot, and carried onto the live
+    /// <see cref="Area"/> so <c>alist</c> can show which copy is live.
+    /// </remarks>
+    public bool FromDatabase { get; init; }
+
     /// <summary>Mobile prototypes in file order.</summary>
     public List<MobileData> Mobiles { get; init; } = [];
 

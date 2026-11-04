@@ -24,11 +24,32 @@ public static class AreaCorpusLoader
             throw new FileNotFoundException("Area list not found.", areaListPath);
         }
 
+        return ParseAreaList(File.ReadAllText(areaListPath));
+    }
+
+    /// <summary>Reads file names out of listing text, the stored-listing path.</summary>
+    /// <param name="text">Listing text, the same shape an <c>area.lst</c> has.</param>
+    /// <returns>File names in load order, without the terminator.</returns>
+    /// <remarks>
+    /// A listing a builder saved with <c>asave list</c> is kept in the database, so it arrives as
+    /// text rather than as a path. The parsing is shared with the file reader so the two cannot
+    /// disagree about blanks, comments, or the <c>$</c> terminator. A name that already appeared
+    /// is dropped, because <c>save_area_list</c> writes the five fixed helper entries and then
+    /// every loaded area, and the helper files are areas themselves; loading one twice would
+    /// duplicate its help entries on every save and restart.
+    /// </remarks>
+    public static IReadOnlyList<string> ParseAreaList(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
         List<string> files = [];
-        foreach (string raw in File.ReadLines(areaListPath))
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ReadOnlySpan<char> line in text.AsSpan().EnumerateLines())
         {
-            string name = raw.Trim();
-            if (name.Length == 0 || name[0] == '*')
+            ReadOnlySpan<char> name = line.Trim();
+
+            if (name.IsEmpty || name[0] == '*')
             {
                 continue;
             }
@@ -38,10 +59,33 @@ public static class AreaCorpusLoader
                 break;
             }
 
-            files.Add(name);
+            if (seen.Add(name.ToString()))
+            {
+                files.Add(name.ToString());
+            }
         }
 
         return files;
+    }
+
+    /// <summary>Loads the named areas from a directory.</summary>
+    /// <param name="files">File names in load order.</param>
+    /// <param name="areaDirectory">Directory that contains the listed files.</param>
+    /// <returns>Parsed areas in load order.</returns>
+    /// <exception cref="ArgumentException">A file name or the directory is blank.</exception>
+    public static IReadOnlyList<AreaFile> Load(IReadOnlyList<string> files, string areaDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentException.ThrowIfNullOrWhiteSpace(areaDirectory);
+
+        List<AreaFile> areas = new(files.Count);
+
+        foreach (string file in files)
+        {
+            areas.Add(AreaLoader.Load(Path.Combine(areaDirectory, file)));
+        }
+
+        return areas;
     }
 
     /// <summary>Loads every area listed by <paramref name="areaListPath"/>.</summary>
@@ -51,17 +95,9 @@ public static class AreaCorpusLoader
     /// <exception cref="FileNotFoundException">The list file does not exist.</exception>
     public static IReadOnlyList<AreaFile> Load(string areaListPath, string areaDirectory)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(areaDirectory);
+        ArgumentNullException.ThrowIfNull(areaListPath);
 
-        IReadOnlyList<string> files = ReadAreaList(areaListPath);
-        List<AreaFile> areas = new(files.Count);
-
-        foreach (string file in files)
-        {
-            areas.Add(AreaLoader.Load(Path.Combine(areaDirectory, file)));
-        }
-
-        return areas;
+        return Load(ReadAreaList(areaListPath), areaDirectory);
     }
 
     /// <summary>Loads every area listed by the <c>area.lst</c> inside a directory.</summary>

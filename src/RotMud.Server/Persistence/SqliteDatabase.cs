@@ -22,7 +22,7 @@ namespace RotMud.Server.Persistence;
 public sealed class SqliteDatabase
 {
     /// <summary>Schema version recorded in <c>PRAGMA user_version</c>.</summary>
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     private readonly string _connectionString;
 
@@ -126,6 +126,26 @@ public sealed class SqliteDatabase
         );
 
         CREATE UNIQUE INDEX IF NOT EXISTS ux_bans_name ON bans (name COLLATE NOCASE);
+
+        -- One row per area a builder saved, holding the text AreaWriter produced. The corpus is
+        -- read-only, so an edited area lives here and is laid over the loaded copy at boot. The
+        -- key is the file name, which is the corpus identity of an area; the OLC number is
+        -- derived from load order and is kept for the builder's benefit only.
+        CREATE TABLE IF NOT EXISTS area_documents (
+            file_name  TEXT    PRIMARY KEY,
+            area_vnum  INTEGER NOT NULL,
+            text       TEXT    NOT NULL,
+            updated_at TEXT    NOT NULL,
+            CHECK (length(file_name) BETWEEN 1 AND 128)
+        );
+
+        -- Small named texts that are neither an area nor a character, such as the area.lst
+        -- ordering a builder saved with asave list.
+        CREATE TABLE IF NOT EXISTS world_documents (
+            name       TEXT PRIMARY KEY,
+            text       TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
 
         PRAGMA user_version = {{version}};
         """;

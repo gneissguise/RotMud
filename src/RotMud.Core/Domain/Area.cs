@@ -35,6 +35,15 @@ public sealed class Area
     /// <summary>Area name.</summary>
     public string Name => Header.Name;
 
+    /// <summary>
+    /// Whether the area was loaded from a stored document rather than from the corpus file.
+    /// </summary>
+    /// <remarks>
+    /// A builder's <c>asave</c> writes a row, and the boot overlay replaces the parsed file with
+    /// it. <c>alist</c> prints this so a builder can see which copy is live.
+    /// </remarks>
+    public bool FromDatabase { get; init; }
+
     /// <summary>Lowest vnum in the area's declared range.</summary>
     public int MinVnum => Header.MinVnum;
 

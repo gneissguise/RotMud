@@ -11,6 +11,10 @@
 | `CharacterSaver` | `RotMud.Server.Persistence` | Snapshots a character on the pulse thread into a bounded queue |
 | `CharacterSaveWorker` | `RotMud.Server.Persistence` | Drains the queue and writes, one row at a time, off the loop |
 | `CharacterSaveData` | `RotMud.Core.Serialization` | The JSON document plus its source-generated context |
+| `AreaStore` | `RotMud.Server.Persistence` | Reads and writes the area documents a builder saved |
+| `AreaSaver` | `RotMud.Server.Persistence` | Renders an area on the pulse thread and queues the row |
+| `AreaSaveWorker` | `RotMud.Server.Persistence` | Drains the area queue off the loop |
+| `AreaOverlay` | `RotMud.Server.Persistence` | Lays the stored documents over the parsed corpus at boot |
 
 ## 1. Shape of the store
 
@@ -116,6 +120,41 @@ write lost to a crash self-corrects on the next change.
 - `BanStore` reads the table once at boot into an in-memory snapshot. The login
 path reads that snapshot and never queries the table.
 - This table raised `PRAGMA user_version` to 2.
+
+### Area documents
+
+`asave` used to write `.are` files. It writes rows now: the corpus under `ROT1_4Src/area` is
+read-only ground truth, and a container has exactly one writable path, the database.
+
+```sql
+CREATE TABLE area_documents (
+    file_name  TEXT    PRIMARY KEY,
+    area_vnum  INTEGER NOT NULL,
+    text       TEXT    NOT NULL,
+    updated_at TEXT    NOT NULL,
+    CHECK (length(file_name) BETWEEN 1 AND 128)
+);
+
+CREATE TABLE world_documents (
+    name       TEXT PRIMARY KEY,
+    text       TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+```
+
+- `file_name` is the corpus identity of an area: the name `area.lst` lists and the loader records
+  in the header. The OLC number (`area_vnum`) is derived from load order, so it is a value here
+  rather than part of the key; a row that matched the wrong area would be worse than one that
+  matches none.
+- `text` is the full `AreaWriter.Write` output, so the row is parsed by the same `AreaLoader` the
+  corpus uses and nothing else has to know where an area came from.
+- `world_documents` holds the small named texts that are neither an area nor a character. The one
+  key in use is `area.lst`, the load order `asave list` saves; when it is absent the file on disk
+  is the seed.
+- `AreaOverlay` applies every row after the corpus is parsed and before the world is assembled, so
+  each area is registered exactly once. A row that no longer parses, or that names a file the
+  corpus does not have, is logged and skipped, and the corpus copy stays live.
+- This table raised `PRAGMA user_version` to 3.
 
 ## 4. JSON document: `CharacterSaveData`
 

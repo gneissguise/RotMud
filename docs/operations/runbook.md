@@ -51,8 +51,6 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:AreasEnabled` | `true` | Load the area corpus at boot |
 | `RotMud:AreasListPath` | `ROT1_4Src/area/area.lst` | Area load order |
 | `RotMud:AreasDirectory` | `ROT1_4Src/area` | Area file directory the loader reads |
-| `RotMud:AreasWriteDirectory` | `data/areas` | Directory `asave` writes an edited area into; a target inside the corpus is refused |
-| `RotMud:AreasWriteListPath` | `data/areas/area.lst` | Listing `asave list` writes |
 | `RotMud:StartRoomVnum` | `3001` | Room the transient `admin` character joins in, for the REPL and `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |

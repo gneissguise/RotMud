@@ -49,6 +49,7 @@ public static class WorldAssembler
                 Specials = new Dictionary<int, string>(file.Specials),
                 Helps = [.. file.Helps],
                 Socials = [.. file.Socials],
+                FromDatabase = file.FromDatabase,
             };
 
             world.AddArea(area);

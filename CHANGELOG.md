@@ -1291,6 +1291,14 @@ its line break, so the first object below it was printed on the same line.
   live server for the first time: `GameCommandExecutor` never passed the saver into the command
   context, so `asave` had always answered `Area files are not available here.` whatever the
   configuration said.
+- Areas a builder saves live in the database now. `asave` writes the area text to
+  `area_documents` and the load order to `world_documents`, and boot lays those rows over the
+  corpus before the world is assembled, so an edit survives a restart without a file changing.
+  Nothing is written under `data/areas` any more and those two settings are gone. `alist` gained
+  a trailing `[Source]` column that says whether the live copy is the corpus file or the
+  database. Two defects surfaced on the way and are fixed: `asave <vnum>` never saved the area
+  it named (it wrote the listing and returned), and a saved listing repeated the five fixed
+  helper files, so every save and restart loaded them again and grew the area list.
 
 ### Security
 
@@ -3994,3 +4002,23 @@ entry, because after that milestone no code path writes an area file. The file l
 off, and a deployment that cannot wait sets `Logging__File__Enabled=false` and reads stdout. The
 legacy import sources are read once and never written, so a container can mount `data/boards` (and
 `data/areas` before 6.14) read-only or bake them in.
+2026-11-03: [Implemented] - Milestone 6.14, area documents in the database. `asave` no longer
+writes `.are` files: the area text is rendered on the pulse thread, queued, and written as a row
+in `area_documents` by `AreaSaveWorker`, keyed by the area file name. `asave list` stores the load
+order in `world_documents`, and boot reads it in place of the file when a builder saved one.
+`AreaOverlay` applies every stored document after the corpus is parsed and before the world is
+assembled, so each area is registered once, a document that no longer parses leaves the corpus
+copy live, and `alist` prints a trailing `[Source]` column saying which copy is live. The
+`data/areas` stopgap from 6.13, its two configuration keys, and its `.gitignore` entry are gone,
+which makes the SQLite file the only path the process writes on behalf of a builder. Three defects
+surfaced while verifying it. `asave <vnum>` never saved the area it named, because the numbered
+branch wrote the listing and returned; it now writes both, in `do_asave`'s order. A saved listing
+repeated the five fixed helper files, because `save_area_list` writes them and then every loaded
+area and the helper files are areas; `ParseAreaList` drops a repeated name, so a stored listing
+cannot grow the area list on each save and restart. And `save_area` writes neither `#HELPS` nor
+`#SOCIALS`, so replacing `help.are` with its own stored document dropped 166 help entries at the
+next boot; the overlay keeps the corpus copy of those two sections when the document carries none.
+Verified live: `asave 0` wrote the row, the restart logged `1 stored area documents replaced their
+corpus copies` with the baseline counts unchanged (62 areas, 4072 rooms, 347 help entries, 244
+socials, 16 songs, 0 diagnostics), `alist` showed `[database]`, `asave list` round-tripped through
+`world_documents`, and no `data/areas` directory exists. Six new tests, suite at 3805.
