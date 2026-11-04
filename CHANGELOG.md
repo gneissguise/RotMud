@@ -1318,6 +1318,10 @@ its line break, so the first object below it was printed on the same line.
 - `RotMud:LicensingHelpPath` names the licence help file phase one reads, so an image or a probe
   can ship its own copy of `content/licensing.are` instead of the repository's. The default is the
   path the server always used.
+- `FileSystemWriteAuditTests` scans every `.cs` file under `src/` and fails unless the only ones
+  naming a write API are the log sink and `SqliteDatabase`, which creates the directory its own file
+  lives in. It is the static half of the one-writable-path rule: `ReadOnlyCorpusTests` proves the
+  paths a session reaches, and this proves the ones it does not.
 
 ### Changed
 
@@ -4131,3 +4135,34 @@ the six `FileLoggerTests`, the full suite at 3816, and a live server started wit
 `/healthz` reported 62 areas and 4072 rooms, whose content root held zero entries after a clean
 stop, and whose stdout carried the two boot phase lines, the world totals, and
 `Application is shutting down...`.
+2026-11-03: [Verified] - A second write audit of the whole source tree, and a static guard for it.
+`grep` for every write-side API in `src/` (`File.WriteAllText`, `AppendAllText`, `CreateText`,
+`File.Create`, `File.Copy`, `File.Move`, `File.Delete`, `File.OpenWrite`, `File.SetUnixFileMode`,
+`Directory.CreateDirectory`, `Directory.Delete`, `Directory.Move`, `new FileStream`,
+`new StreamWriter`, `FileMode.Create|CreateNew|Append|OpenOrCreate|Truncate`, and
+`FileAccess.Write|ReadWrite`) finds exactly two files: `Logging/FileLogWriter.cs`, which is the
+opt-in log sink, and `Persistence/SqliteDatabase.cs`, whose one call is `Directory.CreateDirectory`
+for the directory the database file lives in. Everything else under `src/` reads. The read paths are
+all immutable or import-only: the corpus in `AreaCorpusLoader` and `WorldBoot`, `music.txt` in
+`SongFile`, `content/licensing.are`, the legacy board and roster files in `NoteRepository.LoadLegacy`
+and `WizListRepository.LoadLegacy` behind the empty-table check in `LegacyImport`, `.env` in
+`DotEnv`, the solution file in `Program.LocateRepositoryRoot`, and the assembly paths
+`MobProgCompiler` and `ScriptHost` hand Roslyn as metadata references. The REPL's
+`StreamWriter` writes to a socket, not a file. The audit was then run the other way, from the C side:
+`fopen` in write mode appears in nine files of `ROT1_4Src/src` and accounts for eleven stores. Seven
+are tables already (`characters`, `notes`, `reports` twice counting `do_dump`'s `mem.dmp`, `bans`,
+`wizlist`, and `world_documents` plus `area_documents`). Two are dead code in the source itself:
+`clans.c` writes `<clan>.cln` but every `clan_table` row reads `Unused` so `save_clanlist` skips them
+all, and `class.c` writes `classes/<name>` from `do_modskill`, which appears in no command table and
+is called from nowhere, with `load_classes` also uncalled. Two are not state: `do_dump`'s `mob.dmp`
+and `obj.dmp` are report sections the port's `dump` has never written (it sends the counts to the
+`mem` channel), and `comm.c`'s `rot.who` is a legacy web-front-end dump of the who list, which this
+port serves over `/ws` and the page, so writing it would add back the file write the phase removed.
+All eleven rows are now recorded in `ROADMAP.md` with their home. To keep the result from drifting,
+`tests/RotMud.Tests/FileSystemWriteAuditTests.cs` reads the source tree and asserts the set of files
+naming a write API is exactly those two, skipping comment lines and matching only the shapes a
+path-taking call takes, so the REPL's socket `StreamWriter` is not a false positive. The comparison
+is exact in both directions: a new writer fails it, and an allowlisted file that stopped writing
+fails it too, because either way the list is no longer true. Verified: the new test passes against
+the tree, and a throwaway `File.WriteAllText` class planted in `src/RotMud.Server` made it fail with
+the planted file named in the diff before it was removed.

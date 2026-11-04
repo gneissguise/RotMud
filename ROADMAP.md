@@ -808,11 +808,36 @@ is the SQLite database, its WAL, and its shared-memory file; every other store b
 cannot write, and a container needs one mounted volume instead of a writable working directory. The
 sink stays supported for a console session that wants the record after the terminal has scrolled:
 an operator sets `Logging:File:Enabled=true`, and a container points `Logging:File:Path` at a
-mounted volume. Two caveats
-stay recorded so nobody rediscovers them: the loopback REPL evaluates arbitrary C#, so a session can
-write any file the process can (`docs/architecture/security.md`), and that is a property of running
-code rather than a store; and `data/boards` keeps its files after 6.15 as the one-time import
-source, which the boot reads and never writes.
+mounted volume. Two caveats stay recorded so nobody rediscovers them: the loopback REPL evaluates
+arbitrary C#, so a session can write any file the process can
+(`docs/architecture/security.md`), and that is a property of running code rather than a store; and
+`data/boards` keeps its files after 6.15 as the one-time import source, which the boot reads and
+never writes.
+
+**Every file store ROT 1.4 writes, and its home in the port.** A re-audit of `fopen` in write mode
+across `ROT1_4Src/src` found eleven stores. Seven became tables; two are dead code in the source
+itself; two were never state.
+
+| C store | Written by | Home in the port |
+| --- | --- | --- |
+| `player/<name>`, `god/<name>` | `save.c` | `characters` |
+| board files | `note.c` | `notes` |
+| `BUG_FILE`, `shutdown.txt` | `db.c` | `reports` |
+| `mem.dmp` | `db.c` `do_dump` | `reports`, channel `mem` (2.60) |
+| `BAN_FILE` | `ban.c` | `bans` |
+| `WIZ_FILE` | `wizlist.c` | `wizlist` |
+| `area.lst` and the area files | `olc_save.c` | `world_documents` and `area_documents` |
+| `mob.dmp`, `obj.dmp` | `db.c` `do_dump` | Not ported: `dump` reports the counts to the `mem` channel and never the per-prototype analysis. Nothing is lost to a file; the verb has never had those sections here. |
+| `<clan>.cln` | `clans.c` | Dead in the source: every `clan_table` row reads `Unused`, so `save_clanlist` skips them all and no file is ever written (recorded in `ClanCommands`). |
+| `classes/<name>` | `class.c` `do_modskill` | Dead in the source: `do_modskill` is in no command table and nothing calls it, and `load_classes` has no caller either. Skill levels here are the generated `SkillTable`. |
+| `rot.who` | `comm.c` `init_descriptor_www` | Not ported, and it should not be: a legacy web-front-end dump of the who list, which this port serves over `/ws` and the page instead. Writing it would add the file write this phase removed. |
+
+`FileSystemWriteAuditTests` holds the code side of that table: it scans every `.cs` file under `src/`
+and fails unless the only files naming a write API are `Logging/FileLogWriter.cs` and
+`Persistence/SqliteDatabase.cs`, which creates the directory its own file lives in. The inventory is
+exact in both directions, so a new writer fails the suite even where no probe reaches, and an
+allowlisted file that stopped writing is flagged so the list cannot quietly go stale. It is a static
+backstop beside the runtime proof in `ReadOnlyCorpusTests`, not a replacement for it.
 
 Three more behaviours are memory-only on purpose, because the source keeps them in memory too and
 nothing in the port can observe a difference: the `wizlock` and `newlock` host flags, the global
