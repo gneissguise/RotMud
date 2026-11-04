@@ -258,6 +258,27 @@ public class MigrationVerbsTests
     }
 
     [Fact]
+    public void DumpWorksWhileTheNextVersionIsStillBeingWritten()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "mid-snapshot.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+        Execute(database, "INSERT INTO first (id) VALUES (7);");
+
+        // The recipe for writing a snapshot creates the next version's directory and then
+        // redirects the dump into its up.sql, so dump has to run while the catalogue is invalid.
+        Directory.CreateDirectory(Path.Combine(root.Path, "0002_seed_first"));
+
+        Result dumped = Run(["--migrate", "dump", "--table", "first"], database, root.Path);
+
+        Assert.Equal(0, dumped.Code);
+        Assert.Equal("INSERT INTO \"first\" (\"id\") VALUES (7);", dumped.Output.Trim());
+        Assert.Equal(string.Empty, dumped.Error);
+    }
+
+    [Fact]
     public void ASnapshotDumpedFromOneDatabaseRebuildsItInAnother()
     {
         using TempDirectory root = new();

@@ -205,6 +205,13 @@ public static class MigrateVerbs
 
         try
         {
+            // dump reads rows, not versions, so it must work in the middle of writing a snapshot,
+            // when the directory it is being written into is not a valid version yet.
+            if (command.Verb == MigrateVerb.Dump)
+            {
+                return Dump(command, databasePath, output);
+            }
+
             MigrationCatalog catalog = MigrationCatalog.Load(migrationsDirectory);
             SqliteDatabase database = new(databasePath);
 
@@ -213,7 +220,6 @@ public static class MigrateVerbs
                 MigrateVerb.Status => Status(databasePath, catalog, output),
                 MigrateVerb.Up => Up(command, database, catalog, output),
                 MigrateVerb.Down => Down(command, database, catalog, output),
-                MigrateVerb.Dump => Dump(command, databasePath, output),
                 _ => 1,
             };
         }

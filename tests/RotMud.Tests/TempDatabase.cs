@@ -13,6 +13,12 @@ internal sealed class TempDatabase : IDisposable
         Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"rotmud-test-{Guid.NewGuid():N}.db");
         Database = new SqliteDatabase(Path);
         Database.Initialize();
+
+        // A fresh install runs the shipped content snapshots, and those rows are not what a store
+        // test measures: a case that counts characters counts its own. The ledger keeps every row,
+        // so the file still looks like a booted database apart from the content. A future
+        // snapshot that writes another table adds that table here.
+        ClearSeededContent();
     }
 
     /// <summary>Absolute path of the database file.</summary>
@@ -24,6 +30,14 @@ internal sealed class TempDatabase : IDisposable
     /// <summary>Creates a repository bound to this database.</summary>
     /// <returns>A new repository.</returns>
     public CharacterRepository CreateRepository() => new(Database);
+
+    private void ClearSeededContent()
+    {
+        using SqliteConnection connection = Database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM characters;";
+        command.ExecuteNonQuery();
+    }
 
     /// <inheritdoc/>
     public void Dispose()

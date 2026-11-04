@@ -258,6 +258,7 @@ file both apply.
 | A release must be rolled back | `--migrate down --to N --dry-run`, then the same without `--dry-run`, after a backup |
 | A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
 | You want a table as a committed snapshot | `--migrate dump --table T`, redirected into a new migration directory, with a `down.sql` that deletes the same keys |
+| The file was seeded by a snapshot | Rotate or delete the seeded accounts before the server is reachable. See [Security posture](#11-security-posture) |
 
 ### Taking a content snapshot
 
@@ -275,7 +276,7 @@ dotnet RotMud.Server.dll --migrate dump --table wizlist > migrations/0002_seed_r
 # 3. Read the output, then write the down script that removes exactly those keys.
 cat migrations/0002_seed_roster/up.sql
 
-# 4. Prove it round trips before committing.
+# 4. Prove it round trips, and that it lands on a file that already has those rows.
 cp data/rotmud.db /tmp/before.db
 dotnet RotMud.Server.dll --migrate up
 dotnet RotMud.Server.dll --migrate down --to 1
@@ -283,11 +284,23 @@ dotnet RotMud.Server.dll --migrate up
 ```
 
 Two rules make a snapshot safe. It is a plain `INSERT` with every column named and the rows in
-primary-key order, because that is what `dump` prints; the ledger is the only thing that makes it
-idempotent, so applying it twice fails on the primary key rather than duplicating a row. And an
-applied snapshot is never edited, even by one byte: the checksum refuses it, and the fix is a new
-version that changes the same thing. A snapshot directory whose `up.sql` is empty is not a
-placeholder to fill in later for the same reason: give the first real snapshot its own number.
+primary-key order, because that is what `dump` prints. And an applied snapshot is never edited, even
+by one byte: the checksum refuses it, and the fix is a new version that changes the same thing. A
+snapshot directory whose `up.sql` is empty is not a placeholder to fill in later for the same
+reason: give the first real snapshot its own number.
+
+The ledger stops a version running twice, and that is enough for a snapshot that only ever meets an
+empty file. Content needs one more property, because the file a snapshot was exported from is
+already migrated and already holds those rows. `migrations/0002_seed_characters` shows both halves:
+the exported `id` is dropped so SQLite assigns the rowid, since a surrogate key belongs to one file
+rather than to an account, and each statement is an `INSERT ... SELECT ... WHERE NOT EXISTS` on the
+name, so the version fills gaps instead of failing on a `UNIQUE` constraint. A snapshot that meets a
+played database must not be a bulk copy.
+
+Its `down.sql` follows the same rule from the other side: it deletes a row only while that row is
+still exactly what the snapshot wrote, comparing the credential and the document. A character saved
+since, or created afterwards, is not the version's to remove, and the invariant is that a rollback
+can only remove what rolling forward puts back.
 
 Refusals, and why they are refusals:
 
@@ -359,6 +372,27 @@ See [the security model](../architecture/security.md) and
   same password store.
 - WSS in production, origin allowlist on the WebSocket.
 - No secrets in logs or the JSON character document.
+
+### Seeded accounts
+
+The default set ships three characters, and one of them is an implementor
+(`torvold`, level 110). Its password is published in the repository, so the
+first step of any deployment that will be reachable is to give it a new one, or
+to delete the row:
+
+```bash
+sqlite3 data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
+```
+
+Log in, run `password`, then confirm the boot stops mentioning the account. The
+server logs one warning per seeded staff row whose `updated_at` has not moved
+since the snapshot ran, so the warning going quiet is the proof the row is no
+longer the published one. Deleting the row works too, and the snapshot only
+puts it back on a database that is rolled back past it.
+
+Do this before the port is open, not after. A seeded implementor account also
+opens the C# session, so `RotMud:Repl:Enabled` should stay off until the
+credential has been changed.
 
 ## 12. Licence obligations
 

@@ -189,6 +189,29 @@ character. Do not transfer control on the name alone.
 - Do not log environment variables or configuration dumps.
 - Treat area files and MobProg code as code. Review changes to them like code.
 
+### Seeded accounts are development credentials
+
+The default migration set includes a character snapshot (`0002_seed_characters`),
+because the operator asked for the three existing accounts to ship with a fresh
+database. One of them is an implementor at level 110, and its password is in the
+repository, so that snapshot is a development fixture and not a default to
+deploy as it stands.
+
+The rule for anyone operating this server:
+
+- Rotate or delete every seeded account before the instance is reachable. The
+  runbook's [seeded accounts](../operations/runbook.md#seeded-accounts) section
+  is the procedure.
+- Treat a boot warning that names a seeded staff account as an open finding, not
+  as noise. It is logged for each staff row whose `updated_at` has not moved
+  since the snapshot ran, so it clears itself once the credential changes.
+- Keep `RotMud:Repl:Enabled` off until those credentials are changed, since an
+  immortal login also opens the C# session.
+- Adding more content snapshots is fine, on the same terms: a snapshot that
+  carries credentials is a development fixture, and it says so in its own header.
+
+Removing the fixture later is a new version, never an edit to an applied script.
+
 ## 8. Audit and monitoring
 
 Log, at minimum:

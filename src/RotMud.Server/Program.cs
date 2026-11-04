@@ -329,6 +329,16 @@ static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment e
         migrations.Version,
         migrations.Applied);
 
+    // A seeded staff row still accepts the password the repository publishes until somebody saves
+    // it. Say so at boot, because the alternative is a deployment nobody notices is wide open.
+    foreach (string name in SeedNotice.UntouchedStaff(database))
+    {
+        log.LogWarning(
+            "The seeded staff account '{Name}' has not been changed since its snapshot ran. Set a "
+            + "new password, or delete the row, before this server is reachable.",
+            name);
+    }
+
     return database;
 }
 

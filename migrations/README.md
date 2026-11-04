@@ -64,6 +64,12 @@ which lands with the CLI milestone.
 - A snapshot of content is `--migrate dump --table T` redirected into a new directory, with a
   `down.sql` that deletes the same keys. Do not commit an empty snapshot as a placeholder: an
   applied script can never be edited, so the first real snapshot gets its own number.
+- A content snapshot meets files that are already played, including the one it was exported from,
+  so it is not a bulk copy. Two edits turn `dump` output into a default set: drop the exported
+  `id` so SQLite assigns the rowid, and guard each row with
+  `INSERT ... SELECT ... WHERE NOT EXISTS` on its natural key. `0002_seed_characters` is the
+  worked example. Its `down.sql` compares the credential and the document before deleting, so a
+  row somebody has changed since is left alone.
 
 ## Ten minutes to a fresh database
 

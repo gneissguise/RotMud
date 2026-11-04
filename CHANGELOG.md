@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A fresh database is playable and a staff login needs no import. The three characters the
+  development database holds (`webbebb`, `fuzz`, and `torvold` at 110) ship as the migration
+  `0002_seed_characters`, exported from that file and committed, so every environment that runs the
+  ledger gets them. The snapshot fills gaps rather than overwriting: it assigns no ids and skips a
+  name that already exists, so a database that has been played is left alone.
+- The boot says so when a seeded implementor account has never been changed. It logs one warning
+  per staff row whose `updated_at` is not newer than the content snapshot that wrote it, which
+  needs no knowledge of the password, and the warning goes quiet after a single save. Rotating or
+  deleting those accounts is the first step of any deployment that will be reachable, per the
+  runbook.
 - The `rotmud: run` VS Code task starts in the Development environment. It passes
   `--no-launch-profile`, so it used to start in Production and refuse the development `admin`
   account even when `ADMIN_PASS` was set. The task sets `ASPNETCORE_ENVIRONMENT` itself and keeps
@@ -4376,3 +4386,38 @@ that no longer names a version that does not exist, and `docs/persistence/schema
 as a version alongside the adoption rule. Verified: two new tests (the two-table snapshot round trip
 with the revert, and the seeded roster standing the legacy import down), the suite at 3857, and the
 whole tree building clean.
+
+2026-11-04: [Implemented] - Milestone 6.23, the character snapshot in the default set. The three
+rows this repository's database held are now `migrations/0002_seed_characters`, exported with
+`--migrate dump --table characters` and committed, so a fresh database is playable and a staff login
+needs no import. The artifact is not the export verbatim, and that is the first correction: an
+export carries its ids, and applying it to a database that already holds those rows failed with
+`UNIQUE constraint failed: characters.id`, which is the very file it came from and the normal
+upgrade path here. The exported `id` is dropped so SQLite assigns the rowid, and each statement is
+`INSERT ... SELECT ... WHERE NOT EXISTS` on the name, so the version fills gaps in a played database
+rather than refusing it. Second, `down.sql` compares before it deletes: keyed on the name alone it
+removed all three accounts from a copy of the real file, so it now also matches the credential and
+the document, and the invariant is that a rollback removes only what rolling forward puts back. The
+cost of the fixture is paid the way the milestone said it would be. `SeedNotice` reads the newest
+`seed_` version's `applied_at` from the ledger and lists the staff rows whose `updated_at` is not
+newer, so `Program.BuildDatabase` logs one warning per untouched seeded implementor and the warning
+stops after a single save without the process ever knowing the password; the runbook makes rotating
+or deleting those accounts the first step of any reachable deployment, and
+`docs/architecture/security.md` gains Seeded accounts are development credentials beside the other
+credential rules. Three more corrections. `--migrate dump` read the catalogue before it dispatched,
+so the recipe this milestone documents (`mkdir` the new version, redirect the dump into its
+`up.sql`) failed with `has no up.sql` from the directory it was still writing; `dump` now runs
+before the catalogue is read, because it reads rows rather than versions. The notice compares
+`updated_at <= applied_at` rather than `<`, since a save inside the same second the ledger recorded
+cannot be told from no save at all, and one extra warning costs less than silence about an untouched
+staff row. And the `LIKE` prefix needed its own underscore escaped: `seed_%` treats that underscore
+as a wildcard and matched nothing, which the new test found. `TempDatabase` now clears the seeded
+rows after it migrates, because five store tests count characters and content is not what they
+measure, and `MigrationRunnerTests` records the new behaviour four ways: a fresh file migrates 0 to
+2 and the staff row loads at 110 with an Argon2id credential that refuses a wrong password, the seed
+lands on a database that already has characters, the notice clears after one save and after the row
+is deleted by hand, and the rollback leaves a later character and a changed staff row alone.
+`migrations/README.md` and the runbook's snapshot section stop claiming the ledger is the only
+thing that makes a seed idempotent, and `MigrationVerbsTests` pins the dump fix with a case that
+exports while the next version's directory is an empty one. Verified: the suite at 3863, and a live boot whose stdout carries
+`schema 2, 0 migrations applied` followed by the seeded-account warning.

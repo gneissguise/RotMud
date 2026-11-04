@@ -1,8 +1,11 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Core.Domain;
+using RotMud.Core.Serialization;
+using RotMud.Server.Net;
 using RotMud.Server.Persistence;
 using RotMud.Server.Persistence.Migrations;
+using RotMud.Server.Security;
 
 namespace RotMud.Tests;
 
@@ -265,12 +268,14 @@ public class MigrationRunnerTests
 
         MigrationReport report = Apply(adopted, MigrationCatalog.Shipped);
 
-        // Adoption records the baseline rather than running it, so nothing was applied.
-        Assert.Equal(0, report.Applied);
-        Assert.Equal(1, report.Version);
-        Assert.Equal(1L, UserVersion(adopted));
+        // Adoption records the baseline rather than running it, so the only script that ran is the
+        // one shipped after it, and the character the file already held is still there.
+        Assert.Equal(1, report.Applied);
+        Assert.Equal(MigrationCatalog.Shipped.NewestVersion, report.Version);
+        Assert.Equal((long)report.Version, UserVersion(adopted));
         Assert.Equal(1L, Scalar(adopted, "SELECT COUNT(*) FROM characters WHERE name_normalized = 'keeper';"));
-        Assert.Equal(1L, Scalar(adopted, "SELECT COUNT(*) FROM schema_migrations;"));
+        Assert.Equal(4L, Scalar(adopted, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal((long)report.Version, Scalar(adopted, "SELECT COUNT(*) FROM schema_migrations;"));
     }
 
     [Fact]
@@ -347,6 +352,154 @@ public class MigrationRunnerTests
         Assert.Contains("missing table 'wizlist'", refusal.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AFreshFileGainsTheSeedAndAStaffRowThatCanAuthenticate()
+    {
+        using TempDirectory root = new();
+        SqliteDatabase database = new(Path.Combine(root.Path, "seeded.db"));
+
+        MigrationReport report = Apply(database, MigrationCatalog.Shipped);
+
+        Assert.Equal(2, report.Version);
+        Assert.Equal(3L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(
+            110L,
+            Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'torvold';"));
+        Assert.StartsWith(
+            "$argon2id$v=19$",
+            Text(database, "SELECT password_hash FROM characters WHERE name_normalized = 'torvold';"));
+
+        CharacterRepository repository = new(database);
+        CharacterSaveData? loaded = await repository.LoadAsync("torvold");
+
+        Assert.NotNull(loaded);
+        Assert.Equal(Levels.MaxLevel, loaded!.Level);
+
+        // The password itself belongs to the operator, so the case stops at what a test can know
+        // without it: the row is there, its credential is a real Argon2id record, and a wrong
+        // password is refused against it rather than being taken for a new name.
+        PersistentAuthenticator authenticator = new(
+            repository,
+            new Argon2idPasswordHasher(),
+            TimeProvider.System);
+
+        LoginResult refused = await authenticator.AuthenticateAsync(
+            new LoginRequest("Torvold", "not-the-password".AsMemory()),
+            CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Denied, refused.Outcome);
+    }
+
+    [Fact]
+    public void TheSeedFillsTheGapsInADatabaseThatAlreadyHasCharacters()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "occupied.db");
+
+        // The shape the retired Initialize built, holding a character that already owns id 1. An
+        // exported id belongs to one file rather than to an account, so the snapshot has to insert
+        // without one, or a played database would refuse it on a UNIQUE constraint.
+        CreateLegacyDatabase(path);
+
+        SqliteDatabase database = new(path);
+        MigrationReport report = Apply(database, MigrationCatalog.Shipped);
+
+        Assert.Equal(2, report.Version);
+        Assert.Equal(4L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(
+            3L,
+            Scalar(
+                database,
+                "SELECT COUNT(*) FROM characters "
+                + "WHERE name_normalized IN ('webbebb', 'fuzz', 'torvold');"));
+        Assert.Equal(
+            12L,
+            Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'keeper';"));
+    }
+
+    [Fact]
+    public async Task TheBootWarnsUntilTheSeededStaffRowIsSaved()
+    {
+        using TempDirectory root = new();
+        SqliteDatabase database = new(Path.Combine(root.Path, "noticed.db"));
+
+        Assert.Empty(SeedNotice.UntouchedStaff(database));
+
+        Apply(database, MigrationCatalog.Shipped);
+
+        // webbebb and fuzz sit below the immortal line, so only the staff row is worth a line.
+        Assert.Equal(["torvold"], SeedNotice.UntouchedStaff(database));
+
+        CharacterRepository repository = new(database);
+        CharacterSaveData? loaded = await repository.LoadAsync("torvold");
+
+        Assert.NotNull(loaded);
+
+        // One save is enough: the row stops being the snapshot's. The stamp is the version's own
+        // plus a second, because a save inside the same second the ledger recorded is
+        // indistinguishable from no save at all, and the notice errs toward speaking.
+        DateTimeOffset seeded = DateTimeOffset.Parse(
+            Text(database, "SELECT applied_at FROM schema_migrations WHERE name = 'seed_characters';"),
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal);
+
+        Assert.True(await repository.SaveAsync(loaded! with { SavedAt = seeded.AddSeconds(1) }));
+        Assert.Empty(SeedNotice.UntouchedStaff(database));
+    }
+
+    [Fact]
+    public void AStaffRowDeletedByHandStopsBeingNoticed()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "deleted.db");
+        SqliteDatabase database = new(path);
+
+        Apply(database, MigrationCatalog.Shipped);
+
+        Execute(path, "DELETE FROM characters WHERE name_normalized = 'torvold';");
+
+        Assert.Empty(SeedNotice.UntouchedStaff(database));
+    }
+
+    [Fact]
+    public void TheSeedRollsBackOnlyToTheRowsItCanPutBack()
+    {
+        using TempDirectory root = new();
+        string path = Path.Combine(root.Path, "rolled.db");
+        SqliteDatabase database = new(path);
+
+        Apply(database, MigrationCatalog.Shipped);
+
+        // A character created after the snapshot ran.
+        Execute(
+            path,
+            "INSERT INTO characters (name_normalized, level, password_hash, updated_at, data) "
+            + "VALUES ('newcomer', 2, 'phc', '2099-01-01T00:00:00Z', '{}');");
+
+        RollbackReport rollback = MigrationRunner.Downgrade(database, MigrationCatalog.Shipped, 1);
+
+        Assert.Equal(1, rollback.Reverted);
+        Assert.Equal(1L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+
+        // Rolling forward puts back exactly what the down script removed.
+        Apply(database, MigrationCatalog.Shipped);
+        Assert.Equal(4L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+
+        // A seeded row somebody has since changed is not the version's to delete either.
+        Execute(
+            path,
+            "UPDATE characters SET password_hash = 'changed' WHERE name_normalized = 'torvold';");
+
+        MigrationRunner.Downgrade(database, MigrationCatalog.Shipped, 1);
+
+        Assert.Equal(2L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(
+            1L,
+            Scalar(
+                database,
+                "SELECT COUNT(*) FROM characters WHERE name_normalized = 'torvold';"));
+    }
+
     /// <summary>Builds a file the retired <c>Initialize</c> would have built.</summary>
     /// <param name="path">Database file to create.</param>
     private static void CreateLegacyDatabase(string path)
@@ -397,6 +550,15 @@ public class MigrationRunnerTests
         command.CommandText = sql;
 
         return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static string Text(SqliteDatabase database, string sql)
+    {
+        using SqliteConnection connection = database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        return (string)command.ExecuteScalar()!;
     }
 
     private static long UserVersion(SqliteDatabase database) => Scalar(database, "PRAGMA user_version;");
