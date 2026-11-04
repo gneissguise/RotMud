@@ -648,6 +648,19 @@ being refused, the three target refusals, the trip and both throw outcomes (a wa
 who is fighting, a move through a scripted exit otherwise), `RemoveDolls` timing only the dolls
 that name the buyer, both prices the priest charges, and the clan exemption `IsVoodood` grants.
 
+The read path adds `ReadOnlyCorpusTests`, which is the regression test for the whole file-to-database
+migration. It copies `ROT1_4Src/area`, `content/`, and a one-line legacy `wizlist.txt` into a
+temporary root, removes write permission from every file and directory in it, and points a host at
+that copy through `ReadOnlyCorpusServerFactory` (the probe factory that takes the database path
+from its caller, so the rows can be read back after the host stops). One case is a whole session: a
+seeded level 110 immortal logs in, runs `asave world`, posts a note, files a `bug`, runs
+`wizlist add`, and quits, and the test then asserts every one of those is a row and that a SHA-256
+of every corpus file is what it was before the boot. The other boots twice over one database and
+asserts the legacy roster is imported once, so a second boot reads the table rather than the file.
+On Windows the permissions are skipped and the hash comparison carries the test; on Linux, which is
+the deployment target, a store that still opened a file for writing fails here rather than on a
+builder's disk.
+
 The pager adds `PagerTests`, which builds a real `DescriptorData` on a playing session and reads
 the frames the writer commits. It covers the first page and its length, an empty line asking for
 the next page, a word cancelling the rest, a second `Page` replacing one that is still waiting, a

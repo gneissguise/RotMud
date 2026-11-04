@@ -1309,6 +1309,15 @@ its line break, so the first object below it was printed on the same line.
   saved area order, the boards, reports, and roster), and logs one line per phase. A corpus
   directory that is missing now aborts the boot with a message naming `RotMud:AreasDirectory`
   instead of starting a half-empty world.
+- A read-only corpus is now a tested promise rather than an intention. `ReadOnlyCorpusTests` copies
+  the corpus, the licence file, and a legacy roster into a temporary root, removes write permission
+  from every file and directory in it, and runs a whole builder session against that copy: an
+  `asave world`, a posted note, a `bug`, a `wizlist add`, and a quit. Every change has to be a row
+  in the database afterwards and every corpus file has to hash as it did before, so a future store
+  that writes a file fails in the suite instead of on a builder's disk.
+- `RotMud:LicensingHelpPath` names the licence help file phase one reads, so an image or a probe
+  can ship its own copy of `content/licensing.are` instead of the repository's. The default is the
+  path the server always used.
 
 ### Security
 
@@ -4068,3 +4077,25 @@ is applied in phase two, a missing corpus throws, `AreasEnabled` off starts empt
 3812, and a live boot whose three lines name the counts; a missing corpus aborted with exit 134 and
 the message, and seeded rows produced `Boot phase 2 applied 1 stored area documents and read 1
 notes and 1 immortals` with `look` in room 1 showing the renamed `Probe Hall`.
+2026-11-03: [Implemented] - Milestone 6.17, the read-only corpus probe. `ReadOnlyCorpusTests`
+copies `ROT1_4Src/area`, `content/`, and a one-line legacy `wizlist.txt` into a temporary root,
+hashes every file, removes the owner write bit from every file and directory in the tree, and
+runs the real pipeline against that copy through a new `ReadOnlyCorpusServerFactory` in
+`RotMudServerFactory.cs`. `ProbeServerFactory` gained a constructor that takes a database path and
+leaves it alone on dispose, because the rows have to be readable after the host stops. The session
+fact seeds a level 110 immortal with `CharacterRepository.CreateAsync`, logs in over a WebSocket,
+runs `asave world`, `note +`/`to`/`subject`/`post`, `bug`, `wizlist add 110 ProbeAdmin`, and `quit`,
+then asserts the stored area documents, the saved listing, the note subject, the `bugs` report row,
+both roster entries, and the character's own row, and that every corpus hash is unchanged. The
+second fact boots twice over one database with the legacy roster file still in the tree: the first
+boot imports the entry, the second imports nothing, and the tree still hashes the same. Three
+corrections along the way. The licence help path was hard-coded in `Program.BuildWorld`, so a host
+pointed at a temporary corpus would still have read the repository's copy; it is now
+`RotMud:LicensingHelpPath` with the old path as its default, which is also what an image that lays
+`content/` out differently needs. The "read-only mount" half of the verify line is the owner
+bitmask rather than a bind mount, because creating one needs root; the process is refused at the
+same paths either way, since nothing in the tree grants it `CAP_DAC_OVERRIDE`. And the permissions
+are skipped on Windows, where the ACLs do not express this cheaply, leaving the hash comparison to
+carry the test there. Verified: `ReadOnlyCorpusTests` twice, three consecutive full runs at 3814
+passing, and a Python check that a 0400 file and a 0500 directory refuse an append and a create
+under the same scheme.

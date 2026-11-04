@@ -18,7 +18,32 @@ namespace RotMud.Tests;
 /// </remarks>
 public abstract class ProbeServerFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"rotmud-probe-{Guid.NewGuid():N}.db");
+    private readonly string _databasePath;
+    private readonly bool _ownsDatabase;
+
+    /// <summary>Creates a host with a database of its own, deleted when the host is disposed.</summary>
+    protected ProbeServerFactory()
+        : this(Path.Combine(Path.GetTempPath(), $"rotmud-probe-{Guid.NewGuid():N}.db"), ownsDatabase: true)
+    {
+    }
+
+    /// <summary>Creates a host over a database the caller owns and keeps.</summary>
+    /// <param name="databasePath">Absolute path of the database file.</param>
+    /// <remarks>
+    /// A probe that has to read the rows back after the host stops uses this form: a database the
+    /// factory deletes on the way out cannot be inspected, and it cannot be seeded before the
+    /// first login either.
+    /// </remarks>
+    protected ProbeServerFactory(string databasePath)
+        : this(databasePath, ownsDatabase: false)
+    {
+    }
+
+    private ProbeServerFactory(string databasePath, bool ownsDatabase)
+    {
+        _databasePath = databasePath;
+        _ownsDatabase = ownsDatabase;
+    }
 
     /// <summary>Writes the settings this host runs with.</summary>
     /// <param name="settings">Collector for the configuration overrides.</param>
@@ -49,7 +74,7 @@ public abstract class ProbeServerFactory : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
 
-        if (!disposing)
+        if (!disposing || !_ownsDatabase)
         {
             return;
         }
@@ -120,5 +145,41 @@ public sealed class StaticSiteServerFactory : ProbeServerFactory
     {
         settings["RotMud:AreasEnabled"] = "false";
         settings["RotMud:AllowAnyLogin"] = "true";
+    }
+}
+
+/// <summary>
+/// The read-only corpus host: every phase-one input comes from a tree the caller has made
+/// unwritable, and the database lives somewhere else entirely.
+/// </summary>
+/// <remarks>
+/// The paths are absolute so nothing falls back to the repository's own corpus: a probe that
+/// read the real <c>ROT1_4Src</c> would prove nothing about the copy it hardened.
+/// </remarks>
+public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
+{
+    private readonly string _corpusRoot;
+
+    /// <summary>Creates the host.</summary>
+    /// <param name="corpusRoot">Root holding <c>area/</c>, <c>content/</c>, and <c>boards/</c>.</param>
+    /// <param name="databasePath">Absolute path of the writable database file.</param>
+    public ReadOnlyCorpusServerFactory(string corpusRoot, string databasePath)
+        : base(databasePath)
+    {
+        _corpusRoot = corpusRoot;
+    }
+
+    /// <inheritdoc/>
+    protected override void ConfigureSettings(Dictionary<string, string?> settings)
+    {
+        settings["RotMud:AreasEnabled"] = "true";
+
+        // The stored authenticator, so the session owns a row and an immortal can be seeded.
+        settings["RotMud:AllowAnyLogin"] = "false";
+
+        settings["RotMud:AreasDirectory"] = Path.Combine(_corpusRoot, "area");
+        settings["RotMud:AreasListPath"] = Path.Combine(_corpusRoot, "area", "area.lst");
+        settings["RotMud:LicensingHelpPath"] = Path.Combine(_corpusRoot, "content", "licensing.are");
+        settings["RotMud:BoardsDirectory"] = Path.Combine(_corpusRoot, "boards");
     }
 }

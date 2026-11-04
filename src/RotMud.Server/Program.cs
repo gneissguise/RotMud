@@ -278,7 +278,7 @@ static MudWorld BuildWorld(
         AreasEnabled = options.AreasEnabled,
         AreasDirectory = Resolve(options.AreasDirectory, root),
         AreasListPath = Resolve(options.AreasListPath, root),
-        LicensingHelpPath = Resolve("content/licensing.are", root),
+        LicensingHelpPath = Resolve(options.LicensingHelpPath, root),
         BoardsDirectory = Resolve(options.BoardsDirectory, root),
     };
 

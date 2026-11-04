@@ -16,6 +16,13 @@ public sealed class ServerOptions
     public string AreasListPath { get; set; } = "ROT1_4Src/area/area.lst";
 
     /// <summary>
+    /// Path of the licence help file, which supplies the <c>merc</c>, <c>rom</c>, and <c>rot</c>
+    /// entries the upstream licences require. Read only, and read in boot phase one. Relative
+    /// paths resolve against the repository root.
+    /// </summary>
+    public string LicensingHelpPath { get; set; } = "content/licensing.are";
+
+    /// <summary>
     /// Origins allowed to open <c>/ws</c>, bound from <c>RotMud:Web:AllowedOrigins</c>.
     /// An empty list allows same-origin only. Behind a TLS proxy, list the public
     /// origin explicitly.
