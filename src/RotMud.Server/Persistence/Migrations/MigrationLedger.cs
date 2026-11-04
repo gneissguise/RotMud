@@ -125,6 +125,58 @@ public static class MigrationLedger
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Whether the file carries a ledger at all.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <returns><see langword="false"/> for a file that predates the runner or has no shape yet.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="connection"/> is null.</exception>
+    public static bool Exists(SqliteConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = @name;";
+        command.Parameters.AddWithValue("@name", TableName);
+
+        return command.ExecuteScalar() is not null;
+    }
+
+    /// <summary>Removes one row, inside the caller's transaction.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="transaction">Transaction the removal belongs to.</param>
+    /// <param name="version">Version being reverted.</param>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static void Delete(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "DELETE FROM schema_migrations WHERE version = @version;";
+        command.Parameters.AddWithValue("@version", version);
+
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Reads the newest applied version below one that is being reverted.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="transaction">Transaction the read belongs to.</param>
+    /// <param name="version">Version about to leave the ledger.</param>
+    /// <returns>The newest remaining version, or zero when nothing is left.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static int NewestBelow(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT MAX(version) FROM schema_migrations WHERE version < @version;";
+        command.Parameters.AddWithValue("@version", version);
+
+        return command.ExecuteScalar() is long newest ? (int)newest : 0;
+    }
+
     /// <summary>Reads the newest applied version, or zero when the database has applied nothing.</summary>
     /// <param name="connection">Open connection with the ledger present.</param>
     /// <returns>The newest version, or zero.</returns>

@@ -15,6 +15,12 @@ public sealed record MigrationReport(int Applied, int Skipped, int Version)
     public static MigrationReport None { get; } = new(0, 0, 0);
 }
 
+/// <summary>What one rollback did.</summary>
+/// <param name="Reverted">Versions this run reverted.</param>
+/// <param name="Skipped">Versions another runner had already reverted when this one reached them.</param>
+/// <param name="Version">Newest applied version afterwards, or zero for an empty file.</param>
+public sealed record RollbackReport(int Reverted, int Skipped, int Version);
+
 /// <summary>Something about the migration set makes the database unmanageable, and the boot stops.</summary>
 public sealed class MigrationException : Exception
 {
@@ -63,6 +69,7 @@ public static class MigrationRunner
     /// <param name="migrations">Versions this build ships.</param>
     /// <param name="logger">Receives a line per applied version.</param>
     /// <param name="clock">Clock for the <c>applied_at</c> stamps.</param>
+    /// <param name="toVersion">Highest version to reach, or null for every pending one.</param>
     /// <returns>What the run did.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="MigrationException">The ledger and the scripts cannot agree.</exception>
@@ -70,7 +77,8 @@ public static class MigrationRunner
         SqliteDatabase database,
         MigrationCatalog migrations,
         ILogger? logger = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        int? toVersion = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(migrations);
@@ -95,6 +103,11 @@ public static class MigrationRunner
                 continue;
             }
 
+            if (toVersion is { } ceiling && script.Version > ceiling)
+            {
+                continue;
+            }
+
             if (ApplyOne(connection, script, now))
             {
                 appliedNow++;
@@ -109,6 +122,93 @@ public static class MigrationRunner
         int version = MigrationLedger.NewestVersion(connection);
 
         return new MigrationReport(appliedNow, skipped, version);
+    }
+
+    /// <summary>Reverts every version above a target, newest first.</summary>
+    /// <param name="database">Database to roll back.</param>
+    /// <param name="migrations">Versions this build ships.</param>
+    /// <param name="toVersion">Version to end at. Zero empties the file.</param>
+    /// <param name="force">Whether to allow a target below the oldest version this build ships.</param>
+    /// <param name="logger">Receives a line per reverted version.</param>
+    /// <returns>What the rollback did.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="MigrationException">The ledger, the target, or a statement says no.</exception>
+    /// <remarks>
+    /// This is the operator's way back and never boot's: a start can only ever roll forward, so a
+    /// restart can never delete a row. Each <c>down.sql</c> runs inside its own
+    /// <c>BEGIN IMMEDIATE</c> transaction with its ledger row removed and the stamp lowered inside
+    /// it, and the ledger row is re-checked first, so two processes racing cannot revert a version
+    /// twice.
+    /// </remarks>
+    public static RollbackReport Downgrade(
+        SqliteDatabase database,
+        MigrationCatalog migrations,
+        int toVersion,
+        bool force = false,
+        ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(migrations);
+
+        ILogger log = logger ?? NullLogger.Instance;
+
+        if (toVersion < 0)
+        {
+            throw new MigrationException(
+                $"A target version cannot be negative, and {toVersion.ToString(CultureInfo.InvariantCulture)} is.");
+        }
+
+        using SqliteConnection connection = database.Open();
+        MigrationLedger.Ensure(connection);
+
+        IReadOnlyList<AppliedMigration> applied = MigrationLedger.Read(connection);
+
+        CheckLedgerMatchesScripts(applied, migrations);
+
+        int current = applied.Count == 0 ? 0 : applied[^1].Version;
+
+        if (toVersion >= current)
+        {
+            return new RollbackReport(0, 0, current);
+        }
+
+        int oldest = migrations.Scripts[0].Version;
+
+        if (toVersion < oldest && !force)
+        {
+            throw new MigrationException(
+                $"Reverting to version {toVersion.ToString(CultureInfo.InvariantCulture)} runs "
+                + $"{migrations.Scripts[0].Label}, which is the baseline and drops every table. Pass --force if "
+                + "that is what you want, and take a backup first.");
+        }
+
+        int reverted = 0;
+        int skipped = 0;
+
+        foreach (AppliedMigration row in applied.Reverse())
+        {
+            if (row.Version <= toVersion)
+            {
+                break;
+            }
+
+            MigrationScript script = migrations.Find(row.Version)
+                ?? throw new MigrationException(
+                    $"The ledger holds version {row.Version.ToString(CultureInfo.InvariantCulture)} but this build "
+                    + "ships no script for it, so it cannot be reverted here.");
+
+            if (RevertOne(connection, script))
+            {
+                reverted++;
+                log.LogInformation("Reverted migration {Version}.", script.Label);
+            }
+            else
+            {
+                skipped++;
+            }
+        }
+
+        return new RollbackReport(reverted, skipped, MigrationLedger.NewestVersion(connection));
     }
 
     /// <summary>Refuses a ledger that this build cannot continue from.</summary>
@@ -181,12 +281,7 @@ public static class MigrationRunner
 
             MigrationLedger.Record(connection, transaction, script, now);
 
-            using (SqliteCommand stamp = connection.CreateCommand())
-            {
-                stamp.Transaction = transaction;
-                stamp.CommandText = $"PRAGMA user_version = {script.Version.ToString(CultureInfo.InvariantCulture)};";
-                stamp.ExecuteNonQuery();
-            }
+            Stamp(connection, transaction, script.Version);
 
             transaction.Commit();
 
@@ -208,5 +303,68 @@ public static class MigrationRunner
                 + $"before it: {exception.Message}",
                 exception);
         }
+    }
+
+    /// <summary>Reverts one version in its own transaction.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="script">Version to revert.</param>
+    /// <returns><see langword="false"/> when another runner reverted it first.</returns>
+    /// <exception cref="MigrationException">A statement failed, and the transaction was rolled back.</exception>
+    private static bool RevertOne(SqliteConnection connection, MigrationScript script)
+    {
+        using SqliteTransaction transaction = connection.BeginTransaction(
+            System.Data.IsolationLevel.Serializable,
+            deferred: false);
+
+        try
+        {
+            if (!MigrationLedger.Contains(connection, transaction, script.Version))
+            {
+                transaction.Rollback();
+                return false;
+            }
+
+            using (SqliteCommand down = connection.CreateCommand())
+            {
+                down.Transaction = transaction;
+                down.CommandText = script.DownSql;
+                down.ExecuteNonQuery();
+            }
+
+            MigrationLedger.Delete(connection, transaction, script.Version);
+            Stamp(connection, transaction, MigrationLedger.NewestBelow(connection, transaction, script.Version));
+
+            transaction.Commit();
+
+            return true;
+        }
+        catch (Exception exception) when (exception is not MigrationException)
+        {
+            try
+            {
+                transaction.Rollback();
+            }
+            catch (InvalidOperationException)
+            {
+                // The transaction was already rolled back by the provider when the statement failed.
+            }
+
+            throw new MigrationException(
+                $"Reverting {script.Label} failed and was rolled back, so the database is still at the version "
+                + $"before it: {exception.Message}",
+                exception);
+        }
+    }
+
+    /// <summary>Mirrors a version into <c>PRAGMA user_version</c>, inside the caller's transaction.</summary>
+    /// <param name="connection">Open connection.</param>
+    /// <param name="transaction">Transaction the stamp belongs to.</param>
+    /// <param name="version">Version to record, or zero for an empty file.</param>
+    private static void Stamp(SqliteConnection connection, SqliteTransaction transaction, int version)
+    {
+        using SqliteCommand stamp = connection.CreateCommand();
+        stamp.Transaction = transaction;
+        stamp.CommandText = $"PRAGMA user_version = {version.ToString(CultureInfo.InvariantCulture)};";
+        stamp.ExecuteNonQuery();
     }
 }

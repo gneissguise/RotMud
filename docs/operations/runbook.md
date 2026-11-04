@@ -54,6 +54,7 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:StartRoomVnum` | `3001` | Room the transient `admin` character joins in, for the REPL and `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
+| `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
 | `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
 | `RotMud:Repl:Enabled` | `false` | Start the loopback C# session |
 | `RotMud:Repl:Port` | `4040` | Port the session listens on, on `127.0.0.1` |
@@ -147,18 +148,20 @@ area root are not secrets; the password pepper, if one is ever added, is.
 ## 4. Startup sequence
 
 1. Read configuration and validate paths.
-2. Open SQLite, apply `PRAGMA journal_mode = WAL`, and run migrations.
-3. Load the six note boards from the boards directory. A missing directory is not an error; it is the first run.
-3. Load `area.lst` in order. Abort on a malformed area, with the file and line.
-4. Compile every `#MOBPROGS` block. A single failed program disables that
-   trigger, not the server.
-5. Build world indexes and apply exit fixups.
-6. Seed the default areas once.
-7. Start the pulse loop.
-8. Start Kestrel and map `/ws`.
-9. Start the REPL listener if enabled.
+2. Open SQLite and apply `PRAGMA journal_mode = WAL`.
+3. Replay `RotMud:MigrationsDirectory` in order, recording each version in `schema_migrations`. A
+   script that fails stops the boot; nothing else has read a store yet.
+4. Read the corpus in `area.lst` order. A missing corpus or a malformed area stops the boot.
+5. Lay the database over the file state: stored area documents, the saved area order, the boards,
+   the reports, and the roster.
+6. Compile every `#MOBPROGS` block. A single failed program disables that trigger, not the server.
+7. Build world indexes and apply exit fixups.
+8. Seed the default areas once.
+9. Start the pulse loop, then Kestrel with `/ws`, then the REPL listener if enabled.
 
-Fail fast on steps 1 to 3. Steps 4 to 9 can report and continue where noted.
+Fail fast on steps 1 to 5. Steps 6 to 9 can report and continue where noted. The two-step shape of
+steps 3 to 5 is the rule from 6.16: files first, then the database over them, with the schema applied
+before either.
 
 ## 5. Shutdown sequence
 
@@ -228,7 +231,53 @@ blocking. Capture a stack dump before restarting if the process is still alive.
 - Never log passwords, password frames, hashes, or salts.
 - Keep wiznet audit lines in a separate sink if the operator wants them.
 
-## 8. Backup and restore
+## 8. Schema migrations
+
+The database starts as an empty file. Its shape comes from the ordered scripts under
+`RotMud:MigrationsDirectory`, which boot applies before anything reads a store, recording each
+version in `schema_migrations(version, name, checksum, applied_at)` and mirroring the newest one into
+`PRAGMA user_version`. `migrations/README.md` is the format; this section is the operator's half.
+
+Four verbs, all of which exit without serving:
+
+```bash
+dotnet RotMud.Server.dll --migrate status
+dotnet RotMud.Server.dll --migrate up [--to N] [--dry-run]
+dotnet RotMud.Server.dll --migrate down --to N [--dry-run] [--force]
+dotnet RotMud.Server.dll --migrate dump --table T
+```
+
+Put host arguments, such as `--urls`, before `--migrate`; everything after the switch belongs to the
+verb. Settings resolve exactly as they do for a normal run, so `RotMud__DatabasePath` and a `.env`
+file both apply.
+
+| Situation | What to do |
+| --- | --- |
+| A release adds versions | Nothing. Start the server; the boot applies them and logs one line per version |
+| You want to see where a file stands | `--migrate status`, which prints every version with its `applied_at` or `pending` |
+| A release must be rolled back | `--migrate down --to N --dry-run`, then the same without `--dry-run`, after a backup |
+| A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
+| You want a table as a committed snapshot | `--migrate dump --table T > migrations/NNNN_name/up.sql`, then write the `down.sql` by hand |
+
+Refusals, and why they are refusals:
+
+- **A checksum mismatch.** An applied script was edited. History cannot be rewritten, because a
+  database that ran the old statement has a different shape. Add a new version that changes the
+  same thing.
+- **A ledger this build does not know.** The file was migrated by a newer build. Use the release
+  that wrote it, or restore a backup.
+- **A target below the baseline without `--force`.** That is every table gone. The command says so
+  before it asks.
+- **A failing statement.** Each version runs in one transaction, so the file stays at the version
+  before it and the boot or the verb stops with the script and the error named.
+
+`dump` writes to standard output and never to a file: the process still has exactly one writable
+path, its database. Redirect the output yourself, review it, and commit it as a version.
+
+Boot never rolls back. A restart can only move a database forward, so an unplanned restart can never
+delete a row.
+
+## 9. Backup and restore
 
 Backup:
 
@@ -247,13 +296,17 @@ Restore:
 Do not copy a live database by copying the three files individually. Use the
 backup API or a checkpoint plus a stopped server.
 
+Take a backup before any `--migrate down`. A rollback runs the `down.sql` of every version above the
+target, and the baseline's is the one that drops every table; there is no undo for it beyond the copy
+you took first.
+
 The boards live in the same file as the characters. Each note is a row in `notes`, each
 `bug`, `typo`, `dump`, and `shutdown` line is a row in `reports`, and the immortal roster is
 rows in `wizlist`, so one backup of the database is the whole game. A legacy directory of
 board files under `RotMud:BoardsDirectory` is imported once, when the tables are still empty,
 and is never read or written again.
 
-## 9. Incident procedures
+## 10. Incident procedures
 
 | Symptom | Action |
 | --- | --- |
@@ -265,7 +318,7 @@ and is never read or written again.
 | Disk full | Stop writes, free space, verify SQLite integrity, restart |
 | Suspected credential leak | Rotate the affected accounts, force resets, audit login logs. A leaked immortal password also opens the C# session, so turn `RotMud:Repl:Enabled` off until the account is reset |
 
-## 10. Security posture
+## 11. Security posture
 
 See [the security model](../architecture/security.md) and
 [the persistence schema](../persistence/schema.md). The short version:
@@ -277,7 +330,7 @@ See [the security model](../architecture/security.md) and
 - WSS in production, origin allowlist on the WebSocket.
 - No secrets in logs or the JSON character document.
 
-## 11. Licence obligations
+## 12. Licence obligations
 
 RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The
 upstream licences are not MIT and they bind every running instance; the full

@@ -7,6 +7,7 @@ using RotMud.Scripting.MobProg;
 using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
 using RotMud.Server.Logging;
+using RotMud.Server.Migrations;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -14,7 +15,12 @@ using RotMud.Server.Persistence.Migrations;
 using RotMud.Server.Repl;
 using RotMud.Server.Security;
 
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+// A migration verb takes the process over: the switch and everything after it are removed from the
+// host's arguments so the configuration binder never sees them, and the run exits before Kestrel is
+// built. Everything before the switch still reaches the host, so --urls and friends still apply.
+MigrationRequest migration = MigrateVerbs.Parse(args, out string[] hostArguments);
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(hostArguments);
 
 // A .env beside the content root is the developer's way to hand the process a secret without
 // putting it in a shell profile or the repository. It is read before anything binds, and it never
@@ -204,6 +210,18 @@ if (dotEnv.Applied > 0)
 
 ServerOptions options = app.Services.GetRequiredService<ServerOptions>();
 
+if (migration.Handled)
+{
+    string migrationRoot = LocateRepositoryRoot(app.Environment.ContentRootPath);
+
+    return MigrateVerbs.Run(
+        migration,
+        Resolve(options.DatabasePath, migrationRoot),
+        Resolve(options.MigrationsDirectory, migrationRoot),
+        Console.Out,
+        Console.Error);
+}
+
 if (options.AllowAnyLogin && !app.Environment.IsDevelopment())
 {
     app.Logger.LogWarning(
@@ -240,6 +258,10 @@ app.MapGet("/healthz", async (MudWorld world, SessionRegistry sessions, Characte
 }));
 
 app.Run();
+
+// The migration verbs return their own code above; a served run reaches here and ends at the stop
+// signal, which is a clean exit.
+return 0;
 
 static ServerOptions BindOptions(IConfiguration configuration)
 {

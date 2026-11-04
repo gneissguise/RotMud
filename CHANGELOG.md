@@ -1346,6 +1346,15 @@ its line break, so the first object below it was printed on the same line.
   was.
 - `migrations/README.md` documents the format: both files required, numeric ordering, one concern
   per version, never edit an applied script, and how to get a fresh database in one command.
+- The ledger has an operator surface. `--migrate status` prints every version with its `applied_at`
+  or `pending`, `up [--to N]` rolls forward, `down --to N` runs the `down.sql` files in reverse one
+  transaction at a time, and `dump --table T` prints a table as `INSERT` statements so a snapshot
+  can be committed. `--dry-run` prints the plan and touches nothing, everything after the switch
+  belongs to the verb, and each refusal names its reason: an edited script, a ledger from a newer
+  build, or a target below the baseline without `--force`.
+- A restart can only ever move the schema forward. Rolling back is an explicit verb, so an
+  unplanned restart cannot delete a row, and the runbook asks for a backup before a downgrade
+  because the baseline's `down.sql` is the one that drops every table.
 
 ### Changed
 
@@ -4272,3 +4281,31 @@ boots: a fresh file logged `Applied migration 0001_initial_schema.` and `Charact
 ... (schema 1, 1 migrations applied).`, the second boot logged `(schema 1, 0 migrations applied)`,
 and a copy of the real v4 database logged the same single apply with `user_version` moving from 4 to
 1 and all three characters still readable.
+2026-11-03: [Implemented] - Milestone 6.20, rollback and the operator verbs. Boot only ever rolls
+forward; going back needed a command, and so did looking at the ledger. `dotnet RotMud.Server.dll
+--migrate status|up|down|dump` now runs before the host is built and exits without serving:
+`status` prints every version with its `applied_at` or `pending` and says when a file has no ledger
+at all, `up [--to N]` rolls forward to the newest or to a ceiling, `down --to N` runs the `down.sql`
+files in reverse with one `BEGIN IMMEDIATE` transaction per version, and `dump --table T` prints a
+table as `INSERT` statements to standard output so a snapshot can be committed. `--dry-run` prints
+the plan in either direction without touching the file, and a target below the baseline needs
+`--force` because that runs the `down.sql` that drops every table. Three corrections. `down --to 0`
+leaves a file with no user tables and an empty ledger rather than zero bytes, because
+`schema_migrations` is the runner's own bookkeeping and a rollback that deleted it would have
+nowhere to record that it happened. The forward ceiling is an argument to `Apply` rather than a
+trimmed catalogue, because `up --to 1` over a database already at 3 would otherwise trip the prefix
+check and read as a newer build. And the command line is parsed before `WebApplication.CreateBuilder`
+instead of after it, since the default configuration provider reads `--migrate`, `--to`, and
+`--force` as settings and refuses a bare switch; the verb still resolves its paths exactly as a
+normal boot does, so `RotMud__DatabasePath` and a `.env` file apply. `dump` writes to standard
+output and never to a file, which keeps the 6.18 one-writable-path rule and
+`FileSystemWriteAuditTests` true, and `status` never creates the file it is asked about. The runbook
+gains a Schema migrations section with the four verbs, the refusals and why each one is a refusal,
+the backup rule before a downgrade, and a startup sequence that now names the migration replay.
+Verified: nineteen `MigrationVerbsTests` (the four status columns, status leaving a missing file
+missing, a 0 to N to 0 to N round trip, a seed reverting exactly its own rows and leaving a hand
+added row, `down --to` above the newest as a no-op, the force refusal, a failing `down.sql` rolled
+back to the version it started from, dry runs, `up --to` stopping at the ceiling, dump output with a
+quoted value and a NULL, an unknown table refused, and six malformed command lines), the suite at
+3850, and live CLI probes including `status` against this repository's real version 4 file, which
+printed the unmanaged note and left the file untouched.

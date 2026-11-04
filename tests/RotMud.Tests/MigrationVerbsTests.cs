@@ -1,0 +1,362 @@
+using Microsoft.Data.Sqlite;
+using RotMud.Server.Migrations;
+using RotMud.Server.Persistence;
+using RotMud.Server.Persistence.Migrations;
+
+namespace RotMud.Tests;
+
+/// <summary>
+/// The <c>--migrate</c> verbs: status, up, down, and dump, including every refusal.
+/// </summary>
+/// <remarks>
+/// These go through <see cref="MigrateVerbs.Run"/> rather than the runner, because the verbs are
+/// what an operator actually types: the argument parsing, the exit code, and the text on each
+/// stream are part of the contract. Every case builds its own script tree and its own file.
+/// </remarks>
+public class MigrationVerbsTests
+{
+    /// <summary>One version of a throwaway script tree.</summary>
+    /// <param name="Folder">Directory name, for example <c>0001_first</c>.</param>
+    /// <param name="Up">Statement that applies it.</param>
+    /// <param name="Down">Statement that reverts it, or null for <c>SELECT 1;</c>.</param>
+    private sealed record Version(string Folder, string Up, string? Down = null);
+
+    [Fact]
+    public void StatusPrintsTheLedgerColumnsAndMarksWhatIsPending()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "status.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        MigrationRunner.Apply(new SqliteDatabase(database), MigrationCatalog.Load(root.Path));
+        WriteScript(root.Path, new Version("0002_second", "CREATE TABLE second (id INTEGER PRIMARY KEY);"));
+
+        Result result = Run(["--migrate", "status"], database, root.Path);
+
+        Assert.Equal(0, result.Code);
+        Assert.Contains("version", result.Output, StringComparison.Ordinal);
+        Assert.Contains("name", result.Output, StringComparison.Ordinal);
+        Assert.Contains("applied_at", result.Output, StringComparison.Ordinal);
+        Assert.Contains("state", result.Output, StringComparison.Ordinal);
+        Assert.Contains("first", result.Output, StringComparison.Ordinal);
+        Assert.Contains("applied", result.Output, StringComparison.Ordinal);
+        Assert.Contains("second", result.Output, StringComparison.Ordinal);
+        Assert.Contains("pending", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Version 1 of 2, 1 pending.", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StatusDoesNotCreateTheFileItIsAskedAbout()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "absent.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+
+        Result result = Run(["--migrate", "status"], database, root.Path);
+
+        Assert.Equal(0, result.Code);
+        Assert.Contains("pending", result.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(database));
+    }
+
+    [Fact]
+    public void UpThenDownToZeroThenUpAgainRoundTripsTheShape()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "roundtrip.db");
+
+        WriteScript(
+            root.Path,
+            new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);", "DROP TABLE first;"));
+
+        WriteScript(
+            root.Path,
+            new Version("0002_second", "CREATE TABLE second (id INTEGER PRIMARY KEY);", "DROP TABLE second;"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+        Assert.Equal(2L, UserVersion(database));
+
+        Result down = Run(["--migrate", "down", "--to", "0", "--force"], database, root.Path);
+
+        Assert.Equal(0, down.Code);
+        Assert.Contains("Reverted 2 version(s)", down.Output, StringComparison.Ordinal);
+        Assert.Equal(0L, UserVersion(database));
+        Assert.False(TableExists(database, "first"));
+        Assert.False(TableExists(database, "second"));
+        Assert.Equal(0L, Count(database, "SELECT COUNT(*) FROM schema_migrations;"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+        Assert.Equal(2L, UserVersion(database));
+        Assert.True(TableExists(database, "first"));
+        Assert.True(TableExists(database, "second"));
+    }
+
+    [Fact]
+    public void DownRemovesExactlyTheRowsItsVersionsInserted()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "seed.db");
+
+        WriteScript(
+            root.Path,
+            new Version("0001_schema", "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);"));
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0002_two",
+                "INSERT INTO note (id, body) VALUES (1, 'first'), (2, 'second');",
+                "DELETE FROM note WHERE id IN (1, 2);"));
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0003_three",
+                "INSERT INTO note (id, body) VALUES (3, 'third');",
+                "DELETE FROM note WHERE id = 3;"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        // A row added by hand after the seed is not the seed's to remove.
+        Execute(database, "INSERT INTO note (id, body) VALUES (99, 'mine');");
+
+        Assert.Equal(0, Run(["--migrate", "down", "--to", "2"], database, root.Path).Code);
+        Assert.Equal(3L, Count(database, "SELECT COUNT(*) FROM note;"));
+
+        Assert.Equal(0, Run(["--migrate", "down", "--to", "1"], database, root.Path).Code);
+        Assert.Equal(1L, Count(database, "SELECT COUNT(*) FROM note;"));
+        Assert.Equal(1L, Count(database, "SELECT COUNT(*) FROM note WHERE id = 99;"));
+    }
+
+    [Fact]
+    public void DownAboveTheNewestVersionIsANoOp()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "noop.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result result = Run(["--migrate", "down", "--to", "9"], database, root.Path);
+
+        Assert.Equal(0, result.Code);
+        Assert.Contains("Nothing to revert", result.Output, StringComparison.Ordinal);
+        Assert.Equal(1L, UserVersion(database));
+    }
+
+    [Fact]
+    public void DownBelowTheBaselineIsRefusedWithoutForce()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "forced.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "down", "--to", "0"], database, root.Path);
+
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("--force", refused.Error, StringComparison.Ordinal);
+        Assert.Equal(1L, UserVersion(database));
+        Assert.True(TableExists(database, "first"));
+    }
+
+    [Fact]
+    public void AFailingDownScriptLeavesTheVersionItStartedFrom()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "failing.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        WriteScript(
+            root.Path,
+            new Version(
+                "0002_second",
+                "CREATE TABLE second (id INTEGER PRIMARY KEY);",
+                "DROP TABLE second; INSERT INTO nothing VALUES (1);"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "down", "--to", "1"], database, root.Path);
+
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("0002_second", refused.Error, StringComparison.Ordinal);
+
+        // The failed revert was rolled back into place, so its table and its ledger row survive.
+        Assert.Equal(2L, UserVersion(database));
+        Assert.True(TableExists(database, "second"));
+        Assert.Equal(2L, Count(database, "SELECT COUNT(*) FROM schema_migrations;"));
+    }
+
+    [Fact]
+    public void ADryRunPrintsThePlanAndTouchesNothing()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "dry.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+
+        Result up = Run(["--migrate", "up", "--dry-run"], database, root.Path);
+
+        Assert.Equal(0, up.Code);
+        Assert.Contains("would apply  0001_first", up.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(database));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result down = Run(["--migrate", "down", "--to", "0", "--dry-run"], database, root.Path);
+
+        Assert.Equal(0, down.Code);
+        Assert.Contains("would revert 0001_first", down.Output, StringComparison.Ordinal);
+        Assert.Contains("needs --force", down.Output, StringComparison.Ordinal);
+        Assert.Equal(1L, UserVersion(database));
+    }
+
+    [Fact]
+    public void UpToAVersionStopsThere()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "ceiling.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        WriteScript(root.Path, new Version("0002_second", "CREATE TABLE second (id INTEGER PRIMARY KEY);"));
+
+        Assert.Equal(0, Run(["--migrate", "up", "--to", "1"], database, root.Path).Code);
+
+        Assert.Equal(1L, UserVersion(database));
+        Assert.True(TableExists(database, "first"));
+        Assert.False(TableExists(database, "second"));
+    }
+
+    [Fact]
+    public void DumpPrintsOneInsertPerRowInPrimaryKeyOrder()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "dump.db");
+
+        WriteScript(
+            root.Path,
+            new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY, body TEXT, note INTEGER);"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Execute(
+            database,
+            "INSERT INTO first (id, body, note) VALUES (2, 'it''s here', NULL);"
+            + "INSERT INTO first (id, body, note) VALUES (1, 'plain', 7);");
+
+        Result dumped = Run(["--migrate", "dump", "--table", "first"], database, root.Path);
+
+        Assert.Equal(0, dumped.Code);
+
+        string[] lines = dumped.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(2, lines.Length);
+        Assert.Equal("INSERT INTO \"first\" (\"id\", \"body\", \"note\") VALUES (1, 'plain', 7);", lines[0]);
+        Assert.Equal("INSERT INTO \"first\" (\"id\", \"body\", \"note\") VALUES (2, 'it''s here', NULL);", lines[1]);
+    }
+
+    [Fact]
+    public void DumpRefusesATableThatIsNotThere()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "missing.db");
+
+        WriteScript(root.Path, new Version("0001_first", "CREATE TABLE first (id INTEGER PRIMARY KEY);"));
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "dump", "--table", "nothing"], database, root.Path);
+
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("no table named 'nothing'", refused.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCommandLineIsParsedBeforeTheHostSeesIt()
+    {
+        MigrationRequest request = MigrateVerbs.Parse(
+            ["--urls", "http://localhost:1", "--migrate", "down", "--to", "0", "--force"],
+            out string[] hostArguments);
+
+        Assert.True(request.Handled);
+        Assert.Equal(MigrateVerb.Down, request.Command!.Verb);
+        Assert.Equal(0, request.Command.To);
+        Assert.True(request.Command.Force);
+        Assert.Equal(["--urls", "http://localhost:1"], hostArguments);
+    }
+
+    [Fact]
+    public void AnOrdinaryCommandLineIsLeftAlone()
+    {
+        string[] args = ["--urls", "http://localhost:5000"];
+        MigrationRequest request = MigrateVerbs.Parse(args, out string[] hostArguments);
+
+        Assert.False(request.Handled);
+        Assert.Same(args, hostArguments);
+    }
+
+    [Theory]
+    [InlineData("--migrate")]
+    [InlineData("--migrate", "sideways")]
+    [InlineData("--migrate", "down")]
+    [InlineData("--migrate", "dump")]
+    [InlineData("--migrate", "up", "--to")]
+    [InlineData("--migrate", "up", "--nonsense")]
+    public void AMalformedCommandLineIsRefusedWithUsage(params string[] arguments)
+    {
+        MigrationRequest request = MigrateVerbs.Parse(arguments, out _);
+
+        Assert.NotNull(request.Error);
+        Assert.Null(request.Command);
+    }
+
+    private static Result Run(string[] arguments, string database, string scripts)
+    {
+        MigrationRequest request = MigrateVerbs.Parse(arguments, out _);
+        StringWriter output = new();
+        StringWriter error = new();
+
+        return new Result(MigrateVerbs.Run(request, database, scripts, output, error), output.ToString(), error.ToString());
+    }
+
+    private sealed record Result(int Code, string Output, string Error);
+
+    private static void WriteScript(string root, Version version)
+    {
+        string directory = Path.Combine(root, version.Folder);
+        Directory.CreateDirectory(directory);
+
+        File.WriteAllText(Path.Combine(directory, MigrationScript.UpFileName), version.Up);
+        File.WriteAllText(Path.Combine(directory, MigrationScript.DownFileName), version.Down ?? "SELECT 1;");
+    }
+
+    private static void Execute(string database, string sql)
+    {
+        using SqliteConnection connection = new SqliteDatabase(database).Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static long Count(string database, string sql)
+    {
+        using SqliteConnection connection = new SqliteDatabase(database).Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static long UserVersion(string database) => Count(database, "PRAGMA user_version;");
+
+    private static bool TableExists(string database, string table)
+    {
+        using SqliteConnection connection = new SqliteDatabase(database).Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = @name;";
+        command.Parameters.AddWithValue("@name", table);
+
+        return command.ExecuteScalar() is not null;
+    }
+}
