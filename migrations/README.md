@@ -64,6 +64,11 @@ which lands with the CLI milestone.
 - A snapshot of content is `--migrate dump --table T` redirected into a new directory, with a
   `down.sql` that deletes the same keys. Do not commit an empty snapshot as a placeholder: an
   applied script can never be edited, so the first real snapshot gets its own number.
+- Prefer `--migrate snapshot --table T`, which writes the directory for you: a guarded `up.sql` with
+  no exported rowid, a `down.sql` that compares before it deletes, and a round trip on a fresh file
+  before the command returns. It refuses a table an earlier `seed_` version already covers, because
+  content here is append only and a second seed would ship the union of both. `dump` stays for the
+  cases the verb will not take.
 - A content snapshot meets files that are already played, including the one it was exported from,
   so it is not a bulk copy. Two edits turn `dump` output into a default set: drop the exported
   `id` so SQLite assigns the rowid, and guard each row with

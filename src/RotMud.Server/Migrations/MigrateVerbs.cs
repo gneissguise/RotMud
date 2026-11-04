@@ -21,6 +21,9 @@ public enum MigrateVerb
 
     /// <summary>Print one table as <c>INSERT</c> statements.</summary>
     Dump,
+
+    /// <summary>Write one table's rows as a version, with a guarded up script and a matching down.</summary>
+    Snapshot,
 }
 
 /// <summary>One parsed <c>--migrate</c> invocation.</summary>
@@ -68,8 +71,10 @@ public static class MigrateVerbs
         "Usage:\n"
         + "  --migrate status\n"
         + "  --migrate up [--to N] [--dry-run]\n"
-        + "  --migrate down --to N [--dry-run] [--force]\n"
+        + "  --migrate down [--to N] [--dry-run] [--force]\n"
         + "  --migrate dump --table T\n"
+        + "  --migrate snapshot --table T\n"
+        + "Without --to, down reverts the newest applied version only.\n"
         + "Host arguments go before --migrate.";
 
     /// <summary>Splits the command line into a verb and the arguments the host should see.</summary>
@@ -107,6 +112,7 @@ public static class MigrateVerbs
                 "up" => MigrateVerb.Up,
                 "down" => MigrateVerb.Down,
                 "dump" => MigrateVerb.Dump,
+                "snapshot" => MigrateVerb.Snapshot,
                 _ => null,
             } is not MigrateVerb verb)
         {
@@ -158,14 +164,11 @@ public static class MigrateVerbs
             }
         }
 
-        if (verb == MigrateVerb.Down && to is null)
+        if (verb is MigrateVerb.Dump or MigrateVerb.Snapshot && string.IsNullOrEmpty(table))
         {
-            return new MigrationRequest(null, "--migrate down needs --to <version>; --to 0 empties the database.");
-        }
-
-        if (verb == MigrateVerb.Dump && string.IsNullOrEmpty(table))
-        {
-            return new MigrationRequest(null, "--migrate dump needs --table <name>.");
+            return new MigrationRequest(
+                null,
+                $"--migrate {(verb == MigrateVerb.Dump ? "dump" : "snapshot")} needs --table <name>.");
         }
 
         return new MigrationRequest(new MigrateCommand(verb, to, force, dryRun, table), null);
@@ -205,11 +208,16 @@ public static class MigrateVerbs
 
         try
         {
-            // dump reads rows, not versions, so it must work in the middle of writing a snapshot,
-            // when the directory it is being written into is not a valid version yet.
+            // dump and snapshot read rows rather than versions, so they must work in the middle of
+            // writing one, when the directory they are pointed at is not a valid version yet.
             if (command.Verb == MigrateVerb.Dump)
             {
                 return Dump(command, databasePath, output);
+            }
+
+            if (command.Verb == MigrateVerb.Snapshot)
+            {
+                return Snapshot(command, databasePath, migrationsDirectory, output);
             }
 
             MigrationCatalog catalog = MigrationCatalog.Load(migrationsDirectory);
@@ -313,7 +321,7 @@ public static class MigrateVerbs
         return 0;
     }
 
-    /// <summary>Reverts to a target version, or prints what would be reverted.</summary>
+    /// <summary>Reverts one version, or everything above a target, and prints what it would revert.</summary>
     /// <param name="command">Parsed verb.</param>
     /// <param name="database">Database to roll back.</param>
     /// <param name="catalog">Scripts this build ships.</param>
@@ -321,8 +329,11 @@ public static class MigrateVerbs
     /// <returns>Zero.</returns>
     private static int Down(MigrateCommand command, SqliteDatabase database, MigrationCatalog catalog, TextWriter output)
     {
-        int target = command.To ?? 0;
         IReadOnlyList<AppliedMigration> applied = ReadApplied(database.DatabasePath, out _);
+
+        // No target means one step back: the version below the newest applied one, whatever number
+        // that is. Counting from the ledger rather than subtracting one keeps a gap harmless.
+        int target = command.To ?? (applied.Count > 1 ? applied[^2].Version : 0);
 
         List<AppliedMigration> reverting = [.. applied.Where(row => row.Version > target).Reverse()];
 
@@ -384,8 +395,8 @@ public static class MigrateVerbs
         }
 
         IReadOnlyList<string> columns = Columns(connection, table);
-        string quotedTable = Quote(table);
-        string columnList = string.Join(", ", columns.Select(Quote));
+        string quotedTable = SqlText.Quote(table);
+        string columnList = string.Join(", ", columns.Select(SqlText.Quote));
 
         using SqliteCommand select = connection.CreateCommand();
         select.CommandText = $"SELECT {columnList} FROM {quotedTable} ORDER BY {OrderBy(connection, table)};";
@@ -407,13 +418,37 @@ public static class MigrateVerbs
                     statement.Append(", ");
                 }
 
-                statement.Append(Literal(reader.GetValue(index)));
+                statement.Append(SqlText.Literal(reader.GetValue(index)));
             }
 
             statement.Append(");");
 
             output.WriteLine(statement.ToString());
         }
+
+        return 0;
+    }
+
+    /// <summary>Writes a table's rows as a version, or says why it cannot.</summary>
+    /// <param name="command">Parsed verb, whose table is required.</param>
+    /// <param name="databasePath">Database to read the rows from.</param>
+    /// <param name="migrationsDirectory">Script directory the new version belongs to.</param>
+    /// <param name="output">Writer for the report.</param>
+    /// <returns>Zero.</returns>
+    /// <exception cref="MigrationException">The table, the rows, or the directory says no.</exception>
+    private static int Snapshot(
+        MigrateCommand command,
+        string databasePath,
+        string migrationsDirectory,
+        TextWriter output)
+    {
+        string table = command.Table ?? throw new MigrationException("--migrate snapshot needs --table <name>.");
+
+        SnapshotResult snapshot = SnapshotWriter.Write(databasePath, migrationsDirectory, table);
+
+        output.WriteLine($"Created {snapshot.Label} with {Describe(snapshot.Rows)} row(s) in {snapshot.Directory}.");
+        output.WriteLine($"Proved on a copy: {snapshot.Proof}.");
+        output.WriteLine("Review both files, then commit them; the next boot applies the version.");
 
         return 0;
     }
@@ -458,7 +493,7 @@ public static class MigrateVerbs
     private static IReadOnlyList<string> Columns(SqliteConnection connection, string table)
     {
         using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = $"PRAGMA table_info({Quote(table)});";
+        command.CommandText = $"PRAGMA table_info({SqlText.Quote(table)});";
 
         List<string> columns = [];
 
@@ -476,51 +511,7 @@ public static class MigrateVerbs
     /// <param name="connection">Open connection.</param>
     /// <param name="table">Table being dumped.</param>
     /// <returns>An <c>ORDER BY</c> list.</returns>
-    private static string OrderBy(SqliteConnection connection, string table)
-    {
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = $"PRAGMA table_info({Quote(table)});";
-
-        List<(int Position, string Name)> keys = [];
-
-        using (SqliteDataReader reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                int position = reader.GetInt32(5);
-
-                if (position > 0)
-                {
-                    keys.Add((position, reader.GetString(1)));
-                }
-            }
-        }
-
-        return keys.Count == 0
-            ? "rowid"
-            : string.Join(", ", keys.OrderBy(key => key.Position).Select(key => Quote(key.Name)));
-    }
-
-    private static string Quote(string identifier) =>
-        "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-
-    private static string Literal(object value) => value switch
-    {
-        null or DBNull => "NULL",
-        long number => number.ToString(CultureInfo.InvariantCulture),
-        int number => number.ToString(CultureInfo.InvariantCulture),
-        double number => number.ToString("R", CultureInfo.InvariantCulture),
-        bool flag => flag ? "1" : "0",
-        byte[] bytes => "X'" + Convert.ToHexString(bytes) + "'",
-        string text => Value(text),
-        _ => Value(Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""),
-    };
-
-    /// <summary>Quotes a value as a SQL string, doubling its own quotes.</summary>
-    /// <param name="value">Value to quote.</param>
-    /// <returns>The literal, single quoted.</returns>
-    private static string Value(string value) =>
-        "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+    private static string OrderBy(SqliteConnection connection, string table) => SqlText.OrderBy(connection, table);
 
     private static string Describe(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

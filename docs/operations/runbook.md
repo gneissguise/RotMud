@@ -240,13 +240,14 @@ The database starts as an empty file. Its shape comes from the ordered scripts u
 version in `schema_migrations(version, name, checksum, applied_at)` and mirroring the newest one into
 `PRAGMA user_version`. `migrations/README.md` is the format; this section is the operator's half.
 
-Four verbs, all of which exit without serving:
+Five verbs, all of which exit without serving:
 
 ```bash
 dotnet RotMud.Server.dll --migrate status
 dotnet RotMud.Server.dll --migrate up [--to N] [--dry-run]
-dotnet RotMud.Server.dll --migrate down --to N [--dry-run] [--force]
+dotnet RotMud.Server.dll --migrate down [--to N] [--dry-run] [--force]
 dotnet RotMud.Server.dll --migrate dump --table T
+dotnet RotMud.Server.dll --migrate snapshot --table T
 ```
 
 Put host arguments, such as `--urls`, before `--migrate`; everything after the switch belongs to the
@@ -258,51 +259,49 @@ file both apply.
 | A release adds versions | Nothing. Start the server; the boot applies them and logs one line per version |
 | You want to see where a file stands | `--migrate status`, which prints every version with its `applied_at` or `pending` |
 | A release must be rolled back | `--migrate down --to N --dry-run`, then the same without `--dry-run`, after a backup |
+| You want to undo the newest version only | `--migrate down`, with no target |
 | A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
-| You want a table as a committed snapshot | `--migrate dump --table T`, redirected into a new migration directory, with a `down.sql` that deletes the same keys |
+| You want a table as a committed snapshot | `--migrate snapshot --table T`, which writes and proves the version |
 | The file was seeded by a snapshot | Rotate or delete the seeded accounts before the server is reachable. See [Security posture](#11-security-posture) |
 
 ### Taking a content snapshot
 
 The rows a fresh world needs are migrations too, so a deployment gets its content from the same
-review as its code. To take one:
+review as its code. One verb writes the version:
 
 ```bash
-# 1. See what is actually in the table before you export it.
+# See what is actually in the table before you export it.
 sqlite3 data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
 
-# 2. Export it into the next free version number.
-mkdir -p migrations/0002_seed_roster
-dotnet RotMud.Server.dll --migrate dump --table wizlist > migrations/0002_seed_roster/up.sql
+# Write the next free version, with a guarded up script and a matching down, and prove it.
+dotnet RotMud.Server.dll --migrate snapshot --table wizlist
 
-# 3. Read the output, then write the down script that removes exactly those keys.
-cat migrations/0002_seed_roster/up.sql
-
-# 4. Prove it round trips, and that it lands on a file that already has those rows.
-cp data/rotmud.db /tmp/before.db
-dotnet RotMud.Server.dll --migrate up
-dotnet RotMud.Server.dll --migrate down --to 1
-dotnet RotMud.Server.dll --migrate up
+# Read both files, then commit them.
+cat migrations/0003_seed_wizlist/up.sql migrations/0003_seed_wizlist/down.sql
 ```
 
-Two rules make a snapshot safe. It is a plain `INSERT` with every column named and the rows in
-primary-key order, because that is what `dump` prints. And an applied snapshot is never edited, even
-by one byte: the checksum refuses it, and the fix is a new version that changes the same thing. A
-snapshot directory whose `up.sql` is empty is not a placeholder to fill in later for the same
-reason: give the first real snapshot its own number.
+The verb makes every decision that a hand-written snapshot gets wrong. It writes the exported rowid
+down rather than shipping it, because a surrogate id belongs to one file and not to a row; it guards
+each row on the table's natural key, so the version fills gaps in a database that already holds those
+rows instead of failing on a `UNIQUE` constraint; and its down script deletes a row only while every
+column still holds the seeded value, so a rollback can only remove what rolling forward puts back. It
+then proves both halves on a fresh file that replays the earlier versions: the rows appear, the down
+script removes exactly them, and applying again restores them. A version that cannot prove itself is
+deleted rather than left behind, and the refusals name what to do instead.
 
-The ledger stops a version running twice, and that is enough for a snapshot that only ever meets an
-empty file. Content needs one more property, because the file a snapshot was exported from is
-already migrated and already holds those rows. `migrations/0002_seed_characters` shows both halves:
-the exported `id` is dropped so SQLite assigns the rowid, since a surrogate key belongs to one file
-rather than to an account, and each statement is an `INSERT ... SELECT ... WHERE NOT EXISTS` on the
-name, so the version fills gaps instead of failing on a `UNIQUE` constraint. A snapshot that meets a
-played database must not be a bulk copy.
+Two rules remain. An applied snapshot is never edited, even by one byte: the checksum refuses it, and
+the fix is a new version that changes the same thing. And one table gets one seed version, because
+content in migrations is append only: a second snapshot of the same table would ship the union of
+both, and its down script could not tell the rows the earlier version wrote from its own. The verb
+refuses that case and says so.
 
-Its `down.sql` follows the same rule from the other side: it deletes a row only while that row is
-still exactly what the snapshot wrote, comparing the credential and the document. A character saved
-since, or created afterwards, is not the version's to remove, and the invariant is that a rollback
-can only remove what rolling forward puts back.
+`--migrate dump --table T` is still there for a table the verb will not snapshot, or when you want
+the raw `INSERT` statements to shape by hand. It writes nothing at all: redirect it into
+the next free version yourself, and write a `down.sql` that deletes the same keys.
+
+When a snapshot was taken by hand, the ledger stops a version running twice, but that is not enough
+on its own: the file it was exported from is already migrated and already holds those rows.
+`migrations/0002_seed_characters` is the worked example of the guards the verb now generates.
 
 Refusals, and why they are refusals:
 
@@ -316,8 +315,11 @@ Refusals, and why they are refusals:
 - **A failing statement.** Each version runs in one transaction, so the file stays at the version
   before it and the boot or the verb stops with the script and the error named.
 
-`dump` writes to standard output and never to a file: the process still has exactly one writable
-path, its database. Redirect the output yourself, review it, and commit it as a version.
+`dump` writes to standard output and never to a file. `snapshot` is the one verb that writes: the two
+scripts it generates go into the migrations directory, and the temporary file it proves them on is
+deleted before the command returns. That is a checkout-and-commit workflow, not something that runs
+inside the serving image, which is why the one-writable-path rule still describes the process that
+plays the game.
 
 Boot never rolls back. A restart can only move a database forward, so an unplanned restart can never
 delete a row.
@@ -331,10 +333,11 @@ the row before it deletes it, but a backup is what makes a mistake recoverable.
 
 `migrations/` is an image input, like the corpus: baked into the image, opened read only, and never
 written by the process. That is what keeps the running container to one writable path, the SQLite
-file. `status`, `up`, and `down` only read the scripts, and `dump` prints to standard output rather
-than to a file, so no verb needs write access to them. `ReadOnlyCorpusTests` boots a fresh database
-from a scripts directory with every write permission removed, which is the proof that a container
-can migrate at all.
+file. `status`, `up`, `down`, and `dump` only read the scripts, so none of them needs write access to
+them, and `ReadOnlyCorpusTests` boots a fresh database from a scripts directory with every write
+permission removed, which is the proof that a container can migrate at all. `snapshot` is the
+exception: it writes the scripts it generates, so it belongs on a machine with a checkout. The image
+never needs it, because a version has to be reviewed and committed either way.
 
 ## 9. Backup and restore
 

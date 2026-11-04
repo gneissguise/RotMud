@@ -88,6 +88,12 @@ can only remove what rolling forward puts back. The rows carry Argon2id hashes f
 password and one is an implementor, which is recorded in `docs/architecture/security.md` and paid for
 by a boot warning that names a seeded staff row until somebody saves it.
 
+`--migrate snapshot --table T` writes a version with those properties already in it: the exported
+rowid is dropped, each row is guarded on the table's natural key, the down script compares before it
+deletes, and the pair is proved on a fresh file that replays the earlier versions. It refuses a table
+that an earlier `seed_` version already covers, since content in migrations is append only and two
+seeds of one table would ship their union.
+
 ### Which phase a new store belongs to
 
 One rule decides where a new table is read. A store that ships with the build, is identical on every

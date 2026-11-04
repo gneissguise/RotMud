@@ -279,6 +279,133 @@ public class MigrationVerbsTests
     }
 
     [Fact]
+    public void DownWithoutATargetRevertsTheNewestVersionOnly()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "one-step.db");
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0001_first",
+                "CREATE TABLE first (id INTEGER PRIMARY KEY);",
+                "DROP TABLE first;"));
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0002_second",
+                "CREATE TABLE second (id INTEGER PRIMARY KEY);",
+                "DROP TABLE second;"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+        Assert.Equal(2L, UserVersion(database));
+
+        Result down = Run(["--migrate", "down"], database, root.Path);
+
+        Assert.Equal(0, down.Code);
+        Assert.Contains("Reverted 1 version", down.Output, StringComparison.Ordinal);
+        Assert.Equal(1L, UserVersion(database));
+        Assert.False(TableExists(database, "second"));
+        Assert.True(TableExists(database, "first"));
+    }
+
+    [Fact]
+    public void SnapshotWritesAVersionThatRebuildsTheTable()
+    {
+        using TempDirectory root = new();
+        string source = Path.Combine(root.Path, "source.db");
+        string target = Path.Combine(root.Path, "target.db");
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0001_roster",
+                "CREATE TABLE roster (id INTEGER PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL);"
+                + " CREATE UNIQUE INDEX ux_roster_name ON roster (name);"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], source, root.Path).Code);
+        Execute(source, "INSERT INTO roster (name, level) VALUES ('Zephyr', 108);");
+        Execute(source, "INSERT INTO roster (name, level) VALUES ('Aurora', 110);");
+
+        Result snapshot = Run(["--migrate", "snapshot", "--table", "roster"], source, root.Path);
+
+        Assert.Equal(0, snapshot.Code);
+        Assert.Equal(string.Empty, snapshot.Error);
+        Assert.Contains("0002_seed_roster", snapshot.Output, StringComparison.Ordinal);
+        Assert.Contains("Proved on a copy", snapshot.Output, StringComparison.Ordinal);
+
+        string directory = Path.Combine(root.Path, "0002_seed_roster");
+        string up = File.ReadAllText(Path.Combine(directory, MigrationScript.UpFileName));
+        string down = File.ReadAllText(Path.Combine(directory, MigrationScript.DownFileName));
+
+        // The rowid is not exported, and each row is guarded on its natural key.
+        Assert.DoesNotContain("\"id\"", up, StringComparison.Ordinal);
+        Assert.Contains("WHERE NOT EXISTS", up, StringComparison.Ordinal);
+        Assert.Contains("WHERE \"name\" IS 'Zephyr'", up, StringComparison.Ordinal);
+        Assert.Contains("WHERE \"name\" IS 'Zephyr'", down, StringComparison.Ordinal);
+
+        // The guards make the version a no-op on the file it came from.
+        Assert.Equal(2L, Count(source, "SELECT COUNT(*) FROM roster;"));
+
+        // A second database gains the rows, loses exactly them on a one-step rollback, and gains
+        // them again, which is the workflow an operator runs.
+        Assert.Equal(0, Run(["--migrate", "up"], target, root.Path).Code);
+        Assert.Equal(2L, Count(target, "SELECT COUNT(*) FROM roster;"));
+        Assert.Equal(0, Run(["--migrate", "down"], target, root.Path).Code);
+        Assert.Equal(0L, Count(target, "SELECT COUNT(*) FROM roster;"));
+        Assert.Equal(1L, UserVersion(target));
+        Assert.Equal(0, Run(["--migrate", "up"], target, root.Path).Code);
+        Assert.Equal(2L, Count(target, "SELECT COUNT(*) FROM roster;"));
+    }
+
+    [Fact]
+    public void SnapshotRefusesATableAnEarlierVersionAlreadySeeds()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "seeded-twice.db");
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0001_roster",
+                "CREATE TABLE roster (id INTEGER PRIMARY KEY, name TEXT NOT NULL, level INTEGER NOT NULL);"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+        Execute(database, "INSERT INTO roster (name, level) VALUES ('Zephyr', 108);");
+        Assert.Equal(0, Run(["--migrate", "snapshot", "--table", "roster"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "snapshot", "--table", "roster"], database, root.Path);
+
+        // A second seed of one table ships the union of both, and its down cannot tell the rows
+        // the earlier version wrote from its own.
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("already has a seeded version", refused.Error, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(root.Path, "0003_seed_roster")));
+    }
+
+    [Fact]
+    public void SnapshotRefusesAnEmptyTable()
+    {
+        using TempDirectory root = new();
+        string database = Path.Combine(root.Path, "empty.db");
+
+        WriteScript(
+            root.Path,
+            new Version(
+                "0001_first",
+                "CREATE TABLE first (id INTEGER PRIMARY KEY, name TEXT NOT NULL);"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], database, root.Path).Code);
+
+        Result refused = Run(["--migrate", "snapshot", "--table", "first"], database, root.Path);
+
+        Assert.Equal(1, refused.Code);
+        Assert.Contains("holds no rows", refused.Error, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(root.Path, "0002_seed_first")));
+    }
+
+    [Fact]
     public void ASnapshotDumpedFromOneDatabaseRebuildsItInAnother()
     {
         using TempDirectory root = new();
@@ -377,8 +504,8 @@ public class MigrationVerbsTests
     [Theory]
     [InlineData("--migrate")]
     [InlineData("--migrate", "sideways")]
-    [InlineData("--migrate", "down")]
     [InlineData("--migrate", "dump")]
+    [InlineData("--migrate", "snapshot")]
     [InlineData("--migrate", "up", "--to")]
     [InlineData("--migrate", "up", "--nonsense")]
     public void AMalformedCommandLineIsRefusedWithUsage(params string[] arguments)

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `--migrate snapshot --table T` turns a table's rows into a version. It writes a guarded
+  `up.sql` and a matching `down.sql` into the next free directory, then proves the pair on a fresh
+  file that replays the earlier versions before it returns. The guards are the decisions a
+  hand-written snapshot gets wrong: no exported rowid, each row inserted only when its natural key
+  is absent, and a down script that compares every column before deleting. It refuses an empty
+  table, a table that is only a rowid, and a table an earlier `seed_` version already covers,
+  since two seeds of one table would ship the union of both.
+- `--migrate down` with no `--to` reverts the newest applied version, so undoing one snapshot no
+  longer needs the target worked out from `status`.
 - The boot logs the ledger before it reads a store:
   `Migrations: {Applied} applied, {Pending} pending, at version {Version}.` The pending count is the
   runner's own, so it stays right after a `--to` ceiling, and the store line no longer repeats the
@@ -4447,3 +4456,34 @@ downgrade and the container note that `migrations/` is baked into the image and 
 Verified: the suite at 3864 with `FileSystemWriteAuditTests` unchanged, and a live boot of a fresh file
 whose log runs `Migrations: 2 applied, 0 pending, at version 2.`, then the store line, then boot phase
 1 and boot phase 2; a second boot of the same file reports the same version with nothing pending.
+
+2026-11-04: [Implemented] - Milestone 6.25, the snapshot verb and a one-step rollback. The
+operator question behind it: can an administrator take, apply, and roll back a snapshot without a
+maintainer? Applying and rolling back already were one command each, and taking one was not, since
+the character snapshot needed six corrections and two of them only appear against a database that
+already holds the rows. `--migrate snapshot --table T` now writes
+`migrations/<next>_seed_<table>/` with a guarded `up.sql` and a matching `down.sql`: the rowid is
+dropped, each row is inserted only when the table's natural key is absent, and the down script
+compares every remaining column before deleting. It then proves the pair on a fresh file that
+replays the versions before it, checking that the rows appear, that the down script removes
+exactly them, and that applying again restores them; a version that fails is deleted rather than
+left for somebody to commit. `--migrate down` with no `--to` reverts the newest applied version,
+taking the target from the ledger rather than subtracting one, so a gap in the numbering is
+harmless. Three corrections. The proof was first written against a copy of the live database,
+which cannot work: every row the version writes is a row that file already holds, so the guards
+skip all of them and the count check sees nothing inserted, and the run refuses outright when the
+scripts directory and the copy's ledger disagree on an earlier checksum. It now proves on a fresh
+file, where the version has something to do, and the generated guards are what make the live case
+safe. That proof then caught something worth having: a second seed of one table deletes rows the
+earlier seed owns when it is rolled back, because a value comparison cannot tell who wrote a row,
+so the verb refuses a table an earlier `seed_` version already covers and says how to proceed. And
+`FileSystemWriteAuditTests` needed the writer named with its reason, since it is the one code path
+in `src/` that writes a file; the serving process still writes only its database, and the audit's
+allowlist is ordered, which put the entry between the log sink and the database. The runbook's
+snapshot section is now one command plus the two rules that remain, `migrations/README.md` and
+`docs/persistence/schema.md` name the verb, and `SqlText` and `TableColumn` hold the quoting,
+literal, ordering, and column reading the dump and the snapshot share. Verified: four new tests
+(the round trip through the verb on a second database, the empty-table and rowid-only refusals,
+the twice-seeded refusal, and `down` with no target), the suite at 3868, and a live probe in which
+a generated `0002_seed_characters` applied to a fresh file, reverted with `--migrate down`, and
+reapplied with all three rows intact.
