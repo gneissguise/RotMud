@@ -5,6 +5,24 @@
 Two pages cover this area: [`schema.md`](schema.md) for the database contract,
 and this page for how a character actually travels from the pulse loop to disk.
 
+## 0. The read path, and the boot order
+
+The write path below is per character. The world itself is read once, by `WorldBoot`, in two
+phases that are separate on purpose:
+
+1. **Files only.** The area corpus in `area.lst` order, `content/licensing.are`, and the song
+   file beside the corpus. A missing corpus directory aborts the boot; a missing licence file or
+   song file warns.
+2. **Database only.** `area_documents` replaces the corpus copies, the `world_documents` listing
+   reorders the areas, `notes` and `wizlist` load the boards and the roster (importing the legacy
+   `data/boards` files once, when a table is empty), and the MobProgs compile against the finished
+   world.
+
+Each phase logs one line with what it produced. The rule for a new store is the point of the
+split: a store in phase one can never see what phase two applied, and a store in phase two always
+arrives after the corpus and can override it. Nothing in `ROT1_4Src/` or `content/` is ever
+written; the database is the only writable path.
+
 ## 1. The write path
 
 ```text

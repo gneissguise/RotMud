@@ -4,6 +4,7 @@ using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
 using RotMud.Scripting.MobProg;
+using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
 using RotMud.Server.Logging;
 using RotMud.Server.Loop;
@@ -270,171 +271,22 @@ static MudWorld BuildWorld(
     AreaStore areaStore,
     SqliteDatabase database)
 {
-    if (!options.AreasEnabled)
-    {
-        loggers.CreateLogger("RotMud.IO.Area").LogWarning(
-            "RotMud:AreasEnabled is off; starting with an empty world.");
-        return new MudWorld { BootTime = TimeProvider.System.GetLocalNow() };
-    }
-
     string root = LocateRepositoryRoot(environment.ContentRootPath);
-    string directory = Resolve(options.AreasDirectory, root);
-    string listPath = Resolve(options.AreasListPath, root);
 
-    IReadOnlyList<AreaFile> files = LoadCorpus(listPath, directory, areaStore, loggers);
-
-    MudWorld world = WorldAssembler.Assemble(files);
-    world.BootTime = TimeProvider.System.GetLocalNow();
-
-    // The merc, rom, and rot help entries are licence material rather than game
-    // content, so they live beside the engine instead of inside the read-only
-    // ROT1_4Src corpus. help.are already supplies the diku entry that credits
-    // resolves.
-    const string LicensingHelpPath = "content/licensing.are";
-    string licensingPath = Resolve(LicensingHelpPath, root);
-
-    if (File.Exists(licensingPath))
+    WorldBootOptions boot = new()
     {
-        foreach (HelpData help in AreaLoader.Load(licensingPath).Helps)
-        {
-            world.AddHelp(help);
-        }
-    }
-    else
-    {
-        loggers.CreateLogger("RotMud.IO.Area").LogWarning(
-            "Licence help file {Path} is missing; the merc, rom, and rot help entries required by the licence will not be available.",
-            licensingPath);
-    }
+        AreasEnabled = options.AreasEnabled,
+        AreasDirectory = Resolve(options.AreasDirectory, root),
+        AreasListPath = Resolve(options.AreasListPath, root),
+        LicensingHelpPath = Resolve("content/licensing.are", root),
+        BoardsDirectory = Resolve(options.BoardsDirectory, root),
+    };
 
-    string boards = Resolve(options.BoardsDirectory, root);
-    ILogger boardLog = loggers.CreateLogger("RotMud.Server.Persistence");
-    int notes = NoteRepository.Load(world.Boards, database);
-    int wizards = WizListRepository.Load(world.Wizards, database);
-
-    // The legacy files are read once, when their table is still empty. After that the database is
-    // the source and the directory is never touched again.
-    notes += LegacyImport.Boards(world.Boards, database, boards, boardLog);
-    wizards += LegacyImport.Wizards(world.Wizards, database, boards, boardLog);
-
-    boardLog.LogInformation(
-        "Loaded {Notes} notes and {Wizards} immortals from the database.", notes, wizards);
-
-    // Compiled last, because a program's checks reach the world the rest of this method fills in.
-    // The library is what a mobile's bindings run through; nothing installs it if the corpus
-    // carries no programs, which is the shipped case.
-    MobProgLibrary programs = MobProgLibrary.Compile(world);
-    world.Programs = programs.Find;
-
-    if (programs.Count > 0)
-    {
-        loggers.CreateLogger("RotMud.Scripting.MobProg").LogInformation(
-            "Compiled {Programs} MobProgs; {Failures} could not be built.",
-            programs.Count,
-            programs.Failures.Count);
-    }
-
-    foreach (string failure in programs.Failures)
-    {
-        loggers.CreateLogger("RotMud.Scripting.MobProg").LogWarning(
-            "A MobProg could not be built and is disabled: {Failure}", failure);
-    }
-
-    // The song file sits beside the area files, which is where the source reads it from.
-    string songsPath = Path.Combine(directory, SongLimits.FileName);
-
-    if (File.Exists(songsPath))
-    {
-        world.Songs = SongFile.Load(songsPath);
-    }
-    else
-    {
-        loggers.CreateLogger("RotMud.IO.Area").LogWarning(
-            "Song file {Path} is missing; the jukebox and the loud channel will report that no songs are available.",
-            songsPath);
-    }
-
-    loggers.CreateLogger("RotMud.IO.Area").LogInformation(
-        "Loaded {Areas} areas, {Rooms} rooms, {HelpEntries} help entries, {Socials} socials, {Songs} songs, {Diagnostics} diagnostics.",
-        world.Areas.Count,
-        world.Rooms.Count,
-        world.Helps.Count,
-        world.Socials.Count,
-        world.Songs.Count,
-        world.Diagnostics.Count);
-
-    return world;
+    return WorldBoot.Run(boot, areaStore, database, loggers).World;
 }
 
 static string Resolve(string path, string root) => Path.IsPathRooted(path) ? path : Path.Combine(root, path);
 
-/// <summary>
-/// Reads the corpus, then lays every stored area document over it.
-/// </summary>
-/// <remarks>
-/// The listing comes from the database when a builder saved one with <c>asave list</c>, and from
-/// the file on disk otherwise. The overlay runs before assembly, so a saved area replaces its
-/// file before any prototype is registered and nothing is indexed twice.
-/// </remarks>
-static IReadOnlyList<AreaFile> LoadCorpus(
-    string listPath,
-    string directory,
-    AreaStore store,
-    ILoggerFactory loggers)
-{
-    ILogger log = loggers.CreateLogger("RotMud.IO.Area");
-    string? storedList = store.LoadList();
-    IReadOnlyList<AreaFile> files;
-
-    if (storedList is not null)
-    {
-        IReadOnlyList<string> names = AreaCorpusLoader.ParseAreaList(storedList);
-        List<AreaFile> listed = new(names.Count);
-
-        foreach (string name in names)
-        {
-            string path = Path.Combine(directory, name);
-
-            if (!File.Exists(path))
-            {
-                log.LogWarning(
-                    "The stored area listing names {File}, which the corpus no longer has; skipped.",
-                    name);
-                continue;
-            }
-
-            listed.Add(AreaLoader.Load(path));
-        }
-
-        log.LogInformation("Read the stored area listing with {Files} files.", listed.Count);
-        files = listed;
-    }
-    else if (File.Exists(listPath))
-    {
-        files = AreaCorpusLoader.Load(listPath, directory);
-    }
-    else
-    {
-        files = AreaCorpusLoader.LoadDirectory(directory);
-    }
-
-    IReadOnlyList<AreaFile> merged = AreaOverlay.Apply(files, store, log);
-    int stored = 0;
-
-    foreach (AreaFile file in merged)
-    {
-        stored += file.FromDatabase ? 1 : 0;
-    }
-
-    if (stored > 0)
-    {
-        log.LogInformation(
-            "{Areas} stored area documents replaced their corpus copies.",
-            stored);
-    }
-
-    return merged;
-}
 
 static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment environment, ILoggerFactory loggers)
 {

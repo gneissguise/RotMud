@@ -1304,6 +1304,11 @@ its line break, so the first object below it was printed on the same line.
   roster is rows in `wizlist`, so one backup of `rotmud.db` is the whole game and nothing under
   `data/boards` is written. A board or roster file from the C server is imported once, when its
   table is empty, and that directory is never read or written again.
+- The boot is one named two-phase sequence. `WorldBoot` reads only immutable files first (the
+  corpus, the licence help file, the songs) and then only the database (stored area documents, the
+  saved area order, the boards, reports, and roster), and logs one line per phase. A corpus
+  directory that is missing now aborts the boot with a message naming `RotMud:AreasDirectory`
+  instead of starting a half-empty world.
 
 ### Security
 
@@ -4044,3 +4049,22 @@ boot, an edited copy was ignored on the second, `note + / subject / to all / pos
 database`, `note list` printed both notes and `wizlist` printed the roster banner, and after the
 probe rows were cleared a boot reports `Loaded 0 notes and 0 immortals`. Eleven tests across the
 two repository suites, and the suite stands at 3806.
+2026-11-03: [Implemented] - Milestone 6.16, the two-phase boot. `WorldBoot` is the one named
+sequence that replaces the tail of `boot_db`. Phase one reads only immutable files: the corpus in
+`area.lst` order, `content/licensing.are`, and the songs beside the corpus, and a corpus directory
+that does not exist now aborts the boot with a `DirectoryNotFoundException` naming
+`RotMud:AreasDirectory` instead of starting a half-empty world. Phase two reads only the database:
+`AreaOverlay` replaces the corpus copies, `WorldAssembler` builds the world once, a saved
+`world_documents` listing reorders and renumbers the areas through the new
+`MudWorld.ReorderAreas`, `NoteRepository` and `WizListRepository` load the boards and the roster
+with `LegacyImport` seeded once, and `MobProgLibrary` compiles against the finished prototypes.
+Each phase logs a line naming what it produced, and a third line names the world totals. The split
+is the contract: a store in phase one can never see what phase two applied, and a store in phase
+two always arrives after the corpus and can override it; characters stay outside both, read at
+login. `Program.BuildWorld` is now only a path resolver around `WorldBoot.Run`, and the old
+`LoadCorpus` helper is gone. Verified: six `WorldBootTests` (an empty database leaves the file
+state, a stored document replaces the corpus copy, the boards and roster load as rows, every store
+is applied in phase two, a missing corpus throws, `AreasEnabled` off starts empty), the suite at
+3812, and a live boot whose three lines name the counts; a missing corpus aborted with exit 134 and
+the message, and seeded rows produced `Boot phase 2 applied 1 stored area documents and read 1
+notes and 1 immortals` with `look` in room 1 showing the renamed `Probe Hall`.

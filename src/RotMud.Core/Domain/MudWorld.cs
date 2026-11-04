@@ -318,6 +318,83 @@ public sealed class MudWorld
     }
 
     /// <summary>
+    /// Reorders the loaded areas to match a saved listing, the <c>asave list</c> order.
+    /// </summary>
+    /// <param name="fileNames">Area file names, in the order the listing gives them.</param>
+    /// <remarks>
+    /// <para>
+    /// The corpus is read-only, so a builder's saved order cannot rewrite <c>area.lst</c>. It is
+    /// applied here instead, over the world phase one assembled, which is why the boot reports it
+    /// as persisted state rather than as a seed.
+    /// </para>
+    /// <para>
+    /// A name the world does not hold is ignored, and an area the listing does not name keeps its
+    /// relative order at the end: a saved listing can rearrange what the corpus holds, but it
+    /// cannot delete it. Room, mobile, and object indexes are not touched, because only the area
+    /// list and the OLC numbers that the editors print depend on this order.
+    /// </para>
+    /// </remarks>
+    public void ReorderAreas(IReadOnlyList<string> fileNames)
+    {
+        ArgumentNullException.ThrowIfNull(fileNames);
+
+        if (fileNames.Count == 0 || _areas.Count < 2)
+        {
+            return;
+        }
+
+        List<Area> ordered = new(_areas.Count);
+
+        foreach (string raw in fileNames)
+        {
+            string name = NormalizeFileName(raw);
+
+            foreach (Area area in _areas)
+            {
+                if (ordered.Contains(area)
+                    || !string.Equals(NormalizeFileName(area.Header.FileName), name, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                ordered.Add(area);
+                break;
+            }
+        }
+
+        if (ordered.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Area area in _areas)
+        {
+            if (!ordered.Contains(area))
+            {
+                ordered.Add(area);
+            }
+        }
+
+        _areas.Clear();
+        _areas.AddRange(ordered);
+
+        for (int index = 0; index < _areas.Count; index++)
+        {
+            _areas[index].Vnum = index;
+        }
+    }
+
+    /// <summary>Reduces an area header or listing name to the file name the corpus uses.</summary>
+    /// <param name="name">Area file name.</param>
+    /// <returns>The name with an <c>.are</c> extension.</returns>
+    private static string NormalizeFileName(string name)
+    {
+        string file = Path.GetFileName(name.Trim());
+
+        return file.EndsWith(".are", StringComparison.OrdinalIgnoreCase) ? file : file + ".are";
+    }
+
+    /// <summary>
     /// Looks up the shop a mobile keeps, the <c>pIndexData-&gt;pShop</c> lookup.
     /// </summary>
     /// <param name="keeperVnum">Mobile prototype vnum.</param>

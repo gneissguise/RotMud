@@ -58,20 +58,38 @@ the loop. If it can block on a socket, disk, or compiler, it does not.
 
 ## Boot sequence
 
-World assembly replaces the tail of `boot_db` and runs once, before the loop
-starts:
+`WorldBoot` replaces `boot_db` and runs once, before the loop starts. It has two named phases,
+and a store added later has to pick one: phase one reads only immutable files, phase two reads only
+the database and can override what phase one produced.
 
-1. `AreaCorpusLoader.LoadDirectory` reads `area.lst` in order and parses every
-   listed file with `AreaLoader`.
-2. `LegacyObjectConverter.Convert` derives levels from the reset programs and
-   rewrites legacy object prototypes with the `convert_objects` and
-   `convert_object` rules.
-3. `WorldAssembler` creates one `Area` per file, registers rooms and prototypes
-   with `MudWorld`, attaches resets whose rooms live in another file, and runs
-   the `fix_exits` pass that resolves exit targets and flags rooms with no usable
-   exit as `ROOM_NO_MOB`.
-4. `GameLoop.RunAsync` starts the pulse timer. After that point nothing mutates
-   the world except the pulse step.
+**Phase one, the immutable seed.**
+
+1. `AreaCorpusLoader.Load` reads `area.lst` in order and parses every listed file with
+   `AreaLoader`. A corpus directory that does not exist aborts the boot with
+   `DirectoryNotFoundException`, because an empty world that starts anyway hides a broken image.
+2. `content/licensing.are` supplies the merc, rom, and rot help entries the licences require, and
+   `music.txt` beside the corpus supplies the songs. Either may be missing, with a warning.
+3. The phase-one log line reports how many area files, licence help entries, and songs were read.
+
+**Phase two, everything the database holds.**
+
+1. `AreaOverlay` parses each stored `area_documents` row and replaces the corpus copy, so a
+   builder's save wins and the world is assembled exactly once from the merged files.
+2. `WorldAssembler` creates one `Area` per file, registers rooms and prototypes with `MudWorld`,
+   attaches resets whose rooms live in another file, and runs the `fix_exits` pass that resolves
+   exit targets and flags rooms with no usable exit as `ROOM_NO_MOB`. `LegacyObjectConverter`
+   derives levels and rewrites legacy object prototypes on the way in.
+3. A saved `area.lst` in `world_documents` reorders the areas and renumbers them, which is what
+   `asave list` used to do to the file.
+4. `NoteRepository` and `WizListRepository` load the boards and the roster, and `LegacyImport`
+   reads the old `data/boards` files once when their tables are still empty.
+5. `MobProgLibrary.Compile` compiles every area's programs against the finished prototypes.
+6. The phase-two log line reports stored area documents, notes, and immortals, and a final line
+   reports the world totals.
+
+Characters are the one store outside both phases: a character is read when its session logs in,
+which is phase two applied per login. `GameLoop.RunAsync` then starts the pulse timer, and after
+that point nothing mutates the world except the pulse step.
 
 ## Pulse schedule
 
