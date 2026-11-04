@@ -1691,14 +1691,16 @@ logout, exactly as the source leaves it.
 
 Writing is gated: `news` needs knight trust, `changes` needs creator trust, `weddings` needs the
 `wedpost` flag or immortality, and the `penalty` row is immortal at the table. `bug` and `typo` are
-not boards at all: they append a timestamped line to a report file.
+not boards at all: they append a timestamped row to the report table.
 
-The store keeps the source's record format, one file per board named as `merc.h` names them
-(`notes.not`, `ideas.not`, `penal.not`, `news.not`, `chang.not`, `wedds.not`), with `Sender`,
-`Date`, `Stamp`, `To`, `Subject`, and `Text` fields and tilde terminated strings. Commands run on
-the pulse loop, so a post or a removal snapshots the boards and queues the write; a background
-worker performs it. The queued item carries the snapshot, so the file matches what the command saw
-rather than whatever the loop has done since.
+The store holds one row per note in the `notes` table, in board order, which is the same record the
+source kept, one file per board named as `merc.h` names them (`notes.not`, `ideas.not`,
+`penal.not`, `news.not`, `chang.not`, `wedds.not`) with `Sender`, `Date`, `Stamp`, `To`, `Subject`,
+and `Text` fields and tilde terminated strings. Those files are still readable: when the table is
+empty, boot imports them once and never touches them again. Commands run on the pulse loop, so a
+post or a removal snapshots the boards and queues the write; a background worker performs it. The
+queued item carries the snapshot, so the rows match what the command saw rather than whatever the
+loop has done since.
 
 The ten day expiry sweep runs from `count`, which is the only thing in ROT 1.4 that watches the host
 clock cross noon. The sweep covers the `note` and `idea` boards only; the four staff and

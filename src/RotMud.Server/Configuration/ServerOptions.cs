@@ -35,8 +35,9 @@ public sealed class ServerOptions
     public string DatabasePath { get; set; } = "data/rotmud.db";
 
     /// <summary>
-    /// Directory holding the note board files and the bug and typo reports.
-    /// Relative paths resolve against the repository root.
+    /// Directory the legacy board and roster files are read from, once, when their tables are
+    /// still empty. Nothing writes there: the boards live in the database. Relative paths resolve
+    /// against the repository root.
     /// </summary>
     public string BoardsDirectory { get; set; } = "data/boards";
 

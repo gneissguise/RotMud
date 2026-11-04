@@ -54,7 +54,7 @@ variables and command-line arguments). The planned application settings are:
 | `RotMud:StartRoomVnum` | `3001` | Room the transient `admin` character joins in, for the REPL and `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
-| `RotMud:BoardsDirectory` | `data/boards` | Note board files, the bug and typo reports, and the `dump` report, which lands as `mem.txt` |
+| `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
 | `RotMud:Repl:Enabled` | `false` | Start the loopback C# session |
 | `RotMud:Repl:Port` | `4040` | Port the session listens on, on `127.0.0.1` |
 | `RotMud:Repl:MaxSessions` | `4` | Sessions the listener allows at once |
@@ -239,11 +239,11 @@ Restore:
 Do not copy a live database by copying the three files individually. Use the
 backup API or a checkpoint plus a stopped server.
 
-The boards are a separate store: one text file per board in the boards
-directory, rewritten whole on every post and removal, plus `bugs.txt` and
-`typos.txt` for the two report rows. Back them up with the database, because the
-two halves answer different questions: a character document records what a player
-has read, and the board files record what was posted.
+The boards live in the same file as the characters. Each note is a row in `notes`, each
+`bug`, `typo`, `dump`, and `shutdown` line is a row in `reports`, and the immortal roster is
+rows in `wizlist`, so one backup of the database is the whole game. A legacy directory of
+board files under `RotMud:BoardsDirectory` is imported once, when the tables are still empty,
+and is never read or written again.
 
 ## 9. Incident procedures
 

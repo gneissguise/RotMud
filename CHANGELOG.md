@@ -1299,6 +1299,11 @@ its line break, so the first object below it was printed on the same line.
   database. Two defects surfaced on the way and are fixed: `asave <vnum>` never saved the area
   it named (it wrote the listing and returned), and a saved listing repeated the five fixed
   helper files, so every save and restart loaded them again and grew the area list.
+- The boards, the `bug`, `typo`, `dump`, and `shutdown` reports, and the immortal roster live in the
+  database. The six boards are rows in `notes`, the report lines are rows in `reports`, and the
+  roster is rows in `wizlist`, so one backup of `rotmud.db` is the whole game and nothing under
+  `data/boards` is written. A board or roster file from the C server is imported once, when its
+  table is empty, and that directory is never read or written again.
 
 ### Security
 
@@ -4022,3 +4027,20 @@ Verified live: `asave 0` wrote the row, the restart logged `1 stored area docume
 corpus copies` with the baseline counts unchanged (62 areas, 4072 rooms, 347 help entries, 244
 socials, 16 songs, 0 diagnostics), `alist` showed `[database]`, `asave list` round-tripped through
 `world_documents`, and no `data/areas` directory exists. Six new tests, suite at 3805.
+2026-11-03: [Implemented] - Milestone 6.15, the boards, reports, and roster in the database. The six
+note boards are rows in `notes` (kind, board order, and the source's six fields), the `bug`, `typo`,
+`dump`, and `shutdown` lines are rows in `reports` keyed by channel, and the immortal roster is rows
+in `wizlist` in display order. `BoardSaver` keeps its bounded drop-oldest queue and now has
+`Complete()` and `TryRead`, and `BoardSaveWorker` drains what is pending on stop, which the board
+queue had never done: a post queued by the last pulse before Ctrl+C used to be lost. A board write
+is one transaction that deletes and re-inserts the snapshot, the file rewrite the source did
+without the file, so an emptied board leaves no rows and a crash cannot leave half a board. The
+legacy parsers stay in `NoteRepository` and `WizListRepository` as `LoadLegacy`, and the new
+`LegacyImport` calls them only when `COUNT(*)` is zero, so a `.not` or `wizlist.txt` file from the
+C server imports once and an edited copy is ignored afterwards. `RotMud:BoardsDirectory` is now an
+import path and is documented read-only. Verified live: a legacy `notes.not` imported on the first
+boot, an edited copy was ignored on the second, `note + / subject / to all / post`, `bug`, and
+`wizlist add 110 Torvold` wrote rows, a restart logged `Loaded 2 notes and 1 immortals from the
+database`, `note list` printed both notes and `wizlist` printed the roster banner, and after the
+probe rows were cleared a boot reports `Loaded 0 notes and 0 immortals`. Eleven tests across the
+two repository suites, and the suite stands at 3806.

@@ -1,23 +1,24 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Core.Domain.Notes;
 using RotMud.Server.Persistence;
 
 namespace RotMud.Tests;
 
 /// <summary>
-/// The board file format: the <c>save_notes</c> record and the parser that reads it
-/// back.
+/// The note boards, which are rows in the <c>notes</c> table, and the one-time legacy import.
 /// </summary>
 /// <remarks>
-/// The store is a plain text file per board, so a round trip is the only thing that
-/// keeps the writer and the reader honest. Every case works in a fresh directory
-/// under the temp path so a failed run cannot leave notes behind for another one.
+/// The table replaces one text file per board, so a round trip is still the thing that keeps the
+/// writer and the reader honest, and the legacy import is checked for the rule that matters: it
+/// runs once, when the table is empty, and never again.
 /// </remarks>
 public class NoteRepositoryTests
 {
     [Fact]
     public void Save_ThenLoad_KeepsEveryField()
     {
-        using BoardDirectory directory = new();
+        using TempDatabase database = new();
         NoteBook book = new();
 
         book.Board(NoteKind.Note).Add(new NoteEntry(
@@ -28,10 +29,10 @@ public class NoteRepositoryTests
             "A subject",
             "line one\n\rline two\n\r"));
 
-        NoteRepository.Save(book, directory.Path);
+        NoteRepository.Save(book, database.Database);
 
         NoteBook reloaded = new();
-        int loaded = NoteRepository.Load(reloaded, directory.Path);
+        int loaded = NoteRepository.Load(reloaded, database.Database);
 
         Assert.Equal(1, loaded);
 
@@ -46,100 +47,119 @@ public class NoteRepositoryTests
     }
 
     [Fact]
-    public void Save_WritesEachBoardToItsOwnFile()
+    public void Save_KeepsBoardsApartAndInOrder()
     {
-        using BoardDirectory directory = new();
+        using TempDatabase database = new();
         NoteBook book = new();
 
-        book.Board(NoteKind.News).Add(new NoteEntry("Scribe", "d", 1, "all", "s", "t"));
+        book.Board(NoteKind.Note).Add(new NoteEntry("A", "d", 1, "all", "first", "t"));
+        book.Board(NoteKind.Note).Add(new NoteEntry("B", "d", 2, "all", "second", "t"));
+        book.Board(NoteKind.Idea).Add(new NoteEntry("C", "d", 3, "all", "idea", "t"));
+        book.Board(NoteKind.Changes).Add(new NoteEntry("D", "d", 4, "all", "change", "t"));
 
-        NoteRepository.Save(book, directory.Path);
-
-        Assert.True(File.Exists(Path.Combine(directory.Path, "news.not")));
-        Assert.False(File.Exists(Path.Combine(directory.Path, "notes.not")));
-    }
-
-    [Fact]
-    public void Save_AnEmptyBoard_RemovesTheStaleFile()
-    {
-        using BoardDirectory directory = new();
-        NoteBook book = new();
-
-        book.Board(NoteKind.Note).Add(new NoteEntry("Scribe", "d", 1, "all", "s", "t"));
-        NoteRepository.Save(book, directory.Path);
-
-        book.Board(NoteKind.Note).RemoveAt(0);
-        NoteRepository.Save(book, directory.Path);
-
-        Assert.False(File.Exists(Path.Combine(directory.Path, "notes.not")));
-    }
-
-    [Fact]
-    public void Load_AnEmptyDirectory_LoadsNothing()
-    {
-        using BoardDirectory directory = new();
-        NoteBook book = new();
-
-        Assert.Equal(0, NoteRepository.Load(book, directory.Path));
-    }
-
-    [Fact]
-    public void Load_KeepsBoardsApart()
-    {
-        using BoardDirectory directory = new();
-        NoteBook book = new();
-
-        book.Board(NoteKind.Idea).Add(new NoteEntry("A", "d", 1, "all", "idea", "t"));
-        book.Board(NoteKind.Changes).Add(new NoteEntry("B", "d", 2, "all", "change", "t"));
-
-        NoteRepository.Save(book, directory.Path);
+        NoteRepository.Save(book, database.Database);
 
         NoteBook reloaded = new();
-        NoteRepository.Load(reloaded, directory.Path);
+        NoteRepository.Load(reloaded, database.Database);
 
+        Assert.Equal(
+            new[] { "first", "second" },
+            reloaded.Board(NoteKind.Note).Notes.Select(note => note.Subject));
         Assert.Equal("idea", reloaded.Board(NoteKind.Idea).Notes[0].Subject);
         Assert.Equal("change", reloaded.Board(NoteKind.Changes).Notes[0].Subject);
         Assert.Equal(0, reloaded.Board(NoteKind.News).Count);
     }
 
     [Fact]
-    public void AppendReport_AddsALineWithoutTouchingTheBoards()
+    public void Save_AnEmptyBoard_RemovesItsRowsAndLeavesTheOthers()
     {
-        using BoardDirectory directory = new();
+        using TempDatabase database = new();
+        NoteBook book = new();
 
-        NoteRepository.AppendReport(directory.Path, "bugs", "Actor", "a bug");
-        NoteRepository.AppendReport(directory.Path, "bugs", "Actor", "another bug");
+        book.Board(NoteKind.Note).Add(new NoteEntry("A", "d", 1, "all", "note", "t"));
+        book.Board(NoteKind.News).Add(new NoteEntry("B", "d", 2, "all", "news", "t"));
+        NoteRepository.Save(book, database.Database);
 
-        string[] lines = File.ReadAllLines(Path.Combine(directory.Path, "bugs.txt"));
+        Assert.Equal(2, NoteRepository.Count(database.Database));
 
-        Assert.Equal(2, lines.Length);
-        Assert.Contains("[Actor] a bug", lines[0], StringComparison.Ordinal);
-        Assert.Contains("[Actor] another bug", lines[1], StringComparison.Ordinal);
+        book.Board(NoteKind.Note).RemoveAt(0);
+        NoteRepository.Save(book, database.Database);
+
+        NoteBook reloaded = new();
+        NoteRepository.Load(reloaded, database.Database);
+
+        Assert.Equal(0, reloaded.Board(NoteKind.Note).Count);
+        Assert.Equal("news", reloaded.Board(NoteKind.News).Notes[0].Subject);
     }
 
-    private sealed class BoardDirectory : IDisposable
+    [Fact]
+    public void Load_AnEmptyDatabase_LoadsNothing()
     {
-        public BoardDirectory()
-        {
-            Path = System.IO.Path.Combine(
-                System.IO.Path.GetTempPath(),
-                "rotmud-boards-" + Guid.NewGuid().ToString("N"));
+        using TempDatabase database = new();
+        NoteBook book = new();
 
-            Directory.CreateDirectory(Path);
-        }
+        Assert.Equal(0, NoteRepository.Load(book, database.Database));
+    }
 
-        public string Path { get; }
+    [Fact]
+    public void AppendReport_AddsARowForEachCall()
+    {
+        using TempDatabase database = new();
 
-        public void Dispose()
-        {
-            try
-            {
-                Directory.Delete(Path, recursive: true);
-            }
-            catch (IOException)
-            {
-                // A leftover temp directory is not worth failing a test over.
-            }
-        }
+        NoteRepository.AppendReport(database.Database, "bugs", "Actor", "a bug");
+        NoteRepository.AppendReport(database.Database, "bugz", "Actor", "another bug");
+
+        using SqliteConnection connection = database.Database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT channel, author, text FROM reports ORDER BY id;";
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        Assert.True(reader.Read());
+        Assert.Equal("bugs", reader.GetString(0));
+        Assert.Equal("Actor", reader.GetString(1));
+        Assert.Equal("a bug", reader.GetString(2));
+
+        Assert.True(reader.Read());
+        Assert.Equal("bugz", reader.GetString(0));
+        Assert.Equal("another bug", reader.GetString(2));
+    }
+
+    [Fact]
+    public void LegacyFiles_AreImportedOnceAndNeverAgain()
+    {
+        using TempDatabase database = new();
+        using TempDirectory directory = new();
+        string path = Path.Combine(directory.Path, NoteKinds.FileNameOf(NoteKind.Note));
+
+        File.WriteAllText(
+            path,
+            "Sender  Scribe~\nDate    d~\nStamp   7\nTo      all~\nSubject Welcome~\nText\nHello~\n");
+
+        NoteBook first = new();
+
+        Assert.Equal(
+            1,
+            LegacyImport.Boards(first, database.Database, directory.Path, NullLogger.Instance));
+
+        // The file changes, but the table is no longer empty, so the next boot ignores it.
+        File.WriteAllText(
+            path,
+            "Sender  Scribe~\nDate    d~\nStamp   8\nTo      all~\nSubject Edited~\nText\nChanged~\n");
+
+        NoteBook second = new();
+
+        Assert.Equal(
+            0,
+            LegacyImport.Boards(second, database.Database, directory.Path, NullLogger.Instance));
+        Assert.Equal(0, second.Board(NoteKind.Note).Count);
+
+        NoteBook reloaded = new();
+        NoteRepository.Load(reloaded, database.Database);
+
+        NoteEntry note = reloaded.Board(NoteKind.Note).Notes[0];
+
+        Assert.Equal("Welcome", note.Subject);
+        Assert.Equal("Hello", note.Text);
     }
 }

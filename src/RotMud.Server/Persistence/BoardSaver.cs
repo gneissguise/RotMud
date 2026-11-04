@@ -8,20 +8,19 @@ using RotMud.Core.Domain.Notes;
 namespace RotMud.Server.Persistence;
 
 /// <summary>
-/// Queues note board writes and report lines so the pulse loop never touches the
-/// disk, the <c>save_notes</c> and <c>append_file</c> equivalents.
+/// Queues note board writes and report lines so the pulse loop never touches storage, the
+/// <c>save_notes</c> and <c>append_file</c> equivalents.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The source rewrites a whole board file on every post and removal, and appends a
-/// line for <c>bug</c> and <c>typo</c>. Both are blocking file work, which the
-/// server instructions forbid on the pulse loop, so the command snapshots what it
-/// changed and this queue does the writing.
+/// The source rewrites a whole board file on every post and removal, and appends a line for
+/// <c>bug</c> and <c>typo</c>. Both are blocking work, which the server instructions forbid on
+/// the pulse loop, so the command snapshots what it changed and this queue does the writing.
 /// </para>
 /// <para>
-/// The queue is bounded and drops the oldest item when full. A dropped board write
-/// is recoverable because every write is a whole-board snapshot: the next write
-/// carries the state that was missed.
+/// The queue is bounded and drops the oldest item when full. A dropped board write is
+/// recoverable because every write is a whole-board snapshot: the next write carries the state
+/// that was missed.
 /// </para>
 /// </remarks>
 public sealed class BoardSaver
@@ -30,16 +29,16 @@ public sealed class BoardSaver
     public const int QueueCapacity = 64;
 
     private readonly Channel<BoardWork> _queue;
-    private readonly string _directory;
+    private readonly SqliteDatabase _database;
 
     /// <summary>Creates the saver.</summary>
-    /// <param name="directory">Directory the board files live in.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="directory"/> is null.</exception>
-    public BoardSaver(string directory)
+    /// <param name="database">Database the boards, reports, and roster live in.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
+    public BoardSaver(SqliteDatabase database)
     {
-        ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(database);
 
-        _directory = directory;
+        _database = database;
         _queue = Channel.CreateBounded<BoardWork>(new BoundedChannelOptions(QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
@@ -48,8 +47,8 @@ public sealed class BoardSaver
         });
     }
 
-    /// <summary>Directory the board files live in.</summary>
-    public string Directory => _directory;
+    /// <summary>Queued writes not yet applied.</summary>
+    public int PendingCount => _queue.Reader.Count;
 
     /// <summary>Snapshots every board and queues the write. Pulse thread only.</summary>
     /// <param name="book">Book to snapshot.</param>
@@ -100,6 +99,14 @@ public sealed class BoardSaver
             ? work
             : null;
 
+    /// <summary>Takes one item without waiting, which the shutdown drain calls.</summary>
+    /// <param name="work">The work item, or null when the queue is empty.</param>
+    /// <returns><see langword="true"/> when an item was returned.</returns>
+    public bool TryRead(out BoardWork? work) => _queue.Reader.TryRead(out work);
+
+    /// <summary>Closes the queue, so the worker finishes what is pending and stops.</summary>
+    public void Complete() => _queue.Writer.TryComplete();
+
     /// <summary>Applies one unit of work, which the hosted worker calls.</summary>
     /// <param name="work">Work to apply.</param>
     /// <exception cref="ArgumentNullException"><paramref name="work"/> is null.</exception>
@@ -110,15 +117,15 @@ public sealed class BoardSaver
         switch (work)
         {
             case SaveBoards save:
-                NoteRepository.Save(save.Boards, _directory);
+                NoteRepository.Save(save.Boards, _database);
                 break;
 
             case AppendReport report:
-                NoteRepository.AppendReport(_directory, report.Channel, report.Author, report.Text);
+                NoteRepository.AppendReport(_database, report.Channel, report.Author, report.Text);
                 break;
 
             case SaveWizList wizards:
-                WizListRepository.Save(wizards.Entries, _directory);
+                WizListRepository.Save(wizards.Entries, _database);
                 break;
 
             default:
@@ -128,7 +135,7 @@ public sealed class BoardSaver
 }
 
 /// <summary>
-/// One unit of queued file work: a board write, a report append, or the wizlist rewrite.
+/// One unit of queued board work: a board write, a report append, or the wizlist rewrite.
 /// </summary>
 public abstract record BoardWork;
 
@@ -141,7 +148,7 @@ public sealed record SaveWizList(IReadOnlyList<WizEntry> Entries) : BoardWork;
 public sealed record SaveBoards(IReadOnlyList<NoteEntry>[] Boards) : BoardWork;
 
 /// <summary>One appended report line.</summary>
-/// <param name="Channel">File stem.</param>
+/// <param name="Channel">Report channel, for example <c>bugs</c>.</param>
 /// <param name="Author">Character name.</param>
 /// <param name="Text">Report text.</param>
 public sealed record AppendReport(string Channel, string Author, string Text) : BoardWork;

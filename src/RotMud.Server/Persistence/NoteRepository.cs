@@ -1,13 +1,13 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/note.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using System.Text;
+using Microsoft.Data.Sqlite;
 using RotMud.Core.Domain.Notes;
 
 namespace RotMud.Server.Persistence;
 
 /// <summary>
-/// Reads and writes the six note boards in the source's own record format.
+/// Reads and writes the six note boards, which live in the <c>notes</c> table.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,24 +15,206 @@ namespace RotMud.Server.Persistence;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// The format is the one <c>save_notes</c> wrote: a <c>Sender</c>, <c>Date</c>,
-/// <c>Stamp</c>, <c>To</c>, <c>Subject</c>, and <c>Text</c> record per note, with
-/// tilde terminated strings. Keeping it means an existing note file can be dropped
-/// in unchanged, and it keeps the store readable without a tool.
+/// The rows carry the same fields the source's <c>save_notes</c> record did: a sender, a date, a
+/// stamp, a recipient, a subject, and the body. One row per note in board order is what lets the
+/// listings number from the head without a sort, and the whole snapshot is replaced inside one
+/// transaction, which is the file rewrite the source did, without the file.
 /// </para>
 /// <para>
-/// These methods do blocking file work, so they are only ever called from the
-/// board saver's background worker or from startup.
+/// The legacy parser stays for the one-time import: a <c>.not</c> file written by the C server is
+/// read once when the table is empty and never touched again.
+/// </para>
+/// <para>
+/// These methods block on SQLite, so they are only ever called from the board saver's background
+/// worker or from startup.
 /// </para>
 /// </remarks>
 public static class NoteRepository
 {
-    /// <summary>Reads every board file that exists and appends its notes.</summary>
+    /// <summary>Reads every stored note into the book.</summary>
+    /// <param name="book">Book to fill.</param>
+    /// <param name="database">Database holding the notes.</param>
+    /// <returns>How many notes were loaded.</returns>
+    /// <exception cref="ArgumentNullException">The book or database is null.</exception>
+    public static int Load(NoteBook book, SqliteDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(database);
+
+        using SqliteConnection connection = database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT kind, sender, date, stamp, recipient, subject, body
+            FROM notes
+            ORDER BY kind, seq;
+            """;
+
+        int loaded = 0;
+
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            int kind = reader.GetInt32(0);
+
+            if ((uint)kind >= (uint)NoteKinds.Count)
+            {
+                continue;
+            }
+
+            book.Board((NoteKind)kind).Add(new NoteEntry(
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetInt64(3),
+                reader.GetString(4),
+                reader.GetString(5),
+                reader.GetString(6)));
+
+            loaded++;
+        }
+
+        return loaded;
+    }
+
+    /// <summary>Replaces every stored board with the book's contents.</summary>
+    /// <param name="book">Book to snapshot and write.</param>
+    /// <param name="database">Database holding the notes.</param>
+    /// <exception cref="ArgumentNullException">The book or database is null.</exception>
+    public static void Save(NoteBook book, SqliteDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+
+        List<NoteEntry>[] boards = new List<NoteEntry>[NoteKinds.Count];
+
+        // The boards, not Enum.GetValues, which also yields the sign draft kind.
+        for (int index = 0; index < NoteKinds.Count; index++)
+        {
+            boards[index] = [.. book.Boards[index].Notes];
+        }
+
+        Save(boards, database);
+    }
+
+    /// <summary>
+    /// Replaces the stored boards with a snapshot, which is what the saver queues so the rows
+    /// match the state the command saw rather than whatever the loop has done since.
+    /// </summary>
+    /// <param name="boards">Notes per board, in kind order.</param>
+    /// <param name="database">Database holding the notes.</param>
+    /// <exception cref="ArgumentNullException">The boards or database is null.</exception>
+    public static void Save(IReadOnlyList<NoteEntry>[] boards, SqliteDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(boards);
+        ArgumentNullException.ThrowIfNull(database);
+
+        using SqliteConnection connection = database.Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+
+        using (SqliteCommand clear = connection.CreateCommand())
+        {
+            clear.Transaction = transaction;
+            clear.CommandText = "DELETE FROM notes;";
+            clear.ExecuteNonQuery();
+        }
+
+        using SqliteCommand insert = connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText =
+            """
+            INSERT INTO notes (kind, seq, sender, date, stamp, recipient, subject, body)
+            VALUES ($kind, $seq, $sender, $date, $stamp, $recipient, $subject, $body);
+            """;
+
+        SqliteParameter kindParameter = insert.Parameters.Add("$kind", SqliteType.Integer);
+        SqliteParameter seqParameter = insert.Parameters.Add("$seq", SqliteType.Integer);
+        SqliteParameter senderParameter = insert.Parameters.Add("$sender", SqliteType.Text);
+        SqliteParameter dateParameter = insert.Parameters.Add("$date", SqliteType.Text);
+        SqliteParameter stampParameter = insert.Parameters.Add("$stamp", SqliteType.Integer);
+        SqliteParameter toParameter = insert.Parameters.Add("$recipient", SqliteType.Text);
+        SqliteParameter subjectParameter = insert.Parameters.Add("$subject", SqliteType.Text);
+        SqliteParameter bodyParameter = insert.Parameters.Add("$body", SqliteType.Text);
+
+        foreach (NoteKind kind in NoteKinds.Boards)
+        {
+            IReadOnlyList<NoteEntry> board = boards[(int)kind];
+
+            for (int seq = 0; seq < board.Count; seq++)
+            {
+                NoteEntry note = board[seq];
+
+                kindParameter.Value = (int)kind;
+                seqParameter.Value = seq;
+                senderParameter.Value = note.Sender;
+                dateParameter.Value = note.Date;
+                stampParameter.Value = note.Stamp;
+                toParameter.Value = note.To;
+                subjectParameter.Value = note.Subject;
+                bodyParameter.Value = note.Text;
+
+                insert.ExecuteNonQuery();
+            }
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>Appends one report row.</summary>
+    /// <param name="database">Database holding the reports.</param>
+    /// <param name="channel">Channel name, for example <c>bugs</c>.</param>
+    /// <param name="author">Name of the character filing it.</param>
+    /// <param name="text">Report text.</param>
+    /// <exception cref="ArgumentNullException">The database or channel is null.</exception>
+    public static void AppendReport(SqliteDatabase database, string channel, string author, string text)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(channel);
+
+        using SqliteConnection connection = database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText =
+            """
+            INSERT INTO reports (channel, stamp, author, text)
+            VALUES ($channel, $stamp, $author, $text);
+            """;
+        command.Parameters.AddWithValue("$channel", channel);
+        command.Parameters.AddWithValue(
+            "$stamp",
+            DateTimeOffset.UtcNow.ToString("u", System.Globalization.CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$author", author ?? "");
+        command.Parameters.AddWithValue("$text", text ?? "");
+
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Counts the stored notes, which is how boot decides whether to import.</summary>
+    /// <param name="database">Database holding the notes.</param>
+    /// <returns>Number of rows in <c>notes</c>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
+    public static int Count(SqliteDatabase database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+
+        using SqliteConnection connection = database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM notes;";
+
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Reads the legacy board files into the book, the one-time import path.
+    /// </summary>
     /// <param name="book">Book to fill.</param>
     /// <param name="directory">Directory holding the board files.</param>
     /// <returns>How many notes were loaded.</returns>
     /// <exception cref="ArgumentNullException">The book or directory is null.</exception>
-    public static int Load(NoteBook book, string directory)
+    /// <remarks>
+    /// The format is the one <c>save_notes</c> wrote, so a board file from the C server imports
+    /// unchanged. Only <see cref="LegacyImport"/> calls this, and only when the table is empty;
+    /// after that the database is the source and the files are never read again.
+    /// </remarks>
+    public static int LoadLegacy(NoteBook book, string directory)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(directory);
@@ -58,88 +240,6 @@ public static class NoteRepository
         }
 
         return loaded;
-    }
-
-    /// <summary>Writes every board, replacing the files that are there.</summary>
-    /// <param name="book">Book to snapshot and write.</param>
-    /// <param name="directory">Directory holding the board files.</param>
-    /// <exception cref="ArgumentNullException">The book or directory is null.</exception>
-    public static void Save(NoteBook book, string directory)
-    {
-        ArgumentNullException.ThrowIfNull(book);
-
-        List<NoteEntry>[] boards = new List<NoteEntry>[NoteKinds.Count];
-
-        // The boards, not Enum.GetValues, which also yields the sign draft kind.
-        for (int index = 0; index < NoteKinds.Count; index++)
-        {
-            boards[index] = [.. book.Boards[index].Notes];
-        }
-
-        Save(boards, directory);
-    }
-
-    /// <summary>
-    /// Writes a board snapshot, which is what the saver queues so the file matches
-    /// the state the command saw rather than whatever the loop has done since.
-    /// </summary>
-    /// <param name="boards">Notes per board, in kind order.</param>
-    /// <param name="directory">Directory holding the board files.</param>
-    /// <exception cref="ArgumentNullException">The boards or directory is null.</exception>
-    public static void Save(IReadOnlyList<NoteEntry>[] boards, string directory)
-    {
-        ArgumentNullException.ThrowIfNull(boards);
-        ArgumentNullException.ThrowIfNull(directory);
-
-        Directory.CreateDirectory(directory);
-
-        foreach (NoteKind kind in NoteKinds.Boards)
-        {
-            IReadOnlyList<NoteEntry> board = boards[(int)kind];
-            string path = Path.Combine(directory, NoteKinds.FileNameOf(kind));
-
-            if (board.Count == 0)
-            {
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
-
-                continue;
-            }
-
-            StringBuilder text = new();
-
-            foreach (NoteEntry note in board)
-            {
-                text.Append("Sender  ").Append(note.Sender).Append("~\n");
-                text.Append("Date    ").Append(note.Date).Append("~\n");
-                text.Append("Stamp   ").Append(note.Stamp).Append('\n');
-                text.Append("To      ").Append(note.To).Append("~\n");
-                text.Append("Subject ").Append(note.Subject).Append("~\n");
-                text.Append("Text\n").Append(note.Text).Append("~\n");
-            }
-
-            File.WriteAllText(path, text.ToString());
-        }
-    }
-
-    /// <summary>Appends one line to a report file, creating it if needed.</summary>
-    /// <param name="directory">Directory holding the board files.</param>
-    /// <param name="channel">File stem, for example <c>bugs</c>.</param>
-    /// <param name="author">Name of the character filing it.</param>
-    /// <param name="text">Report text.</param>
-    /// <exception cref="ArgumentNullException">The directory is null.</exception>
-    public static void AppendReport(string directory, string channel, string author, string text)
-    {
-        ArgumentNullException.ThrowIfNull(directory);
-
-        Directory.CreateDirectory(directory);
-
-        string path = Path.Combine(directory, channel + ".txt");
-        string stamp = DateTimeOffset.UtcNow.ToString("u", System.Globalization.CultureInfo.InvariantCulture);
-
-        File.AppendAllText(path, $"{stamp} [{author}] {text}\n");
     }
 
     private static IEnumerable<NoteEntry> ReadFile(string path)

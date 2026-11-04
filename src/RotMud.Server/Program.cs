@@ -73,7 +73,8 @@ builder.Services.AddSingleton(sp => BuildWorld(
     sp.GetRequiredService<ServerOptions>(),
     builder.Environment,
     sp.GetRequiredService<ILoggerFactory>(),
-    sp.GetRequiredService<AreaStore>()));
+    sp.GetRequiredService<AreaStore>(),
+    sp.GetRequiredService<SqliteDatabase>()));
 builder.Services.AddSingleton<LoginOptions>();
 builder.Services.AddSingleton(sp => BuildDatabase(
     sp.GetRequiredService<ServerOptions>(),
@@ -87,9 +88,7 @@ builder.Services.AddSingleton<BanStore>(sp => BuildBans(
     sp.GetRequiredService<SqliteDatabase>(),
     sp.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>());
-builder.Services.AddSingleton(sp => new BoardSaver(Resolve(
-    sp.GetRequiredService<ServerOptions>().BoardsDirectory,
-    LocateRepositoryRoot(builder.Environment.ContentRootPath))));
+builder.Services.AddSingleton(sp => new BoardSaver(sp.GetRequiredService<SqliteDatabase>()));
 
 // asave writes a row, not a file. The corpus is read-only ground truth and a container has one
 // writable path, so an edited area is kept in area_documents and laid over the loaded corpus at
@@ -268,7 +267,8 @@ static MudWorld BuildWorld(
     ServerOptions options,
     IWebHostEnvironment environment,
     ILoggerFactory loggers,
-    AreaStore areaStore)
+    AreaStore areaStore,
+    SqliteDatabase database)
 {
     if (!options.AreasEnabled)
     {
@@ -308,11 +308,17 @@ static MudWorld BuildWorld(
     }
 
     string boards = Resolve(options.BoardsDirectory, root);
-    int notes = NoteRepository.Load(world.Boards, boards);
-    int wizards = WizListRepository.Load(world.Wizards, boards);
+    ILogger boardLog = loggers.CreateLogger("RotMud.Server.Persistence");
+    int notes = NoteRepository.Load(world.Boards, database);
+    int wizards = WizListRepository.Load(world.Wizards, database);
 
-    loggers.CreateLogger("RotMud.IO.Area").LogInformation(
-        "Loaded {Notes} notes and {Wizards} immortals from {Path}.", notes, wizards, boards);
+    // The legacy files are read once, when their table is still empty. After that the database is
+    // the source and the directory is never touched again.
+    notes += LegacyImport.Boards(world.Boards, database, boards, boardLog);
+    wizards += LegacyImport.Wizards(world.Wizards, database, boards, boardLog);
+
+    boardLog.LogInformation(
+        "Loaded {Notes} notes and {Wizards} immortals from the database.", notes, wizards);
 
     // Compiled last, because a program's checks reach the world the rest of this method fills in.
     // The library is what a mobile's bindings run through; nothing installs it if the corpus

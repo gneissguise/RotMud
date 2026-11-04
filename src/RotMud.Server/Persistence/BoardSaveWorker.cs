@@ -1,15 +1,16 @@
-using RotMud.Server.Persistence;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace RotMud.Server.Persistence;
 
 /// <summary>
-/// Applies queued note board writes and report lines off the pulse loop.
+/// Applies queued note board writes, report rows, and roster rewrites off the pulse loop.
 /// </summary>
 /// <remarks>
-/// One writer, like the character saver: board writes are whole-file rewrites, so
-/// serialising them keeps a post and a removal from interleaving. A failed write is
-/// logged and the worker carries on, because the next board write carries the whole
-/// state anyway.
+/// One writer, like the character saver: board writes replace the whole table, so serialising
+/// them keeps a post and a removal from interleaving. A failed write is logged and the worker
+/// carries on, because the next board write carries the whole state anyway. Stopping drains what
+/// is queued, so a post typed just before a halt still lands.
 /// </remarks>
 public sealed class BoardSaveWorker : BackgroundService
 {
@@ -42,7 +43,7 @@ public sealed class BoardSaveWorker : BackgroundService
             }
             catch (OperationCanceledException)
             {
-                return;
+                break;
             }
 
             if (work is null)
@@ -50,18 +51,26 @@ public sealed class BoardSaveWorker : BackgroundService
                 continue;
             }
 
-            try
-            {
-                _saver.Apply(work);
-            }
-            catch (IOException error)
-            {
-                _logger.LogError(error, "Writing the note boards failed; the next post will retry.");
-            }
-            catch (UnauthorizedAccessException error)
-            {
-                _logger.LogError(error, "The note board directory refused a write.");
-            }
+            Apply(work);
+        }
+
+        // The last pulse before the stop can have queued a post, and the player who typed it is
+        // entitled to it. The queue is bounded and small, so this is a short loop.
+        while (_saver.TryRead(out BoardWork? pending) && pending is not null)
+        {
+            Apply(pending);
+        }
+    }
+
+    private void Apply(BoardWork work)
+    {
+        try
+        {
+            _saver.Apply(work);
+        }
+        catch (Exception error)
+        {
+            _logger.LogError(error, "Writing the note boards failed; the next post will retry.");
         }
     }
 }

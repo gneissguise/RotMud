@@ -15,6 +15,9 @@
 | `AreaSaver` | `RotMud.Server.Persistence` | Renders an area on the pulse thread and queues the row |
 | `AreaSaveWorker` | `RotMud.Server.Persistence` | Drains the area queue off the loop |
 | `AreaOverlay` | `RotMud.Server.Persistence` | Lays the stored documents over the parsed corpus at boot |
+| `NoteRepository` | `RotMud.Server.Persistence` | Note board rows, and the legacy record parser the import uses |
+| `WizListRepository` | `RotMud.Server.Persistence` | Roster rows, and the legacy `wizlist.txt` parser |
+| `LegacyImport` | `RotMud.Server.Persistence` | Imports the old board and roster files once, when a table is empty |
 
 ## 1. Shape of the store
 
@@ -156,6 +159,57 @@ CREATE TABLE world_documents (
   corpus does not have, is logged and skipped, and the corpus copy stays live.
 - This table raised `PRAGMA user_version` to 3.
 
+### Boards, reports, and the roster
+
+The note boards, the `bug`, `typo`, `dump`, and `shutdown` reports, and the immortal roster were
+files under `data/boards`. They are rows now, so a container has one writable path.
+
+```sql
+CREATE TABLE notes (
+    kind      INTEGER NOT NULL,
+    seq       INTEGER NOT NULL,
+    sender    TEXT    NOT NULL,
+    date      TEXT    NOT NULL,
+    stamp     INTEGER NOT NULL,
+    recipient TEXT    NOT NULL,
+    subject   TEXT    NOT NULL,
+    body      TEXT    NOT NULL,
+    PRIMARY KEY (kind, seq),
+    CHECK (kind BETWEEN 0 AND 5),
+    CHECK (seq >= 0)
+);
+
+CREATE TABLE reports (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT    NOT NULL,
+    stamp   TEXT    NOT NULL,
+    author  TEXT    NOT NULL,
+    text    TEXT    NOT NULL
+);
+
+CREATE INDEX ix_reports_channel ON reports (channel, id);
+
+CREATE TABLE wizlist (
+    ordinal INTEGER PRIMARY KEY,
+    name    TEXT    NOT NULL COLLATE NOCASE,
+    level   INTEGER NOT NULL,
+    CHECK (level BETWEEN 0 AND 110)
+);
+
+CREATE UNIQUE INDEX ux_wizlist_name ON wizlist (name);
+```
+
+- `notes` holds one row per posted note, in board order. `kind` is the board and `seq` its
+  position, which is what lets the listings number from the head without a sort. A board write
+  replaces every row inside one transaction, the file rewrite the source did without the file.
+- `reports` is append-only: `bugs`, `typos`, the `mem.txt` dump, and `shutdown.txt` are channels,
+  and the id keeps posting order.
+- `wizlist` is the roster in display order, one row per immortal. An empty roster is an empty
+  table; the source unlinked the file instead.
+- A legacy file is imported once, when its table is empty, by `LegacyImport`. After that the
+  database is the source and `RotMud:BoardsDirectory` is never read or written again.
+- This table raised `PRAGMA user_version` to 4.
+
 ## 4. JSON document: `CharacterSaveData`
 
 The document carries its shape in a `version` property, which is the field
@@ -295,8 +349,7 @@ Rules:
   holds the newest posting stamp the character has read on each board, dense by
   board kind. A note is unread when its own stamp is newer, so nothing per note
   has to be stored and `catchup` is one assignment. The boards themselves are not
-  in the character document: they are world state, stored as one text file per
-  board under `data/boards`.
+  in the character document: they are world state, stored in the `notes` table.
 - **Carried objects are persisted as a recursive item tree.** `CharacterSaveData`
   stores a flat `items` list in carrying order, and each entry nests its own
   `contents`. An entry keeps the prototype vnum, the per-instance level, the wear

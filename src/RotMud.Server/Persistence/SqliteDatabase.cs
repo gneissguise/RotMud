@@ -22,7 +22,7 @@ namespace RotMud.Server.Persistence;
 public sealed class SqliteDatabase
 {
     /// <summary>Schema version recorded in <c>PRAGMA user_version</c>.</summary>
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     private readonly string _connectionString;
 
@@ -146,6 +146,43 @@ public sealed class SqliteDatabase
             text       TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+
+        -- One row per posted note, in board order. The boards used to be a file each; the text
+        -- is the same record save_notes wrote, so a legacy file imports unchanged.
+        CREATE TABLE IF NOT EXISTS notes (
+            kind      INTEGER NOT NULL,
+            seq       INTEGER NOT NULL,
+            sender    TEXT    NOT NULL,
+            date      TEXT    NOT NULL,
+            stamp     INTEGER NOT NULL,
+            recipient TEXT    NOT NULL,
+            subject   TEXT    NOT NULL,
+            body      TEXT    NOT NULL,
+            PRIMARY KEY (kind, seq),
+            CHECK (kind BETWEEN 0 AND 5),
+            CHECK (seq >= 0)
+        );
+
+        -- The bug, typo, dump, and shutdown lines, one row each.
+        CREATE TABLE IF NOT EXISTS reports (
+            id      INTEGER PRIMARY KEY AUTOINCREMENT,
+            channel TEXT    NOT NULL,
+            stamp   TEXT    NOT NULL,
+            author  TEXT    NOT NULL,
+            text    TEXT    NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_reports_channel ON reports (channel, id);
+
+        -- The immortal roster, newest first, exactly the order wizlist prints.
+        CREATE TABLE IF NOT EXISTS wizlist (
+            ordinal INTEGER PRIMARY KEY,
+            name    TEXT    NOT NULL COLLATE NOCASE,
+            level   INTEGER NOT NULL,
+            CHECK (level BETWEEN 0 AND 110)
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_wizlist_name ON wizlist (name);
 
         PRAGMA user_version = {{version}};
         """;

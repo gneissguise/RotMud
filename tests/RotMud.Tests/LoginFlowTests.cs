@@ -47,7 +47,8 @@ public class LoginFlowTests
                 Writer,
                 new CharacterSaver(TimeProvider.System),
                 new CharacterDeleter(),
-                new BoardSaver(Path.Combine(Path.GetTempPath(), "rotmud-boards-test")));
+                new BoardSaver(new SqliteDatabase(
+                    Path.Combine(Path.GetTempPath(), "rotmud-boards-test.db"))));
 
             Flow = new LoginFlow(
                 World,
