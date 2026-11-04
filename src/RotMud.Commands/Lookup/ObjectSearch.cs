@@ -64,6 +64,49 @@ public static class ObjectSearch
         return FindInList(character, character.Carrying, name);
     }
 
+    /// <summary>
+    /// Finds a carried object that is not currently worn, the <c>get_obj_carry</c> scan
+    /// (<c>handler.c:2332</c>).
+    /// </summary>
+    /// <param name="character">Character to search.</param>
+    /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
+    /// <returns>The matching unworn object, or null.</returns>
+    /// <remarks>
+    /// The worn filter is what lets <c>second</c> pick the spare blade when both weapons share
+    /// the same keywords. <c>get_obj_carry</c> skips every equipped item, and it also parses the
+    /// <c>number_argument</c> form, so <c>2.sword</c> asks for the second unworn match.
+    /// </remarks>
+    public static GameObject? FindCarriedUnworn(Character character, ReadOnlySpan<char> argument)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
+
+        if (name.IsEmpty)
+        {
+            return null;
+        }
+
+        int count = 0;
+
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.WearLoc != WearSlots.None
+                || !KeywordResolver.IsName(name, item.Keywords)
+                || !Visibility.CanSeeObject(character, item))
+            {
+                continue;
+            }
+
+            if (++count == number)
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Finds a visible object the character wears, the <c>get_obj_wear</c> scan.</summary>
     /// <param name="character">Character to search.</param>
     /// <param name="name">Keyword list.</param>

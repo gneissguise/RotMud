@@ -65,7 +65,7 @@ public static class OffhandCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, argument) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, argument) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You have no such thing in your backpack.");
             return;

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `second` now selects an unworn carried weapon, so two weapons that share keywords no longer
+  move the wielded primary into the off-hand. The lookup is the `get_obj_carry` scan
+  (`handler.c:2332`), which skips equipped items and accepts the `2.<keyword>` form.
 - `get all` from a donation pit is refused for anybody below immortal, as the source refuses it
   at `act_obj.c:398`. The port had every other `get` refusal and no pit test, so a mortal could
   empty a pit in one command. `get <item> <pit>` still works, since only the bulk form is the

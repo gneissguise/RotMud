@@ -524,6 +524,26 @@ public class PlayerUtilityCommandTests
         Assert.Same(offhand, f.Actor.GetEquipment(WearSlots.WieldSecondary));
     }
 
+    [Fact]
+    public void Second_WithTwoIdenticalWeapons_LeavesThePrimaryInPlace()
+    {
+        Fixture f = Setup();
+
+        // The primary sits first in the carried list, which is what the live save order produced.
+        // The old lookup matched it and moved the worn blade into the off-hand, leaving the
+        // primary slot empty.
+        GameObject offhand = f.Give(f.Actor, "sword", ItemTypes.Weapon, WearFlags.Take | WearFlags.Wield);
+        GameObject primary = f.Give(f.Actor, "sword", ItemTypes.Weapon, WearFlags.Take | WearFlags.Wield);
+
+        f.Actor.Wear(primary, WearSlots.Wield);
+
+        string text = f.Run("second sword");
+
+        Assert.Contains("You wield", text, StringComparison.Ordinal);
+        Assert.Same(primary, f.Actor.GetEquipment(WearSlots.Wield));
+        Assert.Same(offhand, f.Actor.GetEquipment(WearSlots.WieldSecondary));
+    }
+
     // ---------------------------------------------------------------- envenom
 
     [Fact]
