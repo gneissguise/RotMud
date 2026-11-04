@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `get all` from a donation pit is refused for anybody below immortal, as the source refuses it
+  at `act_obj.c:398`. The port had every other `get` refusal and no pit test, so a mortal could
+  empty a pit in one command. `get <item> <pit>` still works, since only the bulk form is the
+  one the original says no to.
+
 ### Added
 
 - The migration ledger keeps a hash of `down.sql` as well as `up.sql`, so editing either half of
@@ -4526,3 +4533,20 @@ version and leaving the live file alone, and `verify` refusing a down script tha
 the suite at 3874, and live probes in which an edited `down.sql`, a stamp of 9, and a down script
 that skipped a row were each refused with the version named, while `verify` on a copy of the
 development database reported one version applied, reverted, and applied again.
+
+2026-11-03: [Fixed] - The pit refusal in `get all`, milestone 2.100. An audit compared the
+source's user-visible strings against the port's: every literal inside each `do_*`, decoded and
+normalised for printf tokens, act codes, colour braces, and interpolation holes, then searched in
+the port, first as whole phrases and then as word coverage per command. 1,883 distinct phrases
+across the 306 commands, and almost every command above 98% word coverage. The one command that
+named a rule rather than a rephrasing was `get`, whose only absent word was `greedy`: the source
+refuses a bulk take from an `ITEM_PIT` outright for anybody below immortal, and the port had
+every other `get` refusal and no pit test at all, so a mortal could empty a donation pit in one
+command. `GetFromContainer` now returns `Don't be so greedy!` before the first take when the
+container is a pit and the character is not immortal. Three cases in `ObjectCommandTests` cover
+it: a mortal is refused and the pit keeps its contents, an immortal takes them, and a mortal
+taking one named object from a pit still works, since only the bulk form is refused. The other
+low scores in the scan were checked and are deliberate: the OLC editors' security lines are
+Spanish in the original and English here, and `memory` and `dump` report the managed heap
+instead of the original's allocator pools, because there is no pool to count. Verified: the
+suite at 3877.

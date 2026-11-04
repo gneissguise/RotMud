@@ -67,6 +67,15 @@ public class ObjectCommandTests
     private static ObjectData Bread() =>
         Prototype(3103, "bread loaf", "a loaf of bread", ItemTypes.Food);
 
+    private static ObjectData Pit() =>
+        Prototype(
+            3112,
+            "pit donation",
+            "a donation pit",
+            ItemTypes.Pit,
+            WearFlags.None,
+            value: [500, 0, 0, 0, 0]);
+
     /// <summary>A weapon that needs both hands, from the <c>WEAPON_TWO_HANDS</c> value bit.</summary>
     private static ObjectData GreatSword() =>
         Prototype(
@@ -101,7 +110,7 @@ public class ObjectCommandTests
 
     private static Fixture Setup(bool withRoomSword = true)
     {
-        MudWorld world = CreateWorld(Sword(), Vest(), Pack(), Bread());
+        MudWorld world = CreateWorld(Sword(), Vest(), Pack(), Bread(), Pit());
         Room room = world.GetRoom(3001)!;
         Character actor = CommandFixtures.CreatePlayer(world, "Tester", room);
         actor.Race = RaceTable.Lookup("human")!.Index;
@@ -333,6 +342,52 @@ public class ObjectCommandTests
         f.Run("get bread from pack");
 
         Assert.Equal(0, f.Pack.ContentsCount);
+    }
+
+    [Fact]
+    public void GetAll_FromAPit_IsRefusedForAMortal()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        GameObject pit = Spawn(f.World, f.World.GetObjectPrototype(3112)!);
+        f.Actor.InRoom!.AddObject(pit);
+        pit.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get all pit");
+
+        // act_obj.c refuses the bulk take outright rather than taking what fits.
+        Assert.Contains("Don't be so greedy!", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+        Assert.Equal(1, pit.ContentsCount);
+    }
+
+    [Fact]
+    public void GetAll_FromAPit_WorksForAnImmortal()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Level = Levels.Immortal;
+
+        GameObject pit = Spawn(f.World, f.World.GetObjectPrototype(3112)!);
+        f.Actor.InRoom!.AddObject(pit);
+        pit.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get all pit");
+
+        Assert.Equal(0, pit.ContentsCount);
+        Assert.Contains("You get a loaf of bread", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Get_OneObjectFromAPit_IsAllowedForAMortal()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        GameObject pit = Spawn(f.World, f.World.GetObjectPrototype(3112)!);
+        f.Actor.InRoom!.AddObject(pit);
+        pit.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        f.Run("get bread pit");
+
+        // Only the bulk form is refused; one at a time is the whole point of a pit.
+        Assert.Equal(0, pit.ContentsCount);
+        Assert.DoesNotContain("greedy", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
     }
 
     [Fact]

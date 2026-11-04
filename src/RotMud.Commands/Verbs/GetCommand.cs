@@ -20,7 +20,7 @@ namespace RotMud.Commands.Verbs;
 /// Kept: the <c>get &lt;obj&gt;</c>, <c>get all</c>, <c>get all.&lt;obj&gt;</c>,
 /// <c>get &lt;obj&gt; &lt;container&gt;</c>, and <c>get all &lt;container&gt;</c> forms, the
 /// optional <c>from</c> keyword, the take and capacity refusals with their source wording,
-/// the closed-container refusal, and the "I see no ..." replies.
+/// the closed-container refusal, the pit refusal, and the "I see no ..." replies.
 /// </para>
 /// <para>
 /// The tails are all here. A money object banks its value and disappears through
@@ -172,6 +172,14 @@ public static class GetCommand
 
             if (ObjectSearch.MatchesAll(cursor, keyword) && Visibility.CanSeeObject(character, cursor))
             {
+                // A pit is a one-at-a-time container. The source refuses the whole bulk take
+                // rather than taking what fits (act_obj.c:398), and immortals are exempt.
+                if (container.ItemType == ItemTypes.Pit && !character.IsImmortal)
+                {
+                    SendToCharacter.WriteLine(context, "Don't be so greedy!");
+                    return;
+                }
+
                 found = true;
                 Take(context, character, cursor, container);
             }
