@@ -110,6 +110,26 @@ public static class ClassTable
         "sage default", "lich default",
     ];
 
+    // weapon column, as the skill the school weapon practises. class_table stores a vnum;
+    // the vnum and the skill have a one-to-one mapping in weapon_table (const.c:102).
+    private static readonly string[] WeaponSkills =
+    [
+        "dagger",  // mage
+        "mace",    // cleric
+        "dagger",  // thief
+        "sword",   // warrior
+        "spear",   // ranger
+        "polearm", // druid
+        "dagger",  // vampire
+        "dagger",  // wizard
+        "mace",    // priest
+        "dagger",  // mercenary
+        "sword",   // gladiator
+        "dagger",  // strider
+        "polearm", // sage
+        "dagger",  // lich
+    ];
+
     // fMana column, in the same order.
     private static readonly bool[] ManaClasses =
     [
@@ -249,6 +269,15 @@ public static class ClassTable
     /// <returns>The group name, or the empty span when the index is out of range.</returns>
     public static ReadOnlySpan<char> DefaultGroupOf(int classIndex) =>
         (uint)classIndex < Count ? DefaultGroups[classIndex] : default;
+
+    /// <summary>
+    /// The weapon skill a class starts with, the <c>weapon</c> column resolved through
+    /// <c>weapon_table</c>.
+    /// </summary>
+    /// <param name="classIndex">Class index.</param>
+    /// <returns>The skill name, or the empty span when the index is out of range.</returns>
+    public static ReadOnlySpan<char> WeaponSkillOf(int classIndex) =>
+        (uint)classIndex < Count ? WeaponSkills[classIndex] : default;
 
     /// <summary>
     /// The attack roll a level zero member of this class starts from, the

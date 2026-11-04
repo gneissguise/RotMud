@@ -544,6 +544,52 @@ public class PlayerUtilityCommandTests
         Assert.Same(offhand, f.Actor.GetEquipment(WearSlots.WieldSecondary));
     }
 
+    // ---------------------------------------------------------------- remort
+
+    [Fact]
+    public void Remort_ChangesClassAndAddsTheNewClassSkills()
+    {
+        Fixture f = Setup(immortal: true);
+        int fireball = SkillTable.Lookup("fireball");
+
+        f.Actor.SetLearned(fireball, 75);
+
+        string text = f.Run("remort sage");
+
+        Assert.Contains("You remort from mage to sage.", text, StringComparison.Ordinal);
+        Assert.Equal(12, f.Actor.Class);
+        Assert.Equal(Levels.Immortal, f.Actor.Level);
+        Assert.True(f.Actor.KnowsGroup(GroupTable.Lookup("sage basics")));
+        Assert.True(f.Actor.KnowsGroup(GroupTable.Lookup("sage default")));
+        Assert.True(f.Actor.KnowsSkill(SkillTable.Lookup("invisibility")));
+        Assert.Equal(40, f.Actor.GetLearned(SkillTable.Lookup("polearm")));
+
+        // The old skill keeps its percentage; the remort is additive.
+        Assert.Equal(75, f.Actor.GetLearned(fireball));
+        Assert.Contains(f.Actor, f.Sink.SavedCharacters);
+    }
+
+    [Fact]
+    public void Remort_RefusesAnUnknownClass()
+    {
+        Fixture f = Setup(immortal: true);
+
+        Assert.Contains(
+            "That is not a valid class.",
+            f.Run("remort nonsense"),
+            StringComparison.Ordinal);
+        Assert.Equal(0, f.Actor.Class);
+    }
+
+    [Fact]
+    public void Remort_RefusesTheCurrentClass()
+    {
+        Fixture f = Setup(immortal: true);
+
+        Assert.Contains("You are already mage.", f.Run("remort mage"), StringComparison.Ordinal);
+        Assert.Equal(0, f.Actor.Class);
+    }
+
     // ---------------------------------------------------------------- envenom
 
     [Fact]

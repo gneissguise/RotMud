@@ -371,8 +371,10 @@ public static class CommandTable
 
         // Port additions, after every source row so no abbreviation above moves: nothing in
         // cmd_table starts with `ev`, so `ev` reaches this and `e`, `ex`, and `exa` still reach
-        // east, exits, and examine.
+        // east, exits, and examine. Nothing starts with `remor`, so `rem` and `remo` still reach
+        // remove while the full remort word reaches the new row.
         new("eval", EvalCommand.Eval, Positions.Dead, Levels.HighImmortal, 1, LogAlways, true),
+        new("remort", RemortCommand.Execute, Positions.Dead, Levels.Immortal, 1, LogAlways, true),
     ];
 
     private static readonly int[] BucketIndices;

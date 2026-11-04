@@ -595,6 +595,12 @@ the verb it points at.
   `interp.c` points both at `do_transfer`: a victim, an optional destination that defaults to
   the speaker's room, the private-room gate, and then the same ladder and the same two echoes
   `corner` uses. `all` moves every visible character and needs `CREATOR`.
+- `RemortCommand` is `remort`, a port addition after `eval`: an immortal changes their own class
+  in place. The new class's base and default groups are added at one percent per unknown member,
+  so existing skills keep their percentages and the character holds both classes' skills, and
+  the class weapon is raised to forty when it is lower. Level, experience, practices, training,
+  statistics, vitals, money, alignment, and carried objects are untouched. An unknown or
+  unchanged class and a fight are refused, and the change is saved at once.
 - `StaffWorldCommands` is `load`, `purge`, `clone`, `restore`, `vnum`, `pack`, and `wipe`.
   `load` takes `mob`, `obj`, and, at `CREATOR` and above, `voodoo`, which names a doll after a
   player by rewriting the `%s` in the prototype's three strings. `load obj` reads a level it

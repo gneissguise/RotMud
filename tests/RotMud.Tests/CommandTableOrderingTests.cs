@@ -41,8 +41,9 @@ public class CommandTableOrderingTests
 
     // Rows the port adds after the last source row. They sit at the end so no abbreviation above
     // moves: nothing in cmd_table starts with `ev`, so `e`, `ex`, and `exa` still reach east,
-    // exits, and examine.
-    private const string PortNames = "eval";
+    // exits, and examine, and nothing starts with `remor`, so `rem` and `remo` still reach
+    // remove.
+    private const string PortNames = "eval remort";
 
     [Fact]
     public void TableMatchesTheSourceOrderExactly()

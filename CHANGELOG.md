@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Immortals can `remort <class>` to change class in place without losing level or experience.
+  The new class's base and default groups are added with `SkillGrants.Add`, so existing skills
+  keep their percentages and the character ends up with the union of both classes. The class
+  weapon is raised to the creation value of 40 when it is lower, and the change is saved at once.
 - The migration ledger keeps a hash of `down.sql` as well as `up.sql`, so editing either half of
   an applied version is refused as a fork instead of surfacing on the day somebody rolls back.
   `PRAGMA user_version` is checked against the ledger on every run, and `--migrate status` now
