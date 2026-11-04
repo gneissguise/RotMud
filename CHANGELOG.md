@@ -4197,3 +4197,32 @@ rather than hidden by the scripted generator:
 once with 99, against a phrase of 100. `docs/development/testing.md` records both rules, the fixture
 argument and the 1-to-100 edge. Verified: the class 30 consecutive times at 21 passing, the
 reproduction above, and the full suite at 3818.
+2026-11-03: [Architectural Decision] - The database gets a ledger and its schema moves out of C#
+into versioned scripts. Phase 6 moved every store into SQLite, but the shape that receives them is
+still `SqliteDatabase.SchemaScript`, a string of `CREATE TABLE IF NOT EXISTS` statements stamped into
+`PRAGMA user_version` and never validated: an older file is accepted at whatever shape it has, a
+newer one is accepted too, and no database can be taken back to an earlier build. From 6.19 the
+default database is an empty file, a version is `migrations/<NNNN>_<name>/up.sql` plus
+`down.sql`, the pair is applied in numeric order and rolled back in reverse, and a
+`schema_migrations(version, name, checksum, applied_at)` ledger records what ran with
+`user_version` mirroring the newest entry. Each script is one `BEGIN IMMEDIATE` transaction with its
+ledger row inside it, so a failure leaves the file at the previous version and aborts the boot; an
+edited applied script is refused by checksum, and a file stamped above the newest script is refused
+as a newer build, the mirror of `SaveDataMigrator`'s `NewerBuild` for documents. Boot only rolls
+forward: going down is `--migrate down --to N`, which runs the `down.sql` files in reverse, and
+`--migrate dump --table T` prints `INSERT` statements to standard output so a snapshot is committed
+by the operator rather than written by the server, which keeps the 6.18 one-writable-path rule and
+`FileSystemWriteAuditTests` intact. The 6.18 database is adopted instead of dumped and restored: a
+file with user tables and no ledger is compared against the baseline and stamped as version 1 when
+it matches, because it holds three character rows. The content it holds was measured rather than
+assumed: three rows in `characters` and none in the other six tables, with an empty
+`ROT1_4Src/area/wizlist.txt`, so the shipped content snapshot starts empty and the three character
+rows become `0003_seed_characters` in the default set, by operator decision and for now: a fresh
+database should be playable and a staff login should not need an import, and because the set is an
+ordinary migration, withdrawing it later is a `down` script rather than a special case. That set
+carries Argon2id hashes for a published password with one row at level 110, so three things pay for
+it: the runbook makes rotating or deleting those accounts the first step of a reachable deployment,
+`docs/architecture/security.md` records the rule beside the other credential rules, and the boot
+warns while the seeded staff row has never been saved, which `schema_migrations.applied_at` makes
+checkable without knowing the password. `SaveDataMigrator` is untouched and stays the other kind of
+version: one character document, migrated per row at login.
