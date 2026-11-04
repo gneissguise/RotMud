@@ -1352,6 +1352,15 @@ its line break, so the first object below it was printed on the same line.
   DDL, and a file that is nearly right is refused with the missing or extra object named. The
   comparison is structural because SQLite stores statement text verbatim and the retired C# constant
   indented every statement by eight spaces; a refusal writes nothing, not even the ledger table.
+- Content is a version too. `--migrate dump --table T` is the exporter, a snapshot is its output
+  verbatim with a `down.sql` that deletes the same keys, and the ledger is the only thing that makes
+  it idempotent, so a second application fails on the primary key rather than duplicating a row. The
+  runbook carries the recipe, `migrations/README.md` carries the rules, and the snapshot round trip
+  is a test: export two tables from one file, rebuild them in another, compare every row, revert, and
+  check that a row added afterwards survives.
+- A snapshot that carries roster entries stands the legacy `data/boards` import down, which is how a
+  database that predates the snapshots converges with one rule instead of two: the import only runs
+  when its table is empty, and a seeded table is not.
 - The ledger has an operator surface. `--migrate status` prints every version with its `applied_at`
   or `pending`, `up [--to N]` rolls forward, `down --to N` runs the `down.sql` files in reverse one
   transaction at a time, and `dump --table T` prints a table as `INSERT` statements so a snapshot
@@ -4341,3 +4350,29 @@ this repository's real version 4 database, which logged `Adopted the existing da
 0001_initial_schema; its shape matches the script.` and left the three characters readable, and of a
 copy with one column added, which aborted naming `table 'characters' has an extra column 'stray'`
 with the file's hash unchanged.
+2026-11-03: [Implemented] - Milestone 6.22, the content snapshots. The plan asked for a
+`migrations/0002_seed_content` pair and for the mechanism that produces it. The mechanism is
+`--migrate dump --table T`, which 6.20 built: it prints plain `INSERT` statements with every column
+named and the rows in primary-key order, the operator redirects them into the next free version and
+writes a `down.sql` that deletes the same keys, and the ledger is the only thing that makes
+application idempotent. This milestone proves that end to end rather than shipping rows: the round
+trip exports `note` and `roster` from one database, rebuilds them in another from the committed
+text, compares every row of both tables including a NULL and an embedded quote, reverts to version 1
+and checks that the seeded rows are gone while a row added afterwards survives. It also pins the
+claim the plan made about the legacy importer: with a roster snapshot applied,
+`LegacyImport.Wizards` returns zero and leaves the live roster alone, so a database that predates
+the snapshots converges through the empty-table rule instead of a second code path. Two
+corrections. No empty `0002_seed_content` ships. A placeholder whose documented purpose is to be
+filled in later contradicts the one rule the ledger enforces, that an applied script is never
+edited, so the checksum refusal would fire the day somebody did exactly what the placeholder
+invited; the first real content snapshot takes the number after the baseline, and 6.23 is
+renumbered to `0002_seed_characters` because of it. And the shipped set therefore stays at one
+version, which is honest about the measured inventory: this repository's database holds three rows
+in `characters` and none in `bans`, `area_documents`, `world_documents`, `notes`, `reports`, or
+`wizlist`, and the corpus `wizlist.txt` is empty, so there is nothing to export yet. The runbook
+gains a Taking a content snapshot recipe that shows the export, the review, and the round trip
+before a commit, `migrations/README.md` gains the rule against a placeholder and an example layout
+that no longer names a version that does not exist, and `docs/persistence/schema.md` records content
+as a version alongside the adoption rule. Verified: two new tests (the two-table snapshot round trip
+with the revert, and the seeded roster standing the legacy import down), the suite at 3857, and the
+whole tree building clean.

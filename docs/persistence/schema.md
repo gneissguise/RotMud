@@ -72,6 +72,16 @@ comparison is structural on purpose: SQLite stores statement text exactly as wri
 C# constant indented every statement by eight spaces, so two identical shapes do not have identical
 `sqlite_master` text. A refusal writes nothing at all, not even the ledger table.
 
+Content is a version too. The rows a fresh world needs are `INSERT` statements in a migration, so the
+boards, the roster, a saved area, or a report list ships in the repository rather than in whatever
+file a particular machine happened to keep. `--migrate dump --table T` prints those statements; the
+operator redirects them into the next free version and writes a `down.sql` that deletes the same keys.
+The legacy `data/boards` import still runs when its table is empty, which is how a database that
+predates the snapshots converges: once a snapshot carries roster entries the table is no longer empty
+and the import does nothing, so there is one rule rather than two. No content migration ships today
+because the database holds no content rows; the first real one takes the number after the baseline
+rather than filling in a placeholder, since an applied script can never be edited.
+
 ```sql
 CREATE TABLE characters (
     id              INTEGER PRIMARY KEY,

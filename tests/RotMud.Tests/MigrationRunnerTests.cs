@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using RotMud.Core.Domain;
 using RotMud.Server.Persistence;
 using RotMud.Server.Persistence.Migrations;
 
@@ -210,6 +211,44 @@ public class MigrationRunnerTests
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN "
                 + "('characters', 'bans', 'area_documents', 'world_documents', 'notes', 'reports', 'wizlist');"));
         Assert.Equal((long)report.Version, UserVersion(database));
+    }
+
+    [Fact]
+    public void ASeededRosterStandsTheLegacyImportDown()
+    {
+        using TempDirectory root = new();
+        string scripts = Path.Combine(root.Path, "scripts");
+        string database = Path.Combine(root.Path, "seeded.db");
+
+        WriteScript(
+            scripts,
+            "0001_wizlist",
+            "CREATE TABLE wizlist (ordinal INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, level INTEGER NOT NULL);");
+
+        WriteScript(
+            scripts,
+            "0002_seed_roster",
+            "INSERT INTO wizlist (ordinal, name, level) VALUES (0, 'Zephyr', 108);",
+            "DELETE FROM wizlist WHERE name = 'Zephyr';");
+
+        SqliteDatabase store = new(database);
+        Assert.Equal(2, Apply(store, MigrationCatalog.Load(scripts)).Applied);
+
+        // A legacy file is still sitting there, as it would on a database that predates the
+        // snapshots, and the seeded row is what decides whether it is read.
+        string boards = Path.Combine(root.Path, "boards");
+        Directory.CreateDirectory(boards);
+        File.WriteAllText(Path.Combine(boards, WizListRepository.FileName), "Aurora 110\n");
+
+        WizList roster = new();
+        WizListRepository.Load(roster, store);
+
+        int imported = LegacyImport.Wizards(roster, store, boards, NullLogger.Instance);
+
+        Assert.Equal(0, imported);
+        Assert.Single(roster.Entries);
+        Assert.Equal("Zephyr", roster.Entries[0].Name);
+        Assert.Equal(1L, Scalar(store, "SELECT COUNT(*) FROM wizlist;"));
     }
 
     [Fact]

@@ -257,7 +257,37 @@ file both apply.
 | You want to see where a file stands | `--migrate status`, which prints every version with its `applied_at` or `pending` |
 | A release must be rolled back | `--migrate down --to N --dry-run`, then the same without `--dry-run`, after a backup |
 | A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
-| You want a table as a committed snapshot | `--migrate dump --table T > migrations/NNNN_name/up.sql`, then write the `down.sql` by hand |
+| You want a table as a committed snapshot | `--migrate dump --table T`, redirected into a new migration directory, with a `down.sql` that deletes the same keys |
+
+### Taking a content snapshot
+
+The rows a fresh world needs are migrations too, so a deployment gets its content from the same
+review as its code. To take one:
+
+```bash
+# 1. See what is actually in the table before you export it.
+sqlite3 data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
+
+# 2. Export it into the next free version number.
+mkdir -p migrations/0002_seed_roster
+dotnet RotMud.Server.dll --migrate dump --table wizlist > migrations/0002_seed_roster/up.sql
+
+# 3. Read the output, then write the down script that removes exactly those keys.
+cat migrations/0002_seed_roster/up.sql
+
+# 4. Prove it round trips before committing.
+cp data/rotmud.db /tmp/before.db
+dotnet RotMud.Server.dll --migrate up
+dotnet RotMud.Server.dll --migrate down --to 1
+dotnet RotMud.Server.dll --migrate up
+```
+
+Two rules make a snapshot safe. It is a plain `INSERT` with every column named and the rows in
+primary-key order, because that is what `dump` prints; the ledger is the only thing that makes it
+idempotent, so applying it twice fails on the primary key rather than duplicating a row. And an
+applied snapshot is never edited, even by one byte: the checksum refuses it, and the fix is a new
+version that changes the same thing. A snapshot directory whose `up.sql` is empty is not a
+placeholder to fill in later for the same reason: give the first real snapshot its own number.
 
 Refusals, and why they are refusals:
 

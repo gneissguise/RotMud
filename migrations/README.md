@@ -13,7 +13,7 @@ migrations/
   0001_initial_schema/
     up.sql      what applying this version does
     down.sql    what taking it back out does
-  0002_seed_content/
+  NNNN_name/    the next concern, in its own directory
     up.sql
     down.sql
 ```
@@ -61,6 +61,9 @@ which lands with the CLI milestone.
   database that predates the ledger is how that database is credited with version 1. Do not copy
   that habit into a later version: a new version should fail loudly if the thing it creates is
   already there.
+- A snapshot of content is `--migrate dump --table T` redirected into a new directory, with a
+  `down.sql` that deletes the same keys. Do not commit an empty snapshot as a placeholder: an
+  applied script can never be edited, so the first real snapshot gets its own number.
 
 ## Ten minutes to a fresh database
 

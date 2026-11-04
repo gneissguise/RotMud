@@ -258,6 +258,63 @@ public class MigrationVerbsTests
     }
 
     [Fact]
+    public void ASnapshotDumpedFromOneDatabaseRebuildsItInAnother()
+    {
+        using TempDirectory root = new();
+        string sourceScripts = Path.Combine(root.Path, "source-scripts");
+        string targetScripts = Path.Combine(root.Path, "target-scripts");
+        Directory.CreateDirectory(sourceScripts);
+        Directory.CreateDirectory(targetScripts);
+
+        const string Schema =
+            "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT, pinned INTEGER);"
+            + "CREATE TABLE roster (name TEXT NOT NULL, level INTEGER NOT NULL, PRIMARY KEY (name));";
+
+        WriteScript(sourceScripts, new Version("0001_schema", Schema));
+        WriteScript(targetScripts, new Version("0001_schema", Schema));
+
+        string source = Path.Combine(root.Path, "source.db");
+        string target = Path.Combine(root.Path, "target.db");
+
+        Assert.Equal(0, Run(["--migrate", "up"], source, sourceScripts).Code);
+
+        Execute(
+            source,
+            "INSERT INTO note (id, body, pinned) VALUES (1, 'plain', 7);"
+            + "INSERT INTO note (id, body, pinned) VALUES (2, 'it''s here', NULL);"
+            + "INSERT INTO note (id, body, pinned) VALUES (3, 'last', 0);"
+            + "INSERT INTO roster (name, level) VALUES ('Zephyr', 108), ('Aurora', 110);");
+
+        Result notes = Run(["--migrate", "dump", "--table", "note"], source, sourceScripts);
+        Result roster = Run(["--migrate", "dump", "--table", "roster"], source, sourceScripts);
+
+        Assert.Equal(0, notes.Code);
+        Assert.Equal(0, roster.Code);
+
+        // The snapshot is the export verbatim, and the down statement removes exactly its keys.
+        WriteScript(
+            targetScripts,
+            new Version(
+                "0002_seed_content",
+                notes.Output + roster.Output,
+                "DELETE FROM note WHERE id IN (1, 2, 3); DELETE FROM roster;"));
+
+        Assert.Equal(0, Run(["--migrate", "up"], target, targetScripts).Code);
+        Assert.Equal(2L, UserVersion(target));
+
+        Assert.Equal(Rows(source, "SELECT id, body, pinned FROM note ORDER BY id;"), Rows(target, "SELECT id, body, pinned FROM note ORDER BY id;"));
+        Assert.Equal(Rows(source, "SELECT name, level FROM roster ORDER BY name;"), Rows(target, "SELECT name, level FROM roster ORDER BY name;"));
+
+        // A row added after the seed is not the seed's to remove.
+        Execute(target, "INSERT INTO note (id, body, pinned) VALUES (99, 'mine', NULL);");
+
+        Assert.Equal(0, Run(["--migrate", "down", "--to", "1"], target, targetScripts).Code);
+        Assert.Equal(1L, Count(target, "SELECT COUNT(*) FROM note;"));
+        Assert.Equal(1L, Count(target, "SELECT COUNT(*) FROM note WHERE id = 99;"));
+        Assert.Equal(0L, Count(target, "SELECT COUNT(*) FROM roster;"));
+    }
+
+    [Fact]
     public void DumpRefusesATableThatIsNotThere()
     {
         using TempDirectory root = new();
@@ -346,6 +403,28 @@ public class MigrationVerbsTests
         command.CommandText = sql;
 
         return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static string Rows(string database, string sql)
+    {
+        using SqliteConnection connection = new SqliteDatabase(database).Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        System.Text.StringBuilder text = new();
+        using SqliteDataReader reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            for (int index = 0; index < reader.FieldCount; index++)
+            {
+                text.Append(reader.IsDBNull(index) ? "NULL" : reader.GetValue(index)).Append('|');
+            }
+
+            text.Append('\n');
+        }
+
+        return text.ToString();
     }
 
     private static long UserVersion(string database) => Count(database, "PRAGMA user_version;");
