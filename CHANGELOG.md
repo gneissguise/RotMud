@@ -1463,6 +1463,13 @@ its line break, so the first object below it was printed on the same line.
   new: the status-line rule, the show-then-tell rule, the punctuation rule, and the pre-commit
   checklist. `docs/README.md` indexes both and its status taxonomy now matches what pages
   actually carry.
+- The engine page is splitting by subsystem, because 1,938 lines in one file is not a
+  reference. The first two pages are out: `docs/systems/vitals-and-position.md` covers the
+  vitals, the stun counter, `update_pos`, the position and door verbs, containers, food and
+  drink, `pick`, and the exit walk, and `docs/systems/combat.md` covers the violence round, the
+  damage ladder, the eleven skills, the attack rules, death, corpses, and money. Both carry
+  their own status line and a related-links block, and `engine-mechanics.md` keeps a contents
+  table and a pointer where the moved text used to be.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4601,3 +4608,14 @@ combat pages, `area-file-spec.md` no longer claims the corpus load order comes f
 listing. Two pages are new: `docs/quickstart.md`, built from a live session and a live REPL
 session, and `docs/development/documentation.md`, the style rules for keeping this from
 drifting again. Verified: `dotnet build RotMud.slnx` clean.
+
+2026-11-04: [Modified] - The engine page starts splitting by subsystem. `docs/systems/engine-mechanics.md`
+held 1,938 lines covering everything from vitals to the wiznet channel, so the two
+self-contained blocks came out first. `vitals-and-position.md` takes sections 1 to 3 (the
+vitals, `update_pos`, the position and door verbs, containers, food and drink, `pick`, and the
+exit walk) and `combat.md` takes section 4 (the violence round, the damage ladder, the eleven
+skills, `is_safe`, and the body-and-money half of a death). The moved text is unchanged apart
+from headings and two cross-links, the new pages carry status lines and related-links blocks,
+and the old page keeps a contents table plus a pointer where each block used to sit. Section 12
+of the old page, "Stealth and theft", is still a grab bag of unrelated verbs and is next.
+Verified: relative links resolve.

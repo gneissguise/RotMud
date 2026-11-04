@@ -4,332 +4,31 @@
 Values come from `ROT1_4Src/src/merc.h`, `fight.c`, `update.c`, and `db.c`, and
 were checked against the port on 2026-11-04.
 
-This document covers the rules the engine executes. The file formats that feed
-those rules are in [the area specification](../formats/area-file-spec.md).
+This page is being split by subsystem, because one file for every rule got too
+long to read. Start with the page you need:
 
-## 1. Vitals
-
-| Field | Type | Range |
-| --- | --- | --- |
-| `Hit` / `MaxHit` | 16-bit signed (`sh_int`) | 0 to 32,767 |
-| `Mana` / `MaxMana` | 16-bit signed | 0 to 32,767 |
-| `Move` / `MaxMove` | 16-bit signed | 0 to 32,767 |
-| `Stun` | 32-bit signed | 0 or more, no maximum |
-
-There is no fourth vital and no maximum stun. Maxima are derived from class,
-level, and constitution, but the saved value is authoritative on load.
-
-Characters are either player characters (PCs) or non-player characters (NPCs).
-This document uses the abbreviations after this point.
-
-`Stun` is a combat round counter, not a health state. It is easy to confuse with
-`POS_STUNNED`, which means the character has negative hit points.
-
-## 2. Position and hit points
-
-`update_pos` maps hit points to a position:
-
-| Condition | Position |
+| Topic | Page |
 | --- | --- |
-| `Hit > 0` and position at or below `POS_STUNNED` | `POS_STANDING` |
-| `Hit > 0` and already standing or above | unchanged |
-| NPC and `Hit < 1` | `POS_DEAD` |
-| PC and `Hit <= -11` | `POS_DEAD` |
-| PC and `-10 <= Hit <= -6` | `POS_MORTAL` |
-| PC and `-5 <= Hit <= -3` | `POS_INCAP` |
-| PC and `-2 <= Hit <= -1` | `POS_STUNNED` |
+| Vitals, `update_pos`, position verbs, doors, containers, food, drink, stun | [Vitals and position](vitals-and-position.md) |
+| The violence round, damage, the eleven skills, death, corpses, money | [Combat](combat.md) |
+| Affects, spells, regeneration, equipment, communication, time, resets | the sections below |
 
-Position values: dead 0, mortal 1, incap 2, stunned 3, sleeping 4, resting 5,
-sitting 6, fighting 7, standing 8.
+The file formats that feed these rules are in
+[the area specification](../formats/area-file-spec.md).
 
-### The position verbs
+## Body and world
 
-`stand`, `rest`, `sit`, `sleep`, and `wake` are the only ways a character's position moves
-outside combat and `update_pos`. Each takes an optional piece of furniture, and the piece must
-be an `ITEM_FURNITURE` carrying a bit for that verb and preposition, so a bed that accepts
-`sleep in` need not accept `sit on`:
+Vitals, `update_pos`, the position verbs, the door verbs, containers, food and
+drink, `pick`, and the stun counter now have their own page,
+[vitals and position](vitals-and-position.md).
 
-| Verb | Bits that accept the piece | Capacity field |
-| --- | --- | --- |
-| `stand` | `STAND_AT`, `STAND_ON`, `STAND_IN` | `value[0]` |
-| `rest` | `REST_AT`, `REST_ON`, `REST_IN` | `value[0]` |
-| `sit` | `SIT_AT`, `SIT_ON`, `SIT_IN` | `value[0]` |
-| `sleep` | `SLEEP_AT`, `SLEEP_ON`, `SLEEP_IN` | `value[0]` |
+## Combat
 
-The occupied piece is remembered in `Character.On`, which is what `hit_gain` and `mana_gain`
-read to divide their gain by the furniture's rate in `value[3]` and `value[4]`. `CountUsers`
-counts the characters in the room whose `On` is that object, so a bench with a capacity of one
-takes one body and refuses the second unless that body is already on it.
-
-`stand` from sleeping clears `On` and re-describes the room, because a sleeper has not seen it
-yet. `sleep` is the only one of the five that never looks. `wake` with no argument is `stand`,
-and `wake <someone>` stands them up through the same routine, which is why the two share a body.
-A character held by the `sleep` spell answers `You can't wake up!` and stays where they are.
-
-Two source quirks survive the port: one `stand` branch tells the room the character stands
-`on` what the character was told they stand `in`, and one `sit` branch tells the room `at`
-where the actor reads `on`.
-
-### Doors
-
-`open`, `close`, `lock`, and `unlock` take either a direction or a door keyword, plus an object
-name. The object half covers a portal (`ITEM_PORTAL`, `EX_*` bits in `value[1]`, key in
-`value[4]`) and a container or pit (`CONT_*` bits in `value[1]`, key in `value[2]`). The exit
-half reads `Exit.Flags` and `Exit.Key`, where a negative key is how ROT spells "this door has no
-lock", so `lock` on such a door answers `It can't be locked.` rather than asking for a key nought.
-
-A door has two sides. Opening or closing one also moves the matching exit in the destination
-room, but only when that exit points back, and the far room is told `The $d opens.` or
-`The $d closes.` Locking and unlocking move the far side too and say nothing there, which is the
-source's own asymmetry.
-
-`find_door` resolves the argument: a direction word names its slot outright, with an
-evil-aligned character preferring the underground slot six places later when one exists, and
-anything else is a keyword search over the six standard slots. A slot that exists but is not a
-door answers `You can't do that.`, and an argument that matches neither an object nor a door
-answers `I see no <word> here.`
-
-### Containers, food, and drink
-
-`put` is the only way into a container. It runs the four pouch rules first (cubic zirconium only
-in the silk pouch, every other gem only in the leather pouch, and each pouch refusing anything
-else), then the quest flag, then a container that carries a weight discount, then two fit checks:
-the object's total weight plus the container's true weight against `value[0] * 10`, and the
-object alone against `value[3] * 10`. A pit that cannot be picked up stamps what it holds with a
-timer of 100 to 200 pulses so a donation pit cleans itself out.
-
-`eat` and `drink` are the only verbs outside the tick that move the condition counters, which is
-what makes hunger and thirst playable rather than merely modelled:
-
-| Verb | `COND_FULL` | `COND_HUNGER` | `COND_THIRST` | `COND_DRUNK` |
-| --- | --- | --- | --- | --- |
-| `eat` | `+ value[0]` | `+ value[1]` | unchanged | unchanged |
-| `drink` | `+ amount * full / 4` | `+ amount * food / 2` | `+ amount * thirst / 10` | `+ amount * proof / 36` |
-
-A drink's `amount` is the liquid's swallow size, capped by what the container holds, and tripled
-for a fountain. A fountain is never emptied by drinking; a fountain of blood is, because the
-drink destroys it. Drinking above ten points of drunkenness fails outright, eating above forty
-points of fullness is refused, and either can poison the character through `value[3]`.
-
-`fill` tops a carried container up in one step, and `pour` moves only as much as the destination
-can still take. Both read the same liquid table, so a container of ale poured into a flask of
-water is refused rather than mixed.
-
-`pick` is the one door verb with a skill behind it, and it is the only place in the port where a
-refusal still costs the wait, because the source sets the lag before it looks at anything:
-
-1. Charge `skill_table[gsn_pick_lock].beats`, which is twelve pulses.
-2. Refuse while an awake mobile stands in the room whose level is more than five above the
-   picker's.
-3. Roll the learned percentage; a roll above it answers `You failed.` and trains the skill down
-   a step.
-4. Run the portal, container, or exit half.
-
-An immortal skips the closed, no-lock, and pickproof gates on a door, so a builder can open what
-a player cannot pick. A portal has no "already unlocked" check at all, which means picking an
-unlocked gate still reports success.
-
-### Reading the room
-
-`exits`, `scan`, `look`, and the auto-exit flag all share one walk of the six exit slots, and all
-of them apply the evil-aligned preference for the underground slot six places later:
-
-| Verb | What it reports |
-| --- | --- |
-| `exits` | Each open door with its destination, and the room number for an immortal |
-| `exits auto` | The single `[Exits: north east]` line `look` appends for the flag |
-| `scan` | Every character up to three rooms away, by depth and direction |
-| `look <direction>` | The exit's own description |
-
-A closed door is not an exit for `exits`, but it is for `look`. A portal object named for a
-direction counts as an exit when the room has none, which is how a builder fakes a door.
-
-`scan` has three depths, and each has its own sentence: `right here.`, `nearby to the north.`,
-`not far north.`, and `far to the north.` Above the first depth the scanner normally sees
-`Something is moving`, and only the farsight affect names the character.
+The violence round, the damage ladder, the eleven combat skills, the attack
+rules, and what a death leaves behind now have their own page,
+[combat](combat.md).
 
 
-## 3. The stun counter
-
-Lifecycle:
-
-1. `set_fighting` sets `Stun = 0`. Starting a fight clears stun.
-2. A successful bash may also stun. If the first `gsn_stun / 5` percent roll
-   succeeds, a second roll of the same chance decides: success sets `Stun = 2`,
-   failure sets `Stun = 1`. If the first roll fails, stun stays at 0.
-3. `multi_hit` runs once per violence pulse (3 s). If `Stun > 0`, it
-   decrements by one and returns before any attack.
-4. When the decrement reaches 0, the character sees `You regain your
-   equilibrium.` and the room sees `$n regains $m equilibrium.` No attack
-   happens on that round.
-5. The next violence pulse can attack normally.
-
-While `Stun > 0`, the character still has a normal position. The command gate
-compares `Position`, so stun does not block commands; it only suppresses combat
-rounds.
-
-## 4. Combat round
-
-`violence_update` iterates the character list once per violence pulse:
-
-1. Skip characters with no target or no room.
-2. If the character is awake and in the target's room, call `multi_hit`.
-   Otherwise call `stop_fighting`.
-3. If still fighting, run `check_assist`.
-4. For NPCs, fire `TRIG_FIGHT` and `TRIG_HPCNT` MobProgs.
-
-`multi_hit`:
-
-1. For NPCs, decrement `wait` and `daze` by `PULSE_VIOLENCE`.
-2. Return if `position < POS_RESTING`.
-3. Apply the stun rule above.
-4. NPCs use `mob_hit` (the offense flags decide kick, trip, disarm, and so on).
-5. PCs make one primary attack, then a dual-wield attack when a secondary
-   weapon is equipped. The dual-wield chance is
-   `(dual_wield_skill / 3) * 2 + 33` percent.
-
-`one_hit` resolves hit chance, damage dice, damage type, and defenses, then
-calls `damage`.
-
-For a non-immortal attacker and a damage type at or above `TYPE_HIT`, `damage`
-clamps incoming damage above 1,200. It then applies two compression steps:
-
-```
-if (dam > 35) dam = (dam - 35) / 2 + 35;
-if (dam > 80) dam = (dam - 80) / 2 + 80;
-```
-
-Then it applies immunities, resistances, vulnerabilities, shields, and
-position changes. A victim with positive hit points becomes `POS_FIGHTING` and
-enters combat with the attacker. A victim with zero or fewer hit points goes
-through `update_pos` and can die.
-
-Assist rules, in `check_assist`, are ordered: NPC assist-player flags, player
-`PLR_AUTOASSIST` and charmed followers, then NPC assist-all, group, race,
-alignment, and same-vnum flags. The last group has a 50 percent chance to
-engage and picks a random member of the victim's group.
-
-### What the port implements
-
-`RotMud.Commands.Combat.Fight` owns the engine, and `CombatHandler` runs it on the
-violence phase. The command layer hosts it because almost every step speaks, and
-the arithmetic it does not need a voice for lives in `CombatMath`, `KillReward`,
-and `AttackTable` in the domain.
-
-| Step | Where | Notes |
-| --- | --- | --- |
-| `kill`, `murder`, `murde` | `KillCommand`, `MurderCommand` | The safe-room, service, pet, kill-steal, and charm refusals, the murder gate, and the lag of one round |
-| `flee` | `FleeCommand` calling `Fight.Flee` | Six attempts, daze as a failure chance, the exp loss, and the Thoth penalty for a fight the fleer started |
-| `wimpy`, `consider` | `WimpyCommand`, `ConsiderCommand` | The threshold is a fifth of the maximum by default; the estimate bands seven outcomes |
-| `multi_hit`, `mob_hit` | `Fight` | Dual wield, haste, the second to fifth attack ladder with the slow divisors, and the one-in-nine skill pick a free mobile makes after it |
-| `one_hit` | `Fight` | thac0 interpolation, armour slot by damage class, the five bit attack roll, weapon dice times weapon skill, enhanced damage, position multipliers |
-| `damage` | `Fight` | The 1,200 cap, both compression steps, sanctuary and protection, parry and dodge and shield block, immunity, the hit point ladder, wimp-out, and death |
-| `raw_kill` | `Fight` | A mobile leaves the world; a player returns to their clan's death room with vitals at one and armour reset |
-| `group_gain`, `xp_compute` | `Fight`, `KillReward` | Experience, the alignment shift, and the misaligned-object zap |
-| `aggr_update` | `Aggression` (gates), `Fight.AggressionUpdate`, `AggressionHandler` | Per pulse rather than per phase, because `update_handler` calls it after the whole phase block. The nine state refusals, the five level window, the one-in-two roll, and a reservoir sample over the room |
-| `check_assist` | `Fight.CheckAssist` | The seven ladders, the safe-room refusal on the player branches, and the group sample the mobile branches end in |
-
-Three of the numbers that round reads are not raw fields. `CombatMath.HitRoll` and
-`CombatMath.DamRoll` add the `str_app[STR].tohit` and `str_app[STR].todam` columns to the
-character's own rolls, and `CombatMath.ArmorRating` adds `dex_app[DEX].defensive` to a slot
-while the defender is awake. The source keeps those terms in the `GET_HITROLL`,
-`GET_DAMROLL`, and `GET_AC` macros (`merc.h:2178`), which is why the dexterity term is added
-before the caller divides the rating by ten, and why `consider`, which sums four `GET_AC`
-terms by hand, counts it four times.
-
-### The eleven skills
-
-`bash`, `dirt`, `trip`, `kick`, `disarm`, `backstab`, `circle`, `berserk`, `gouge`,
-`feed`, and `rescue` are methods on `Fight` alongside the rounds they belong to,
-because a skill is a refusal chain followed by one percentage roll and then a
-`damage` call. The refusals run in the source's order: the level or offense-flag
-gate, the target, the position, the safe-room and kill-steal rules, the charmed
-refusal, the stun counter, and for some verb the sight check or the victim's
-condition. Each verb then builds its chance from a different mix of size, weight,
-strength, dexterity, speed, level, terrain, and the three weapon skills, and the
-source's subtraction rules decide whether a dodge, a grip, or a flying victim
-spoils it.
-
-Three of them sit apart from the rest. `gouge` is the blind twin of `dirt` with
-none of the terrain, landing a zero duration hit-roll affect of four. `feed`
-bites for negative energy between a third and two thirds of the two levels
-combined, on a third of the skill, or on any victim who is asleep once the skill
-is worth two percent. `rescue` does not add a blow at all: it releases both sides
-of the victim's bout and puts the rescuer into the attacker's place, which is what
-makes the next swing land on the rescuer instead.
-
-`mob_hit` finishes a round with one pick out of nine once the mobile has no lag
-left, and the offense flags and act bits decide whether the pick becomes a verb.
-A missed rung of the multi-attack ladder does not skip that pick: the source
-nests the ladder and then falls through, which is why a mobile that cannot even
-double attack still kicks.
-
-The attack roll deserves one note. `one_hit` draws five bits and rejects anything
-at or above twenty, so the roll is 0 to 19. A zero always misses and a nineteen
-always hits; that is what makes a scripted test generator able to force either
-outcome without touching thac0 or armour.
-
-### Who may be attacked
-
-`is_safe` answers whether a blow is refused, and `is_safe_spell` is its silent twin for a spell.
-Both split on what the victim is. A mobile is protected by a safe room, a shopkeeper, a service
-role, and, from anybody but its owner, by being a pet or a charmed monster. A player is protected
-by a ladder that runs in this order, and the order matters because a refusal ends the question:
-
-1. A victim already fighting the attacker, or the attacker themselves, is fair game.
-2. An immortal attacker may hit anybody.
-3. A `PLR_TWIT` victim is fair game.
-4. A voodoo doll naming the attacker makes a victim above level nineteen fair game, whatever
-   follows.
-5. A safe room refuses.
-6. Either side being on a quest refuses, with `Not while you are on a quest.` for the attacker
-   and `They are on a quest, leave them alone.` for the victim.
-7. Both must be in clans, both clans must allow player killing, and the clans must differ.
-8. Both must be in the same class tier, and their levels must be within ten of each other.
-
-`is_safe_spell` runs the same ladder with two differences: it puts the attacker's clan checks
-ahead of the safe room, and it refuses silently, which is what lets a room-wide spell ask it about
-every occupant without printing a reason for each.
-
-One quest rule sits outside combat. `can_quest` refuses a second quest item to a character who
-already carries one, which is `get`'s guard rather than a fight rule: the check is on the item
-being taken and on what the taker carries, and a mobile forced to run `get` has no descriptor so
-the source lets it through.
-
-### Death, the body, and the money
-
-A death resolves in four steps, and the order matters because each one reads state the
-next depends on.
-
-1. `death_cry` picks a line from a body table. A mobile with a body rolls the full table
-   and a player rolls it only past level nineteen; everyone else hears the plain cry. The
-   table often names a part, which then lands on the floor as an object with a timer, and
-   a second roll may leave a pool of blood. Neighbouring rooms hear a muffled version. A part
-   cut from a poisonous body is poisoned, so eating it hurts.
-2. `make_corpse` builds the body. A mobile with `ACT_NO_BODY` leaves nothing, or drops its
-   belongings where it fell when it also has `ACT_NB_DROP`. Otherwise everything carried
-   moves in, with potions and scrolls given a decay timer, and a mobile's whole purse goes
-   with it while a player's is halved and only on a clan kill. The corpse takes its name
-   from the body, which is why an object carries per-instance keywords, text, and weight.
-   Two carried objects never reach the body: stock carrying `ITEM_INVENTORY` is destroyed
-   rather than buried, and an object in the float slot falls to the floor instead, where one
-   that also carries `ITEM_ROT_DEATH` evaporates and scatters its contents.
-3. `raw_kill` removes the body itself: a mobile leaves the world, so the reset counters see
-   one fewer instance, and a player returns to their clan's death room.
-4. The auto-loot tail runs for a player who killed a mobile: auto-loot empties the body,
-   auto-gold takes only the coins and only when auto-loot is off, and auto-sacrifice burns
-   the body unless auto-loot left something in it. The four flags behind it are set with
-   `autoloot`, `autogold`, `autosac`, and `autosplit`, and `autolist` shows them.
-
-Money is an object as well as a number. `MoneyFactory` turns a purse into the right one of
-seven coins or piles, choosing a single coin of one metal where it reads better, and the
-three value slots are silver, gold, and platinum in that order. Picking coins up banks them
-and destroys the object; dropping or giving coins builds a new one.
-
-A player corpse remembers its owner's name and, for a clan kill, the killer's name. Both
-are text rather than references because either player may be offline, and `can_loot` grants
-access to the owner, the killer, an immortal, anyone sharing the owner's group, and anyone
-at all while the owner still has `PLR_CANLOOT` set.
 
 ## 5. Affects and spells
 
@@ -1901,18 +1600,15 @@ band, which shares a line with the alignment number from level ten.
 
 ## 13. Invariants
 
-- Do not widen vitals beyond the 16-bit cap. Clamp at 32,767.
-- Do not add a stun maximum or a stun prompt token.
-- Do not reset `Stun` anywhere except `set_fighting` and the decrement in the
-  violence round.
-- Do not treat `POS_STUNNED` and `Stun > 0` as the same state.
 - Do not introduce copper or a 4-tier currency.
-- Do not run combat or regeneration off the pulse loop.
-- Keep the damage compression steps in the source order. Reversing them changes
-  high-end damage.
+- Do not add a second copy of a rule that now lives on a split page. The vitals and position
+  invariants are in [vitals and position](vitals-and-position.md), and the combat ones are in
+  [combat](combat.md).
 
 ## Related
 
+- [Vitals and position](vitals-and-position.md)
+- [Combat](combat.md)
 - [Classes, races, and progression](progression.md)
 - [Area file specification](../formats/area-file-spec.md)
 - [Command dispatch](../reference/commands.md)

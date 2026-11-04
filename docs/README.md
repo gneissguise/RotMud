@@ -28,7 +28,7 @@ phase is implemented.
 | Goal | Order |
 | --- | --- |
 | Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
-| Understand the engine | [Topology](architecture/overview.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
+| Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
 | Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md) |
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
@@ -53,8 +53,14 @@ fight, a shop, and a live C# session.
 
 ## Systems
 
-- [Engine mechanics](systems/engine-mechanics.md): vitals, stun, combat,
-  regeneration, currency, entity graph, and area resets.
+- [Engine mechanics](systems/engine-mechanics.md): affects, spells,
+  regeneration, equipment, communication, time, and area resets. Split pages
+  are listed here as they land.
+- [Vitals and position](systems/vitals-and-position.md): the three vitals, the
+  stun counter, `update_pos`, the position and door verbs, containers, food and
+  drink, and how a room is read.
+- [Combat](systems/combat.md): the violence round, the damage ladder, the
+  eleven skills, who may be attacked, and what a death leaves behind.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 
@@ -123,7 +129,7 @@ fight, a shop, and a live C# session.
 | `db.c`, `db2.c` | [Area file specification](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md) |
 | `comm.c` | [Topology](architecture/overview.md), [ANSI and prompt](reference/ansi-and-prompt.md), [WebSocket protocol](protocol/websocket.md) |
 | `interp.c` | [Command dispatch](reference/commands.md) |
-| `fight.c`, `update.c` | [Engine mechanics](systems/engine-mechanics.md) |
+| `fight.c`, `update.c` | [Combat](systems/combat.md), [vitals and position](systems/vitals-and-position.md), [engine mechanics](systems/engine-mechanics.md) |
 | `mob_prog.c`, `tables.c` | [MobProgs](scripting/mobprogs-and-roslyn.md) |
 | `olc.c`, `olc_act.c`, `olc_save.c` | [OLC editors](scripting/olc.md) |
 | `save.c`, `player/` | [Persistence](persistence/schema.md) |
