@@ -10,6 +10,7 @@ using RotMud.Core.Domain.Notes;
 using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
+using RotMud.Server.Persistence.Migrations;
 using RotMud.Server.Security;
 
 namespace RotMud.Tests;
@@ -131,6 +132,44 @@ public class ReadOnlyCorpusTests
         }
     }
 
+    [Fact]
+    public void AFreshFileMigratesFromAScriptsTreeItCannotWrite()
+    {
+        using TempDirectory corpus = new();
+        using TempDirectory data = new();
+
+        SeedCorpus(corpus.Path);
+
+        string databasePath = Path.Combine(data.Path, "rotmud.db");
+        IReadOnlyList<string> before = HashTree(corpus.Path);
+        Harden(corpus.Path);
+
+        try
+        {
+            // An empty file, and the only scripts in configuration live in a tree with no write
+            // permission. This is the container: the image ships the versions, the volume holds
+            // the one file the process may write.
+            Boot(corpus.Path, databasePath);
+
+            Assert.Equal(before, HashTree(corpus.Path));
+        }
+        finally
+        {
+            Thaw(corpus.Path);
+        }
+
+        SqliteDatabase migrated = new(databasePath);
+
+        Assert.Equal((long)MigrationCatalog.Shipped.NewestVersion, Count(migrated, "PRAGMA user_version;"));
+        Assert.Equal(
+            (long)MigrationCatalog.Shipped.NewestVersion,
+            Count(migrated, "SELECT COUNT(*) FROM schema_migrations;"));
+
+        // The content snapshot came from the read-only tree as well, so this boot is a full
+        // install rather than only a schema.
+        Assert.Equal(3L, Count(migrated, "SELECT COUNT(*) FROM characters;"));
+    }
+
     /// <summary>Starts a host, boots the world, and stops it again.</summary>
     /// <param name="corpusRoot">Read-only tree the world is read from.</param>
     /// <param name="databasePath">Database the host writes to.</param>
@@ -235,12 +274,22 @@ public class ReadOnlyCorpusTests
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Copies the corpus, the licence file, and a legacy roster into a single root.</summary>
+    private static long Count(SqliteDatabase database, string sql)
+    {
+        using SqliteConnection connection = database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Copies the corpus, the licence file, the scripts, and a legacy roster into one root.</summary>
     /// <param name="root">Root to fill.</param>
     private static void SeedCorpus(string root)
     {
         CopyTree(Path.Combine(RepositoryRoot(), "ROT1_4Src", "area"), Path.Combine(root, "area"));
         CopyTree(Path.Combine(RepositoryRoot(), "content"), Path.Combine(root, "content"));
+        CopyTree(Path.Combine(RepositoryRoot(), "migrations"), Path.Combine(root, "migrations"));
 
         string boards = Path.Combine(root, "boards");
         Directory.CreateDirectory(boards);

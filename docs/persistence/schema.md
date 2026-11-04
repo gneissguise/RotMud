@@ -1,8 +1,8 @@
 # Persistence and Database Design
 
-**Status:** implemented (milestones 6.1 to 6.5). The store lives in
-`RotMud.Server/Persistence`, and the document type in
-`RotMud.Core/Serialization`. This page is the contract; the code implements it.
+**Status:** implemented (Phase 6, milestones 6.1 to 6.24). The store lives in
+`RotMud.Server/Persistence`, the document type in `RotMud.Core/Serialization`, and the schema plus
+its content in `migrations/`. This page is the contract; the code implements it.
 
 | Piece | Type | Job |
 | --- | --- | --- |
@@ -78,9 +78,40 @@ file a particular machine happened to keep. `--migrate dump --table T` prints th
 operator redirects them into the next free version and writes a `down.sql` that deletes the same keys.
 The legacy `data/boards` import still runs when its table is empty, which is how a database that
 predates the snapshots converges: once a snapshot carries roster entries the table is no longer empty
-and the import does nothing, so there is one rule rather than two. No content migration ships today
-because the database holds no content rows; the first real one takes the number after the baseline
-rather than filling in a placeholder, since an applied script can never be edited.
+and the import does nothing, so there is one rule rather than two.
+
+`0002_seed_characters` is the shipped example, and the reason it is not the export verbatim. It
+meets databases that already hold those rows, including the one it came from, so it assigns no ids
+and inserts each row only when no character of that name exists: a default set fills gaps. Its
+`down.sql` deletes a row only while the row is still byte-identical to the snapshot, so a rollback
+can only remove what rolling forward puts back. The rows carry Argon2id hashes for a published
+password and one is an implementor, which is recorded in `docs/architecture/security.md` and paid for
+by a boot warning that names a seeded staff row until somebody saves it.
+
+### Which phase a new store belongs to
+
+One rule decides where a new table is read. A store that ships with the build, is identical on every
+machine, and must be replayed rather than edited is read in phase one and never written: the corpus,
+the licence file, the songs, and the migration scripts themselves. A store whose contents are
+players' or builders' facts is read in phase two and written as rows: areas, the saved area order,
+boards, reports, the roster, bans. Phase one runs first and cannot see what phase two applies; phase
+two arrives after and can override it. A character is the exception that proves it, read at login
+rather than in either phase. The migration pass itself runs before phase one, because it is what
+makes the shape those readers rely on.
+
+### The script format
+
+A version is a directory, `migrations/<NNNN>_<name>/`, holding `up.sql` and `down.sql`. Both are
+required. Versions apply in ascending numeric order and roll back in reverse, each inside one
+`BEGIN IMMEDIATE` transaction that also records its ledger row and moves `PRAGMA user_version`, so a
+failing statement leaves the file at the version before it. `migrations/README.md` is the format and
+the rules for writing one; this paragraph is only the summary.
+
+Two refusals keep the ledger honest. A checksum that no longer matches the script on disk means an
+applied version was edited, which forks history, so it is refused with both hashes printed. A ledger
+that is not a prefix of the scripts means a newer build wrote the file, which is refused the same way
+a character document from a newer build is. Boot only ever rolls forward; `--migrate down --to N` is
+an operator verb with a printed plan and a backup first.
 
 ```sql
 CREATE TABLE characters (

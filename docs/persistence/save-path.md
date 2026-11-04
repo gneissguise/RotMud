@@ -7,9 +7,17 @@ and this page for how a character actually travels from the pulse loop to disk.
 
 ## 0. The read path, and the boot order
 
-The write path below is per character. The world itself is read once, by `WorldBoot`, in two
-phases that are separate on purpose:
+The write path below is per character. The world itself is read once, by `WorldBoot`, after one
+step that is neither phase:
 
+0. **The shape.** `BuildDatabase` opens the file, sets WAL, and runs `MigrationRunner.Apply`
+   against the scripts under `RotMud:MigrationsDirectory`, logging
+   `Migrations: {Applied} applied, {Pending} pending, at version {Version}.` before anything reads a
+   store. The scripts are immutable inputs: read only, baked into the image, never written.
+
+   A change to a stored shape is a new version, never an edit: a new column is a new script, and an
+   applied script is history because the ledger's checksum refuses the change. The same rule
+   covers the document body, where `SaveDataMigrator` steps an older body per row at login.
 1. **Files only.** The area corpus in `area.lst` order, `content/licensing.are`, and the song
    file beside the corpus. A missing corpus directory aborts the boot; a missing licence file or
    song file warns.

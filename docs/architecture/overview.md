@@ -58,9 +58,24 @@ the loop. If it can block on a socket, disk, or compiler, it does not.
 
 ## Boot sequence
 
-`WorldBoot` replaces `boot_db` and runs once, before the loop starts. It has two named phases,
-and a store added later has to pick one: phase one reads only immutable files, phase two reads only
-the database and can override what phase one produced.
+`WorldBoot` replaces `boot_db` and runs once, before the loop starts. It has two named phases, and
+a store added later has to pick one: phase one reads only immutable files, phase two reads only
+the database and can override what phase one produced. One step comes before either of them.
+
+**Before phase one, the shape.**
+
+`BuildDatabase` opens the SQLite file, sets WAL, and calls `MigrationRunner.Apply` with the
+catalogue read from `RotMud:MigrationsDirectory`. It is the only writer of the schema and of the
+content snapshots, it reads immutable scripts, and it logs one line before either phase reads a
+store:
+
+```text
+Migrations: {Applied} applied, {Pending} pending, at version {Version}.
+```
+
+The pass only ever rolls forward, so a restart can never delete a row; going back is an operator
+verb. A failing script stops the boot with its name and the statement, the same posture as a
+missing corpus, because a half-applied shape is worse than a world that refuses to start.
 
 **Phase one, the immutable seed.**
 
@@ -95,12 +110,12 @@ that point nothing mutates the world except the pulse step.
 
 One path, the SQLite file at `RotMud:DatabasePath` with its `-wal` and `-shm` partners. Characters,
 area documents, the saved area order, notes, reports, the roster, and the ban list are all rows in
-it. Everything phase one reads is baked into the image and opened read only: the corpus, the licence
-help file, and the songs. The file log sink is the one other thing that could write, so it is off
-unless `Logging:File:Enabled` says otherwise, and the console is the log a container's driver
-collects. `ReadOnlyCorpusTests` holds the line: it runs a whole builder session against a corpus
-with its write permission removed and asserts every change is a row and every corpus file keeps its
-hash.
+it. Everything the process reads is baked into the image and opened read only: the corpus, the
+licence help file, the songs, and the migration scripts. The file log sink is the one other thing
+that could write, so it is off unless `Logging:File:Enabled` says otherwise, and the console is the
+log a container's driver collects. `ReadOnlyCorpusTests` holds the line: it runs a whole builder
+session against a corpus with its write permission removed, asserts every change is a row and every
+corpus file keeps its hash, and boots a fresh database from a scripts directory it cannot write to.
 
 ## Pulse schedule
 

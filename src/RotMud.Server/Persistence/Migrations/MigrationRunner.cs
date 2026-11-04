@@ -9,7 +9,9 @@ namespace RotMud.Server.Persistence.Migrations;
 /// <param name="Applied">Versions this run applied.</param>
 /// <param name="Skipped">Versions another runner had already applied when this one reached them.</param>
 /// <param name="Version">Newest applied version afterwards, or zero for an untouched file.</param>
-public sealed record MigrationReport(int Applied, int Skipped, int Version)
+/// <param name="Pending">Versions this build ships that the file does not have, for example because a
+/// ceiling stopped the run.</param>
+public sealed record MigrationReport(int Applied, int Skipped, int Version, int Pending = 0)
 {
     /// <summary>A report for a run that had nothing to do, which is what a disabled pass returns.</summary>
     public static MigrationReport None { get; } = new(0, 0, 0);
@@ -135,7 +137,14 @@ public static class MigrationRunner
 
         int version = MigrationLedger.NewestVersion(connection);
 
-        return new MigrationReport(appliedNow, skipped, version);
+        int pending = 0;
+
+        foreach (MigrationScript script in migrations.Scripts)
+        {
+            pending += script.Version > version ? 1 : 0;
+        }
+
+        return new MigrationReport(appliedNow, skipped, version, pending);
     }
 
     /// <summary>Reverts every version above a target, newest first.</summary>

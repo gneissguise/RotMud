@@ -323,11 +323,18 @@ static SqliteDatabase BuildDatabase(ServerOptions options, IWebHostEnvironment e
         MigrationCatalog.Load(Resolve(options.MigrationsDirectory, root)),
         log);
 
+    // One line for the ledger, before either boot phase reads a store, so an operator can see the
+    // schema move without reading the store line below.
     log.LogInformation(
-        "Character store ready at {Path} (schema {Version}, {Applied} migrations applied).",
+        "Migrations: {Applied} applied, {Pending} pending, at version {Version}.",
+        migrations.Applied,
+        migrations.Pending,
+        migrations.Version);
+
+    log.LogInformation(
+        "Character store ready at {Path} (schema {Version}).",
         database.DatabasePath,
-        migrations.Version,
-        migrations.Applied);
+        migrations.Version);
 
     // A seeded staff row still accepts the password the repository publishes until somebody saves
     // it. Say so at boot, because the alternative is a deployment nobody notices is wide open.

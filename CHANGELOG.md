@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The boot logs the ledger before it reads a store:
+  `Migrations: {Applied} applied, {Pending} pending, at version {Version}.` The pending count is the
+  runner's own, so it stays right after a `--to` ceiling, and the store line no longer repeats the
+  applied figure.
 - A fresh database is playable and a staff login needs no import. The three characters the
   development database holds (`webbebb`, `fuzz`, and `torvold` at 110) ship as the migration
   `0002_seed_characters`, exported from that file and committed, so every environment that runs the
@@ -4421,3 +4425,25 @@ is deleted by hand, and the rollback leaves a later character and a changed staf
 thing that makes a seed idempotent, and `MigrationVerbsTests` pins the dump fix with a case that
 exports while the next version's directory is an empty one. Verified: the suite at 3863, and a live boot whose stdout carries
 `schema 2, 0 migrations applied` followed by the seeded-account warning.
+
+2026-11-04: [Implemented] - Milestone 6.24, the migration pass in the boot line and the documentation.
+The boot now logs `Migrations: {Applied} applied, {Pending} pending, at version {Version}.` before
+either phase reads a store, so an operator can watch the ledger without reading the store line, which
+gave up its own applied count to avoid saying it twice. `MigrationReport` gained the pending figure,
+computed by the runner as the shipped versions above the final one, which keeps it right when a `--to`
+ceiling stopped a run. `ReadOnlyCorpusTests` gains the scripts directory: the copy now includes
+`migrations/`, the host points `RotMud:MigrationsDirectory` at it, and a third case boots a fresh
+database from that tree after every file in it has lost its write permission, then asserts the ledger
+reached the newest shipped version, the content snapshot's three rows arrived, and every script still
+hashes the same. The earlier two cases could not have proved this, because they build on a migrated
+fixture. `docs/persistence/schema.md` stops describing a C# schema: it records the ledger, the script
+format, the two refusals, and the rule for which phase a new store belongs to, and it names
+`0002_seed_characters` where it used to say no content migration ships. `docs/architecture/overview.md`
+gains the step between opening the file and phase one, with the line it logs and the note that the
+pass is the only writer of the shape and reads immutable scripts. `docs/persistence/save-path.md` gains
+the same step and the rule underneath it, that a new column is a new script and never an edit. The
+runbook's startup sequence carries the log line, its migrations section gains the backup rule for a
+downgrade and the container note that `migrations/` is baked into the image and opened read only.
+Verified: the suite at 3864 with `FileSystemWriteAuditTests` unchanged, and a live boot of a fresh file
+whose log runs `Migrations: 2 applied, 0 pending, at version 2.`, then the store line, then boot phase
+1 and boot phase 2; a second boot of the same file reports the same version with nothing pending.

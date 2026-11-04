@@ -150,7 +150,9 @@ area root are not secrets; the password pepper, if one is ever added, is.
 1. Read configuration and validate paths.
 2. Open SQLite and apply `PRAGMA journal_mode = WAL`.
 3. Replay `RotMud:MigrationsDirectory` in order, recording each version in `schema_migrations`. A
-   script that fails stops the boot; nothing else has read a store yet.
+   script that fails stops the boot; nothing else has read a store yet. The pass logs
+   `Migrations: {Applied} applied, {Pending} pending, at version {Version}.`, so the ledger's
+   movement is one line in the log ahead of the two phase lines.
 4. Read the corpus in `area.lst` order. A missing corpus or a malformed area stops the boot.
 5. Lay the database over the file state: stored area documents, the saved area order, the boards,
    the reports, and the roster.
@@ -319,6 +321,20 @@ path, its database. Redirect the output yourself, review it, and commit it as a 
 
 Boot never rolls back. A restart can only move a database forward, so an unplanned restart can never
 delete a row.
+
+Back up before a downgrade. A `down.sql` is destructive by definition: a schema revert drops columns
+and the data in them, and a content revert deletes rows. The rule for writing one is that it removes
+only what its own `up.sql` put there, which is what `0002_seed_characters` demonstrates by comparing
+the row before it deletes it, but a backup is what makes a mistake recoverable.
+
+### In a container
+
+`migrations/` is an image input, like the corpus: baked into the image, opened read only, and never
+written by the process. That is what keeps the running container to one writable path, the SQLite
+file. `status`, `up`, and `down` only read the scripts, and `dump` prints to standard output rather
+than to a file, so no verb needs write access to them. `ReadOnlyCorpusTests` boots a fresh database
+from a scripts directory with every write permission removed, which is the proof that a container
+can migrate at all.
 
 ## 9. Backup and restore
 
