@@ -265,10 +265,13 @@ public static class GetCommand
             return;
         }
 
-        // A forced piece puts itself on the taker, which is how a quest hands over armour.
+        // A forced piece puts itself on the taker, which is how a quest hands over armour. The
+        // direct entry point is used rather than the verb: re-parsing the object's keyword list
+        // as a command line could resolve to a different piece, or to "all" when that happens to
+        // be the first keyword.
         if ((item.ExtraFlags & ExtraFlags.Forced) != 0 && character.Level <= Levels.Hero)
         {
-            WearCommand.Execute(context, item.Keywords);
+            WearCommand.Wear(context, item);
         }
 
         // A doll that names its own holder, or that a low character picks up, is marked for

@@ -279,6 +279,34 @@ public class AreaLoaderTests
     }
 
     [Fact]
+    public void Load_LegacyMobileWithAnImpossibleLevel_IsRefused()
+    {
+        // convert_mobile squares the level. A value far outside the game would overflow the
+        // arithmetic and throw a raw argument exception out of the loader instead of a format
+        // error naming the record.
+        const string text =
+            "#AREADATA\n" +
+            "Name Legacy~\n" +
+            "VNUMs 1 99\n" +
+            "End\n" +
+            "#MOBOLD\n" +
+            "#1\n" +
+            "oldstyle guard~\n" +
+            "the guard~\n" +
+            "a guard stands here.~\n" +
+            "A guard watches the road.~\n" +
+            "0 0 500 S 999999\n" +
+            "0 0 0 d 1 + 0 0 d 1 + 0\n" +
+            "100 0 8 8 1\n" +
+            "#0\n" +
+            "#$\n";
+
+        AreaFormatException error = Assert.Throws<AreaFormatException>(() => AreaLoader.Load(text, "legacy.are"));
+
+        Assert.Contains("out of range", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Load_LegacyObject_ParsesPreConversionFields()
     {
         const string text =

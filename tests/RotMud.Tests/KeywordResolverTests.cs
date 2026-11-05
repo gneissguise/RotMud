@@ -64,6 +64,7 @@ public class KeywordResolverTests
     [InlineData("14.guard", 14, "guard")]
     [InlineData("sword", 1, "sword")]
     [InlineData("junk.thing", 0, "thing")]
+    [InlineData("99999999999.sword", int.MaxValue, "sword")]
     public void NumberArgumentSplitsACountFromAName(string argument, int expected, string expectedName)
     {
         int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);

@@ -156,6 +156,20 @@ public class AreaSaveTests
     }
 
     [Fact]
+    public void Write_AWeaponValueOfMinusOneStaysADecimal()
+    {
+        Area area = BuildTestArea();
+        area.Objects[0].Value[4] = -1;
+
+        string text = AreaWriter.Write(area);
+
+        // Widening the slot to a flag vector would write 32 letters, and the loader would read
+        // back a different weapon.
+        Assert.Contains(" -1\n", text, StringComparison.Ordinal);
+        Assert.Equal(-1, Load(text, "test.are").Objects[0].Value[4]);
+    }
+
+    [Fact]
     public void Write_ObjectKeepsTheClanAndClassBlocksTheSourceWriterDrops()
     {
         Area area = BuildTestArea();

@@ -575,10 +575,15 @@ public sealed class MobProgRuntime : IProgRuntime
 
             case ProgCheck.Money:
                 // The source converts to silver with gold added straight, which is the rate
-                // backwards; a program that tests money sees the same figure either way.
+                // backwards; a program that tests money sees the same figure either way. The
+                // comparison is an int, so a holding past the int range is clamped rather than
+                // left to wrap negative and flip the test.
                 left = subject is null
                     ? 0
-                    : (int)(subject.Currency.Gold + (subject.Currency.Silver * 100));
+                    : (int)Math.Clamp(
+                        subject.Currency.Gold + (subject.Currency.Silver * 100),
+                        int.MinValue,
+                        int.MaxValue);
                 break;
 
             case ProgCheck.ObjValue0:

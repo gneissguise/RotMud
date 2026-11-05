@@ -312,7 +312,19 @@ public static class AreaWriter
                 AppendNumber(text, value[1]);
                 AppendNumber(text, value[2]);
                 text.Append(AreaLookups.NameOfAttack(value[3])).Append(' ');
-                text.Append(Flags((ulong)(uint)value[4])).Append('\n');
+
+                // A slot holding -1 is the "no flags" marker, which the loader's fread_flag
+                // reads back as a decimal. Widening it to a flag vector would write 32 letters.
+                if (value[4] < 0)
+                {
+                    AppendNumber(text, value[4]);
+                }
+                else
+                {
+                    text.Append(Flags((ulong)value[4]));
+                }
+
+                EndLine(text);
                 return;
 
             case ItemTypes.DrinkContainer:

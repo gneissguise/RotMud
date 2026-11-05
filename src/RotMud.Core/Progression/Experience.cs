@@ -50,6 +50,17 @@ public static class Experience
     private const int FreePoints = 40;
     private const int PointsPerStep = 10;
 
+    /// <summary>
+    /// Highest creation point total <see cref="CostAt"/> will price.
+    /// </summary>
+    /// <remarks>
+    /// The staircase doubles its increment every twenty points, so the series leaves the
+    /// <see cref="long"/> range a little above eleven hundred. Clamping here keeps a corrupt
+    /// document, or an argument that already wrapped, from spinning the loop or overflowing the
+    /// increment. No created character comes close to the ceiling.
+    /// </remarks>
+    public const int MaximumPoints = 1000;
+
     /// <summary>Cost of one level for a character, the <c>exp_per_level</c> port.</summary>
     /// <param name="character">Character to evaluate.</param>
     /// <returns>Experience needed per level, multiplied by the race's class factor.</returns>
@@ -75,7 +86,6 @@ public static class Experience
 
         PlayerRace? race = RaceTable.At(character.Race);
         int multiplier = Multiplier(race, character.Class);
-
         if (character.IsNpc)
         {
             return BaseCost;
@@ -83,12 +93,12 @@ public static class Experience
 
         if (points < FreePoints)
         {
-            return BaseCost * multiplier / 100;
+            return (long)((Int128)BaseCost * multiplier / 100);
         }
 
         long experience = BaseCost;
         long increment = InitialIncrement;
-        points -= FreePoints;
+        points = Math.Clamp(points, 0, MaximumPoints) - FreePoints;
 
         while (points > 9)
         {
@@ -105,7 +115,9 @@ public static class Experience
 
         experience += (long)points * increment / 10;
 
-        return experience * multiplier / 100;
+        // The staircase reaches values that a plain `experience * multiplier` would overflow for
+        // a corrupt point total, so the scaling widens before it multiplies.
+        return (long)((Int128)experience * multiplier / 100);
     }
 
     /// <summary>Experience needed to reach the next level, the <c>gain_exp</c> threshold.</summary>

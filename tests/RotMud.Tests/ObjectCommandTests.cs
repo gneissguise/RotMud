@@ -160,6 +160,39 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void Get_OfAForcedPieceDoesNotParseItsKeywordsAsACommandLine()
+    {
+        // The keyword list is free text, and the forced path used to hand it back to the wear
+        // verb. A list whose first word is "all" wore everything the taker carried.
+        ObjectData forced = Prototype(
+            3122,
+            "all vest",
+            "a forced vest",
+            wear: WearFlags.Take | WearFlags.WearBody,
+            extra: ExtraFlags.Forced);
+
+        ObjectData hat = Prototype(
+            3123,
+            "hat wool",
+            "a wool hat",
+            wear: WearFlags.Take | WearFlags.WearHead);
+
+        MudWorld world = CreateWorld(forced, hat);
+        Room room = world.GetRoom(3001)!;
+        Character actor = Player(world, room);
+        GameObject vest = Spawn(world, world.GetObjectPrototype(3122)!);
+        GameObject cap = Spawn(world, world.GetObjectPrototype(3123)!);
+
+        actor.AddCarried(cap);
+        room.AddObject(vest);
+
+        GetCommand.Execute(new CommandContext(actor, world, new RecordingSink()), "vest");
+
+        Assert.Equal(WearSlots.Body, vest.WearLoc);
+        Assert.Equal(WearSlots.None, cap.WearLoc);
+    }
+
+    [Fact]
     public void Get_OfAVoodooDollNamingTheTaker_StartsItsTimer()
     {
         ObjectData doll = Prototype(ObjectVnums.Voodoo, "tester doll", "a tester doll", wear: WearFlags.Take);

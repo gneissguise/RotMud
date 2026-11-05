@@ -191,6 +191,25 @@ public class EntityGraphTests
     }
 
     [Fact]
+    public void AddContent_RefusesAContainerInsideItsOwnContents()
+    {
+        GameObject chest = MakeObject(10, "chest");
+        GameObject bag = MakeObject(11, "bag");
+        GameObject gem = MakeObject(12, "gem");
+
+        Assert.True(chest.AddContent(bag));
+        Assert.True(bag.AddContent(gem));
+
+        // The weight and count readers recurse through Contains, so a cycle here would end the
+        // process with a stack overflow rather than fail a command.
+        Assert.False(gem.AddContent(chest));
+        Assert.False(chest.AddContent(chest));
+        Assert.Null(chest.InObject);
+        Assert.Same(bag, chest.Contains);
+        Assert.Same(gem, bag.Contains);
+    }
+
+    [Fact]
     public void ContainerCycle_TraversesSafely()
     {
         GameObject chest = MakeObject(10, "chest");

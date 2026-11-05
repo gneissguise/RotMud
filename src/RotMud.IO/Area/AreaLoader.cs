@@ -84,6 +84,11 @@ public static class AreaLoader
         private const int SizeMedium = 2;
         private const int DoorCount = DoorData.DirectionCount;
 
+        // convert_mobile squares the level to derive dice and armour class. A value this far
+        // outside the game overflows the int arithmetic and hands DiceRoll a negative side count,
+        // which throws a raw argument exception out of the loader.
+        private const int MaxLegacyMobileLevel = 1000;
+
         // load_socials reads one name then eight message lines per record.
         private const int SocialFieldCount = 8;
 
@@ -536,6 +541,11 @@ public static class AreaLoader
                 }
 
                 int level = lexer.ReadNumber();
+
+                if (level < 0 || level > MaxLegacyMobileLevel)
+                {
+                    throw Error(ref lexer, $"Legacy mobile level {level} is out of range.");
+                }
 
                 // Unused stat block: three numbers, then d N + N and N d N + N.
                 _ = lexer.ReadNumber();

@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 9, the code audit remediation: 9.1 is done, 9.2 to 9.5 are open. Milestone 0.9 remains optional |
+| Open milestones | Phase 9, the code audit remediation: 9.1 and 9.2 are done, 9.3 to 9.5 are open. Milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1078,11 +1078,22 @@ existing test coverage. These milestones are the fix order; the audit page is th
   `Step_ContinuesAfterAPulseHandlerThrows`, `AThrowingProgramIsReportedAndDoesNotEscape`,
   `AnsweringYes_ReleasesTheOldObjectsAndAttachesTheLiveState`, and
   `FromCharacter_CopiesTheSkillGroupAndNoteTables`.
-- [ ] **9.2** Wave 2, correctness. Closes `CORE-02`, `CORE-03`, `CORE-05`, `IO-01`, `IO-02`,
+- [x] **9.2** Wave 2, correctness. Closes `CORE-02`, `CORE-03`, `CORE-05`, `IO-01`, `IO-02`,
   `CMD-01`, `CMD-02`, and `CMD-03`: bounded arithmetic at the save and area boundaries, an
   ancestor guard in `GameObject.AddContent`, room-driven walks instead of vnum-range walks, the
   signed weapon value in `AreaWriter`, the direct `WearCommand.Wear` call for a forced piece, and
-  `long` arithmetic for counts and currency. Depends: 9.1.
+  `long` arithmetic for counts and currency. Depends: 9.1. Done, suite at 4030, with three
+  corrections. The list walks keep the source's rule that a record outside every declared range is
+  left legacy, so `LegacyObjectConverter` and `AreaReset` iterate the area's own lists and then
+  reject a vnum outside every range, rather than only swapping the loop. The experience clamp
+  needed a widened multiply as well: at the new ceiling the staircase still fits a `long`, but the
+  final `experience * multiplier` does not, so that scaling is done in `Int128`. And the weapon
+  value line had to end with `EndLine`, because `AppendNumber` leaves the trailing space the other
+  callers rely on. New tests: `Cost_ClampsAnImpossiblePointTotal`,
+  `AddContent_RefusesAContainerInsideItsOwnContents`,
+  `Load_LegacyMobileWithAnImpossibleLevel_IsRefused`, `Write_AWeaponValueOfMinusOneStaysADecimal`,
+  `Get_OfAForcedPieceDoesNotParseItsKeywordsAsACommandLine`, a `NumberArgument` clamp case, and
+  `Steal_FromAnAbsurdlyRichPurse_KeepsTheSharePositive`.
 - [ ] **9.3** Wave 3, lifecycle and concurrency. Closes `SRV-04` through `SRV-12`: teardown before
   buffer disposal, registration off the pulse thread, snoop back-pointers cleared at teardown,
   Argon2 parameters bounded and hashing concurrency capped, the dev-session flag released on

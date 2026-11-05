@@ -1702,6 +1702,22 @@ escape prints.
 
 ### Fixed
 
+- A container can no longer be put inside its own contents. The weight and count readers recurse
+  through the contents list, so a cycle reachable from a script or a builder reset would have
+  ended the process with a stack overflow instead of failing a command.
+- A legacy area file with an impossible mobile level is refused with a format error naming the
+  record, instead of overflowing the derived dice arithmetic and throwing a raw argument exception
+  out of the loader at boot.
+- Saving an area keeps a weapon `value[4]` of -1 as -1. Widening it to a flag vector wrote 32
+  letters and the loader read back a different weapon.
+- A corrupt creation point total can no longer stall the experience ladder or overflow its
+  increment; the total is clamped to a documented ceiling and the final race and class scaling is
+  done in a wider type.
+- A forced quest piece equips itself directly instead of re-parsing its keyword list as a command
+  line, so a pickup no longer depends on the order of the keywords and cannot wear everything the
+  taker carries.
+- A quantity argument that overflows is clamped instead of wrapping negative, a `buy` of an absurd
+  quantity is refused, and a stolen coin share from a very rich purse stays positive.
 - A cancelled password step no longer hands one rented buffer back to the pool twice, in both the
   new-password hash and its confirmation. Every rent in the login flow now comes from one pool and
   is returned exactly once, by the `finally` block that owns it.
@@ -4965,3 +4981,21 @@ attaching the older row would roll the player back on the next autosave. CORE-01
 `KnownGroups`, and `NoteReadStamps` are copied into the document instead of aliased, matching the
 `Conditions` copy already on the line above. Six new tests, suite 4023. No behaviour of the ROT 1.4
 source changed; the guards are port safety, and each says so at the call site.
+2026-11-04: [Fixed] - Phase 9.2, the audit's correctness wave. CORE-02: `Experience.CostAt` clamps
+the point total to `MaximumPoints` (1000), which is about where the doubling staircase leaves the
+`long` range, and both scalings widen to `Int128` so the final race and class multiply cannot
+overflow. CORE-03: `GameObject.AddContent` refuses a container that is this object or one of its
+ancestors and returns whether the move happened, which keeps `TotalWeight`, `TrueWeight`, and
+`TotalNumber` finite. CORE-05: `AreaReset.ResetArea` and both `LegacyObjectConverter` walks read the
+area's own room and object lists, with the source's "inside a declared range" test kept so a record
+outside every range stays legacy; the declared range is no longer iterated, so a corrupt header
+cannot turn boot into a billion-iteration loop. IO-01: `AreaWriter` writes a negative weapon
+`value[4]` as a decimal and ends the line with `EndLine`, so the number helper's trailing space is
+trimmed. IO-02: a `#MOBOLD` level outside 0 to 1000 is an `AreaFormatException` naming the record.
+CMD-01: a forced piece goes through `WearCommand.Wear(context, item)` instead of re-parsing its
+keywords. CMD-02: `ArgumentReader` accumulates in `long` and saturates at the `int` range,
+`ShopCommands.Buy` multiplies the count in `long`, and a count above `MaximumPurchaseCount` gets the
+source's own refusal. CMD-03: the MobProg `money` comparison clamps its silver figure into `int`,
+and `steal` keeps the coin share in `long`. Seven new tests, suite 4030. The ROT 1.4 source is
+unchanged everywhere except the deliberate purchase ceiling and the cycle refusal, and both are
+recorded at the call site.

@@ -41,6 +41,14 @@ public static class ShopCommands
     /// <summary>Learning multiplier for a price that was haggled down.</summary>
     private const int HaggleMultiplier = 4;
 
+    /// <summary>Most copies one <c>buy</c> line will hand over.</summary>
+    /// <remarks>
+    /// The source has no such cap, but its count comes from <c>atoi</c> and is narrowed into the
+    /// capacity arithmetic. The cap is far above any carry limit, so it only turns an absurd or
+    /// corrupt count into the refusal the source gives a negative one.
+    /// </remarks>
+    private const int MaximumPurchaseCount = 1000;
+
     /// <summary><c>act_obj.c:3386</c>'s hardcoded New Thalos pet shop room.</summary>
     private const int NewThalosPetShop = 9621;
 
@@ -152,7 +160,7 @@ public static class ShopCommands
             return;
         }
 
-        if (number < 0)
+        if (number < 0 || number > MaximumPurchaseCount)
         {
             Refuse(context, keeper, ch, "$n tells you '{aNice try, jackass!{x'.");
 
@@ -200,13 +208,15 @@ public static class ShopCommands
             return;
         }
 
-        if (ch.CarryNumber + (number * item.TotalNumber) > ch.CarryCapacityNumber)
+        // The count and the per-item figures are multiplied in `long`: both are unbounded ints, and
+        // a wrapped product would pass the gate that is supposed to stop the purchase.
+        if (ch.CarryNumber + ((long)number * item.TotalNumber) > ch.CarryCapacityNumber)
         {
             SendToCharacter.WriteLine(context, "You can't carry that many items.");
             return;
         }
 
-        if (ch.CarryWeight + (number * item.TotalWeight) > ch.CarryCapacityWeight)
+        if (ch.CarryWeight + ((long)number * item.TotalWeight) > ch.CarryCapacityWeight)
         {
             SendToCharacter.WriteLine(context, "You can't carry that much weight.");
             return;

@@ -363,25 +363,55 @@ public sealed class GameObject
 
     /// <summary>Moves the object into a container, mirroring <c>obj_to_obj</c>.</summary>
     /// <param name="container">Object that will contain it.</param>
+    /// <returns>Whether the object moved; false when the move would create a cycle.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="container"/> is null.</exception>
-    public void MoveInto(GameObject container)
+    public bool MoveInto(GameObject container)
     {
         ArgumentNullException.ThrowIfNull(container);
 
-        container.AddContent(this);
+        return container.AddContent(this);
     }
 
     /// <summary>Adds a contained object at the head of the contents list.</summary>
     /// <param name="item">Detached object.</param>
+    /// <returns>Whether the object moved; false when the move would create a cycle.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
-    public void AddContent(GameObject item)
+    /// <remarks>
+    /// A container may not be put inside itself or inside one of its own descendants. The source
+    /// has no such guard, so a cycle reachable through a script or a builder reset would make
+    /// <see cref="TotalWeight"/>, <see cref="TrueWeight"/>, and <see cref="TotalNumber"/> recurse until
+    /// the stack ends the process.
+    /// </remarks>
+    public bool AddContent(GameObject item)
     {
         ArgumentNullException.ThrowIfNull(item);
+
+        if (ReferenceEquals(item, this) || IsAncestor(item))
+        {
+            return false;
+        }
 
         item.Detach();
         item.NextContent = Contains;
         Contains = item;
         item.InObject = this;
+        return true;
+    }
+
+    /// <summary>Whether <paramref name="item"/> contains this object, directly or indirectly.</summary>
+    /// <param name="item">Candidate container.</param>
+    /// <returns>Whether walking outwards from this object reaches <paramref name="item"/>.</returns>
+    private bool IsAncestor(GameObject item)
+    {
+        for (GameObject? parent = InObject; parent is not null; parent = parent.InObject)
+        {
+            if (ReferenceEquals(parent, item))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Removes a contained object.</summary>

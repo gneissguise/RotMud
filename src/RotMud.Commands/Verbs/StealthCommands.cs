@@ -276,8 +276,10 @@ public static class StealthCommands
     {
         Currency purse = victim.Currency;
 
-        int gold = (int)(purse.Gold * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor);
-        int silver = (int)(purse.Silver * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor);
+        // Kept in `long` from the purse to the transfer: a rich victim's share overflows an int
+        // and would turn a successful steal into a negative one that refunds the thief.
+        long gold = purse.Gold * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor;
+        long silver = purse.Silver * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor;
 
         if (gold <= 0 && silver <= 0)
         {

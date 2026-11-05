@@ -44,9 +44,11 @@ public static class AreaReset
         ArgumentNullException.ThrowIfNull(area);
         ArgumentNullException.ThrowIfNull(random);
 
-        for (int vnum = area.MinVnum; vnum <= area.MaxVnum; vnum++)
+        // The area's own room list, not its declared vnum range: the range walk costs one
+        // iteration per declared number, which a corrupt header can put in the billions.
+        foreach (RoomData prototype in area.Rooms)
         {
-            if (world.TryGetRoom(vnum, out Room room))
+            if (world.TryGetRoom(prototype.Vnum, out Room room))
             {
                 ResetRoom(world, room, random);
             }

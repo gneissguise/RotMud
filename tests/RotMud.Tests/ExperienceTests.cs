@@ -76,6 +76,18 @@ public class ExperienceTests
     }
 
     [Fact]
+    public void Cost_ClampsAnImpossiblePointTotal()
+    {
+        // A corrupt document, or an argument that already wrapped, must not spin the doubling
+        // staircase or overflow its increment.
+        long ceiling = Experience.CostAt(CreateCharacter(), Experience.MaximumPoints);
+
+        Assert.Equal(ceiling, Experience.CostAt(CreateCharacter(), int.MaxValue));
+        Assert.True(ceiling > 0);
+        Assert.Equal(1000, Experience.CostAt(CreateCharacter(), int.MinValue));
+    }
+
+    [Fact]
     public void Cost_IsAThousandForAMobile()
     {
         Character mobile = new(1, "guard city") { Act = Core.Flags.ActFlags.IsNpc };

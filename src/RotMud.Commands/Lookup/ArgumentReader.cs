@@ -104,6 +104,11 @@ public static class ArgumentReader
     }
 
     /// <summary>Parses a leading integer the way <c>atoi</c> does, returning 0 when there are no digits.</summary>
+    /// <remarks>
+    /// <c>atoi</c> overflow is undefined in C. Here the accumulator is a <see cref="long"/> and the
+    /// result saturates at the <see cref="int"/> range, so a long digit run cannot wrap into a
+    /// negative count that a caller then treats as free.
+    /// </remarks>
     private static int ParseLeadingNumber(ReadOnlySpan<char> text)
     {
         int index = 0;
@@ -115,13 +120,18 @@ public static class ArgumentReader
             index++;
         }
 
-        int value = 0;
+        long value = 0;
         while (index < text.Length && char.IsAsciiDigit(text[index]))
         {
             value = (value * 10) + (text[index] - '0');
             index++;
+
+            if (value > int.MaxValue)
+            {
+                return negative ? int.MinValue : int.MaxValue;
+            }
         }
 
-        return negative ? -value : value;
+        return (int)(negative ? -value : value);
     }
 }

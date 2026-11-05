@@ -95,25 +95,30 @@ public static class LegacyObjectConverter
 
         AssignLevels(areas, objects, mobiles, shopKeepers, converted);
 
-        // Second pass: convert every legacy object whose vnum sits inside an area
-        // range, matching the range walk in convert_objects. Objects outside every
-        // declared range stay in their legacy form, as they do in C.
+        List<(int Min, int Max)> ranges = RangesOf(areas);
+
+        // Second pass: convert every legacy object the file lists, matching the conversion
+        // convert_objects performs. The walk is over the area's own object list rather than its
+        // declared vnum range, because a range costs one iteration per declared number and a
+        // corrupt header can put that in the billions. An object outside every declared range is
+        // left in its legacy form, which is what the source's range walk does.
         foreach (AreaFile area in areas)
         {
-            for (int vnum = area.Header.MinVnum; vnum <= area.Header.MaxVnum; vnum++)
+            foreach (ObjectData listed in area.Objects)
             {
-                if (!objects.TryGetValue(vnum, out ObjectData? prototype))
+                if (!objects.TryGetValue(listed.Vnum, out ObjectData? prototype)
+                    || !InAnyRange(ranges, listed.Vnum))
                 {
                     continue;
                 }
 
-                ObjectData current = converted.TryGetValue(vnum, out ObjectData? pending) ? pending : prototype;
+                ObjectData current = converted.TryGetValue(listed.Vnum, out ObjectData? pending) ? pending : prototype;
                 if (current.NewFormat)
                 {
                     continue;
                 }
 
-                converted[vnum] = ConvertObject(current);
+                converted[listed.Vnum] = ConvertObject(current);
             }
         }
 
@@ -131,20 +136,15 @@ public static class LegacyObjectConverter
         HashSet<int> shopKeepers,
         Dictionary<int, ObjectData> converted)
     {
-        Dictionary<int, RoomData> rooms = [];
-        foreach (AreaFile area in areas)
-        {
-            foreach (RoomData room in area.Rooms)
-            {
-                rooms.TryAdd(room.Vnum, room);
-            }
-        }
+        List<(int Min, int Max)> ranges = RangesOf(areas);
 
         foreach (AreaFile area in areas)
         {
-            for (int vnum = area.Header.MinVnum; vnum <= area.Header.MaxVnum; vnum++)
+            // The area's own rooms, which is the set the vnum-range walk used to find through a
+            // dictionary probe per declared number.
+            foreach (RoomData room in area.Rooms)
             {
-                if (!rooms.TryGetValue(vnum, out RoomData? room))
+                if (!InAnyRange(ranges, room.Vnum))
                 {
                     continue;
                 }
@@ -236,6 +236,38 @@ public static class LegacyObjectConverter
             : current.Level < 1 ? reference : Math.Min(current.Level, reference);
 
         converted[prototype.Vnum] = current with { Level = level };
+    }
+
+    /// <summary>The declared vnum ranges of every area, for the source's "inside a range" test.</summary>
+    /// <param name="areas">Areas being converted.</param>
+    /// <returns>Each area's declared minimum and maximum, in file order.</returns>
+    private static List<(int Min, int Max)> RangesOf(IReadOnlyList<AreaFile> areas)
+    {
+        List<(int Min, int Max)> ranges = [];
+
+        foreach (AreaFile area in areas)
+        {
+            ranges.Add((area.Header.MinVnum, area.Header.MaxVnum));
+        }
+
+        return ranges;
+    }
+
+    /// <summary>Whether a vnum falls inside any declared area range.</summary>
+    /// <param name="ranges">Ranges from <see cref="RangesOf"/>.</param>
+    /// <param name="vnum">Vnum to test.</param>
+    /// <returns>Whether the source's range walk would have visited the number.</returns>
+    private static bool InAnyRange(List<(int Min, int Max)> ranges, int vnum)
+    {
+        foreach ((int min, int max) in ranges)
+        {
+            if (vnum >= min && vnum <= max)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Shop keeper level floors, from the <c>'G'</c>/<c>'E'</c> branch of <c>convert_objects</c>.</summary>

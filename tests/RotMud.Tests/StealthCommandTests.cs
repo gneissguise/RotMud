@@ -185,6 +185,24 @@ public class StealthCommandTests
     }
 
     [Fact]
+    public void Steal_FromAnAbsurdlyRichPurse_KeepsTheSharePositive()
+    {
+        Fixture f = Setup(learned: 100);
+        Character mark = f.Mobile("mark");
+        const long purse = 200_000_000_000;
+
+        mark.Currency = new Currency(Platinum: 0, Gold: 0, Silver: purse);
+
+        string text = f.Run("steal coins mark");
+
+        // The share is the purse times the roll divided by sixty. Narrowed to an int, even the
+        // smallest roll wraps this purse negative and the theft reports nothing to take.
+        Assert.Contains("Bingo!", text, StringComparison.Ordinal);
+        Assert.True(f.Actor.Currency.Silver > 0);
+        Assert.Equal(purse, f.Actor.Currency.Silver + mark.Currency.Silver);
+    }
+
+    [Fact]
     public void Steal_CoinsFromAnEmptyPurse_GetsNothing()
     {
         Fixture f = Setup(learned: 100);
