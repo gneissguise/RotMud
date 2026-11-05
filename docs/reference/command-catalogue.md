@@ -1,12 +1,14 @@
 # Command Catalogue
 
 **Status:** Reference. A quick reference for the verbs a player uses most, with a
-real session behind every quotation. The implementation notes for all 306 rows
-are in [command dispatch](commands.md). Checked against the port on 2026-11-04.
+real session behind every quotation. The handler behind any row, verb by verb, is
+in [command implementations](command-implementations.md), and the table itself is
+in [command dispatch](commands.md). Checked against the port on 2026-11-04.
 
 Use this page when you want to know what a verb needs and what it says when it
 refuses. Use [command dispatch](commands.md) when you want to know how the table
-resolves a word, how gating works, or what the C source did.
+resolves a word, and [command implementations](command-implementations.md) when you
+want the behaviour behind it.
 
 ## One real session
 
@@ -170,6 +172,7 @@ are in [command dispatch](commands.md#4-matching-algorithm).
 
 ## Related
 
-- [Command dispatch](commands.md): the pipeline, the table, gating, and the notes for every row.
+- [Command dispatch](commands.md): the pipeline, the table, and the gating rules.
+- [Command implementations](command-implementations.md): what each handler does, in the order it refuses things.
 - [Play and display](../systems/play-and-display.md): how a line is rewritten before it is matched.
 - [Quickstart](../quickstart.md): the same verbs in a first session.

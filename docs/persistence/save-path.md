@@ -1,10 +1,13 @@
 # Persistence: character documents
 
-**Status:** Reference. Implemented through milestone 6.26. Checked against the
-port on 2026-11-04.
+**Status:** Reference. How a character travels from the pulse loop to the store and
+back: the write path, stopping, session end, the read and creation paths, the
+deviations from ROT, and the operating notes. Checked against the port on
+2026-11-04.
 
-Two pages cover this area: [`schema.md`](schema.md) for the database contract,
-and this page for how a character actually travels from the pulse loop to disk.
+Three pages cover this area: [`schema.md`](schema.md) for the database contract,
+[`save-document.md`](save-document.md) for the JSON body itself, and this page for
+how a character actually travels from the pulse loop to disk.
 
 ## 0. The read path, and the boot order
 

@@ -40,42 +40,42 @@ Projects and dependencies:
 
 Hot-path rules (from copilot-instructions.md): zero allocation; `ReadOnlySpan<char>` and `stackalloc`; `System.Buffers.SearchValues<char>`; no `.Split()`, `Substring()`, `Regex`, or LINQ in dispatch/lexing/ticks; `ValueTask` on socket I/O; synchronous internal game logic; `Random.Shared` for gameplay dice only, `RandomNumberGenerator` for all security material.
 
-## Remaining Work Ledger (scan of 2026-10-29)
+## Remaining Work Ledger
 
-A full diff of `ROT1_4Src/src/` against the port, taking `interp.c` as the spine, gives the
-following picture. The command table is the scoreboard: 294 of its 306 active rows have handlers,
-and the gaps outside the table are counted separately because they are not rows at all.
+The port is complete through Phase 8. This is the current scoreboard, counted from the source on
+2026-11-04 rather than carried forward from a scan.
 
-| Surface | Ported | Remaining |
-| --- | --- | --- |
-| `cmd_table` rows | 302 of 306 | 4 |
-| `skill_table` rows that carry a spell routine | 109 of 109 | none |
-| `spec_table` special procedures | 25 of 25 | none; the shipped corpus assigns 23 of them 532 times |
-| Oasis OLC (`olc.c`, `olc_act.c`, `olc_save.c`) | the stack, the string editor, the five entry points, both editors, the save commands, and the writer | nothing; `olc_mpcode.c` stays in the MobProg row |
+| Surface | State |
+| --- | --- |
+| `cmd_table` rows | All 306 bound, in source order. The table holds 308 entries, because the port adds `eval` and `remort` after the last source row |
+| `skill_table` rows that carry a spell routine | All bound |
+| `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
+| Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
+| MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
+| Open milestones | 0.9 only, and it is optional |
 
-The 7 rows still without handlers, grouped so no row is lost between milestones:
+Three commands check that rather than trust it:
 
-| Group | Rows | Milestone |
-| --- | --- | --- |
-| MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | 4 | Phase 5 |
+```bash
+grep -cE '^\s+new\("' src/RotMud.Commands/Interp/CommandTable.cs   # 308 entries
+grep -c 'null)' src/RotMud.Commands/Interp/CommandTable.cs         # 0 unbound handlers
+dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --filter "FullyQualifiedName~CommandTableOrderingTests"
+```
 
-That totals 4. The count has moved three times since the scan: 4.6 bound `edit`, `redit`,
-`medit`, `aedit`, and `oedit`, which took the 12 this table used to show down to 7; 4.9 bound
-`asave`, `alist`, and `resets`, which took it to 4. Only the MobProg tool family is left, and
-`olc_mpcode.c` is the reason it belongs to Phase 5.
+`CommandTableOrderingTests` pins the 306 source names in order, then the two port rows after them,
+so a row inserted in the wrong place fails before it can change an abbreviation.
 
-The scan's other headline gaps have since closed. The 16 spell
-routines landed in 2.70, the 25 special procedures in 2.71, the jukebox in 2.72, `mock` and
-`voodoo` in 2.73, and the pager settings in 2.74, so nothing outside the table is left except
-the MobProg tooling.
+What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
+editor behind the tool family is where the rest of the remaining OLC code lives.
 
-The shape of what remains is what matters now. Every player-facing row is bound, so there are no
-small verbs left waiting on machinery: what is left is one staff tool family. The MobProg code
-editor behind it is where the rest of the remaining OLC code lives.
+Correction (2026-11-04). The 2026-10-29 scan that used to sit here read `294 of 306` in its prose
+and `302 of 306` in its table, listed seven rows as unbound, then totalled them as four. All four
+figures were stale by the time anyone read them: 4.6, 4.9, and the Phase 5 milestones closed the
+last rows. The counts above are read from the table itself.
 
 ### Non-command audit (2026-10-31)
 
-The scan above used `interp.c` as its spine, so it could only see rows. A second pass took the C
+The 2026-10-29 scan used `interp.c` as its spine, so it could only see rows. A second pass took the C
 files that own no row (`update.c`, `fight.c`, `handler.c`, `comm.c`, `save.c`, `db.c`,
 `mob_cmds.c`, `mob_prog.c`) and diffed their behaviour instead. It found nine gameplay gaps that
 no milestone owned, plus two tooling gaps hidden inside Phase 5. Several of the nine had been
@@ -275,10 +275,11 @@ the `flag` editor, and only under the word the source's own table gives it, `noc
 a copy-paste of the clan gossip row; `FlagTables` carries that word at bit 3 exactly as generated,
 so `flag char comm +noclangossip` sets the out-of-character bit in both.
 
-One ledger correction. The remaining-work table above reads `302 of 306` because it was written
-before 4.9 bound `asave`, `alist`, and `resets` and before Phase 5 bound the MobProg tooling; every
-one of the 306 active rows is bound now, and 4.11 is the last thing any audit has found inside an
-editor's word table.
+One ledger correction. The remaining-work table this audit was written against read `302 of 306`
+because it predated 4.9, which bound `asave`, `alist`, and `resets`, and Phase 5, which bound the
+MobProg tooling; every one of the 306 active rows is bound now, and 4.11 is the last thing any audit
+has found inside an editor's word table. The ledger at the top of this file now counts the table
+rather than repeating whichever figure the last scan produced.
 
 Two rules the audit checked and left alone. `parse_note` and `parse_sign` both match their words
 with `str_prefix`, so the port's prefix matching is right and only the too-long sentence differs.
@@ -339,7 +340,7 @@ is the whole of that finding: `'O'` and `'P'` are the only two branches in `rese
 
 Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone is closed.
 
-- [x] **0.1** Solution scaffold: 6 projects registered in `RotMud.slnx`. Verify: `dotnet build` green.
+- [x] **0.1** Solution scaffold: the projects registered in `RotMud.slnx`. Verify: `dotnet build` green. The scaffold registered six; 0.8 added the benchmark project, so the solution holds seven today.
 - [x] **0.2** xUnit test project. The Phase 0 placeholder was replaced by the Phase 1 suite. Verify: `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green.
 - [x] **0.3** Roslyn packages in Scripting: `Microsoft.CodeAnalysis.CSharp` 5.9.0 and `Microsoft.CodeAnalysis.CSharp.Scripting` 5.9.0.
 - [x] **0.4** Maintain the living plan at `ROADMAP.md` (moved from `.vscode/plan.md`). Files: `ROADMAP.md`. Namespace: n/a. Verify: file exists at `ROADMAP.md`. Depends: none.
@@ -989,7 +990,7 @@ rather than on the reference list, and section 6.5 carries the `asave` equivalen
 
 - [x] **7.1** ScriptHost. File: `src/RotMud.Scripting/Repl/ScriptHost.cs`. Namespace: `RotMud.Scripting.Repl`. `ScriptState<object>`; ambient `World`, `Self`, `Dump`, `Announce`. Verify: xUnit `ScriptHostTests`. Depends: 2.4. Done, with 5 corrections. Nothing in `ROT1_4Src/` answers this, so the milestone ports nothing: it is the first file in the tree whose contract is a design document rather than a C function, and `docs/scripting/repl-guide.md` says so. Compilation and execution cannot be separated, which is the one claim that changes the design: Roslyn carries state forward only through `ScriptState<object>.ContinueWithAsync`, which compiles and runs in one step, and a `Script` built with `ContinueWith` and then run re-executes every earlier submission in its chain, so the guide's "compiled on a background thread, invocation enqueued" was not implementable and the caller now picks the thread instead. `SubmitAsync` moves the whole submission to the thread pool and `Submit` runs it inline, which is what 7.3 will want. `Announce` needed a seam rather than a call, because the wiznet broadcaster lives in `RotMud.Commands` and this assembly may not reference it, so the host exposes an `Action<string>` and falls back to the session's own output when nobody attached one. Incompleteness is answered by the port rather than by Roslyn, because C# scripting has no public incomplete-submission flag: `ScriptSource` scans the line once for brackets while skipping comments and literals, a regular string that runs off the end is complete so the compiler reports it, and a verbatim string, a raw string, or a block comment that runs off the end asks for more. And the guide's "no process exit by compile-time reference restriction" is not true of `Environment.Exit`, which lives in the core library every compilation must reference, so the file records that the gate is the loopback bind and the immortal level.
 - [x] **7.2** Loopback listener. File: `src/RotMud.Server/Repl/ReplServer.cs`. Namespace: `RotMud.Server.Repl`. `TcpListener` on `127.0.0.1:4040`. Verify: xUnit `ReplServerTests` (connect, send line). Depends: 7.1. Parallel with 7.3. Done, with 5 corrections. The listener is off unless `RotMud:Repl:Enabled` is set, which the row did not say and which the socket demands: it evaluates C# inside the running world with no authentication, so a deployment asks for it instead of inheriting it, and `docs/operations/runbook.md` now lists the key beside the others rather than promising it. Six files landed rather than one: `ReplServer` owns the accept loop and the session cap, `ReplSession` owns one connection's line protocol, `ReplOptions` carries the settings, `ReplService` is the hosted start and stop, `ServerOptions` gains the nested section, and `Program.cs` builds the per-session `ScriptHost` with its `Announce` wired to `WiznetBroadcast`, because the server is the only layer that can see both the scripting host and the staff channel. The protocol is one line per write, which is a port decision: a prompt that is not terminated cannot be told apart from a write that has not finished, so `> ` and `... ` are lines of their own and a client reads the stream without guessing. The loopback check runs twice, once in the bind address and once per accepted peer against `IPAddress.IsLoopback`, so a widened bind refuses strangers rather than trusting the configuration. And a port that is already taken is logged and the game keeps running, because the REPL is diagnostic tooling and must never cost an outage. Deferred: nothing in the row; the 8 KiB submission cap and the four-session default are guesses that a live probe has not yet argued with.
-- [x] **7.3** Immortal eval command. File: `src/RotMud.Commands/Verbs/EvalCommand.cs`. Namespace: `RotMud.Commands.Verbs`. Level 105+ gate; refuse an incomplete line and a compile error; submit through `MudWorld.EnqueueAction`. Amended by 7.1: "compile async" is not reachable, because Roslyn carries script state forward only through a call that compiles and runs together, so the submission is enqueued whole and its result is delivered on the next pulse. Verify: xUnit `EvalCommandTests` + probe. Depends: 7.1, 4.2. Done, with 5 corrections. The row could not be written where it says, because `RotMud.Commands` may not reference `RotMud.Scripting`: the scripting layer generates calls into the command layer, so the dependency only runs one way. `IScriptEvaluator` therefore lives in `RotMud.Commands.Interp` beside `IConnectionDirectory` and `IBanControl`, and `EvalConsole` implements it in `RotMud.Server.Repl`, which is the only layer that sees both a Roslyn host and a command sink. The gate is `Levels.HighImmortal` (105) as the row said, and that is worth naming because it differs from the 102 that `.github/copilot-instructions.md` records: the source has no `eval` row, so 105 is a deliberate port choice rather than a reading, and the guide now says which and why instead of flagging a conflict. The session belongs to the character rather than to the command, so a definition survives into the next `eval` and dies when the character quits, which needed a weak table keyed on the character rather than a fresh host per invocation. The row is a port addition, so it is appended after the last source row and the ordering test now pins the 306 source names first and the port row after them: nothing in `cmd_table` starts with `ev`, so `e`, `ex`, and `exa` still reach east, exits, and examine while `ev` reaches `eval`. And the `Announce` wiring the loopback listener already had was lifted into `ScriptSessions` so the two entry points cannot disagree about what an announcement means. Deferred: nothing in the row.
+- [x] **7.3** Immortal eval command. File: `src/RotMud.Commands/Verbs/EvalCommand.cs`. Namespace: `RotMud.Commands.Verbs`. Level 105+ gate; refuse an incomplete line and a compile error; submit through `MudWorld.EnqueueAction`. Amended by 7.1: "compile async" is not reachable, because Roslyn carries script state forward only through a call that compiles and runs together, so the submission is enqueued whole and its result is delivered on the next pulse. Verify: xUnit `EvalCommandTests` + probe. Depends: 7.1, 4.2. Done, with 5 corrections. The row could not be written where it says, because `RotMud.Commands` may not reference `RotMud.Scripting`: the scripting layer generates calls into the command layer, so the dependency only runs one way. `IScriptEvaluator` therefore lives in `RotMud.Commands.Interp` beside `IConnectionDirectory` and `IBanControl`, and `EvalConsole` implements it in `RotMud.Server.Repl`, which is the only layer that sees both a Roslyn host and a command sink. The gate is `Levels.HighImmortal` (105) as the row said, and that is worth naming because it differs from the 102 that `.github/copilot-instructions.md` records: the source has no `eval` row, so 105 is a deliberate port choice rather than a reading, and the guide now says which and why instead of flagging a conflict. The session belongs to the character rather than to the command, so a definition survives into the next `eval` and dies when the character quits, which needed a weak table keyed on the character rather than a fresh host per invocation. The row is a port addition, so it is appended after the last source row and the ordering test now pins the 306 source names first and the port rows after them: nothing in `cmd_table` starts with `ev`, so `e`, `ex`, and `exa` still reach east, exits, and examine while `ev` reaches `eval`. And the `Announce` wiring the loopback listener already had was lifted into `ScriptSessions` so the two entry points cannot disagree about what an announcement means. Deferred: nothing in the row.
 - [x] **7.4** Thread safety. Verify: integration probe from REPL and eval. Amended by 7.1, which withdrew the original "confirm compile off-loop and invocation enqueued": the two cannot be separated, so what this milestone confirms instead is the model that replaced it, that the loopback session runs whole submissions on the thread pool through `SubmitAsync` and never touches the pulse thread, that `eval` runs whole submissions inside `EnqueueAction` so its mutations are on the loop, and that neither path can interleave two submissions in one session. Depends: 7.2, 7.3. Done, with 4 corrections. The first is the finding that made the milestone worth doing: `Announce` was a direct `WiznetBroadcast.Send`, so a socket submission running on the pool walked the character list and staged text into other players' outbound buffers while the loop was flushing those same buffers. That is the one thing the single-threaded world does not tolerate, and nothing in 7.2 or 7.3 could see it because both were written before a second thread existed to notice. `ScriptSessions.Create` now queues the broadcast through `MudWorld.EnqueueAction`, so the global is safe from either entry point and the line simply arrives one pulse later. Second, and this is the correction to the amendments above rather than to the row: `GameLoop` is a hosted service over a `PeriodicTimer`, so the pulse loop has no thread of its own and the drain moves between pool threads. "On the loop" therefore means "inside `DrainActions`", not "on one particular thread", which is why the live probe's thread ids proved nothing and why the affinity claims had to become unit tests that own a dedicated thread. Third, the socket path is confirmed to be genuinely concurrent with the loop, so the guide no longer says that mutating `Self` or `World` from a socket submission is fine: reading belongs to the socket, mutation belongs to `eval`, and section 3.1 states the table and the reason. Fourth, the interleave guard is confirmed rather than assumed: two submissions keep their variables apart because `Submit` takes an interlocked flag before it touches the state, the two entry points never share a host (a socket session belongs to its connection, an `eval` session to its character), and a test holds one submission open to watch the second be refused. Deferred: nothing in the row. What remains outside it is the deeper question the probe raised and did not answer: an `eval` script that loops forever still stalls the pulse, and only the trust gate stands between a logged-in immortal and that.
 
 - [x] **7.5** REPL authentication and the immortal gate. Files: `src/RotMud.Server/Repl/ReplLogin.cs` (new), `ReplSession.cs`, `ReplServer.cs`, `ReplOptions.cs`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Program.cs`, `tests/RotMud.Tests/ReplLoginTests.cs` (new), `docs/scripting/repl-guide.md`, `docs/operations/runbook.md`, `docs/architecture/security.md`. Namespace: `RotMud.Server.Repl`. The socket answers a name and a password before it answers anything else, and the session it opens belongs to that player. Requirements:

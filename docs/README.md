@@ -96,6 +96,8 @@ fight, a shop, and a live C# session.
   position, level, and tier gating.
 - [Command catalogue](reference/command-catalogue.md): what the twenty most-used
   verbs need and what they refuse, with a real session behind every quotation.
+- [Command implementations](reference/command-implementations.md): what the
+  handler behind each verb does, grouped by what a player is doing.
 - [ANSI and prompt](reference/ansi-and-prompt.md): brace tokens, SGR mappings,
   channel overrides, and prompt expansion.
 
@@ -105,13 +107,19 @@ fight, a shop, and a live C# session.
   script syntax to in-memory CIL.
 - [Admin REPL guide](scripting/repl-guide.md): connecting to and using the live
   C# REPL.
+- [REPL API reference](scripting/repl-api.md): every name a submission can reach,
+  the flag vectors, the constant tables, and what is out of reach.
+- [REPL cookbook](scripting/repl-cookbook.md): working recipes for character,
+  mobile, room, and area repairs, plus the audits.
 - [OLC editors](scripting/olc.md): area, room, object, mobile, and program
   editors, gating, and save rules.
 
 ## Persistence
 
-- [Schema and cryptography](persistence/schema.md): SQLite WAL, the JSON
-  character document, and Argon2id parameters.
+- [Schema and cryptography](persistence/schema.md): SQLite WAL, the tables, the
+  migration ledger, and Argon2id parameters.
+- [The character document](persistence/save-document.md): the JSON body in
+  `characters.data`, its version chain, and a real stored row.
 - [Save path](persistence/save-path.md): how a save travels from the pulse loop
   to disk, what is stored, and where the port deviates from ROT.
 
@@ -121,11 +129,15 @@ fight, a shop, and a live C# session.
   with real transcripts of a game session and a REPL session.
 - [Operations runbook](operations/runbook.md): build, ports, configuration,
   startup, shutdown, health checks, backups, and incident procedures.
+- [Schema migrations](operations/migrations.md): the six `--migrate` verbs, the
+  snapshot workflow, the refusals, and how to verify a release.
 - [Staff tools](operations/staff-tools.md): the command dumps, staff travel, the
   connection directory, wiznet, logging and snooping, switching bodies, the
   stat dumps, the pager, and the password exchange.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
+- [Test inventory](development/test-inventory.md): what each test class pins,
+  layer by layer.
 - [Documentation style](development/documentation.md): status lines, voice,
   example rules, and the checks to run before committing a doc change.
 

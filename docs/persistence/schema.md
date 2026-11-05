@@ -1,8 +1,14 @@
 # Persistence and Database Design
 
-**Status:** Reference. Implemented through milestones 6.1 to 6.26. The store lives in
-`RotMud.Server/Persistence`, the document type in `RotMud.Core/Serialization`, and the schema plus
-its content in `migrations/`. This page is the contract; the code implements it.
+**Status:** Reference. The database contract: the file, its pragmas, every table, the
+migration ledger, the ban list, the area documents, the boards, password hashing,
+and backup. The store lives in `RotMud.Server/Persistence`, the document type in
+`RotMud.Core/Serialization`, and the schema in `migrations/`. Checked against the
+port on 2026-11-04.
+
+Three pages cover this area: this one for the database, [the save path](save-path.md)
+for how a character travels from the pulse loop to disk, and
+[the character document](save-document.md) for the JSON body in `characters.data`.
 
 | Piece | Type | Job |
 | --- | --- | --- |
@@ -285,175 +291,14 @@ CREATE UNIQUE INDEX ux_wizlist_name ON wizlist (name);
   database is the source and `RotMud:BoardsDirectory` is never read or written again.
 - This table raised `PRAGMA user_version` to 4.
 
-## 4. JSON document: `CharacterSaveData`
+## 4. The character document
 
-The document carries its shape in a `version` property, which is the field
-`CharacterSaveData.CurrentVersion` writes. `SaveDataMigrator` decides what the read path does
-with it:
-
-| Stored version | Result |
-| --- | --- |
-| Above `CurrentVersion` | Refused as `NewerBuild`. The login answers with
-  `LoginFlow.IncompatibleCharacterMessage` and closes with 4003, and the row is left exactly as
-  it was, so a downgrade costs nothing but the session. |
-| Equal to `CurrentVersion` | Returned as it stands, with no copy and no step. |
-| `0`, or no `version` property at all | Walked through the ordered step list and returned at the
-  current version. The source-generated reader leaves an absent member at default, so a body
-  written before the property existed is the same case as an explicit zero. |
-| Below `0` | Refused as `UnknownOlder`, because no build has ever written it. |
+The JSON body in `characters.data` has its own page:
+[save-document](save-document.md) covers the version chain, the migrator steps, a
+real stored row, and the rule each field follows.
 
 The migrated document is the login's working copy; the row keeps its old version until the
 character is next saved. Nothing on the read path writes.
-
-The step list is a chain, one entry per version it produces:
-
-| Step | What it repairs |
-| --- | --- |
-| 1 | Stamps the version, so a body that predates the property has a starting point. |
-| 2 | Grants the bonus skills the character's race hands out, which `fread_char` re-adds on every load in the source. A skill already trained is left alone. |
-| 3 | Seeds the four condition counters on a body that has no `conditions` array, which would otherwise log in hungry. A body that carries them keeps them. |
-| 4 | Stamps the version that introduced the instance half of a carried object. Nothing is rewritten: an item body without the new keys restores each of them from its prototype. |
-| 5 | Stamps the version that introduced the character affect list. An older body has no such key, so it loads with no affects and keeps the `affectedBy` and `shieldedBy` vectors it stored, because a bit can be justified by worn equipment that the login re-wears. |
-
-**Do not copy the sample below.** It shows an older shape, with named skill keys
-and an `equipment` object, and the port stores neither: skills live in one dense
-`learned` array and a worn object is a carried object with a wear slot. The
-sample is kept to show the intent. The authoritative key list is
-`CharacterSaveData` itself, and `docs/persistence/save-path.md` summarizes it.
-
-```json
-{
-  "version": 1,
-  "name": "Aragorn",
-  "race": "human",
-  "class": "warrior",
-  "vitals": {
-    "hit": 420,
-    "maxHit": 420,
-    "mana": 100,
-    "maxMana": 100,
-    "move": 300,
-    "maxMove": 300,
-    "stun": 0
-  },
-  "currency": { "platinum": 2, "gold": 17, "silver": 640 },
-  "attributes": { "str": 18, "int": 13, "wis": 12, "dex": 15, "con": 16 },
-  "flags": {
-    "act": "512",
-    "affectedBy": "0",
-    "shieldedBy": "128",
-    "comm": "33554432",
-    "wiznet": "0"
-  },
-  "skills": { "sword": 95, "parry": 80, "rescue": 74 },
-  "affects": [
-    {
-      "type": "bless",
-      "where": "affects",
-      "level": 20,
-      "duration": 12,
-      "modifier": 0,
-      "location": "none",
-      "bitvector": "0"
-    }
-  ],
-  "equipment": {
-    "wield": { "vnum": 3021, "condition": 90, "contents": [] },
-    "body":  { "vnum": 3010, "condition": 75, "contents": [] }
-  },
-  "inventory": [
-    { "vnum": 3030, "condition": 100, "contents": [] }
-  ],
-  "roomVnum": 3001,
-  "timestamps": { "createdAt": "2026-01-04T09:00:00Z", "lastPlayedAt": "2026-10-24T13:58:02Z" }
-}
-```
-
-Rules:
-
-- **Flag vectors are unsigned decimal strings.** `ulong` values above 2^53
-  lose precision if a consumer parses them as JSON numbers in JavaScript.
-  Strings keep the full 64 bits explicit. Convert with a `JsonConverter<ulong>`
-  that uses `ulong.TryParse` and `ToString` on the invariant culture.
-- **Vitals use `int` and cap at 32,767.** `maxHit`, `maxMana`, `maxMove` are
-  derived from class, level, and constitution, but the saved maxima are
-  authoritative for restoring the character.
-- **`stun` is a round counter**, not a vital. It is an `int` with no maximum.
-- **Currency is 3-tier.** Platinum, gold, and silver only. `Currency.Normalize`
-  runs before save so no field exceeds its base: silver < 100, gold < 100.
-- **Played time is a banked counter.** `played` and `lastLevel` are the source's
-  `Plyd` and `LLev` keys, both whole numbers. The bank is raised at write time by
-  adding the session that is ending, so nothing has to be flushed on a logout. The
-  session's own start, `logon`, is deliberately absent: it is a host timestamp for
-  the current connection, not part of the character.
-- **A carried object carries its own half.** `items` holds one entry per object, nested for
-  contents, and each entry keeps what an edit can change: `keywords`, `shortDescription`, and
-  `description` (which `set obj` and `restring` write), `extraDescriptions` (which `sign`
-  writes), `affects` (where an enchant and acid's `APPLY_AC` etch live), `extraFlags`,
-  `wearFlags`, `clan`, `class`, `cost`, and `weight`. Every one of those is nullable and null
-  means "take the prototype's value", because a restring may legitimately write an empty string
-  and the fallback cannot be inferred from the value.
-- **A character's affects travel too.** `affects` holds one entry per live affect on the character
-  and on the pet, the `Affc` line of `fwrite_char` and `fwrite_pet`: the skill slot, `where`,
-  level, duration, modifier, location, and bit vector. A duration of `-1` is a permanent effect.
-  The record is what lets a flag expire and what the poison tick reads, so it outweighs the
-  vectors: two of the seven fields would restore the flags alone and nothing would ever wear off.
-  A spell's numeric modifier is not applied again on load, because the stored armour class, hit
-  roll, damage roll, stat modifiers, and saving throw already include it.
-- **Hunger, the wimp threshold, and the saving throw are carried.** `conditions`
-  is the four-counter `Cnd` key in the source's order (drunk, full, thirst,
-  hunger), `wimpy` is `Wimp`, and `savingThrow` is `Save`. All three are live
-  state rather than derived figures, so a character who logs out hungry logs in
-  hungry, and the wimp-out they set survives. A body that predates the keys keeps
-  a new character's counters and zero for the other two.
-- **Skills are a dense `learned` array.** `CharacterSaveData.Learned` holds one
-  percentage per `skill_table` slot, in table order, because the generated table
-  is fixed at build time and a slot index is what every skill check needs. A
-  document written by a table of a different length is normalised on load by
-  taking the shorter of the two. The earlier plan to key skills by name was
-  dropped with the generated table: a name lookup would cost a scan on the read
-  path for a case the build already prevents.
-- **Held groups are a parallel `knownGroups` array.** `CharacterSaveData.KnownGroups`
-  holds one flag per `group_table` slot, in table order, for the same reason and
-  with the same normalisation. It is not derived from `learned`: a character can
-  hold a group while one of its members is still at one percent, and `gain`
-  refuses a group that is already held.
-- **The `wiznet` vector and the `who` card travel with the character.** `CharacterSaveData.Wiznet`
-  is the twenty-bit staff preference word the `wiznet` command toggles, and `WhoDescription` is the
-  ten-column card `string <name> who` writes. Both are preferences a player would expect to survive
-  a reconnect, and neither is derivable from anything else in the document.
-- **Board read state is six stamps, not six lists.** `CharacterSaveData.NoteReadStamps`
-  holds the newest posting stamp the character has read on each board, dense by
-  board kind. A note is unread when its own stamp is newer, so nothing per note
-  has to be stored and `catchup` is one assignment. The boards themselves are not
-  in the character document: they are world state, stored in the `notes` table.
-- **Carried objects are persisted as a recursive item tree.** `CharacterSaveData`
-  stores a flat `items` list in carrying order, and each entry nests its own
-  `contents`. An entry keeps the prototype vnum, the per-instance level, the wear
-  slot, the timer, the enchanted flag, and the five `value` slots, because those
-  are the only things that can differ from the prototype. Hydration goes through
-  `ApplyTo(character, world)`: the world turns each vnum back into an instance, and
-  an entry whose vnum is no longer loaded is dropped rather than guessed at.
-  Equipment is not a separate list; a worn object is a carried object whose
-  `wearLoc` is not `WearSlots.None`.
-- **The example above is still aspirational in two places.** It shows named skill
-  keys and an `equipment` object; the implemented document uses the dense
-  `learned` array and the single `items` tree instead.
-- **Affects mirror `AFFECT_DATA`**: type, where, level, duration, modifier,
-  location, bitvector.
-- **Containers are recursive.** `contents` may nest. Enforce the legacy
-  `MAX_NEST` limit of 100 while saving and refuse deeper graphs with a
-  diagnostic.
-- **`version` is mandatory on write and tolerated when absent.** Every document this build writes
-  carries `CurrentVersion`. A stored body that names a version this build does not know is refused
-  whole rather than read halfway, and a body with no version at all is stepped forward from the
-  oldest shape.
-- **Player preferences travel with the character.** `title`, `description`, `prefix`, `color`,
-  `channelColours`, `aliases`, and `forgotten` are the state the preference verbs write. `aliases`
-  is an ordered list of name and substitution pairs, capped at five on load as well as on write,
-  and `forgotten` is the list of names the channel broadcast skips. `channelColours` is a short
-  byte array in palette order, where 0 keeps the channel's own colour; a document with more
-  entries than the palette has slots is trimmed rather than rejected.
 
 ## 5. Read path
 

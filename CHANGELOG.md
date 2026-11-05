@@ -5,17 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0]
 
-### Fixed
-
-- `second` now selects an unworn carried weapon, so two weapons that share keywords no longer
-  move the wielded primary into the off-hand. The lookup is the `get_obj_carry` scan
-  (`handler.c:2332`), which skips equipped items and accepts the `2.<keyword>` form.
-- `get all` from a donation pit is refused for anybody below immortal, as the source refuses it
-  at `act_obj.c:398`. The port had every other `get` refusal and no pit test, so a mortal could
-  empty a pit in one command. `get <item> <pit>` still works, since only the bulk form is the
-  one the original says no to.
+Undated on purpose: no public version has been cut, so everything since the first commit sits under
+this one heading rather than under `[Unreleased]` and a second 0.1.0 section. The entries are grouped
+by Keep a Changelog category, and within a category they are grouped by the pass that added them
+rather than sorted by date, because that is how they were written. `## Development log` at the end
+is the strict chronology, one dated entry per change. When the version ships, this heading takes its
+date and nothing moves.
 
 ### Added
 
@@ -983,550 +980,6 @@ notice, or tagged by anyone below their level.
   with `1000` and cancels any pending retry, so a deliberate drop never starts the reconnect
   ladder, and `reconnect` opens a fresh socket at once, which is the way back in after the ladder
   has given up. Each button is enabled only when it can do something.
-
-### Changed
-
-- The client remembers the last 500 commands instead of the last 50, so a long evening of play no
-  longer pushes the start of it off the end of the Up-arrow list. Nothing else about recall
-  changed: a duplicate is still stored, a masked line is still never stored, and the list is still
-  per browser tab rather than per character.
-- The client stops retrying after three attempts instead of backing off to fifteen seconds and
-  beyond. An outage now costs 1, 2, then 4 seconds and ends with `gave up after 3 retries`, so a
-  server that is down for the evening no longer keeps a dead tab awake, and a successful open
-  resets the ladder for the next one.
-- `oedit` speaks each item type's own value vocabulary. The five `v0` to `v4` rows take and print
-  words rather than five bare numbers, so a light reads its hours, a wand its charges and spell, a
-  weapon its class and dice and damage type, a container its capacity and key, a drink its liquid,
-  and money its gold; a row the type does not use, and a bare row, answer the type's help entry the
-  way the source does.
-- The REPL guide is a reference and a cookbook now, not only a contract. It lists every name a
-  submission can reach (the four ambient globals, the imports that are already there, and
-  `MudWorld`, `Character`, `Room`, `Exit`, `GameObject`, the area and prototype records, every flag
-  vector, and the constant tables), says what is deliberately out of reach and what to do instead,
-  and then walks through repairs for characters, mobiles, rooms, and areas in the order an operator
-  meets them. Both the `admin` account and an immortal character appear in the examples, and every
-  code block in the document was run against a live server holding the full corpus.
-- Every line the OLC editors print is English. RoT 1.4 inherited a dozen Spanish messages from
-  the projects it grew out of, so a builder who mistyped a vnum read `Vnum no existe.`, and
-  `version` ended on two Spanish credit lines. They are translated, including the credit block,
-  with every name, address, date, and version number left exactly as it was.
-- Group names are matched by prefix, as the source's `group_lookup` does, so `gain weaponsm`,
-  `groups weaponsm`, and `class weaponsm` now reach the group the full name would. A name that
-  matches nothing still refuses.
-- `help` pages its entry instead of writing it in one go, which is what `do_help` has always done
-  in the source. A session that is waiting for a password now gets no game prompt, so the masked
-  prompt is the only thing on the line the player is answering.
-- The ban list is stored in the `bans` table of the character database instead of `ban.txt`. The
-  in-memory snapshot and the queued write are unchanged, only the medium is, and the schema is now
-  at version 2. A server upgrading across this keeps its characters but must re-enter its bans,
-  because nothing imports the old file.
-- `global.json` now pins the `10.0.100` SDK floor with `rollForward: latestFeature` instead of
-  exact `10.0.400`, so a machine without that feature band can still build. The version was
-  bumped at HEAD to `10.0.400`, which no machine here has, so every `dotnet build` failed
-  before compiling anything.
-- `Fight` gained `IsSafeSpell`, the silent `is_safe_spell` port an area spell asks about every
-occupant of a room. It decides the creatures a spell may not touch without telling anybody
-why, so `earthquake` and `chain lightning` can consult it per victim.
-- `change sex` draws its new sex once and steps to a neighbour when the draw matches the sex the
-victim already has, rather than redrawing as the source does. The source's loop cannot end for a
-generator that keeps answering the same value.
-- `say` no longer assembles its two lines piecewise: `Act`'s new `$t`/`$T` slot speaks the
-  line, and the same slot carries every channel message.
-- The tick handler covers the whole of `char_update`, so it is named for it: `AffectHandler`
-  became `CharUpdateHandler`, `CharUpdate.Tick` replaced `AffectPulse.Tick`, and
-  `AffectPulse` keeps only the per-character affect steps that `CharUpdate` drives in the
-  source's order.
-- `CharUpdateHandler` became `TickHandler`, which runs `CharUpdate.Tick` and then
-  `ObjUpdate.Tick`, so `char_update` and `obj_update` keep the source's ordering in one pass
-  over the world.
-- `MudWorld.Sunlight` is now the sun phase on `MudWorld.Weather` rather than a second
-  writable copy, and the tick runs `weather_update` before `char_update` and `obj_update`.
-  The world starts at six in the morning on the first day of the first year instead of
-  seeding from the host clock, so a restart never moves the date or the sun phase.
-- `AdvanceCommand` builds its gain line through `LevelUps.GainLine` instead of a private copy
-  of the format, so the immortal path and the ordinary one cannot drift apart.
-- `cast` now trains the spell through `SkillImprove` on both the lost-concentration roll and
-  the completed cast, which `do_cast` has always done.
-- The tick's plague, poison, and incapacitated branches are one `else if` chain again, as in
-  the source, so a character carrying both ailments only suffers the plague.
-- `CommandContext` carries a gameplay generator, defaulting to `Random.Shared`,
-  because combat is the first verb family that rolls. `CommandTable` routes
-  `kill`, `murder`, `murde`, `flee`, `wimpy`, `consider`, `cast`, `affects`, `give`,
-  `split`, and `sacrifice` to their handlers instead of reporting them as unported.
-- The table generator now reads the whole `skill_table` row: target, minimum mana,
-  beats, `msg_off`, and `msg_obj` in addition to the columns it already had. The
-  `cancellation` row lost a comma in the C source, so the parser concatenates adjacent
-  string literals the way C does.
-- `LevelUp.Apply` adds the `wis_app` practices and one training session per level,
-  which is what `advance_level` does and what the gain message reports.
-- The skill, number, and column formatting the verbs need now lives in one
-  `VerbText` helper instead of a private copy inside each command, and the room
-  trainer scan is `RoomSearch.HasMobileWithAct` rather than a helper on
-  `PracticeCommand`. `SkillTable.FindSpell` takes the character instead of a
-  learned-percentage callback, and `AttributeTables` owns both the `int_app` and
-  `wis_app` columns.
-- The pulse handlers take a `Random` in the constructor (`Random.Shared` in
-  production) instead of reaching for a shared generator, so a handler that rolls
-  one time in eight can be tested with a scripted sequence. `Area.Age` now starts
-  at 15, matching `load_area`, which means the first area pulse populates the
-  world instead of waiting out the age guard.
-- `LoginFlow` is split into three partials: the password states, the creation
-  states, and a new `LoginFlow.Play.cs` that owns entry, `check_playing`, and the
-  takeover. One `ReturnToNamePrompt` helper now serves the rejected password, the
-  abandoned creation, and the `N` answer to the takeover question. The flow also
-  keeps the loaded document on the session while it asks the takeover question,
-  and gives a newly created character the survival pack, the maps, and the
-  `NEWBIE INFO` help before the first prompt.
-- `CharacterSaveWorker`, `CharacterDeleteWorker`, and `BanSaveWorker` implement `IHostedService`
-  instead of deriving from `BackgroundService`, because the base class's stop is a race rather
-  than a wait: `StopAsync` can return before `ExecuteAsync` ends, and its start is deferred. Each
-  worker now creates its loop with `Task.Run`, keeps the task, and awaits it after closing its
-  queue. `HostOptions.ShutdownTimeout` is 30 seconds so a full queue has room to finish.
-- `ServerOptions` is a singleton resolved from `IConfiguration` after the host is built, instead
-  of being bound by `Program` on the line after `CreateBuilder`. Configuration sources a test
-  host adds are merged during `Build`, so the eager copy silently ignored every override,
-  including the ones the probe fixtures set.
-- `CharacterSaveData.Version` is now read. `SaveDataMigrator` refuses a document from a newer
-  build, returns a current one as it stands, and walks an older one through an ordered step table
-  before `ApplyTo`. A refused document ends the login as `LoginOutcome.Incompatible`, which is a
-  refusal with its own line and a 4003 close rather than the generic wrong-password answer, and
-  the authenticator logs the stored and current versions with it.
-- The roadmap was audited past the command table. A diff of the C files that own no command row
-  against the port found nine gameplay behaviours that no milestone owned, all of them on a pulse,
-  a save, or a login rather than in a verb, and two more hidden inside the MobProg phase:
-  aggressive mobiles and combat assists, the `char_update` lifecycle tail (NPC decay, wander-home,
-  the void timer, autoquit), the `ACT_PET` lifecycle and pet persistence, the follower drag in
-  `move_char` and `do_enter`, `randomize_entrances` and the chain gate, the tick and noon
-  housekeeping, the `on_quest` readers and the `who` columns, the player clock (`played`, age,
-  `last_level`), the remaining `wiznet` lines with `mstat`'s kill counter and `string spec`, the 31
-  mob statements with `do_mob` and `mpedit`, and the seven MobProg triggers. They are scheduled as
-  milestones 2.75 to 2.83 and 5.7 to 5.8 in `ROADMAP.md`. Five C functions were confirmed dead and
-  stay unported on purpose.
-- The dated development log moved out of `ROADMAP.md` and into this file, under `## Development
-  log`. `ROADMAP.md` now records only the plan, so the same work is no longer maintained in two
-  places.
-- The commit step has a rule of its own. `.github/copilot-instructions.md` section 12 fixes the
-  order of a finished change: clean build and passing tests, then updated `ROADMAP.md` and
-  `CHANGELOG.md`, then a Conventional Commit message. It forbids staging, committing, pushing, and
-  rebasing on the user's behalf, and restates the subject, body, and footer rules the project
-  already follows.
-- The roadmap was audited a third time, this time by reading the port instead of the C. Every
-  `<remarks>` block that still says "Deferred" was checked against the milestone it names, and four
-  clusters name a blocker that has since been built: the strength and dexterity columns of the
-  attack, damage, and armour macros; the sneak roll and the clan and owner clauses in the three
-  visibility predicates; five loose ends in `save`, `wear`, `affect_modify`, `equip_char`, and
-  regeneration; and the whole display layer that `look`, `inventory`, `equipment`, `who`, and
-  `score` share. A fifth gap came from diffing the prompt writer against `bust_a_prompt`: seven of
-  its eighteen tokens are missing. They are scheduled as milestones 2.84 to 2.87 and 3.7.
-- The roadmap was audited a fourth time, with the two save documents and the `nanny` creation path
-  as its spine. Three character fields `fwrite_char` writes are never stored (`Cnd`, `Save`, and
-  `Wimp`), the whole instance half of an object is never stored (keywords, descriptions, extra
-  descriptions, affects, per-instance flags, clan, class, condition), no race receives the bonus
-  group its `pc_race_table` row grants, and the creation customization menu was never built. They
-  are scheduled as milestones 2.88 to 2.90 and 6.9 to 6.10.
-
-This release no longer reads `RotMud:StartRoomVnum`. Where a login lands is the source's landing
-ladder now, so the key only decides which room the transient `admin` character joins in for the
-REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
-
-### Changed
-
-- Logins read the character store in Development too. `appsettings.Development.json` used to set
-  `RotMud:AllowAnyLogin` to `true`, so every local login was a transient character that no save
-  could write, and a stored character could not be played locally at all. The setting is now
-  `false` in every environment. Set `RotMud__AllowAnyLogin=true` when you want a credential-free
-  transport session; the account it builds is still transient and never saved.
-
-### Fixed
-
-- The MobProg trigger tests no longer flip a coin. They ran each command through a context with no
-  generator, so `context.Generator` was `Random.Shared`, and the percentage triggers are the one
-  place where that decides an outcome: `number_percent` answers 1 to 100 and `mp_percent_trigger`
-  fires only when the roll is below the phrase, so a binding whose phrase is 100 misses one run in
-  a hundred, which is exactly what the source does and exactly why the test class saw an
-  intermittent failure. `CommandFixtures.Run` now takes the generator, the test scene scripts it to
-  a roll of 1, `Scene.Build` asserts the program compiled so a build failure cannot read as a
-  behaviour one, and a new case pins the real edge by rolling 100 against a phrase of 100 and 99
-  against the same phrase.
-- A light source travels with you. The room's light count was only maintained when a light was
-  worn or removed, so a torch lit in one room left a phantom count behind and the next outdoor
-  room still read as pitch black at dusk. Moving now gives the old room its count back and adds it
-  to the new one, which is what `char_from_room` and `char_to_room` do, so the school banner lights
-  the forest west of Midgaard.
-- Ctrl+C stops the server in about a second and exits cleanly. A live WebSocket is an in-flight
-  Kestrel request for the life of the connection, and nothing closed one during a stop, so the
-  host sat in Kestrel's graceful wait until the 30-second shutdown timeout expired. The
-  persistence workers stop after Kestrel, so they were handed an already-cancelled token and
-  their drain threw out of `StopAsync`: a normal shutdown ended in an unhandled
-  `AggregateException` and exit code 134. Live sessions are now asked to close with 1001 as soon
-  as the host begins stopping, and a drain that loses the race with the timeout logs what is
-  still queued instead of faulting the stop. The pulse loop also runs one last drain of queued
-  world actions, so a closing socket's farewell snapshot is not stranded.
-- A body part cut from something inedible stays trash. The death cry reclassifies the part in
-  memory and the save document carried no per-instance item type, so at the next login the part
-  came back as the food it was cut from, and a player could keep eating something the game had
-  already decided was refuse. The document carries the type now, the way `fwrite_obj` writes
-  `Ityp`, and a piece that has not diverged restores its prototype's type.
-- An object can be loaded into a mobile from the room editor. `edit room`'s `oreset` handled the
-  floor and a container and answered `Loading into a mobile is not available yet.` for the third
-  branch, a line RoT 1.4 does not contain, so a builder could not give a reset piece to a
-  shopkeeper. It now writes the `G` or `E` record, refuses a slot the object's wear flags cannot
-  meet, a slot already taken, and a wear location that is not in the table, creates the piece at
-  the source's level, marks a shopkeeper's shelf stock, and equips it when the record is an `E`.
-  The floor and container branches also announce the object to the room now, which is the line all
-  three of the source's branches end with.
-- A name the source refuses is refused at the name prompt. The port enforced two of
-  `check_parse_name`'s nine rules, so a character called `Al`, `Immortal`, `Alander`, `Lonerx`,
-  `Bob2`, or `Illill` walked straight in, and a name a mobile already answers to was the worst of
-  them: every later lookup found the prototype before the player for the rest of that
-  character's life. A refused name now gets the source's five lines, beginning
-  `Illegal name, try another.`, and the prompt again on the same connection.
-- A builder writing a sign reads `Sign too long.` rather than the board's `Note too long.`. The
-  source keeps the same 4096 character cap for both drafts and words the refusal its own way, and
-  the port had been sending the board's sentence to both.
-- A spell on a character now lasts as long as its duration says. The save document stored the flag
-  vectors an affect sets and not one affect, so `armor`, `bless`, `sanctuary`, `haste`, `fly`,
-  `detect invis`, a curse, poison, and the plague all died at logout, and a character came back
-  with a bit that no record justified, so nothing ever expired it. The list travels beside `Items`
-  now, one `Affc` record per effect, and a pet's list rides the nested body the same way.
-- An invisible or ghosted character no longer announces its arrival. Both lines of a move carry
-  the same three part silence test in the source, so a sneaking character is silent at both ends,
-  where the port had been applying that rule to the departure only.
-- A staff announcement made from the loopback session no longer writes into other
-  players' outbound buffers from a second thread. It is queued and delivered on
-  the next pulse, so the broadcast happens where every other write to a session
-  happens.
-- A carried object keeps its own half across a logout. The instance keywords,
-  short and long descriptions, extra descriptions, affects, extra flags, wear
-  flags, clan, class, cost, and weight now travel in the save document, so a
-  restringed piece comes back under the name it was given, an enchanted weapon
-  comes back with its bonuses, and a `flag obj wear` edit no longer vanishes.
-- Hunger, thirst, drunkenness, fullness, the wimp-out threshold, and the saving
-  throw now survive a logout. The save document carried none of the six, so a
-  character who ate until full logged back in hungry, a wimpy of twenty came back
-  at zero, and a saving throw the staff had set came back at its default.
-- Backstab and circle dealt a fraction of their damage. `one_hit` never applied the backstab
-  and circle multipliers the source applies after the victim's state, so both skills landed as
-  an ordinary blow. The figure is now the source's: two plus a level divisor, and a dagger
-  divisor when the weapon's class is two.
-- A drunk victim shrugged off nothing. `damage` had lost the tenth that `damage_mock` still
-  carries, so a drunk character took full damage while the mock reported the reduced figure.
-- The shopkeeper's service lines named the wrong character. `$n utters the words` and both
-  voodoo replies were written from the buyer's context, so the buyer was named as the priest;
-  they now speak from the priest's, as the source's `act` calls do.
-- The voodoo service always charged a fifth of the price and always said no doll was found,
-  because nothing could name a player. It now marks every doll naming the buyer for decay,
-  charges the full one platinum for it, and says the curses will soon be destroyed.
-- `create_object`'s jukebox reset was missing. The source gives a new jukebox five minus ones,
-  and without that a box reads as playing song zero from line zero, so it refuses every queue as
-  full and never plays. `GameObject` now fills those slots for that item type.
-- The special-procedure count was wrong in two places. The scan that produced it read
-  every `.are` file in the reference directory rather than the 62 that `area.lst`
-  lists, so the corpus names 532 mobiles and not 615. Every one of them resolves.
-- `fire breath` had a `SpellSlots` entry from the start and no mapping in `Spells.Find`, so
-  the dispatch refused it while the slot made it look ported. A dispatch diff over the whole
-  table (109 declared, 109 dispatched) is what found it, and it is now the check that keeps
-  the two lists in step.
-- Adding a seventh `NoteKind` would have broken every walk over the enum, because a board
-  kind doubles as an index into the six entry per-character read list. `NoteKinds.Boards`
-  names the boards and the two persistence paths walk it instead.
-- `randclan` is inert in ROT 1.4: all fifteen rows of `clan_table` have the altar as their
-  entrance, so the portal shuffle can never run. The port keeps the line the verb prints and
-  a test pins the table fact.
-- Objects now carry their own extra descriptions, so a description written in game is not
-  lost behind the prototype's list.
-- `goto` printed the custom `poofin` and `poofout` lines through the room writer, so a stored
-  line lost its `$n` and a reader who could not see the traveller still read it. The stored line
-  now goes out through `$t`, which expands nothing, and the default mist lines go through `act`,
-  which expands them and honours `can_see`.
-- `wecho` had been running `allpeace` after its warnings but not the `do_restore "all"` half,
-  which waited for the `restore` row. Both halves now run.
-- Character creation offered only the first seven classes and never the second tier, because
-  nothing carried a tier. It now follows `pcdata->tier`: an ordinary character picks from the
-  first half of the table and a rerolled one from the second, with the matching refusal wording.
-- `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
-invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
-while a ghost's did not.
-- `look <character>` never told the target they were being looked at. The pair of lines
-`show_char_to_char_1` opens with now lands, gated so a ghost's look goes unannounced.
-- The `[Exits: ...]` line that `look` appends when a player has the auto-exit flag ended without
-its line break, so the first object below it was printed on the same line.
-- The `mob_hit` multi-attack ladder ended the whole round when a rung missed, so a mobile
-  without second attack never reached the skill pick. A miss now ends the ladder only, which
-  is what the source's nested blocks do.
-- `practice` used a position test that treated a sleeping character as awake. It
-  now uses `IS_AWAKE`, which is resting or better, so a sleeping character is told
-  `In your dreams, or what?`.
-- `practice` floored the learning gain at one percent, which the C source does not
-  do; the gain is the source's unfloored `int_app[INT].learn / rating[class]`
-  again, so a wasted session is possible exactly as it is upstream.
-- `skills` wrote an extra break per level group instead of the single trailing
-  break `do_skills` produces, leaving a stray indented blank line after a level.
-- `Character.AddCarried` did not detach the object first, unlike
-  `Room.AddObject` and `GameObject.AddContent`, so a picked-up object stayed in
-  the room list as well as the inventory. Every move now unlinks before linking.
-- The survival pack and its supplies were not stamped with the level `do_pack`
-  sets on them, so the wear level check would have read the prototype instead.
-- Extracting a worn object now unequips it first, through `Character.Unwear`, because
-  `GameObject.Detach` unlinks it without freeing the slot. The source reaches the same call
-  through `obj_from_char`, and without it a burned-out torch stayed in the light slot.
-- `ItemTypes` had no `Portal` constant, so `ITEM_PORTAL` objects could not be named.
-- The keeper's refusals went to the keeper instead of the customer: the twit, sight, and
-  closed lines passed the mobile as the recipient of `SendToCharacter.WriteLine`. They now
-  go through `Shop.KeeperSays`, which anchors the line on the keeper and addresses the
-  player.
-- `follow` could not name the speaker. `RoomSearch.FindCharacter` deliberately skips the
-  searching character, so `follow <own name>` answered `They aren't here.` instead of stopping
-  the follow; the command now matches the speaker's own keywords first, as `get_char_room`
-  effectively does.
-- `order` never refused `delete`, `mob`, or `reroll`. `ArgumentReader.Word` returns the word it
-  reads and leaves the rest in its `out` parameter, so the second word has to be taken from the
-  return value; the refusals were unreachable and the follower ran the command.
-- `dirt`, `trip`, `gouge`, and `rescue` could not find the speaker by name, so their
-  self-target refusals were unreachable: `dirt <own name>` answered `They aren't here.` instead
-  of `Very funny.` The verbs that carry such a refusal now resolve the speaker before the room
-  search, which is what the C's `get_char_room` does.
-- Clan membership was lost on every relog. The save document had no column for `Clan`, so a
-  character set by `guild` came back clanless; `Clan`, `Clead`, and `Invited` are now persisted.
-- Equipping did not enforce an object's clan, class, or alignment requirement, so a clan relic
-  could be worn by anybody. `Character.CanUse` is the `equip_char` check, and the wear verb zaps
-  the piece off and drops it.
-- `who` refused a clan word as an invalid race or class. The bare word `clan` now lists clan
-  members and a clan name restricts the list to that clan.
-- A death buried `ITEM_INVENTORY` stock and put floating objects into the corpse. The stock is
-  now destroyed, an object in the float slot falls to the floor, and a floating one that also
-  carries `ITEM_ROT_DEATH` evaporates after scattering its contents.
-- A body part cut from a poisonous body was edible and harmless. It now carries the poison,
-  so eating it hurts.
-- A looted object kept the wear slot it was worn in, because `make_corpse` left the field set
-  the way the source does. It is cleared as the object leaves the body.
-- Stopping the server abandoned the saves it had just queued. `CharacterSaver`,
-  `CharacterDeleter`, and `BanStore` read their queue with the stopping token, so a halt that
-  snapshotted every attached player could exit having written none of them; the worker's remark
-  that a dropped snapshot is recoverable at the next save was true of every moment except that
-  one. All three queues now expose `Complete()` and a token-free `ReadAllAsync()`, and each
-  worker closes the queue and awaits its loop, so a stop writes everything that was already
-  queued.
-- A connection that dropped mid-session lost everything since the last autosave. The transport
-  detached the character as soon as the socket went away, which ROT 1.4 never does, and queued
-  no save, so a dead client's progress went with it and the objects it carried left the world
-  unreferenced. The endpoint now snapshots the character before the detach, which is the order
-  `quit` uses.
-- A character document from a newer build loaded as though it were current, because nothing read
-  the version it carried. A body this build does not understand is now refused whole, with the
-  stored row untouched so the build that wrote it can still load it, and a body with no version
-  is stepped forward from the oldest shape instead of being guessed at.
-- `cast 'restore mana'` cost ten to fifty mana instead of one, because the flat price `do_cast`
-  gives that one row was never ported. An immortal refilling now pays a single point, which is
-  what makes the spell worth casting at all.
-- Casting a skill rather than a spell answered `That spell is not available yet.`, which read as a
-  hole in the port. The source's own placeholder answers `That's not a spell!`, after spending the
-  mana, charging the lag, and running the concentration roll, so the skill is not free and is
-  still trained, and the message now says what happened.
-- `detect hidden` told the caster `Your eyes tingle.` like the other four detection spells, where
-  the source says `Your awareness improves.` for that one alone.
-- Wearing a piece the wearer may not use said the same `zapped` pair a kill uses to reveal a
-  misaligned object. It now says what `equip_char` says, `You are zapped by <item> and drop it.`
-  to the wearer and `drops it` to the room.
-- A container refilled in front of whoever stood in the area, on the age 15 and age 31 resets. The
-  `'O'` branch already froze object repopulation while players were present and the `'P'` branch
-  did not, so a sack could gain its contents back under a watching player.
-- A login came out in the wrong room. An immortal landed in the mortal temple, an evil character
-  landed in the good temple, and a character whose saved room no longer loads was dropped into
-  whichever room the world happened to hold first. The landing ladder now follows `nanny`: a new
-  character goes to the school, a returning one to the room it saved in, and only when the world
-  no longer holds that room does the ladder run, sending an immortal to the chat room (1200), an
-  evil character to the evil temple (3365), and everybody else to the temple (3001).
-- `asave` wrote into the read-only corpus. The area loader and the area saver shared two options,
-  both of which default to `ROT1_4Src/area`, so `asave world` by an immortal would have rewritten
-  all 62 shipped files and `asave list` would have rewritten `area.lst`. The saver has its own
-  keys now, `RotMud:AreasWriteDirectory` (default `data/areas`) and
-  `RotMud:AreasWriteListPath`, and refuses any resolved target inside the corpus with
-  `Area save refused: the area files are read-only.`, logged at error level. It also reaches the
-  live server for the first time: `GameCommandExecutor` never passed the saver into the command
-  context, so `asave` had always answered `Area files are not available here.` whatever the
-  configuration said.
-- Areas a builder saves live in the database now. `asave` writes the area text to
-  `area_documents` and the load order to `world_documents`, and boot lays those rows over the
-  corpus before the world is assembled, so an edit survives a restart without a file changing.
-  Nothing is written under `data/areas` any more and those two settings are gone. `alist` gained
-  a trailing `[Source]` column that says whether the live copy is the corpus file or the
-  database. Two defects surfaced on the way and are fixed: `asave <vnum>` never saved the area
-  it named (it wrote the listing and returned), and a saved listing repeated the five fixed
-  helper files, so every save and restart loaded them again and grew the area list.
-- The boards, the `bug`, `typo`, `dump`, and `shutdown` reports, and the immortal roster live in the
-  database. The six boards are rows in `notes`, the report lines are rows in `reports`, and the
-  roster is rows in `wizlist`, so one backup of `rotmud.db` is the whole game and nothing under
-  `data/boards` is written. A board or roster file from the C server is imported once, when its
-  table is empty, and that directory is never read or written again.
-- The boot is one named two-phase sequence. `WorldBoot` reads only immutable files first (the
-  corpus, the licence help file, the songs) and then only the database (stored area documents, the
-  saved area order, the boards, reports, and roster), and logs one line per phase. A corpus
-  directory that is missing now aborts the boot with a message naming `RotMud:AreasDirectory`
-  instead of starting a half-empty world.
-- A read-only corpus is now a tested promise rather than an intention. `ReadOnlyCorpusTests` copies
-  the corpus, the licence file, and a legacy roster into a temporary root, removes write permission
-  from every file and directory in it, and runs a whole builder session against that copy: an
-  `asave world`, a posted note, a `bug`, a `wizlist add`, and a quit. Every change has to be a row
-  in the database afterwards and every corpus file has to hash as it did before, so a future store
-  that writes a file fails in the suite instead of on a builder's disk.
-- `RotMud:LicensingHelpPath` names the licence help file phase one reads, so an image or a probe
-  can ship its own copy of `content/licensing.are` instead of the repository's. The default is the
-  path the server always used.
-- `FileSystemWriteAuditTests` scans every `.cs` file under `src/` and fails unless the only ones
-  naming a write API are the log sink and `SqliteDatabase`, which creates the directory its own file
-  lives in. It is the static half of the one-writable-path rule: `ReadOnlyCorpusTests` proves the
-  paths a session reaches, and this proves the ones it does not.
-- The database schema is versioned scripts rather than a C# string. A brand new database is an
-  empty file, and the boot replays `migrations/<NNNN>_<name>/{up,down}.sql` in numeric order,
-  recording each version in a `schema_migrations` ledger with the SHA-256 of the statement that ran
-  and mirroring the newest version into `PRAGMA user_version`. `SqliteDatabase` holds no DDL at
-  all, `RotMud:MigrationsDirectory` names the directory (read only, baked into the image), and a
-  database that predates the ledger is credited with version 1 by replaying the baseline, which is
-  idempotent on purpose.
-- The migration runner refuses rather than repairs. A checksum that no longer matches means an
-  applied script was edited, so the boot stops and says both hashes; a ledger that is not a prefix
-  of the scripts means the file was migrated by a newer build, so the boot stops and says which
-  version it found. Each script runs in one `BEGIN IMMEDIATE` transaction with its ledger row
-  inside it, so a statement that fails rolls the whole version back and leaves the file where it
-  was.
-- `migrations/README.md` documents the format: both files required, numeric ordering, one concern
-  per version, never edit an applied script, and how to get a fresh database in one command.
-- A database that predates the ledger is adopted only on proof of its shape. `SchemaShape` compares
-  the live `sqlite_master` objects and `PRAGMA table_info` columns against the first script, applied
-  to a scratch database in memory, so a matching file is credited with version 1 without running any
-  DDL, and a file that is nearly right is refused with the missing or extra object named. The
-  comparison is structural because SQLite stores statement text verbatim and the retired C# constant
-  indented every statement by eight spaces; a refusal writes nothing, not even the ledger table.
-- Content is a version too. `--migrate dump --table T` is the exporter, a snapshot is its output
-  verbatim with a `down.sql` that deletes the same keys, and the ledger is the only thing that makes
-  it idempotent, so a second application fails on the primary key rather than duplicating a row. The
-  runbook carries the recipe, `migrations/README.md` carries the rules, and the snapshot round trip
-  is a test: export two tables from one file, rebuild them in another, compare every row, revert, and
-  check that a row added afterwards survives.
-- A snapshot that carries roster entries stands the legacy `data/boards` import down, which is how a
-  database that predates the snapshots converges with one rule instead of two: the import only runs
-  when its table is empty, and a seeded table is not.
-- The ledger has an operator surface. `--migrate status` prints every version with its `applied_at`
-  or `pending`, `up [--to N]` rolls forward, `down --to N` runs the `down.sql` files in reverse one
-  transaction at a time, and `dump --table T` prints a table as `INSERT` statements so a snapshot
-  can be committed. `--dry-run` prints the plan and touches nothing, everything after the switch
-  belongs to the verb, and each refusal names its reason: an edited script, a ledger from a newer
-  build, or a target below the baseline without `--force`.
-- A restart can only ever move the schema forward. Rolling back is an explicit verb, so an
-  unplanned restart cannot delete a row, and the runbook asks for a backup before a downgrade
-  because the baseline's `down.sql` is the one that drops every table.
-
-### Changed
-
-- The file log sink is off unless an operator asks for it. The terminal was never the only sink, so
-  an image that mounted only the database still wrote `logs/rotmud.log` under its content root.
-  `Logging:File:Enabled` now defaults to `false`, in `FileLogOptions` and in `appsettings.json`, and
-  the process writes exactly one path: the SQLite database with its `-wal` and `-shm` files. The
-  sink is still there for a console session that wants the record after the terminal has scrolled:
-  set `Logging:File:Enabled=true`, and a container points `Logging:File:Path` at a mounted volume.
-  Nothing else about it changed, including the level floor and the flush on every line.
-
-### Security
-
-- The loopback C# session is no longer open to any local process. Reaching the port is not
-  enough: a staff account password is required, the same password the game checks. A wrong
-  password, an unused name, a mortal, a document this build cannot read, and a staff character
-  who is not in play all answer with the same `Login refused.` line, so the prompt cannot be used
-  to enumerate accounts or to find out who is staff. Attempts are capped at three per connection
-  with a thirty-second timeout, and a refusal is logged with the peer, the name, and the attempt
-  number, never with the password.
-
-### Changed
-
-- The reference set describes the shipped engine again. Every page in `docs/` now opens with a
-  status line naming what it covers and the date it was checked, and the seven stale "Phase N"
-  status paragraphs are gone: `README.md`, `docs/architecture/overview.md`,
-  `docs/operations/runbook.md`, `docs/protocol/websocket.md`, `docs/development/testing.md`,
-  `docs/systems/engine-mechanics.md`, and `docs/reference/commands.md`. The runbook no longer
-  calls the browser client a placeholder, and `docs/persistence/save-path.md` no longer says the
-  object system is unimplemented or that creation has no skill, group, or equipment handouts.
-- Contradictions that survived several audits are resolved. `docs/architecture/security.md` now
-  states the real rule, that an unused name starts creation and answers `New character.`, instead
-  of claiming no account existence is revealed. `docs/GLOSSARY.md` defines link-dead as a ROT
-  behaviour the port does not have. `docs/systems/progression.md` no longer says race multipliers
-  and bonus groups are missing, and says the maxima alone are raised on a level rather than both
-  maxima and current values. `CONTRIBUTING.md` gives `PULSE_TICK` as 240.
-- Closed deferrals are removed rather than left as noise. The per-verb notes in
-  `docs/reference/commands.md` describe the implemented social reply, the clan column, the score
-  tail, the pit refusal, the bribe trigger, the wield skill line, the two-handed ladder, the
-  murder yell, `cast 'transport'`, the forget list, the tell hold, and the pet lifecycle, and the
-  "Deferred in combat" block in `docs/systems/engine-mechanics.md` is gone because every item in
-  it shipped.
-- `docs/quickstart.md` is new: build, run, connect, log in, play, and open the REPL, with
-  transcripts copied from a real session on 2026-11-04. `docs/development/documentation.md` is
-  new: the status-line rule, the show-then-tell rule, the punctuation rule, and the pre-commit
-  checklist. `docs/README.md` indexes both and its status taxonomy now matches what pages
-  actually carry.
-- The engine page is splitting by subsystem, because 1,938 lines in one file is not a
-  reference. The first two pages are out: `docs/systems/vitals-and-position.md` covers the
-  vitals, the stun counter, `update_pos`, the position and door verbs, containers, food and
-  drink, `pick`, and the exit walk, and `docs/systems/combat.md` covers the violence round, the
-  damage ladder, the eleven skills, the attack rules, death, corpses, and money. Both carry
-  their own status line and a related-links block, and `engine-mechanics.md` keeps a contents
-  table and a pointer where the moved text used to be.
-- Three more pages split out of the same file: `docs/systems/regeneration.md` (the hit, mana,
-  and movement formulas, the four condition counters, the light timer, the idle timer, and the
-  void), `docs/systems/movement.md` (sector costs, the flight and haste modifiers, gates walked
-  as exits, and the drifting chain), and `docs/systems/equipment.md` (what wearing a piece does,
-  the prototype and instance affect lists, the two-handed ladder, and item decay). One stale
-  sentence went with them: the regeneration section pointed "below" at a section that is not on
-  the same page any more, so it names `SkillImprove` and links progression instead.
-- `docs/systems/affects-and-spells.md` takes the largest block, 410 lines: the six affect
-  operations, the tick that ages an affect and runs the plague chain, casting order, the
-  offensive family, the weapon procs, the three shields, the clerical tail, the travel spells,
-  the affect tail, both enchantments, `empower`, the three pet spells, the pet lifecycle, the
-  five breath weapons, and `identify`. Two contradictions died on the way: the procs section
-  said the acid and poison effects were unported when the breath weapons use them, and the
-  spell table said `transport` is unreachable from `cast` when the casting verb implements it.
-- Two more pages leave the engine file: `docs/systems/communication.md` (channel gating, the
-  three spoken ranges, tells and their buffer, the follow and group links, and the clan table)
-  and `docs/systems/economy.md` (the three currency tiers, the carry weight they cost, and the
-  shop price ladder with its level gate). `engine-mechanics.md` now holds the entity graph, time
-  and resets, and the stealth grab bag.
-- `docs/systems/world-and-time.md` takes the entity graph, the game clock with the barometer
-  walk and the sky thresholds, the player clock and what a save stores of it, the tick order
-  and the noon rollover, the area age ladder, the reset letters, room darkness, the mobile
-  phase, all 25 special procedures, and the jukebox and its music phase. `mock` and the voodoo
-  dolls went to `docs/systems/combat.md` instead, because both read the fight rules.
-  `engine-mechanics.md` now holds only the stealth grab bag and the invariants.
-- `docs/systems/combat.md` gained two sections: `mock`, which reports a swing without applying
-  it, and the voodoo dolls with their pin, trip, and throw actions and the cooldown shield they
-  share with `protection voodoo`.
-- The stealth grab bag is gone, distributed to the pages that own each rule. `engine-mechanics.md`
-  is now a 42 line hub that lists the twelve engine manuals and keeps the cross-cutting
-  invariants. New pages: `docs/systems/play-and-display.md` (command-line rewriting, colour,
-  emotes, the six boards, and the act_info display layer) and `docs/operations/staff-tools.md`
-  (command dumps, staff travel, the connection directory, wiznet, logging and snooping, switching
-  bodies, `stat` and its dumps, the pager, and the password exchange). Stealth, theft, and
-  off-hand weapons joined `combat.md`; tracking and recall joined `movement.md`; training and
-  the group table joined `progression.md`; the service counters joined `economy.md`.
-- `docs/reference/command-catalogue.md` is new: what the twenty most-used verbs need and what they
-  refuse, one table per family, with a real session at the top. It also explains why `hi` answers
-  `Kill whom?`: the `hit` row precedes `hide` and shares the `kill` handler, so the prefix lands
-  there. `commands.md` points at it and keeps the machinery. The session now also covers `put`,
-  `get from`, `drop`, `kill`, and `flee`, which shows a real round of combat and the two lines an
-escape prints.
-- The reference set is guarded by tests now. `DocumentationTests` fails when a relative Markdown
-  link points at a file that does not exist, when any document uses an em or en dash, when a
-  page under `docs/` does not open with a `**Status:**` line, or when a page under `docs/` is not
-  reachable from `docs/README.md`. The 2026-11-04 pass fixed all four by hand, so the test is
-  what keeps the next drift from landing silently.
-
-## [0.1.0] - 2026-10-25
-
-Initial build of the engine, recorded in one release because no public version
-has been cut yet: repository baseline, area ingestion, the domain model and
-deterministic loop, the WebSocket transport, and the ordered command
-dispatcher.
-
-### Added
-
 - `WhoCommand`, the `do_who` port: the immortal and mortal sections, the level
   badge, the race and class columns with the tier colouring, the `(Wizi)`,
   `(Incog)`, `[AFK]`, and `(TWIT)` flags, filters for two level bounds, a class, a
@@ -1859,6 +1312,289 @@ dispatcher.
 
 ### Changed
 
+- The client remembers the last 500 commands instead of the last 50, so a long evening of play no
+  longer pushes the start of it off the end of the Up-arrow list. Nothing else about recall
+  changed: a duplicate is still stored, a masked line is still never stored, and the list is still
+  per browser tab rather than per character.
+- The client stops retrying after three attempts instead of backing off to fifteen seconds and
+  beyond. An outage now costs 1, 2, then 4 seconds and ends with `gave up after 3 retries`, so a
+  server that is down for the evening no longer keeps a dead tab awake, and a successful open
+  resets the ladder for the next one.
+- `oedit` speaks each item type's own value vocabulary. The five `v0` to `v4` rows take and print
+  words rather than five bare numbers, so a light reads its hours, a wand its charges and spell, a
+  weapon its class and dice and damage type, a container its capacity and key, a drink its liquid,
+  and money its gold; a row the type does not use, and a bare row, answer the type's help entry the
+  way the source does.
+- The REPL guide is a reference and a cookbook now, not only a contract. It lists every name a
+  submission can reach (the four ambient globals, the imports that are already there, and
+  `MudWorld`, `Character`, `Room`, `Exit`, `GameObject`, the area and prototype records, every flag
+  vector, and the constant tables), says what is deliberately out of reach and what to do instead,
+  and then walks through repairs for characters, mobiles, rooms, and areas in the order an operator
+  meets them. Both the `admin` account and an immortal character appear in the examples, and every
+  code block in the document was run against a live server holding the full corpus.
+- Every line the OLC editors print is English. RoT 1.4 inherited a dozen Spanish messages from
+  the projects it grew out of, so a builder who mistyped a vnum read `Vnum no existe.`, and
+  `version` ended on two Spanish credit lines. They are translated, including the credit block,
+  with every name, address, date, and version number left exactly as it was.
+- Group names are matched by prefix, as the source's `group_lookup` does, so `gain weaponsm`,
+  `groups weaponsm`, and `class weaponsm` now reach the group the full name would. A name that
+  matches nothing still refuses.
+- `help` pages its entry instead of writing it in one go, which is what `do_help` has always done
+  in the source. A session that is waiting for a password now gets no game prompt, so the masked
+  prompt is the only thing on the line the player is answering.
+- The ban list is stored in the `bans` table of the character database instead of `ban.txt`. The
+  in-memory snapshot and the queued write are unchanged, only the medium is, and the schema is now
+  at version 2. A server upgrading across this keeps its characters but must re-enter its bans,
+  because nothing imports the old file.
+- `global.json` now pins the `10.0.100` SDK floor with `rollForward: latestFeature` instead of
+  exact `10.0.400`, so a machine without that feature band can still build. The version was
+  bumped at HEAD to `10.0.400`, which no machine here has, so every `dotnet build` failed
+  before compiling anything.
+- `Fight` gained `IsSafeSpell`, the silent `is_safe_spell` port an area spell asks about every
+occupant of a room. It decides the creatures a spell may not touch without telling anybody
+why, so `earthquake` and `chain lightning` can consult it per victim.
+- `change sex` draws its new sex once and steps to a neighbour when the draw matches the sex the
+victim already has, rather than redrawing as the source does. The source's loop cannot end for a
+generator that keeps answering the same value.
+- `say` no longer assembles its two lines piecewise: `Act`'s new `$t`/`$T` slot speaks the
+  line, and the same slot carries every channel message.
+- The tick handler covers the whole of `char_update`, so it is named for it: `AffectHandler`
+  became `CharUpdateHandler`, `CharUpdate.Tick` replaced `AffectPulse.Tick`, and
+  `AffectPulse` keeps only the per-character affect steps that `CharUpdate` drives in the
+  source's order.
+- `CharUpdateHandler` became `TickHandler`, which runs `CharUpdate.Tick` and then
+  `ObjUpdate.Tick`, so `char_update` and `obj_update` keep the source's ordering in one pass
+  over the world.
+- `MudWorld.Sunlight` is now the sun phase on `MudWorld.Weather` rather than a second
+  writable copy, and the tick runs `weather_update` before `char_update` and `obj_update`.
+  The world starts at six in the morning on the first day of the first year instead of
+  seeding from the host clock, so a restart never moves the date or the sun phase.
+- `AdvanceCommand` builds its gain line through `LevelUps.GainLine` instead of a private copy
+  of the format, so the immortal path and the ordinary one cannot drift apart.
+- `cast` now trains the spell through `SkillImprove` on both the lost-concentration roll and
+  the completed cast, which `do_cast` has always done.
+- The tick's plague, poison, and incapacitated branches are one `else if` chain again, as in
+  the source, so a character carrying both ailments only suffers the plague.
+- `CommandContext` carries a gameplay generator, defaulting to `Random.Shared`,
+  because combat is the first verb family that rolls. `CommandTable` routes
+  `kill`, `murder`, `murde`, `flee`, `wimpy`, `consider`, `cast`, `affects`, `give`,
+  `split`, and `sacrifice` to their handlers instead of reporting them as unported.
+- The table generator now reads the whole `skill_table` row: target, minimum mana,
+  beats, `msg_off`, and `msg_obj` in addition to the columns it already had. The
+  `cancellation` row lost a comma in the C source, so the parser concatenates adjacent
+  string literals the way C does.
+- `LevelUp.Apply` adds the `wis_app` practices and one training session per level,
+  which is what `advance_level` does and what the gain message reports.
+- The skill, number, and column formatting the verbs need now lives in one
+  `VerbText` helper instead of a private copy inside each command, and the room
+  trainer scan is `RoomSearch.HasMobileWithAct` rather than a helper on
+  `PracticeCommand`. `SkillTable.FindSpell` takes the character instead of a
+  learned-percentage callback, and `AttributeTables` owns both the `int_app` and
+  `wis_app` columns.
+- The pulse handlers take a `Random` in the constructor (`Random.Shared` in
+  production) instead of reaching for a shared generator, so a handler that rolls
+  one time in eight can be tested with a scripted sequence. `Area.Age` now starts
+  at 15, matching `load_area`, which means the first area pulse populates the
+  world instead of waiting out the age guard.
+- `LoginFlow` is split into three partials: the password states, the creation
+  states, and a new `LoginFlow.Play.cs` that owns entry, `check_playing`, and the
+  takeover. One `ReturnToNamePrompt` helper now serves the rejected password, the
+  abandoned creation, and the `N` answer to the takeover question. The flow also
+  keeps the loaded document on the session while it asks the takeover question,
+  and gives a newly created character the survival pack, the maps, and the
+  `NEWBIE INFO` help before the first prompt.
+- `CharacterSaveWorker`, `CharacterDeleteWorker`, and `BanSaveWorker` implement `IHostedService`
+  instead of deriving from `BackgroundService`, because the base class's stop is a race rather
+  than a wait: `StopAsync` can return before `ExecuteAsync` ends, and its start is deferred. Each
+  worker now creates its loop with `Task.Run`, keeps the task, and awaits it after closing its
+  queue. `HostOptions.ShutdownTimeout` is 30 seconds so a full queue has room to finish.
+- `ServerOptions` is a singleton resolved from `IConfiguration` after the host is built, instead
+  of being bound by `Program` on the line after `CreateBuilder`. Configuration sources a test
+  host adds are merged during `Build`, so the eager copy silently ignored every override,
+  including the ones the probe fixtures set.
+- `CharacterSaveData.Version` is now read. `SaveDataMigrator` refuses a document from a newer
+  build, returns a current one as it stands, and walks an older one through an ordered step table
+  before `ApplyTo`. A refused document ends the login as `LoginOutcome.Incompatible`, which is a
+  refusal with its own line and a 4003 close rather than the generic wrong-password answer, and
+  the authenticator logs the stored and current versions with it.
+- The roadmap was audited past the command table. A diff of the C files that own no command row
+  against the port found nine gameplay behaviours that no milestone owned, all of them on a pulse,
+  a save, or a login rather than in a verb, and two more hidden inside the MobProg phase:
+  aggressive mobiles and combat assists, the `char_update` lifecycle tail (NPC decay, wander-home,
+  the void timer, autoquit), the `ACT_PET` lifecycle and pet persistence, the follower drag in
+  `move_char` and `do_enter`, `randomize_entrances` and the chain gate, the tick and noon
+  housekeeping, the `on_quest` readers and the `who` columns, the player clock (`played`, age,
+  `last_level`), the remaining `wiznet` lines with `mstat`'s kill counter and `string spec`, the 31
+  mob statements with `do_mob` and `mpedit`, and the seven MobProg triggers. They are scheduled as
+  milestones 2.75 to 2.83 and 5.7 to 5.8 in `ROADMAP.md`. Five C functions were confirmed dead and
+  stay unported on purpose.
+- The dated development log moved out of `ROADMAP.md` and into this file, under `## Development
+  log`. `ROADMAP.md` now records only the plan, so the same work is no longer maintained in two
+  places.
+- The commit step has a rule of its own. `.github/copilot-instructions.md` section 12 fixes the
+  order of a finished change: clean build and passing tests, then updated `ROADMAP.md` and
+  `CHANGELOG.md`, then a Conventional Commit message. It forbids staging, committing, pushing, and
+  rebasing on the user's behalf, and restates the subject, body, and footer rules the project
+  already follows.
+- The roadmap was audited a third time, this time by reading the port instead of the C. Every
+  `<remarks>` block that still says "Deferred" was checked against the milestone it names, and four
+  clusters name a blocker that has since been built: the strength and dexterity columns of the
+  attack, damage, and armour macros; the sneak roll and the clan and owner clauses in the three
+  visibility predicates; five loose ends in `save`, `wear`, `affect_modify`, `equip_char`, and
+  regeneration; and the whole display layer that `look`, `inventory`, `equipment`, `who`, and
+  `score` share. A fifth gap came from diffing the prompt writer against `bust_a_prompt`: seven of
+  its eighteen tokens are missing. They are scheduled as milestones 2.84 to 2.87 and 3.7.
+- The roadmap was audited a fourth time, with the two save documents and the `nanny` creation path
+  as its spine. Three character fields `fwrite_char` writes are never stored (`Cnd`, `Save`, and
+  `Wimp`), the whole instance half of an object is never stored (keywords, descriptions, extra
+  descriptions, affects, per-instance flags, clan, class, condition), no race receives the bonus
+  group its `pc_race_table` row grants, and the creation customization menu was never built. They
+  are scheduled as milestones 2.88 to 2.90 and 6.9 to 6.10.
+
+This release no longer reads `RotMud:StartRoomVnum`. Where a login lands is the source's landing
+ladder now, so the key only decides which room the transient `admin` character joins in for the
+REPL and `AllowAnyLogin`, and `LoginOptions.StartRoomVnum` is gone.
+
+- Logins read the character store in Development too. `appsettings.Development.json` used to set
+  `RotMud:AllowAnyLogin` to `true`, so every local login was a transient character that no save
+  could write, and a stored character could not be played locally at all. The setting is now
+  `false` in every environment. Set `RotMud__AllowAnyLogin=true` when you want a credential-free
+  transport session; the account it builds is still transient and never saved.
+- The file log sink is off unless an operator asks for it. The terminal was never the only sink, so
+  an image that mounted only the database still wrote `logs/rotmud.log` under its content root.
+  `Logging:File:Enabled` now defaults to `false`, in `FileLogOptions` and in `appsettings.json`, and
+  the process writes exactly one path: the SQLite database with its `-wal` and `-shm` files. The
+  sink is still there for a console session that wants the record after the terminal has scrolled:
+  set `Logging:File:Enabled=true`, and a container points `Logging:File:Path` at a mounted volume.
+  Nothing else about it changed, including the level floor and the flush on every line.
+- The reference set describes the shipped engine again. Every page in `docs/` now opens with a
+  status line naming what it covers and the date it was checked, and the seven stale "Phase N"
+  status paragraphs are gone: `README.md`, `docs/architecture/overview.md`,
+  `docs/operations/runbook.md`, `docs/protocol/websocket.md`, `docs/development/testing.md`,
+  `docs/systems/engine-mechanics.md`, and `docs/reference/commands.md`. The runbook no longer
+  calls the browser client a placeholder, and `docs/persistence/save-path.md` no longer says the
+  object system is unimplemented or that creation has no skill, group, or equipment handouts.
+- Contradictions that survived several audits are resolved. `docs/architecture/security.md` now
+  states the real rule, that an unused name starts creation and answers `New character.`, instead
+  of claiming no account existence is revealed. `docs/GLOSSARY.md` defines link-dead as a ROT
+  behaviour the port does not have. `docs/systems/progression.md` no longer says race multipliers
+  and bonus groups are missing, and says the maxima alone are raised on a level rather than both
+  maxima and current values. `CONTRIBUTING.md` gives `PULSE_TICK` as 240.
+- Closed deferrals are removed rather than left as noise. The per-verb notes in
+  `docs/reference/commands.md` describe the implemented social reply, the clan column, the score
+  tail, the pit refusal, the bribe trigger, the wield skill line, the two-handed ladder, the
+  murder yell, `cast 'transport'`, the forget list, the tell hold, and the pet lifecycle, and the
+  "Deferred in combat" block in `docs/systems/engine-mechanics.md` is gone because every item in
+  it shipped.
+- `docs/quickstart.md` is new: build, run, connect, log in, play, and open the REPL, with
+  transcripts copied from a real session on 2026-11-04. `docs/development/documentation.md` is
+  new: the status-line rule, the show-then-tell rule, the punctuation rule, and the pre-commit
+  checklist. `docs/README.md` indexes both and its status taxonomy now matches what pages
+  actually carry.
+- The engine page is splitting by subsystem, because 1,938 lines in one file is not a
+  reference. The first two pages are out: `docs/systems/vitals-and-position.md` covers the
+  vitals, the stun counter, `update_pos`, the position and door verbs, containers, food and
+  drink, `pick`, and the exit walk, and `docs/systems/combat.md` covers the violence round, the
+  damage ladder, the eleven skills, the attack rules, death, corpses, and money. Both carry
+  their own status line and a related-links block, and `engine-mechanics.md` keeps a contents
+  table and a pointer where the moved text used to be.
+- Three more pages split out of the same file: `docs/systems/regeneration.md` (the hit, mana,
+  and movement formulas, the four condition counters, the light timer, the idle timer, and the
+  void), `docs/systems/movement.md` (sector costs, the flight and haste modifiers, gates walked
+  as exits, and the drifting chain), and `docs/systems/equipment.md` (what wearing a piece does,
+  the prototype and instance affect lists, the two-handed ladder, and item decay). One stale
+  sentence went with them: the regeneration section pointed "below" at a section that is not on
+  the same page any more, so it names `SkillImprove` and links progression instead.
+- `docs/systems/affects-and-spells.md` takes the largest block, 410 lines: the six affect
+  operations, the tick that ages an affect and runs the plague chain, casting order, the
+  offensive family, the weapon procs, the three shields, the clerical tail, the travel spells,
+  the affect tail, both enchantments, `empower`, the three pet spells, the pet lifecycle, the
+  five breath weapons, and `identify`. Two contradictions died on the way: the procs section
+  said the acid and poison effects were unported when the breath weapons use them, and the
+  spell table said `transport` is unreachable from `cast` when the casting verb implements it.
+- Two more pages leave the engine file: `docs/systems/communication.md` (channel gating, the
+  three spoken ranges, tells and their buffer, the follow and group links, and the clan table)
+  and `docs/systems/economy.md` (the three currency tiers, the carry weight they cost, and the
+  shop price ladder with its level gate). `engine-mechanics.md` now holds the entity graph, time
+  and resets, and the stealth grab bag.
+- `docs/systems/world-and-time.md` takes the entity graph, the game clock with the barometer
+  walk and the sky thresholds, the player clock and what a save stores of it, the tick order
+  and the noon rollover, the area age ladder, the reset letters, room darkness, the mobile
+  phase, all 25 special procedures, and the jukebox and its music phase. `mock` and the voodoo
+  dolls went to `docs/systems/combat.md` instead, because both read the fight rules.
+  `engine-mechanics.md` now holds only the stealth grab bag and the invariants.
+- `docs/systems/combat.md` gained two sections: `mock`, which reports a swing without applying
+  it, and the voodoo dolls with their pin, trip, and throw actions and the cooldown shield they
+  share with `protection voodoo`.
+- The stealth grab bag is gone, distributed to the pages that own each rule. `engine-mechanics.md`
+  is now a 42 line hub that lists the twelve engine manuals and keeps the cross-cutting
+  invariants. New pages: `docs/systems/play-and-display.md` (command-line rewriting, colour,
+  emotes, the six boards, and the act_info display layer) and `docs/operations/staff-tools.md`
+  (command dumps, staff travel, the connection directory, wiznet, logging and snooping, switching
+  bodies, `stat` and its dumps, the pager, and the password exchange). Stealth, theft, and
+  off-hand weapons joined `combat.md`; tracking and recall joined `movement.md`; training and
+  the group table joined `progression.md`; the service counters joined `economy.md`.
+- `docs/reference/command-catalogue.md` is new: what the twenty most-used verbs need and what they
+  refuse, one table per family, with a real session at the top. It also explains why `hi` answers
+  `Kill whom?`: the `hit` row precedes `hide` and shares the `kill` handler, so the prefix lands
+  there. `commands.md` points at it and keeps the machinery. The session now also covers `put`,
+  `get from`, `drop`, `kill`, and `flee`, which shows a real round of combat and the two lines an
+escape prints.
+- The reference set is guarded by tests now. `DocumentationTests` fails when a relative Markdown
+  link points at a file that does not exist, when any document uses an em or en dash, when a
+  page under `docs/` does not open with a `**Status:**` line, or when a page under `docs/` is not
+  reachable from `docs/README.md`. The 2026-11-04 pass fixed all four by hand, so the test is
+  what keeps the next drift from landing silently.
+- `docs/reference/commands.md` is the dispatch machinery alone now: the pipeline, the four gates,
+  the matching rules, the position table, the social fallback, logging, and the ordering examples.
+  It falls from 865 lines to 295. The per-verb porting notes moved to
+  `docs/reference/command-implementations.md`, 649 lines grouped by what a player is doing
+  (sessions and records, looking and lists, objects, combat and skills, magic, movement and
+  travel, communication, shops and progression, notes and boards, staff tools) rather than by
+  table position. The three pages now divide cleanly: the catalogue says what a verb needs, the
+  dispatch page says how the word found the row, and the new page says what the handler does.
+  Two duplicated paragraphs did not survive the move: `who` printed its filter list twice, and
+  `give` had a second bullet for the money changer branch. The spell roster that sat inside the
+  `cast` note now points at `docs/systems/affects-and-spells.md`, which lists the same spells by
+  family and explains what each one does.
+- The REPL guide is three pages now. `docs/scripting/repl-guide.md` keeps the contract: what the
+  REPL is for, connecting and signing in, the wire protocol and the framing rule, the session
+  model, the four ambient globals, `eval`, the safety rules, troubleshooting, and the test that
+  pins it. It falls from 1,326 lines to 490. `docs/scripting/repl-api.md` holds everything a
+  submission can name, 270 lines: the imports already there, the members of `MudWorld`,
+  `Character`, `Room`, `Exit`, `GameObject`, `Area`, `MobileData`, and `ObjectData`, the eleven
+  flag vectors with the packed `Act` field explained, the constant tables, the helpers, and the
+  table of what is out of reach. `docs/scripting/repl-cookbook.md` holds the recipes, 617 lines,
+  unchanged and still paste-ready, ordered as bearings, character, mobile, room, area, and
+  audits. Each page now opens with a one-line table of what the other two hold, and the eighteen
+  "see section N" references became links, because a section number repeated across three files
+  is a claim nobody can check.
+- `docs/development/testing.md` is the rules and the commands now, 169 lines instead of 787. The
+  prose inventory of what every test class pins moved to `docs/development/test-inventory.md`,
+  which is organised under sixteen layer headings so a class can be found without reading the
+  whole page: commands and licensing, persistence, session end, creation and progression,
+  objects, positions and doors, player verbs, staff tools, notes, reset and combat, affects and
+  spells, objects in the world, communication and clans, configuration and clocks, parties and
+  gates, announcements, procs and music, and the read path and pager. The wording is unchanged,
+  because each paragraph is the coverage record for cases that already exist and a rewrite could
+  quietly drop one.
+- `docs/persistence/schema.md` is the database contract now, 457 lines instead of 618. The JSON
+  body moved to `docs/persistence/save-document.md`, and with it a sample that is a real stored
+  row rather than the older shape the page had been telling readers not to copy. Two claims in
+  that section were wrong and are fixed: flag vectors are written as JSON numbers, not decimal
+  strings, so a JavaScript consumer loses precision above 2^53 where `PLR_LONER` lives, and
+  `channelColours` is base64 because it is a `byte[]`.
+- `docs/operations/runbook.md` is the operational guide it says it is, 349 lines instead of 474.
+  The migration chapter became `docs/operations/migrations.md`, which carries the six `--migrate`
+  verbs, the situation table, the snapshot workflow, the refusals, release verification, and the
+  container rules. The list of refusals had been split in two by a paragraph about `status`, which
+  left four bullets rendering as a second list that belonged to nothing; the paragraph now follows
+  the whole list.
+- `ROADMAP.md` has one ledger that tells the truth. It used to read `294 of 306` in its prose and
+  `302 of 306` in its table, list seven unbound rows and then total them as four, which is three
+  numbers and no fact. The table now says what is counted: all 306 source rows bound, 308 entries
+  because `eval` and `remort` are port additions, no null handler anywhere, and 0.9 as the only
+  open milestone. It also names the three commands that check it.
 - The login banner now names the DikuMud authors and states that the game is
   based on RoT 1.4 and ROM 2.4, as both licences require, and points players at
   `credits`. Do not trim it when rebranding.
@@ -1958,6 +1694,11 @@ dispatcher.
 - Folded the remaining ROT 1.4 fidelity details into
   `.github/copilot-instructions.md`: area records, vitals, currency, and stun
   tick rules, and the prompt and ANSI extras.
+- This file is one version with one block per category. It used to open with `## [Unreleased]`
+  holding three `### Changed` blocks and two `### Fixed` blocks, followed by a second
+  `## [0.1.0] - 2026-10-25` section that repeated the same categories. Everything now sits under
+  `## [0.1.0]`, undated until the version ships, with a single Added, Changed, Fixed, and Security
+  block above the dated development log. No entry was rewritten or dropped in the move.
 
 ### Fixed
 
@@ -2024,6 +1765,300 @@ dispatcher.
 - Documented `#SOCIALS` records, `#SPECIALS` comments, the `#HELPS` terminator,
   and the `fix_exits` `ROOM_NO_MOB` fixup.
 - Clarified the damage clamp conditions in the engine mechanics reference.
+- `second` now selects an unworn carried weapon, so two weapons that share keywords no longer
+  move the wielded primary into the off-hand. The lookup is the `get_obj_carry` scan
+  (`handler.c:2332`), which skips equipped items and accepts the `2.<keyword>` form.
+- `get all` from a donation pit is refused for anybody below immortal, as the source refuses it
+  at `act_obj.c:398`. The port had every other `get` refusal and no pit test, so a mortal could
+  empty a pit in one command. `get <item> <pit>` still works, since only the bulk form is the
+  one the original says no to.
+- The MobProg trigger tests no longer flip a coin. They ran each command through a context with no
+  generator, so `context.Generator` was `Random.Shared`, and the percentage triggers are the one
+  place where that decides an outcome: `number_percent` answers 1 to 100 and `mp_percent_trigger`
+  fires only when the roll is below the phrase, so a binding whose phrase is 100 misses one run in
+  a hundred, which is exactly what the source does and exactly why the test class saw an
+  intermittent failure. `CommandFixtures.Run` now takes the generator, the test scene scripts it to
+  a roll of 1, `Scene.Build` asserts the program compiled so a build failure cannot read as a
+  behaviour one, and a new case pins the real edge by rolling 100 against a phrase of 100 and 99
+  against the same phrase.
+- A light source travels with you. The room's light count was only maintained when a light was
+  worn or removed, so a torch lit in one room left a phantom count behind and the next outdoor
+  room still read as pitch black at dusk. Moving now gives the old room its count back and adds it
+  to the new one, which is what `char_from_room` and `char_to_room` do, so the school banner lights
+  the forest west of Midgaard.
+- Ctrl+C stops the server in about a second and exits cleanly. A live WebSocket is an in-flight
+  Kestrel request for the life of the connection, and nothing closed one during a stop, so the
+  host sat in Kestrel's graceful wait until the 30-second shutdown timeout expired. The
+  persistence workers stop after Kestrel, so they were handed an already-cancelled token and
+  their drain threw out of `StopAsync`: a normal shutdown ended in an unhandled
+  `AggregateException` and exit code 134. Live sessions are now asked to close with 1001 as soon
+  as the host begins stopping, and a drain that loses the race with the timeout logs what is
+  still queued instead of faulting the stop. The pulse loop also runs one last drain of queued
+  world actions, so a closing socket's farewell snapshot is not stranded.
+- A body part cut from something inedible stays trash. The death cry reclassifies the part in
+  memory and the save document carried no per-instance item type, so at the next login the part
+  came back as the food it was cut from, and a player could keep eating something the game had
+  already decided was refuse. The document carries the type now, the way `fwrite_obj` writes
+  `Ityp`, and a piece that has not diverged restores its prototype's type.
+- An object can be loaded into a mobile from the room editor. `edit room`'s `oreset` handled the
+  floor and a container and answered `Loading into a mobile is not available yet.` for the third
+  branch, a line RoT 1.4 does not contain, so a builder could not give a reset piece to a
+  shopkeeper. It now writes the `G` or `E` record, refuses a slot the object's wear flags cannot
+  meet, a slot already taken, and a wear location that is not in the table, creates the piece at
+  the source's level, marks a shopkeeper's shelf stock, and equips it when the record is an `E`.
+  The floor and container branches also announce the object to the room now, which is the line all
+  three of the source's branches end with.
+- A name the source refuses is refused at the name prompt. The port enforced two of
+  `check_parse_name`'s nine rules, so a character called `Al`, `Immortal`, `Alander`, `Lonerx`,
+  `Bob2`, or `Illill` walked straight in, and a name a mobile already answers to was the worst of
+  them: every later lookup found the prototype before the player for the rest of that
+  character's life. A refused name now gets the source's five lines, beginning
+  `Illegal name, try another.`, and the prompt again on the same connection.
+- A builder writing a sign reads `Sign too long.` rather than the board's `Note too long.`. The
+  source keeps the same 4096 character cap for both drafts and words the refusal its own way, and
+  the port had been sending the board's sentence to both.
+- A spell on a character now lasts as long as its duration says. The save document stored the flag
+  vectors an affect sets and not one affect, so `armor`, `bless`, `sanctuary`, `haste`, `fly`,
+  `detect invis`, a curse, poison, and the plague all died at logout, and a character came back
+  with a bit that no record justified, so nothing ever expired it. The list travels beside `Items`
+  now, one `Affc` record per effect, and a pet's list rides the nested body the same way.
+- An invisible or ghosted character no longer announces its arrival. Both lines of a move carry
+  the same three part silence test in the source, so a sneaking character is silent at both ends,
+  where the port had been applying that rule to the departure only.
+- A staff announcement made from the loopback session no longer writes into other
+  players' outbound buffers from a second thread. It is queued and delivered on
+  the next pulse, so the broadcast happens where every other write to a session
+  happens.
+- A carried object keeps its own half across a logout. The instance keywords,
+  short and long descriptions, extra descriptions, affects, extra flags, wear
+  flags, clan, class, cost, and weight now travel in the save document, so a
+  restringed piece comes back under the name it was given, an enchanted weapon
+  comes back with its bonuses, and a `flag obj wear` edit no longer vanishes.
+- Hunger, thirst, drunkenness, fullness, the wimp-out threshold, and the saving
+  throw now survive a logout. The save document carried none of the six, so a
+  character who ate until full logged back in hungry, a wimpy of twenty came back
+  at zero, and a saving throw the staff had set came back at its default.
+- Backstab and circle dealt a fraction of their damage. `one_hit` never applied the backstab
+  and circle multipliers the source applies after the victim's state, so both skills landed as
+  an ordinary blow. The figure is now the source's: two plus a level divisor, and a dagger
+  divisor when the weapon's class is two.
+- A drunk victim shrugged off nothing. `damage` had lost the tenth that `damage_mock` still
+  carries, so a drunk character took full damage while the mock reported the reduced figure.
+- The shopkeeper's service lines named the wrong character. `$n utters the words` and both
+  voodoo replies were written from the buyer's context, so the buyer was named as the priest;
+  they now speak from the priest's, as the source's `act` calls do.
+- The voodoo service always charged a fifth of the price and always said no doll was found,
+  because nothing could name a player. It now marks every doll naming the buyer for decay,
+  charges the full one platinum for it, and says the curses will soon be destroyed.
+- `create_object`'s jukebox reset was missing. The source gives a new jukebox five minus ones,
+  and without that a box reads as playing song zero from line zero, so it refuses every queue as
+  full and never plays. `GameObject` now fills those slots for that item type.
+- The special-procedure count was wrong in two places. The scan that produced it read
+  every `.are` file in the reference directory rather than the 62 that `area.lst`
+  lists, so the corpus names 532 mobiles and not 615. Every one of them resolves.
+- `fire breath` had a `SpellSlots` entry from the start and no mapping in `Spells.Find`, so
+  the dispatch refused it while the slot made it look ported. A dispatch diff over the whole
+  table (109 declared, 109 dispatched) is what found it, and it is now the check that keeps
+  the two lists in step.
+- Adding a seventh `NoteKind` would have broken every walk over the enum, because a board
+  kind doubles as an index into the six entry per-character read list. `NoteKinds.Boards`
+  names the boards and the two persistence paths walk it instead.
+- `randclan` is inert in ROT 1.4: all fifteen rows of `clan_table` have the altar as their
+  entrance, so the portal shuffle can never run. The port keeps the line the verb prints and
+  a test pins the table fact.
+- Objects now carry their own extra descriptions, so a description written in game is not
+  lost behind the prototype's list.
+- `goto` printed the custom `poofin` and `poofout` lines through the room writer, so a stored
+  line lost its `$n` and a reader who could not see the traveller still read it. The stored line
+  now goes out through `$t`, which expands nothing, and the default mist lines go through `act`,
+  which expands them and honours `can_see`.
+- `wecho` had been running `allpeace` after its warnings but not the `do_restore "all"` half,
+  which waited for the `restore` row. Both halves now run.
+- Character creation offered only the first seven classes and never the second tier, because
+  nothing carried a tier. It now follows `pcdata->tier`: an ordinary character picks from the
+  first half of the table and a rerolled one from the second, with the matching refusal wording.
+- `peek` gated its notice on the wrong field, comparing the target's trust against the looker's
+invisibility level instead of their ghost level. An invisible immortal's peek went unannounced
+while a ghost's did not.
+- `look <character>` never told the target they were being looked at. The pair of lines
+`show_char_to_char_1` opens with now lands, gated so a ghost's look goes unannounced.
+- The `[Exits: ...]` line that `look` appends when a player has the auto-exit flag ended without
+its line break, so the first object below it was printed on the same line.
+- The `mob_hit` multi-attack ladder ended the whole round when a rung missed, so a mobile
+  without second attack never reached the skill pick. A miss now ends the ladder only, which
+  is what the source's nested blocks do.
+- `practice` used a position test that treated a sleeping character as awake. It
+  now uses `IS_AWAKE`, which is resting or better, so a sleeping character is told
+  `In your dreams, or what?`.
+- `practice` floored the learning gain at one percent, which the C source does not
+  do; the gain is the source's unfloored `int_app[INT].learn / rating[class]`
+  again, so a wasted session is possible exactly as it is upstream.
+- `skills` wrote an extra break per level group instead of the single trailing
+  break `do_skills` produces, leaving a stray indented blank line after a level.
+- `Character.AddCarried` did not detach the object first, unlike
+  `Room.AddObject` and `GameObject.AddContent`, so a picked-up object stayed in
+  the room list as well as the inventory. Every move now unlinks before linking.
+- The survival pack and its supplies were not stamped with the level `do_pack`
+  sets on them, so the wear level check would have read the prototype instead.
+- Extracting a worn object now unequips it first, through `Character.Unwear`, because
+  `GameObject.Detach` unlinks it without freeing the slot. The source reaches the same call
+  through `obj_from_char`, and without it a burned-out torch stayed in the light slot.
+- `ItemTypes` had no `Portal` constant, so `ITEM_PORTAL` objects could not be named.
+- The keeper's refusals went to the keeper instead of the customer: the twit, sight, and
+  closed lines passed the mobile as the recipient of `SendToCharacter.WriteLine`. They now
+  go through `Shop.KeeperSays`, which anchors the line on the keeper and addresses the
+  player.
+- `follow` could not name the speaker. `RoomSearch.FindCharacter` deliberately skips the
+  searching character, so `follow <own name>` answered `They aren't here.` instead of stopping
+  the follow; the command now matches the speaker's own keywords first, as `get_char_room`
+  effectively does.
+- `order` never refused `delete`, `mob`, or `reroll`. `ArgumentReader.Word` returns the word it
+  reads and leaves the rest in its `out` parameter, so the second word has to be taken from the
+  return value; the refusals were unreachable and the follower ran the command.
+- `dirt`, `trip`, `gouge`, and `rescue` could not find the speaker by name, so their
+  self-target refusals were unreachable: `dirt <own name>` answered `They aren't here.` instead
+  of `Very funny.` The verbs that carry such a refusal now resolve the speaker before the room
+  search, which is what the C's `get_char_room` does.
+- Clan membership was lost on every relog. The save document had no column for `Clan`, so a
+  character set by `guild` came back clanless; `Clan`, `Clead`, and `Invited` are now persisted.
+- Equipping did not enforce an object's clan, class, or alignment requirement, so a clan relic
+  could be worn by anybody. `Character.CanUse` is the `equip_char` check, and the wear verb zaps
+  the piece off and drops it.
+- `who` refused a clan word as an invalid race or class. The bare word `clan` now lists clan
+  members and a clan name restricts the list to that clan.
+- A death buried `ITEM_INVENTORY` stock and put floating objects into the corpse. The stock is
+  now destroyed, an object in the float slot falls to the floor, and a floating one that also
+  carries `ITEM_ROT_DEATH` evaporates after scattering its contents.
+- A body part cut from a poisonous body was edible and harmless. It now carries the poison,
+  so eating it hurts.
+- A looted object kept the wear slot it was worn in, because `make_corpse` left the field set
+  the way the source does. It is cleared as the object leaves the body.
+- Stopping the server abandoned the saves it had just queued. `CharacterSaver`,
+  `CharacterDeleter`, and `BanStore` read their queue with the stopping token, so a halt that
+  snapshotted every attached player could exit having written none of them; the worker's remark
+  that a dropped snapshot is recoverable at the next save was true of every moment except that
+  one. All three queues now expose `Complete()` and a token-free `ReadAllAsync()`, and each
+  worker closes the queue and awaits its loop, so a stop writes everything that was already
+  queued.
+- A connection that dropped mid-session lost everything since the last autosave. The transport
+  detached the character as soon as the socket went away, which ROT 1.4 never does, and queued
+  no save, so a dead client's progress went with it and the objects it carried left the world
+  unreferenced. The endpoint now snapshots the character before the detach, which is the order
+  `quit` uses.
+- A character document from a newer build loaded as though it were current, because nothing read
+  the version it carried. A body this build does not understand is now refused whole, with the
+  stored row untouched so the build that wrote it can still load it, and a body with no version
+  is stepped forward from the oldest shape instead of being guessed at.
+- `cast 'restore mana'` cost ten to fifty mana instead of one, because the flat price `do_cast`
+  gives that one row was never ported. An immortal refilling now pays a single point, which is
+  what makes the spell worth casting at all.
+- Casting a skill rather than a spell answered `That spell is not available yet.`, which read as a
+  hole in the port. The source's own placeholder answers `That's not a spell!`, after spending the
+  mana, charging the lag, and running the concentration roll, so the skill is not free and is
+  still trained, and the message now says what happened.
+- `detect hidden` told the caster `Your eyes tingle.` like the other four detection spells, where
+  the source says `Your awareness improves.` for that one alone.
+- Wearing a piece the wearer may not use said the same `zapped` pair a kill uses to reveal a
+  misaligned object. It now says what `equip_char` says, `You are zapped by <item> and drop it.`
+  to the wearer and `drops it` to the room.
+- A container refilled in front of whoever stood in the area, on the age 15 and age 31 resets. The
+  `'O'` branch already froze object repopulation while players were present and the `'P'` branch
+  did not, so a sack could gain its contents back under a watching player.
+- A login came out in the wrong room. An immortal landed in the mortal temple, an evil character
+  landed in the good temple, and a character whose saved room no longer loads was dropped into
+  whichever room the world happened to hold first. The landing ladder now follows `nanny`: a new
+  character goes to the school, a returning one to the room it saved in, and only when the world
+  no longer holds that room does the ladder run, sending an immortal to the chat room (1200), an
+  evil character to the evil temple (3365), and everybody else to the temple (3001).
+- `asave` wrote into the read-only corpus. The area loader and the area saver shared two options,
+  both of which default to `ROT1_4Src/area`, so `asave world` by an immortal would have rewritten
+  all 62 shipped files and `asave list` would have rewritten `area.lst`. The saver has its own
+  keys now, `RotMud:AreasWriteDirectory` (default `data/areas`) and
+  `RotMud:AreasWriteListPath`, and refuses any resolved target inside the corpus with
+  `Area save refused: the area files are read-only.`, logged at error level. It also reaches the
+  live server for the first time: `GameCommandExecutor` never passed the saver into the command
+  context, so `asave` had always answered `Area files are not available here.` whatever the
+  configuration said.
+- Areas a builder saves live in the database now. `asave` writes the area text to
+  `area_documents` and the load order to `world_documents`, and boot lays those rows over the
+  corpus before the world is assembled, so an edit survives a restart without a file changing.
+  Nothing is written under `data/areas` any more and those two settings are gone. `alist` gained
+  a trailing `[Source]` column that says whether the live copy is the corpus file or the
+  database. Two defects surfaced on the way and are fixed: `asave <vnum>` never saved the area
+  it named (it wrote the listing and returned), and a saved listing repeated the five fixed
+  helper files, so every save and restart loaded them again and grew the area list.
+- The boards, the `bug`, `typo`, `dump`, and `shutdown` reports, and the immortal roster live in the
+  database. The six boards are rows in `notes`, the report lines are rows in `reports`, and the
+  roster is rows in `wizlist`, so one backup of `rotmud.db` is the whole game and nothing under
+  `data/boards` is written. A board or roster file from the C server is imported once, when its
+  table is empty, and that directory is never read or written again.
+- The boot is one named two-phase sequence. `WorldBoot` reads only immutable files first (the
+  corpus, the licence help file, the songs) and then only the database (stored area documents, the
+  saved area order, the boards, reports, and roster), and logs one line per phase. A corpus
+  directory that is missing now aborts the boot with a message naming `RotMud:AreasDirectory`
+  instead of starting a half-empty world.
+- A read-only corpus is now a tested promise rather than an intention. `ReadOnlyCorpusTests` copies
+  the corpus, the licence file, and a legacy roster into a temporary root, removes write permission
+  from every file and directory in it, and runs a whole builder session against that copy: an
+  `asave world`, a posted note, a `bug`, a `wizlist add`, and a quit. Every change has to be a row
+  in the database afterwards and every corpus file has to hash as it did before, so a future store
+  that writes a file fails in the suite instead of on a builder's disk.
+- `RotMud:LicensingHelpPath` names the licence help file phase one reads, so an image or a probe
+  can ship its own copy of `content/licensing.are` instead of the repository's. The default is the
+  path the server always used.
+- `FileSystemWriteAuditTests` scans every `.cs` file under `src/` and fails unless the only ones
+  naming a write API are the log sink and `SqliteDatabase`, which creates the directory its own file
+  lives in. It is the static half of the one-writable-path rule: `ReadOnlyCorpusTests` proves the
+  paths a session reaches, and this proves the ones it does not.
+- The database schema is versioned scripts rather than a C# string. A brand new database is an
+  empty file, and the boot replays `migrations/<NNNN>_<name>/{up,down}.sql` in numeric order,
+  recording each version in a `schema_migrations` ledger with the SHA-256 of the statement that ran
+  and mirroring the newest version into `PRAGMA user_version`. `SqliteDatabase` holds no DDL at
+  all, `RotMud:MigrationsDirectory` names the directory (read only, baked into the image), and a
+  database that predates the ledger is credited with version 1 by replaying the baseline, which is
+  idempotent on purpose.
+- The migration runner refuses rather than repairs. A checksum that no longer matches means an
+  applied script was edited, so the boot stops and says both hashes; a ledger that is not a prefix
+  of the scripts means the file was migrated by a newer build, so the boot stops and says which
+  version it found. Each script runs in one `BEGIN IMMEDIATE` transaction with its ledger row
+  inside it, so a statement that fails rolls the whole version back and leaves the file where it
+  was.
+- `migrations/README.md` documents the format: both files required, numeric ordering, one concern
+  per version, never edit an applied script, and how to get a fresh database in one command.
+- A database that predates the ledger is adopted only on proof of its shape. `SchemaShape` compares
+  the live `sqlite_master` objects and `PRAGMA table_info` columns against the first script, applied
+  to a scratch database in memory, so a matching file is credited with version 1 without running any
+  DDL, and a file that is nearly right is refused with the missing or extra object named. The
+  comparison is structural because SQLite stores statement text verbatim and the retired C# constant
+  indented every statement by eight spaces; a refusal writes nothing, not even the ledger table.
+- Content is a version too. `--migrate dump --table T` is the exporter, a snapshot is its output
+  verbatim with a `down.sql` that deletes the same keys, and the ledger is the only thing that makes
+  it idempotent, so a second application fails on the primary key rather than duplicating a row. The
+  runbook carries the recipe, `migrations/README.md` carries the rules, and the snapshot round trip
+  is a test: export two tables from one file, rebuild them in another, compare every row, revert, and
+  check that a row added afterwards survives.
+- A snapshot that carries roster entries stands the legacy `data/boards` import down, which is how a
+  database that predates the snapshots converges with one rule instead of two: the import only runs
+  when its table is empty, and a seeded table is not.
+- The ledger has an operator surface. `--migrate status` prints every version with its `applied_at`
+  or `pending`, `up [--to N]` rolls forward, `down --to N` runs the `down.sql` files in reverse one
+  transaction at a time, and `dump --table T` prints a table as `INSERT` statements so a snapshot
+  can be committed. `--dry-run` prints the plan and touches nothing, everything after the switch
+  belongs to the verb, and each refusal names its reason: an edited script, a ledger from a newer
+  build, or a target below the baseline without `--force`.
+- A restart can only ever move the schema forward. Rolling back is an explicit verb, so an
+  unplanned restart cannot delete a row, and the runbook asks for a backup before a downgrade
+  because the baseline's `down.sql` is the one that drops every table.
+
+### Security
+
+- The loopback C# session is no longer open to any local process. Reaching the port is not
+  enough: a staff account password is required, the same password the game checks. A wrong
+  password, an unused name, a mortal, a document this build cannot read, and a staff character
+  who is not in play all answer with the same `Login refused.` line, so the prompt cannot be used
+  to enumerate accounts or to find out who is staff. Attempts are capped at three per connection
+  with a thirty-second timeout, and a refusal is logged with the peer, the name, and the attempt
+  number, never with the password.
 
 ## Development log
 
@@ -4761,3 +4796,112 @@ healer turned out to be attackable, so the combat page's protection note is abou
 per-verb implementation notes are still in `commands.md`; moving them is the one part of this
 split that is not finished.
 Verified: documentation guard passes.
+
+2026-11-04: [Modified] - The per-verb porting notes left `commands.md`. The dispatch page kept the
+pipeline, the gates, the matching rules, the position table, the social fallback, logging, and the
+ordering examples, and everything that describes one verb's handler moved to a new
+`docs/reference/command-implementations.md`. The notes are grouped by what a player is doing rather
+than by table position, because that is how somebody looks for them: a reader chasing an odd
+refusal knows whether they were fighting, carrying something, or talking. Nothing was re-derived;
+the text moved with its wording intact, apart from the four places the move exposed a fault. `who`
+printed its filter list twice in one paragraph, and the second telling was the fuller one. `give`
+appeared twice, once for the verb and once for the money changer branch ROT disabled, and the two
+became one note. The `cast` note carried a complete roster of ported spells that
+`affects-and-spells.md` also carries, so the roster became a pointer and the note kept only the
+three target-kind branches that change how `cast` resolves a victim. `go` sat in an object sentence
+with `junk` and `tap` even though it carries `do_enter`, so it moved to the `enter` note where the
+rest of its handler lives. The licence paragraph about the four help entries stayed on the dispatch
+page, since it constrains what a maintainer may edit rather than describing a verb.
+Verified: documentation guard passes, 115 cases.
+
+2026-11-04: [Modified] - The REPL guide split three ways. It was 1,326 lines holding a contract
+(connect, wire protocol, session model, globals), a 250-line list of every name a submission can
+reach, and 598 lines of recipes, and a reader looking for a recipe had to scroll past the API to
+find it. The contract stayed in `docs/scripting/repl-guide.md` at 490 lines. The API became
+`docs/scripting/repl-api.md`, which is where a compile error sends you, renumbered into ten
+sections of its own. The recipes became `docs/scripting/repl-cookbook.md`, unchanged, because they
+are meant to be pasted and any edit risks a transcription fault in code that was run against a
+live server. The eighteen "section N" references were the real work of the split: a number that
+points into a file is fine while there is one file, and a lie the moment there are three, so every
+one of them became a link or an anchor. The guide kept the `eval` section, the safety rules,
+troubleshooting, and the test that pins the contract, which left the numbering continuous at 1 to
+9 rather than carrying the gaps the extraction would otherwise have left behind.
+Verified: documentation guard passes, 121 cases.
+
+2026-11-04: [Modified] - The testing page split. `docs/development/testing.md` was 787 lines, and
+632 of them were one unbroken run of paragraphs saying what each test class pins. Those paragraphs
+became `docs/development/test-inventory.md` under sixteen layer headings, because the page had no
+subheadings at all and a reader looking up one class had to search 632 lines to find it. The
+wording moved unchanged: every paragraph is a coverage record for cases that already exist, and
+paraphrasing it would risk dropping the one clause that explains why a test is written the way it
+is. What stayed behind is the layer table, which is the part that tells a newcomer what kind of
+test to write, and it now ends with a pointer to the inventory. The page keeps the run commands,
+the determinism rules, the corpus probe, the security tests, the benchmarks, and CI.
+Verified: documentation guard passes, 124 cases.
+
+2026-11-04: [Modified] - The persistence pages were three ideas in two files, and one of them
+carried a sample it told you not to use. `schema.md` had the SQLite contract, the migration
+ledger, the ban list, the boards, hashing, and backup, plus the whole JSON character document;
+`save-path.md` had the lifecycle. The document became `save-document.md`: the version chain, the
+six migrator steps, and the field rules. More importantly it now shows a real row, read out of
+`data/rotmud.db` with `sqlite3` and reproduced with only the two long arrays elided. The old
+sample was a `version: 1` body with named skill keys, an `equipment` object, and flag vectors as
+decimal strings, followed by a paragraph admitting that none of it matched the code. Verifying
+against the store showed the flag claim was backwards: `"act":8194` is a JSON number, and no
+converter is registered to make it anything else, so the note now says a JavaScript consumer
+parses those values as doubles and loses precision above 2^53. The same check turned up
+`channelColours` as base64 and `itemType` as a version 6 key, neither of which the page
+mentioned. Two status lines still claimed `Implemented through milestone 6.26`; both now say what
+they are and what they were checked against.
+Verified: documentation guard passes, 127 cases.
+
+2026-11-04: [Modified] - The migration chapter left the runbook. It was 136 lines in the middle of
+the operational guide, between logging and backup, which meant an operator reading the backup
+procedure scrolled through six `--migrate` verbs to get there. `docs/operations/migrations.md` is now
+the operator's half of the migration story and `migrations/README.md` remains the format, which is
+the split the old section announced before contradicting itself by holding both. The move also
+repaired a fault the section had carried: the list of refusals was interrupted halfway by a
+paragraph about what `status` checks, so its last three bullets rendered as a new list that
+followed a paragraph instead of continuing the one it belonged to. The paragraph now comes after the
+whole list. The runbook keeps a four-line section that says where the page is and repeats the two
+rules that matter from anywhere: an applied script is never edited, and boot never rolls back.
+Verified: documentation guard passes, 130 cases.
+
+2026-11-04: [Modified] - The roadmap's remaining-work ledger was counting in four directions at
+once. Its prose said `294 of 306`, its table said `302 of 306`, the list under it named seven
+unbound rows while the sentence after the list said they totalled four, and a later paragraph
+claimed the table was stale without replacing it. Rather than pick one, the numbers were counted:
+`CommandTable.Table` holds 308 rows, `grep -c 'null)'` finds no unbound handler, and
+`CommandTableOrderingTests` proves 306 of them are the source's rows in source order with `eval`
+and `remort` appended after. The new table says exactly that and gives the three commands a reader
+can run instead of trusting it. The stale figures are kept in one `Correction` paragraph, so the
+history of the error is not lost with the error. Two smaller claims were corrected the same way:
+milestone 0.1 recorded six projects when the solution holds seven, the seventh being the benchmark
+project 0.8 added, and milestone 7.3 said the ordering test appends "the port row" when there are
+two. The eight audit essays below the ledger are untouched: they move into this file as dated
+entries during the changelog rebuild, because deleting them from the plan without landing them here
+would lose the record of what each audit checked.
+Verified: documentation guard passes, 130 cases.
+
+2026-11-04: [Modified] - This file is one version again. It had opened with `## [Unreleased]` holding
+three `### Changed` blocks and two `### Fixed` blocks, and 500 lines later a second
+`## [0.1.0] - 2026-10-25` section repeated the same categories, so a reader looking for what changed
+in a category had five places to look and no way to know which was current. Everything now sits
+under one undated `## [0.1.0]` with a single Added, Changed, Fixed, and Security block, above the
+dated development log, which stays the strict chronology as decided. Every bullet moved verbatim:
+711 dated entries were present before the merge and 711 after, and each moved block was inserted,
+counted, and only then deleted from its old position. One of those moves went wrong in a way worth
+recording. A single operation held both the insert and the delete of a 24-bullet block; the delete
+applied and the insert did not, so the bullets were briefly gone. They were restored from the text
+that had been read for the move and counted back to one copy each. The rule now is to insert as its
+own step, verify the copy count, and only then delete, because a partial failure that way leaves two
+copies and a warning rather than none.
+Verified: documentation guard passes, 130 cases, 711 dated entries before and after.
+
+2026-11-04: [Architectural Decision] - The eight audit essays stay in `ROADMAP.md` rather than moving
+here. The plan for this pass was to absorb them as dated entries, and this entry closes that item in
+the other direction. Each audit is a statement about the plan, not about the code: it says which
+milestones it reopened, which corrections it forced, and what the ledger should read afterwards, and
+every change it produced already has its own dated entry in this file. Moving them would duplicate
+that record under a second heading and leave `ROADMAP.md` unable to explain its own history. The plan
+keeps its verification record; this file keeps the changes.
