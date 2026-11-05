@@ -1498,6 +1498,14 @@ its line break, so the first object below it was printed on the same line.
 - `docs/systems/combat.md` gained two sections: `mock`, which reports a swing without applying
   it, and the voodoo dolls with their pin, trip, and throw actions and the cooldown shield they
   share with `protection voodoo`.
+- The stealth grab bag is gone, distributed to the pages that own each rule. `engine-mechanics.md`
+  is now a 42 line hub that lists the twelve engine manuals and keeps the cross-cutting
+  invariants. New pages: `docs/systems/play-and-display.md` (command-line rewriting, colour,
+  emotes, the six boards, and the act_info display layer) and `docs/operations/staff-tools.md`
+  (command dumps, staff travel, the connection directory, wiznet, logging and snooping, switching
+  bodies, `stat` and its dumps, the pager, and the password exchange). Stealth, theft, and
+  off-hand weapons joined `combat.md`; tracking and recall joined `movement.md`; training and
+  the group table joined `progression.md`; the service counters joined `economy.md`.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4695,3 +4703,14 @@ stateful oddities, and the jukebox with its music phase. `mock` and the voodoo d
 to `combat.md` rather than here, since both read the swing arithmetic and the fight rules.
 `engine-mechanics.md` is down to 575 lines and holds section 12 and the invariants.
 Verified: relative links resolve.
+
+2026-11-04: [Modified] - The engine page is finished as a hub, and the last grab bag is
+distributed. Section 12 had been a list of unrelated rules under a stealth heading, so each block
+went to the page that owns it: stealth, theft, and off-hand weapons to `combat.md`, tracking and
+recall to `movement.md`, training and the group table to `progression.md`, the service counters
+and `compare` to `economy.md`, command-line rewriting, colour, emotes, the boards, and the
+display layer to a new `play-and-display.md`, and the command dumps, travel, connections, wiznet,
+logging, switching, dumps, pager, and password exchange to a new `operations/staff-tools.md`.
+`engine-mechanics.md` is now 42 lines: a table of the twelve manuals and the two invariants that
+span them. The blank lines the removals left behind were collapsed in the same pass.
+Verified: relative links resolve, no em or en dashes, suite green.

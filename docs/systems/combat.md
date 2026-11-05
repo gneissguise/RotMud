@@ -226,6 +226,66 @@ every such doll for decay: the priest charges the full one platinum and promises
 curses will soon be destroyed, which is literally what the tick does to a doll whose
 timer is one.
 
+## Stealth and theft
+
+Three bits and two affect rows describe whether anybody can see a character. They are kept in
+step by hand, which is why the verbs that clear them touch all of them at once.
+
+| State | Lives in | Cleared by |
+| --- | --- | --- |
+| Hidden | `AffectedBy.Hide` | `hide` (before it rolls), `visible` |
+| Sneaking | `AffectedBy.Sneak` plus a `sneak` affect | `sneak` (before it rolls), `visible`, the affect tick |
+| Invisible | `ShieldFlags.Invisible` plus an `invis` or `mass invis` affect | `visible`, the affect tick on the shield bit |
+
+`hide` and `sneak` both strip their own state first and then roll the learned percentage, so a
+second attempt is not a top-up: a character who fails loses what the last attempt won. `sneak`
+goes through `AffectEngine`, so the tick that expires affects takes it away too; `hide` is a bit
+with no affect row behind it, so nothing but `hide` itself, `visible`, or a fight clears it.
+
+The bits matter because `can_see` reads them. A sneaking character vanishes from a viewer without
+`detect hidden` when a percentage roll lands under
+`skill + dexterity * 3/2 - viewer intelligence * 2 - (viewer level - sneaker level * 3/2)`, and a
+hidden one is simply hidden; both stop applying once the character is fighting. The other three
+predicates carry one clause each that a reader can feel: `can_see_room` refuses a mortal whose
+clan is not the room's clan, `room_is_private` refuses an owned room to everybody including its
+owner, and `can_see_obj` hides an exit object from everyone (holylight included), spares a potion
+for a blind reader, shows a lit torch or a glowing object in the dark, and hides everything else
+in an unlit room from a reader without infravision.
+
+`steal` is the only verb that reads somebody else's purse. Its refusals run in this order, and
+each one is a separate early return in `act_obj.c`:
+
+1. No `what` or `whom`: `Steal what from whom?`
+2. The mark is not in the room: `They aren't here.`
+3. The mark is the actor: `That's pointless.`
+4. `Fight.IsSafe`, which covers the safe room, the shopkeeper, the pet, and the level spread.
+5. The mark is a mobile that is already fighting: `Kill stealing is not permitted.` twice.
+
+The lag from the `steal` skill is charged after those, so a refused attempt is free and a rolled
+one is not. The percentage takes `+10` when the mark is awake and `-50` when it is asleep, and
+the attempt fails outright for a player in no clan, whatever the roll says. That clause is a
+ROT 1.4 rule rather than a port accident: the source refuses a clanless thief so that a mark
+cannot be farmed by somebody with nothing to lose.
+
+A failed attempt writes `Oops.` to the thief, `$n tried to steal from $N.` to the room, and
+`$n tried to steal from you.` to the mark, then has the mark yell one of four coloured insults
+and, when the mark is a mobile, swing back through the combat round at whatever position the
+thief is in. A failed attempt against a player also reaches the staff on the flags channel,
+which is the only report the source makes of it.
+
+## Off-hand weapons
+
+`second` wields a second weapon in `WEAR_WIELD_SECONDARY`. The refusals, in source order: the
+object is not carried, it is not a weapon with the wield flag, a shield is worn, an item is
+held, the level is past the class ceiling, no primary weapon is wielded, either weapon is
+two-handed, the off-hand is heavier than the primary, or the character cannot carry the extra
+weight. A successful wield prints a confidence line drawn from the product of the weapon skill
+and dual wield, halved.
+
+`envenom` covers food, drink, and edged weapons. Food takes a poison marker and cannot be
+blessed or fireproof; a weapon takes a `TO_WEAPON` affect carrying `WEAPON_POISON` and must not
+be blunt, already special, or already envenomed.
+
 ## Invariants
 
 - Do not run combat off the pulse loop.

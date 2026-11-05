@@ -53,9 +53,8 @@ fight, a shop, and a live C# session.
 
 ## Systems
 
-- [Engine mechanics](systems/engine-mechanics.md): affects, spells,
-  regeneration, equipment, communication, time, and area resets. Split pages
-  are listed here as they land.
+- [Engine mechanics](systems/engine-mechanics.md): the hub for the engine
+  manuals, listing every page below and the invariants that apply across them.
 - [Vitals and position](systems/vitals-and-position.md): the three vitals, the
   stun counter, `update_pos`, the position and door verbs, containers, food and
   drink, and how a room is read.
@@ -77,6 +76,9 @@ fight, a shop, and a live C# session.
 - [World, time, and resets](systems/world-and-time.md): the entity graph, the
   game clock and weather, the player clock, the tick order, area resets, mobile
   movement, special procedures, and the music phase.
+- [Play and display](systems/play-and-display.md): how a typed line is rewritten,
+  colour, emotes, the six boards, and the three routines that describe a
+  character or an object.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 
@@ -117,6 +119,9 @@ fight, a shop, and a live C# session.
   with real transcripts of a game session and a REPL session.
 - [Operations runbook](operations/runbook.md): build, ports, configuration,
   startup, shutdown, health checks, backups, and incident procedures.
+- [Staff tools](operations/staff-tools.md): the command dumps, staff travel, the
+  connection directory, wiznet, logging and snooping, switching bodies, the
+  stat dumps, the pager, and the password exchange.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
 - [Documentation style](development/documentation.md): status lines, voice,

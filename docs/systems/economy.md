@@ -53,6 +53,32 @@ above it, and only when the item is above the buyer's own level. The count has t
 
 A shopkeeper is protected from attack in `is_safe` before any other mobile rule applies.
 
+## Service counters
+
+`heal`, `repent`, and `curse` are the paid services, and all three run the same path with
+different tables:
+
+1. Find the shopkeeper in the room by its act flag: `ACT_IS_HEALER` for the healer,
+   `ACT_IS_PRIEST` for Thoth's priest, `ACT_IS_SATAN` for Belan's.
+2. With no argument, have the shopkeeper recite the price list. With an argument, match its
+   first word against the command's own table, first match wins.
+3. Refuse when the purse cannot cover the price, charge `PULSE_VIOLENCE` of lag, take the coins,
+   have the shopkeeper utter the words, and then hand the spell to the shopkeeper at the
+   shopkeeper's level. The priest's power does the healing, not the buyer's.
+4. A spell service is refused to the wrong alignment. The `align` word is exempt from that test,
+   because it is not a prayer: it moves alignment by two hundred in the priest's direction, caps
+   at the thousand mark, and drags the buyer's pet along.
+
+Two asymmetries in the source are kept on purpose. `curse` compares the price against gold and
+silver only, so a purse of platinum buys nothing from Belan even though `heal` and `repent` count
+it. And the voodoo service always takes the cheap branch, charging a fifth and reporting that no
+doll names the buyer, because nothing in this world is a voodoo doll.
+
+`compare` is the other side of the same shopkeeper logic: it scores armour as the sum of its
+three value slots and a weapon as its damage, and with one argument it compares against the
+first worn object of the same type that shares a wear flag other than `ITEM_TAKE`. That flag test
+is what stops a sword being compared against a hat.
+
 ## Related
 
 - [Combat](combat.md): the safe mobiles a shopkeeper belongs to.

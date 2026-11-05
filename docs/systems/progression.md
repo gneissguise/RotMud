@@ -203,6 +203,35 @@ and capped at 30, to add one to three points and send `You learn from your mista
 Practising a skill to 75 and then using it is therefore the intended road to 100, and a
 character who never uses a skill never passes 75.
 
+## Training and the group table
+
+Three currencies buy knowledge, and they are not interchangeable without a trainer:
+
+- A practice buys a percentage of a skill the character already knows, through `practice`.
+- A training session buys a vital, through `train`.
+- A training session also buys a whole group or a single skill, through `gain`.
+
+`gain` needs a mobile carrying `ACT_GAIN` in the room. Its four fixed words move value between the
+currencies: `convert` spends six practices for a session, `study` spends a session for six
+practices, and `points` spends two sessions to buy one creation point back and then recomputes
+the experience total from the cheaper level cost. Everything else is a group name first and a
+skill name second, in that order, because a name can be both.
+
+The price of a group is its `rating` column for the character's class, and zero or negative means
+the class cannot buy it at all. That column is fourteen entries wide, one per class, and it lives
+in the generated table beside the member list. A skill is priced the same way from the skill
+table's own `rating` column, and a spell cannot be bought singly at all: `gain` answers that the
+whole group is needed, which is why the listing skips every spell row.
+
+Holding a group is tracked separately from knowing its skills. `group_known` is its own ledger on
+the character, because a group can be held while one of its member skills is still at one
+percent, and buying the same group twice is refused on the ledger rather than on the skills.
+Creation and training both write that ledger, so the two paths cannot disagree.
+
+`groups` and `class` are three views of the same table over the same ledger: what the character
+holds, the whole table, and one group's members. `class` prices each member by the level the
+character's class learns it, so a member the class never learns is simply absent.
+
 ## 7. Invariants
 
 - Do not let experience gain cross `LEVEL_HERO`.

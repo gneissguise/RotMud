@@ -69,6 +69,33 @@ the only trace a player who is not standing in it ever sees.
 Two of the source's loops here are unbounded, because they keep drawing until the data satisfies
 a filter that a sparse vnum space may never satisfy. The port bounds both and gives up instead.
 
+## Tracking
+
+Every step a character takes is written into a twenty-entry ring on the character, replacing
+the oldest entry. Movement writes it on the way out of a room; a recall writes the room it left
+with a zero destination, because a recall is not a step through an exit. That zero is load
+bearing: `track` walks the ring for an entry whose source room is the tracker's room, matches
+the destination against each exit, and reports a direction. An entry with no matching exit is
+the source's `$N seems to have vanished here.`, which is what a recall leaves behind and what
+makes a recall untraceable.
+
+The search is two passes: every player in the world first, then mobiles in the same area only,
+because a mobile is worth reporting from inside its own area. Both passes cost movement. A
+failed roll costs half a step and reports no tracks, so a hunt is never free.
+
+`peek` is the other awareness skill and is deliberately loud: a victim who can see the peeker
+is told `$n peers intently at you.` before the roll resolves. The roll only decides whether the
+inventory is listed.
+
+## Recall
+
+`recall` picks a destination in this order: a clan hall, unless the clan's hall is the altar;
+the evil temple for an evil-aligned character, the ordinary temple otherwise. A character with
+no destination, a room flagged `ROOM_NORECALL`, or the curse affect at or below hero level is
+refused. Recalling out of a fight costs experience and, for a player who was the aggressor
+against another player, a quarter of their hit points. The pet recall is a recursive call with
+the pet as the actor, which is how a pet inherits its master's hall and temple.
+
 ## Related
 
 - [Vitals and position](vitals-and-position.md): the move pool that pays for a step and the exit
