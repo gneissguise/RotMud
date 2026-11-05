@@ -65,7 +65,26 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
     /// <summary>Lane count.</summary>
     public const int Parallelism = 2;
 
+    /// <summary>Most hashing work that may run at once.</summary>
+    /// <remarks>
+    /// Each attempt allocates <see cref="MemorySizeKibibytes"/> while it runs, so a burst of logins
+    /// would multiply the footprint by the number of connections at the prompt. Waiting here parks
+    /// a worker thread, never the pulse loop, because every caller already runs this off the loop.
+    /// </remarks>
+    public const int MaximumConcurrency = 2;
+
+    /// <summary>Ceiling for the memory cost a stored hash may ask for, four times the configured one.</summary>
+    public const int MaximumMemoryKibibytes = 4 * MemorySizeKibibytes;
+
+    /// <summary>Ceiling for the iteration count a stored hash may ask for.</summary>
+    public const int MaximumIterations = 100;
+
+    /// <summary>Ceiling for the lane count a stored hash may ask for.</summary>
+    public const int MaximumParallelism = 16;
+
     private const string Algorithm = "argon2id";
+
+    private readonly SemaphoreSlim _gate = new(MaximumConcurrency, MaximumConcurrency);
 
     /// <inheritdoc/>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
@@ -78,9 +97,18 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
             throw new ArgumentException("A password must not be empty.", nameof(password));
         }
 
-        byte[] salt = RandomNumberGenerator.GetBytes(SaltLength);
+        _gate.Wait();
 
-        return Hash(password, salt, MemorySizeKibibytes, Iterations, Parallelism);
+        try
+        {
+            byte[] salt = RandomNumberGenerator.GetBytes(SaltLength);
+
+            return Hash(password, salt, MemorySizeKibibytes, Iterations, Parallelism);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     /// <inheritdoc/>
@@ -91,16 +119,25 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
             return false;
         }
 
-        byte[] candidate = Derive(password, parsed.Salt, parsed.MemoryKibibytes, parsed.Iterations, parsed.Parallelism);
+        _gate.Wait();
 
         try
         {
-            return candidate.Length == parsed.Hash.Length
-                && CryptographicOperations.FixedTimeEquals(candidate, parsed.Hash);
+            byte[] candidate = Derive(password, parsed.Salt, parsed.MemoryKibibytes, parsed.Iterations, parsed.Parallelism);
+
+            try
+            {
+                return candidate.Length == parsed.Hash.Length
+                    && CryptographicOperations.FixedTimeEquals(candidate, parsed.Hash);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(candidate);
+            }
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(candidate);
+            _gate.Release();
         }
     }
 
@@ -211,7 +248,10 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
             || !TryReadParameter(parameters, "p=", out int parallelism)
             || memory <= 0
             || iterations <= 0
-            || parallelism <= 0)
+            || parallelism <= 0
+            || memory > MaximumMemoryKibibytes
+            || iterations > MaximumIterations
+            || parallelism > MaximumParallelism)
         {
             return false;
         }

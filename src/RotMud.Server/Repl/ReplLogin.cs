@@ -56,6 +56,7 @@ public sealed class ReplLogin
     public const string TimeoutLine = "The login timed out. Session closed.";
 
     private readonly ILoginAuthenticator _authenticator;
+    private readonly MudWorld _world;
     private readonly SessionRegistry _sessions;
     private readonly DevelopmentAdmin _admin;
     private readonly ReplOptions _options;
@@ -63,24 +64,28 @@ public sealed class ReplLogin
 
     /// <summary>Creates the gate.</summary>
     /// <param name="authenticator">The same password check the game's login flow uses.</param>
+    /// <param name="world">World the staff decision is taken on, through the pulse queue.</param>
     /// <param name="sessions">Where the live character behind a name is found.</param>
     /// <param name="admin">The development account, which is inert unless it was configured.</param>
     /// <param name="options">Attempt limit and timeout.</param>
     /// <param name="logger">Where attempts and refusals are recorded.</param>
     public ReplLogin(
         ILoginAuthenticator authenticator,
+        MudWorld world,
         SessionRegistry sessions,
         DevelopmentAdmin admin,
         ReplOptions options,
         ILogger<ReplLogin> logger)
     {
         ArgumentNullException.ThrowIfNull(authenticator);
+        ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(admin);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
         _authenticator = authenticator;
+        _world = world;
         _sessions = sessions;
         _admin = admin;
         _options = options;
@@ -187,8 +192,15 @@ public sealed class ReplLogin
                 .ConfigureAwait(false);
         }
 
-        if (!await VerifyAsync(name, password, cancellationToken).ConfigureAwait(false)
-            || Resolve(name) is not Character character)
+        if (!await VerifyAsync(name, password, cancellationToken).ConfigureAwait(false))
+        {
+            await RefuseAsync(writer, peer, name, attempt).ConfigureAwait(false);
+            return null;
+        }
+
+        (Character? character, int trust) = await ResolveAsync(name, cancellationToken).ConfigureAwait(false);
+
+        if (character is null)
         {
             await RefuseAsync(writer, peer, name, attempt).ConfigureAwait(false);
             return null;
@@ -197,7 +209,7 @@ public sealed class ReplLogin
         _logger.LogInformation(
             "REPL session opened for {Name} at trust {Trust} from {Peer}.",
             character.Name,
-            TrustResolver.Resolve(character),
+            trust,
             peer);
 
         return new ReplOperator(character, Transient: false);
@@ -237,21 +249,49 @@ public sealed class ReplLogin
     }
 
     /// <summary>Finds the live character behind a name, when it is staff.</summary>
-    private Character? Resolve(ReadOnlySpan<char> name)
+    /// <param name="name">Name that was just authenticated.</param>
+    /// <param name="cancellationToken">Abandons the wait when the attempt or host ends.</param>
+    /// <returns>The character and its rank, or nulls when it is not a staff body in play.</returns>
+    /// <remarks>
+    /// The registry lookup is thread safe, but the rank is computed from a character the pulse
+    /// thread is mutating, so the whole decision is posted to the loop and read nowhere else. This
+    /// is the same queue round trip the development account uses.
+    /// </remarks>
+    private async ValueTask<(Character? Character, int Trust)> ResolveAsync(
+        string name,
+        CancellationToken cancellationToken)
     {
-        if (!_sessions.TryGetPlayingByCharacterName(name, out DescriptorData session))
+        TaskCompletionSource<(Character? Character, int Trust)> completion =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _world.EnqueueAction(() =>
         {
-            return null;
+            if (_sessions.TryGetPlayingByCharacterName(name, out DescriptorData session)
+                && session.Character is Character candidate)
+            {
+                int trust = TrustResolver.Resolve(candidate);
+
+                // A mobile is never an operator, and a puppeted body answers for its puppeteer
+                // only inside the game; the session takes the character it is given at trust, so
+                // the rank gate is read from the character rather than from the descriptor.
+                if (!candidate.IsNpc && trust >= Levels.Immortal)
+                {
+                    completion.TrySetResult((candidate, trust));
+                    return;
+                }
+            }
+
+            completion.TrySetResult((null, 0));
+        });
+
+        try
+        {
+            return await completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        Character? character = session.Character;
-
-        // A mobile is never an operator, and a puppeted body answers for its puppeteer only inside
-        // the game; the session takes the character it is given at trust, so the rank gate is read
-        // from the character rather than from the descriptor.
-        return character is { IsNpc: false } && TrustResolver.Resolve(character) >= Levels.Immortal
-            ? character
-            : null;
+        catch (OperationCanceledException)
+        {
+            return (null, 0);
+        }
     }
 
     private async ValueTask<bool> VerifyAsync(string name, string password, CancellationToken cancellationToken)

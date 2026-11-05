@@ -16,6 +16,18 @@ public class PasswordHasherTests
     }
 
     [Fact]
+    public void Verify_RefusesAPhcStringThatAsksForMoreMemoryThanTheCeiling()
+    {
+        Argon2idPasswordHasher hasher = new();
+        string salt = Convert.ToBase64String(new byte[Argon2idPasswordHasher.SaltLength]);
+        string digest = Convert.ToBase64String(new byte[Argon2idPasswordHasher.HashLength]);
+        string phc = $"$argon2id$v=19$m={Argon2idPasswordHasher.MaximumMemoryKibibytes + 1},t=3,p=2${salt}${digest}";
+
+        // A stored row is data like any other: an absurd cost has to be refused, not attempted.
+        Assert.False(hasher.Verify("hunter2", phc));
+    }
+
+    [Fact]
     public void Verify_AcceptsTheOriginalPassword()
     {
         Argon2idPasswordHasher hasher = new();

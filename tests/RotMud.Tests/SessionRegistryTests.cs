@@ -1,3 +1,4 @@
+using RotMud.Core.Domain;
 using RotMud.Server.Net;
 
 namespace RotMud.Tests;
@@ -40,6 +41,25 @@ public class SessionRegistryTests
         Assert.Same(session, removed);
         Assert.False(registry.Remove(session.Channel, out _));
         Assert.Equal(0, registry.Count);
+    }
+
+    [Fact]
+    public void UnbindingASnooperClearsEveryVictimsBackPointer()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData reader = CreateSession(1);
+        using DescriptorData victim = CreateSession(2);
+        Character watched = new(7, "watched");
+
+        victim.Character = watched;
+        registry.BindCharacter(victim);
+        victim.SnoopBy = reader;
+
+        registry.UnbindCharacter(reader);
+
+        // The victim holds the pointer, so leaving it would keep the departing descriptor and its
+        // character alive for the life of the process.
+        Assert.Null(victim.SnoopBy);
     }
 
     [Fact]

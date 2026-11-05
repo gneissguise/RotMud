@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 9, the code audit remediation: 9.1 and 9.2 are done, 9.3 to 9.5 are open. Milestone 0.9 remains optional |
+| Open milestones | Phase 9, the code audit remediation: 9.1 to 9.3 are done, 9.4 and 9.5 are open. Milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1094,11 +1094,28 @@ existing test coverage. These milestones are the fix order; the audit page is th
   `Load_LegacyMobileWithAnImpossibleLevel_IsRefused`, `Write_AWeaponValueOfMinusOneStaysADecimal`,
   `Get_OfAForcedPieceDoesNotParseItsKeywordsAsACommandLine`, a `NumberArgument` clamp case, and
   `Steal_FromAnAbsurdlyRichPurse_KeepsTheSharePositive`.
-- [ ] **9.3** Wave 3, lifecycle and concurrency. Closes `SRV-04` through `SRV-12`: teardown before
+- [x] **9.3** Wave 3, lifecycle and concurrency. Closes `SRV-04` through `SRV-12`: teardown before
   buffer disposal, registration off the pulse thread, snoop back-pointers cleared at teardown,
   Argon2 parameters bounded and hashing concurrency capped, the dev-session flag released on
   cancellation, the archive read faulted safely, REPL shutdown ordered, off-thread reads replaced
-  with pulse snapshots, and a shutdown drain that does not strand teardown. Depends: 9.1.
+  with pulse snapshots, and a shutdown drain that does not strand teardown. Depends: 9.1. Done,
+  suite at 4038, with three corrections. The socket close request already comes from
+  `ApplicationStopping`, which fires before any hosted service stops, so the service order was not
+  the fault: the stranded teardown was the loop's single drain running before a transport thread
+  had posted it, and the drain now repeats until the queue stays quiet for five rounds or a two
+  second window expires. `OutboundBuffer` stays a single-reader channel; the endpoint now awaits
+  the send loop before it may enqueue the teardown that disposes the buffer. And the REPL's staff
+  decision is taken through the same queue round trip the development account uses, while the
+  development account's own shadow check still reads the registry from the accept thread, because
+  it has to run before the round trip that builds the character; that is recorded at the call site.
+  New tests: `UnbindingASnooperClearsEveryVictimsBackPointer`,
+  `Verify_RefusesAPhcStringThatAsksForMoreMemoryThanTheCeiling`,
+  `Step_TellsTheHostWhenThePulseFinished`, `RunAsync_DrainsActionsQueuedAfterCancellation`,
+  `PublishCopiesTheLiveCounts`, `PublishRejectsNullArguments`,
+  `ACancelledOpenReleasesTheSlotForTheNextAttempt`, and `ASecondOpenWhileOneIsLiveIsRefused`.
+  Not covered by a test, and called out rather than claimed: the endpoint teardown ordering needs a
+  fake WebSocket, the registration `Task.Run` needs a fake registrar threaded through the
+  persistence harness, and the REPL session cap needs concurrent socket clients.
 - [ ] **9.4** Wave 4, performance and determinism. Closes `CORE-04`, `CORE-06`, `CORE-07`,
   `CMD-09`, `IO-04`, and `SRV-13`: a vnum index for resets, a cached stat ceiling, affect removal
   by index, one runtime per trigger, a generator threaded into the loader, and bounded waits on

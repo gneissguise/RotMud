@@ -72,6 +72,7 @@ internal sealed class ReplFixtures : IDisposable
     /// <param name="timeout">Login timeout, defaulted to the shipped one.</param>
     public ReplLogin CreateLogin(DevelopmentAdmin admin, TimeSpan? timeout = null) => new(
         Authenticator,
+        World,
         Sessions,
         admin,
         new ReplOptions { LoginTimeout = timeout ?? TimeSpan.FromSeconds(30) },

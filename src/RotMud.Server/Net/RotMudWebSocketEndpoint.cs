@@ -139,6 +139,11 @@ public static class RotMudWebSocketEndpoint
             output.Complete();
             registry.Remove(channel, out _);
 
+            // The send loop is the outbound channel's only reader, and the teardown below
+            // disposes the buffer, which drains that channel. Stop the loop first, so the two
+            // can never read the same channel and hand one payload back to the pool twice.
+            await DrainSendAsync(sendTask, linked);
+
             // The pulse thread owns the staging buffer, the world, and the character
             // list, so teardown is posted there rather than run on this thread.
             world.EnqueueAction(() =>
@@ -154,8 +159,6 @@ public static class RotMudWebSocketEndpoint
                     session.Dispose();
                 }
             });
-
-            await DrainSendAsync(sendTask, linked);
 
             int closeCode = session.RequestedCloseCode == 0
                 ? WebSocketCloseCode.Normal

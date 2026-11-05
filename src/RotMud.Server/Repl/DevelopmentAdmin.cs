@@ -87,7 +87,19 @@ public sealed class DevelopmentAdmin
             }
         });
 
-        Character? character = await completion.Task.ConfigureAwait(false);
+        Character? character;
+
+        try
+        {
+            character = await completion.Task.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The wait was abandoned, by the login timeout or by host shutdown, and nothing else
+            // will release the slot: without this the next attempt is refused until restart.
+            Volatile.Write(ref _open, 0);
+            throw;
+        }
 
         if (character is null)
         {

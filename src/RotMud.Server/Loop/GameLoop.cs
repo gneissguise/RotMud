@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RotMud.Core.Domain;
 using RotMud.Server.Net;
 
@@ -25,10 +26,10 @@ public interface IPulseHandler
 /// command per connection, run the timed phases, then flush output.
 /// </para>
 /// <para>
-/// Input dispatch is guarded so one broken client cannot stop the world. Phase
-/// handlers and queued actions are not guarded, because a failure there means the
-/// deterministic simulation is already inconsistent and continuing would corrupt
-/// state silently.
+/// Every unit of client-caused work is guarded: command dispatch, connection flush, the pulse
+/// phases, and the queued actions that carry teardown and login continuations. A fault is reported
+/// through the host's error sink and the pulse continues, because the alternative is that one bad
+/// program or one bad socket stops the world.
 /// </para>
 /// <para>
 /// <see cref="AddConnection"/> and <see cref="RemoveConnection"/> mutate the
@@ -45,6 +46,16 @@ public sealed class GameLoop
     private readonly Action<ConnectionChannel, string>? _dispatcher;
     private readonly Action<ConnectionChannel>? _flush;
     private readonly Action<string, Exception?>? _reportError;
+    private readonly Action? _stepCompleted;
+
+    /// <summary>How long the shutdown drain waits for a socket's teardown to be posted.</summary>
+    private static readonly TimeSpan ShutdownDrainWindow = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long the queue must stay empty before the shutdown drain gives up.</summary>
+    private const int ShutdownQuietRounds = 5;
+
+    /// <summary>Pause between shutdown drain rounds.</summary>
+    private static readonly TimeSpan ShutdownDrainPoll = TimeSpan.FromMilliseconds(20);
 
     /// <summary>Creates a loop for a world.</summary>
     /// <param name="world">World the loop owns.</param>
@@ -52,13 +63,18 @@ public sealed class GameLoop
     /// <param name="dispatcher">Command interpreter entry point, wired in Phase 4.</param>
     /// <param name="flush">Outbound flush hook, wired in Phase 3.3.</param>
     /// <param name="reportError">Sink for tolerated errors, wired to the server log in Phase 3.4.</param>
+    /// <param name="stepCompleted">
+    /// Runs after every pulse, on the loop thread, with the world's counts. Wired to the metrics a
+    /// request thread reads, so nothing outside the loop ever walks a live collection.
+    /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
     public GameLoop(
         MudWorld world,
         IEnumerable<IPulseHandler>? handlers = null,
         Action<ConnectionChannel, string>? dispatcher = null,
         Action<ConnectionChannel>? flush = null,
-        Action<string, Exception?>? reportError = null)
+        Action<string, Exception?>? reportError = null,
+        Action? stepCompleted = null)
     {
         ArgumentNullException.ThrowIfNull(world);
 
@@ -66,6 +82,7 @@ public sealed class GameLoop
         _dispatcher = dispatcher;
         _flush = flush;
         _reportError = reportError;
+        _stepCompleted = stepCompleted;
 
         if (handlers is null)
         {
@@ -175,6 +192,8 @@ public sealed class GameLoop
                 }
             }
         }
+
+        _stepCompleted?.Invoke();
     }
 
     /// <summary>Runs pulses on a 250 ms timer until cancelled.</summary>
@@ -197,28 +216,41 @@ public sealed class GameLoop
         }
         finally
         {
-            DrainQueuedActionsOnShutdown();
+            await DrainQueuedActionsOnShutdownAsync().ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// Runs the cross-thread actions still queued when the pulse stops.
+    /// Runs the cross-thread actions still queued when the pulse stops, plus any a closing socket
+    /// posts just after cancellation.
     /// </summary>
     /// <remarks>
-    /// A closing socket posts its teardown, and the farewell snapshot with it, through
-    /// <see cref="MudWorld.EnqueueAction"/> from the transport thread. Cancelling the timer ends
-    /// the loop, so without this last drain that work would be stranded even though the save
-    /// worker is still waiting to write it.
+    /// A closing socket posts its teardown, and the farewell snapshot with it, from the transport
+    /// thread after <c>ApplicationStopping</c> asks it to close, so one drain can run before those
+    /// posts land. The drain therefore repeats until the queue has stayed empty for a short quiet
+    /// window, or the whole window expires, so a shutdown does not strand the last save.
     /// </remarks>
-    private void DrainQueuedActionsOnShutdown()
+    private async Task DrainQueuedActionsOnShutdownAsync()
     {
-        try
+        Stopwatch clock = Stopwatch.StartNew();
+        int quietRounds = 0;
+
+        while (clock.Elapsed < ShutdownDrainWindow && quietRounds < ShutdownQuietRounds)
         {
-            _world.DrainActions(onError: _reportError);
-        }
-        catch (Exception exception)
-        {
-            _reportError?.Invoke("The shutdown drain failed.", exception);
+            try
+            {
+                quietRounds = _world.DrainActions(onError: _reportError) == 0 ? quietRounds + 1 : 0;
+            }
+            catch (Exception exception)
+            {
+                _reportError?.Invoke("The shutdown drain failed.", exception);
+                return;
+            }
+
+            if (quietRounds < ShutdownQuietRounds)
+            {
+                await Task.Delay(ShutdownDrainPoll, CancellationToken.None).ConfigureAwait(false);
+            }
         }
     }
 

@@ -184,6 +184,38 @@ public class GameLoopTests
     }
 
     [Fact]
+    public void Step_TellsTheHostWhenThePulseFinished()
+    {
+        MudWorld world = new();
+        int completed = 0;
+        GameLoop loop = new(world, stepCompleted: () => completed++);
+
+        loop.Step();
+        loop.Step();
+
+        Assert.Equal(2, completed);
+    }
+
+    [Fact]
+    public async Task RunAsync_DrainsActionsQueuedAfterCancellation()
+    {
+        MudWorld world = new();
+        GameLoop loop = new(world);
+        CancellationTokenSource cancellation = new();
+        Task running = loop.RunAsync(cancellation.Token);
+        int drained = 0;
+
+        // A closing socket posts its teardown from the transport thread after ApplicationStopping,
+        // which is after the loop's timer has been cancelled.
+        await cancellation.CancelAsync();
+        world.EnqueueAction(() => drained++);
+
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, drained);
+    }
+
+    [Fact]
     public void Step_FlushesEveryConnection()
     {
         MudWorld world = new();

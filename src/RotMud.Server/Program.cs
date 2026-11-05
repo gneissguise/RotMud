@@ -93,6 +93,7 @@ builder.Services.AddSingleton(sp => BuildDatabase(
 builder.Services.AddSingleton<CharacterRepository>();
 builder.Services.AddSingleton<CharacterSaver>();
 builder.Services.AddSingleton<CharacterDeleter>();
+builder.Services.AddSingleton<ServerMetrics>();
 builder.Services.AddSingleton<IServerControl, ServerControl>();
 builder.Services.AddSingleton<BanStore>(sp => BuildBans(
     sp.GetRequiredService<SqliteDatabase>(),
@@ -123,6 +124,7 @@ builder.Services.AddSingleton(sp => new DevelopmentAdmin(
     builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton(sp => new ReplLogin(
     sp.GetRequiredService<ILoginAuthenticator>(),
+    sp.GetRequiredService<MudWorld>(),
     sp.GetRequiredService<SessionRegistry>(),
     sp.GetRequiredService<DevelopmentAdmin>(),
     sp.GetRequiredService<ReplOptions>(),
@@ -180,6 +182,7 @@ builder.Services.AddSingleton(sp =>
     DescriptorRouter router = sp.GetRequiredService<DescriptorRouter>();
     ILogger<GameLoop> logger = sp.GetRequiredService<ILogger<GameLoop>>();
     MudWorld world = sp.GetRequiredService<MudWorld>();
+    ServerMetrics metrics = sp.GetRequiredService<ServerMetrics>();
 
     // One reporter for every tolerated fault: the loop's own hooks and anything a command or a
     // compiled MobProg reports through the world land in the same server log.
@@ -196,7 +199,8 @@ builder.Services.AddSingleton(sp =>
                 writer.Flush(session);
             }
         },
-        reportError: (message, exception) => logger.LogError(exception, "{Message}", message));
+        reportError: (message, exception) => logger.LogError(exception, "{Message}", message),
+        stepCompleted: () => metrics.Publish(world, registry));
 });
 
 builder.Services.AddHostedService<PulseLoopService>();
@@ -252,13 +256,16 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapRotMudWebSocket();
 
-app.MapGet("/healthz", async (MudWorld world, SessionRegistry sessions, CharacterRepository characters) => Results.Json(new
+app.MapGet("/healthz", async (ServerMetrics metrics, CharacterRepository characters) => Results.Json(new
 {
     status = "ok",
-    areas = world.Areas.Count,
-    rooms = world.Rooms.Count,
-    characters = world.Characters.Count,
-    connections = sessions.Count,
+
+    // Read from the loop's own snapshot: the live lists belong to the pulse thread and a request
+    // thread must not walk them, even to count.
+    areas = metrics.Areas,
+    rooms = metrics.Rooms,
+    characters = metrics.Characters,
+    connections = metrics.Connections,
     storedCharacters = await characters.CountAsync(),
 }));
 

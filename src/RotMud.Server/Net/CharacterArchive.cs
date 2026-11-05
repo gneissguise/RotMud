@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
@@ -50,8 +49,10 @@ public sealed class CharacterArchive : ICharacterArchive
             {
                 record = await _characters.LoadRecordAsync(key).ConfigureAwait(false);
             }
-            catch (SqliteException error)
+            catch (Exception error)
             {
+                // The reply must always run: the verb that asked is waiting on it, and a faulted
+                // task nobody observes would leave that player with no answer at all.
                 _logger?.LogError(error, "Reading the stored record for {Name} failed.", key);
             }
 

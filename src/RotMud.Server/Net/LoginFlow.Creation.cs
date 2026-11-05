@@ -457,7 +457,13 @@ public sealed partial class LoginFlow
 
         try
         {
-            result = await _registrar.RegisterAsync(save, passwordHash, session.Lifetime).ConfigureAwait(false);
+            // Registration opens a SQLite connection and commits a row, and that client completes
+            // its async API synchronously, which would put the write inside the pulse step. The
+            // Task.Run is what the password paths already do for the same reason.
+            result = await Task.Run(
+                    () => _registrar.RegisterAsync(save, passwordHash, session.Lifetime).AsTask(),
+                    session.Lifetime)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -477,7 +483,11 @@ public sealed partial class LoginFlow
 
         try
         {
-            result = await _registrar.ReplaceAsync(save, session.Lifetime).ConfigureAwait(false);
+            // Same reason as RegisterAsync: the write must not run inside the pulse step.
+            result = await Task.Run(
+                    () => _registrar.ReplaceAsync(save, session.Lifetime).AsTask(),
+                    session.Lifetime)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

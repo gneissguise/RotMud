@@ -1702,6 +1702,22 @@ escape prints.
 
 ### Fixed
 
+- Shutting down now keeps draining queued pulse work until the queue has been quiet for a moment,
+  so a connection that closes in the last few milliseconds still gets its departure save instead
+  of having the teardown stranded.
+- A closing connection stops its send loop before the teardown that disposes the outbound buffer,
+  so the buffer's disposal can no longer read the channel the send loop was still draining.
+- A new character's row is written off the pulse loop, so creating a character no longer blocks
+  every other player while SQLite opens a connection and commits.
+- A departing snooper no longer stays attached to every body it was watching, which used to keep
+  the closed descriptor and its character graph alive for the life of the process.
+- The REPL decides a staff login on the pulse loop, claims its session slots atomically, releases
+  the development slot when a login is abandoned, and only disposes its stop token when nothing
+  still holds it.
+- Password hashing allows two attempts at a time and refuses a stored hash whose memory, iteration,
+  or lane count is above a documented ceiling, so a corrupt row cannot ask for gigabytes.
+- A `finger` read that fails for any reason still answers the player, instead of leaving the reply
+  queued behind a faulted task.
 - A container can no longer be put inside its own contents. The weight and count readers recurse
   through the contents list, so a cycle reachable from a script or a builder reset would have
   ended the process with a stack overflow instead of failing a command.
@@ -4999,3 +5015,24 @@ source's own refusal. CMD-03: the MobProg `money` comparison clamps its silver f
 and `steal` keeps the coin share in `long`. Seven new tests, suite 4030. The ROT 1.4 source is
 unchanged everywhere except the deliberate purchase ceiling and the cycle refusal, and both are
 recorded at the call site.
+2026-11-04: [Fixed] - Phase 9.3, the audit's lifecycle and concurrency wave. SRV-04: the endpoint
+now awaits the send loop before it enqueues the teardown that disposes the session, because
+`OutboundBuffer.Dispose` drains the same single-reader channel the send loop is reading; the
+disposal keeps its drain. SRV-05: `LoginFlow.RegisterAsync` and `ReplaceAsync` wrap the registrar
+in `Task.Run`, as the password paths already did, because `Microsoft.Data.Sqlite` completes its
+async API synchronously and would otherwise commit a row inside the pulse step. SRV-06:
+`SessionRegistry.UnbindCharacter` clears every victim's snoop back-pointer, so a closed descriptor
+is not retained by the bodies it watched. SRV-07: `Argon2idPasswordHasher` refuses a stored PHC
+whose memory, iterations, or lanes exceed `MaximumMemoryKibibytes`, `MaximumIterations`, or
+`MaximumParallelism`, and a semaphore caps hashing at `MaximumConcurrency` attempts. SRV-08:
+`DevelopmentAdmin.OpenAsync` releases its slot when the wait is cancelled. SRV-09:
+`CharacterArchive` catches every fault and always queues the reply. SRV-10: the REPL claims its
+session slots with an interlocked counter before the session task exists, repeats the stop wait
+until the session set stays empty, and only disposes its token source when nothing holds it.
+SRV-11: `ReplLogin` takes the staff decision on the pulse through a queue round trip and logs the
+trust it returned; `/healthz` reads the new `ServerMetrics` snapshot the loop publishes after each
+step instead of counting live lists from a request thread. SRV-12: the shutdown drain repeats until
+the queue stays quiet for five rounds or two seconds, because `ApplicationStopping` asks sockets to
+close before any service stops and their teardown is posted afterwards. Eight new tests, suite
+4038. Three properties are inspection-verified only and listed in the roadmap: the endpoint
+teardown ordering, the registration thread hop, and the REPL session cap.

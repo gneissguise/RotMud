@@ -109,6 +109,17 @@ public sealed class SessionRegistry
         {
             _sessionsByCharacter.TryRemove(character.Id, out _);
         }
+
+        // A departing session may have been snooping another body. The victim holds the
+        // back-pointer, so leaving it behind would keep this descriptor, its character, and its
+        // pending buffers alive for the life of the process.
+        foreach (DescriptorData other in _sessionsByCharacter.Values)
+        {
+            if (ReferenceEquals(other.SnoopBy, session))
+            {
+                other.SnoopBy = null;
+            }
+        }
     }
 
     /// <summary>Looks up the session that owns a character.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
@@ -54,6 +55,9 @@ public sealed class ReplServer : IAsyncDisposable
     /// <summary>How long a stop waits for the sessions to notice it.</summary>
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>Written to a client that arrives when every session slot is taken.</summary>
+    private const string SessionLimitMessage = "The REPL already has as many sessions as it allows.";
+
     private readonly ReplOptions _options;
     private readonly Func<Character, ScriptHost> _sessionFactory;
     private readonly ReplLogin _login;
@@ -63,6 +67,8 @@ public sealed class ReplServer : IAsyncDisposable
     private readonly ConcurrentDictionary<long, Task> _sessions = new();
     private long _nextSessionId;
     private int _port;
+    private int _sessionCount;
+    private volatile bool _isListening;
     private Task? _accept;
     private bool _disposed;
 
@@ -93,7 +99,7 @@ public sealed class ReplServer : IAsyncDisposable
     public int Port => Volatile.Read(ref _port);
 
     /// <summary>True between <see cref="Start"/> and <see cref="StopAsync"/>.</summary>
-    public bool IsListening { get; private set; }
+    public bool IsListening => _isListening;
 
     /// <summary>How many sessions are open right now.</summary>
     public int SessionCount => _sessions.Count;
@@ -111,7 +117,7 @@ public sealed class ReplServer : IAsyncDisposable
 
         _listener.Start();
         Volatile.Write(ref _port, ((IPEndPoint)_listener.LocalEndpoint).Port);
-        IsListening = true;
+        _isListening = true;
         _accept = AcceptAsync(_stopping.Token);
 
         _logger.LogInformation(
@@ -128,7 +134,7 @@ public sealed class ReplServer : IAsyncDisposable
             return;
         }
 
-        IsListening = false;
+        _isListening = false;
         await _stopping.CancelAsync().ConfigureAwait(false);
 
         try
@@ -146,7 +152,12 @@ public sealed class ReplServer : IAsyncDisposable
             await Ignore(accept).ConfigureAwait(false);
         }
 
-        if (!_sessions.IsEmpty)
+        // A client accepted just before the cancel can register its session after the snapshot a
+        // single wait would take, so the wait repeats until the set stays empty or the budget runs
+        // out. Each round is already bounded by Ignore.
+        Stopwatch clock = Stopwatch.StartNew();
+
+        while (!_sessions.IsEmpty && clock.Elapsed < StopTimeout)
         {
             await Ignore(Task.WhenAll([.. _sessions.Values])).ConfigureAwait(false);
         }
@@ -165,7 +176,14 @@ public sealed class ReplServer : IAsyncDisposable
         await StopAsync().ConfigureAwait(false);
 
         _disposed = true;
-        _stopping.Dispose();
+
+        // A session that outlived the stop budget still holds this token. Disposing the source
+        // would make its next token use throw, and the source has no wait handle to reclaim, so
+        // it is left to the process when one is still out there.
+        if (_sessions.IsEmpty)
+        {
+            _stopping.Dispose();
+        }
     }
 
     private async Task AcceptAsync(CancellationToken cancellationToken)
@@ -193,14 +211,34 @@ public sealed class ReplServer : IAsyncDisposable
             }
 
             long id = Interlocked.Increment(ref _nextSessionId);
+
+            // The cap is claimed before the session task exists, so two accepts cannot both see
+            // room for one. The refusal used to be a check-then-act inside the session.
+            if (Interlocked.Increment(ref _sessionCount) > _options.MaxSessions)
+            {
+                Interlocked.Decrement(ref _sessionCount);
+
+                using (client)
+                {
+                    await RefuseAsync(client, SessionLimitMessage).ConfigureAwait(false);
+                }
+
+                continue;
+            }
+
             Task session = Task.Run(() => ServeAsync(client, cancellationToken), CancellationToken.None);
 
             _sessions[id] = session;
             _ = session.ContinueWith(
-                finished => _sessions.TryRemove(id, out _),
+                finished =>
+                {
+                    _sessions.TryRemove(id, out _);
+                    Interlocked.Decrement(ref _sessionCount);
+                },
                 CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);        }
+                TaskScheduler.Default);
+        }
     }
 
     private async Task ServeAsync(TcpClient client, CancellationToken cancellationToken)
@@ -211,13 +249,6 @@ public sealed class ReplServer : IAsyncDisposable
             {
                 _logger.LogWarning(
                     "The REPL refused a connection that did not come from this machine, so the bind address has been widened. Restore it to 127.0.0.1.");
-
-                return;
-            }
-
-            if (_sessions.Count > _options.MaxSessions)
-            {
-                await RefuseAsync(client, "The REPL already has as many sessions as it allows.").ConfigureAwait(false);
 
                 return;
             }
