@@ -161,6 +161,36 @@ public class EntityGraphTests
     }
 
     [Fact]
+    public void MovingAWornObjectToARoom_ClearsItsSlot()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Character owner = new(1, "fred");
+        room.AddCharacter(owner);
+
+        GameObject vest = new(new ObjectData
+        {
+            Vnum = 10,
+            Name = "vest leather",
+            ShortDescription = "a leather vest",
+            Description = "",
+            ItemType = ItemTypes.Armor,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+        });
+
+        owner.AddCarried(vest);
+        Assert.True(owner.Wear(vest, WearSlots.Body));
+
+        // obj_from_char reaches unequip_char before it unlinks, so a piece that leaves the
+        // inventory leaves its slot as well.
+        vest.MoveToRoom(room);
+
+        Assert.Equal(WearSlots.None, vest.WearLoc);
+        Assert.Same(room, vest.InRoom);
+        Assert.Null(vest.CarriedBy);
+        Assert.Null(owner.GetEquipment(WearSlots.Body));
+    }
+
+    [Fact]
     public void ContainerCycle_TraversesSafely()
     {
         GameObject chest = MakeObject(10, "chest");

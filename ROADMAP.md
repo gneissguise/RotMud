@@ -68,6 +68,13 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives.
 
+Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
+it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
+(`group_gain`'s zap at `fight.c:2919-2920`, `make_corpse`, the cheat-cap weapon removal) kept its
+`WearLoc`: the wearer kept its armour contribution and affects while the slot scan could no longer
+see it. `RemoveCarried` unwears first now, and `EntityGraphTests`, `ObjectCommandTests`, and
+`CombatHandlerTests` pin the order.
+
 Correction (2026-11-04). The 2026-10-29 scan that used to sit here read `294 of 306` in its prose
 and `302 of 306` in its table, listed seven rows as unbound, then totalled them as four. All four
 figures were stale by the time anyone read them: 4.6, 4.9, and the Phase 5 milestones closed the

@@ -1702,6 +1702,12 @@ escape prints.
 
 ### Fixed
 
+- A worn piece that leaves the inventory now leaves its slot with it. `obj_from_char` unequips
+  before it unlinks, and the port unlinked without it, so the misaligned zap after a kill dropped
+  the piece to the floor while the wearer kept its armour and affects, `equipment` could not list
+  it (that scan walks the carried list), and picking the piece back up made it look worn again.
+  Every other detach now unwears first too: corpses, the cheat-cap weapon removal, MobProg drops,
+  and staff transfers.
 - The descriptor is now disposed on the pulse thread after the connection is
   removed, not on the socket thread, so a flush or dispatch can no longer observe
   a staging buffer that was already returned to the pool. `RequestClose` is a
@@ -4905,3 +4911,13 @@ milestones it reopened, which corrections it forced, and what the ledger should 
 every change it produced already has its own dated entry in this file. Moving them would duplicate
 that record under a second heading and leave `ROADMAP.md` unable to explain its own history. The plan
 keeps its verification record; this file keeps the changes.
+2026-11-04: [Fixed] - `Character.RemoveCarried` now runs `Unwear` before it unlinks, which is the
+order `obj_from_char` (`handler.c:1583`) uses when `wear_loc != WEAR_NONE`. Without it the
+`group_gain` zap (`fight.c:2919-2920`) carried a misaligned piece to the floor with `WearLoc` still
+set: the wearer kept the piece's armour contribution and affects, `EquipmentCommand` could not show
+it because `GetEquipment` walks `Carrying`, and the next pick-up arrived looking worn. The same
+hole covered the death corpse transfer in `MakeCorpse`, the cheat-cap weapon removal in
+`DamageCore`, MobProg drops, and any sale, sacrifice, or staff transfer that detaches without a
+verb. Three tests pin it: `MovingAWornObjectToARoom_ClearsItsSlot` in `EntityGraphTests`,
+`Get_APieceThatWasZappedOutOfItsSlot_ArrivesUnworn` in `ObjectCommandTests`, and
+`GroupGain_ZapsAMisalignedPieceToTheFloorAndOutOfItsSlot` in `CombatHandlerTests`. Suite at 4014.

@@ -458,6 +458,24 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void Get_APieceThatWasZappedOutOfItsSlot_ArrivesUnworn()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        // The misaligned zap is the obj_from_char and obj_to_room pair: the piece lands on
+        // the floor and has to leave the slot behind on the way.
+        f.Vest.MoveToRoom(f.Actor.InRoom!);
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+
+        f.Run("get vest");
+
+        Assert.Same(f.Actor, f.Vest.CarriedBy);
+        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
+        Assert.Null(f.Actor.GetEquipment(WearSlots.Body));
+    }
+
+    [Fact]
     public void Drop_AllLeavesWornObjectsAlone()
     {
         Fixture f = Setup(withRoomSword: false);

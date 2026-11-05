@@ -111,6 +111,44 @@ public class CombatHandlerTests
     }
 
     [Fact]
+    public void GroupGain_ZapsAMisalignedPieceToTheFloorAndOutOfItsSlot()
+    {
+        (MudWorld world, Character player, Character mobile) = Setup();
+        Room room = world.GetRoom(3001)!;
+        RecordingSink sink = new();
+        Fight fight = new(world, sink, new ScriptedRandom(19));
+
+        GameObject relic = new(new RotMud.Core.Domain.ObjectData
+        {
+            Vnum = 3121,
+            Name = "relic clan",
+            ShortDescription = "a clan relic",
+            Description = "",
+            ItemType = ItemTypes.Armor,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+            ExtraFlags = ExtraFlags.AntiGood,
+        });
+
+        world.AddGameObject(relic);
+        player.AddCarried(relic);
+        Assert.True(player.Wear(relic, WearSlots.Body));
+
+        // The piece goes on while the wearer is neutral; the kill is what reveals the
+        // misalignment, which is the zap group_gain runs after the experience line.
+        player.Alignment = 1000;
+        mobile.Vitals.Hit = 1;
+
+        fight.Damage(player, mobile, 20, AttackTable.TypeHit, DamageClass.Slash, true);
+
+        Assert.Equal(Positions.Dead, mobile.Position);
+        Assert.Contains("zapped", sink.TextFor(player));
+        Assert.Equal(WearSlots.None, relic.WearLoc);
+        Assert.Same(room, relic.InRoom);
+        Assert.Null(relic.CarriedBy);
+        Assert.Null(player.GetEquipment(WearSlots.Body));
+    }
+
+    [Fact]
     public void Violence_APlayerDeath_MovesThemToTheAltarWithTheirVitalsRestored()
     {
         MudWorld world = CommandFixtures.CreateWorld(

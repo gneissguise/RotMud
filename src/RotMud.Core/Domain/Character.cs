@@ -1401,9 +1401,15 @@ public sealed class Character
         item.CarriedBy = this;
     }
 
-    /// <summary>Unlinks a carried object.</summary>
+    /// <summary>Unlinks a carried object, the <c>obj_from_char</c> port from <c>handler.c:1583</c>.</summary>
     /// <param name="item">Object currently carried by this character.</param>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    /// <remarks>
+    /// <c>obj_from_char</c> reaches <c>unequip_char</c> before it unlinks, so an object that
+    /// leaves the inventory leaves its slot too. Without that step a misaligned piece zapped to
+    /// the floor, or any other drop that skips the verb, keeps its <see cref="GameObject.WearLoc"/>
+    /// and still contributes its affects to the wearer; the next pick-up then looks already worn.
+    /// </remarks>
     public void RemoveCarried(GameObject item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -1411,6 +1417,11 @@ public sealed class Character
         if (!ReferenceEquals(item.CarriedBy, this))
         {
             return;
+        }
+
+        if (item.WearLoc != WearSlots.None)
+        {
+            Unwear(item);
         }
 
         if (ReferenceEquals(Carrying, item))
