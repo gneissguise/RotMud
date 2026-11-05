@@ -48,10 +48,11 @@ public class LoginTakeoverTests
             World = CommandFixtures.CreateWorld(rooms);
             Writer = new PromptWriter();
             Sessions = new SessionRegistry();
+            Saver = new CharacterSaver(TimeProvider.System);
             SessionCommandSink sink = new(
                 Sessions,
                 Writer,
-                new CharacterSaver(TimeProvider.System),
+                Saver,
                 new CharacterDeleter(),
                 new BoardSaver(new SqliteDatabase(
                     Path.Combine(Path.GetTempPath(), "rotmud-boards-test.db"))));
@@ -77,6 +78,9 @@ public class LoginTakeoverTests
         public PromptWriter Writer { get; }
 
         public SessionRegistry Sessions { get; }
+
+        /// <summary>Queue behind the snapshot a takeover queues before it displaces the body.</summary>
+        public CharacterSaver Saver { get; }
 
         public LoginFlow Flow { get; }
 
@@ -225,6 +229,47 @@ public class LoginTakeoverTests
         Assert.Null(first.Character);
         Assert.DoesNotContain(old, harness.World.Characters);
         Assert.Contains(second.Character!, harness.World.Characters);
+    }
+
+    [Fact]
+    public void AnsweringYes_ReleasesTheOldObjectsAndAttachesTheLiveState()
+    {
+        Harness harness = new(LoginResult.Success(CreateSave("Tester", 1)));
+        DescriptorData first = Login(harness, "tester");
+        Character old = first.Character!;
+
+        GameObject carried = new(new ObjectData
+        {
+            Vnum = 3110,
+            Name = "sword practice",
+            ShortDescription = "a practice sword",
+            Description = "A notched blade.",
+            ItemType = ItemTypes.Weapon,
+        });
+
+        harness.World.AddGameObject(carried);
+        old.AddCarried(carried);
+        old.SetLearned(0, 55);
+
+        int queued = harness.Saver.PendingCount;
+
+        DescriptorData second = harness.NewSession(2);
+        harness.Begin(second);
+        harness.Handle(second, "tester");
+        harness.Handle(second, "hunter2");
+        harness.Handle(second, "y");
+
+        // The displaced body owes a snapshot, because its own teardown will never take one once
+        // the character reference is cleared.
+        Assert.Equal(queued + 1, harness.Saver.PendingCount);
+
+        // And it owes the release of its instances, or the attach would duplicate them in the
+        // world object list on every reconnect.
+        Assert.DoesNotContain(carried, harness.World.GameObjects);
+
+        // The document handed to the attach is the displaced body's live state, not the row the
+        // authenticator read at login, so a skill gained since the last autosave survives.
+        Assert.Equal(55, second.Character!.GetLearned(0));
     }
 
     [Fact]

@@ -1702,6 +1702,19 @@ escape prints.
 
 ### Fixed
 
+- A cancelled password step no longer hands one rented buffer back to the pool twice, in both the
+  new-password hash and its confirmation. Every rent in the login flow now comes from one pool and
+  is returned exactly once, by the `finally` block that owns it.
+- A fault in a queued pulse action, in a pulse handler, or inside a compiled MobProg is now
+  reported to the server log instead of escaping and stopping the hosted pulse service. One bad
+  program or one bad queued teardown no longer ends the world.
+- Taking over a character saves the displaced body first and releases the objects it carried. The
+  new session then attaches that body's live state, so a skill, a level, or an item gained since
+  the last autosave survives the takeover instead of being rolled back, and a reconnect no longer
+  leaves the old body's items in the world object list.
+- A character snapshot now copies the skill, group, and note-read tables instead of pointing at the
+  live character's arrays, so a save written on the worker thread cannot capture a half-applied
+  skill gain.
 - A worn piece that leaves the inventory now leaves its slot with it. `obj_from_char` unequips
   before it unlinks, and the port unlinked without it, so the misaligned zap after a kill dropped
   the piece to the floor while the wearer kept its armour and affects, `equipment` could not list
@@ -4934,3 +4947,21 @@ and found safe (`GameObject.TrueWeight` matches `get_true_weight`, the guarded `
 the deliberate `Task.Run` wrappers, the single-writer channels) and what was not inspected (browser
 client, Python tooling, OLC editors beyond named call sites, migration SQL). No production file
 changed; `git status --porcelain src tests` was empty at the end of the pass.
+2026-11-04: [Fixed] - Phase 9.1, the audit's process-or-save wave. SRV-01: the two password
+handlers returned their rented buffer in the cancellation catch and again in the finally, so one
+`char[]` went back to `ArrayPool` twice; the catch no longer returns and the rent is observable
+through an injected pool (`LoginFlow`'s optional trailing constructor argument), which also caught
+the third rent in `HandlePassword` pointing at the shared pool while the flow returned through its
+own helper. SRV-02: `MudWorld.DrainActions` runs each action inside a try/catch that reports through
+an optional callback the loop supplies, `GameLoop.Step` guards each pulse handler the same way, and
+`Triggers.Run` contains a faulting compiled program and reports it through the new
+`MudWorld.ErrorReporter` hook, wired to the server log in `Program.cs` where the loop is built.
+Without the guard a single throw left `Step`, was not an `OperationCanceledException`, and faulted
+`PulseLoopService`. SRV-03: `LoginFlow.TakeOver` now snapshots the displaced body, queues it through
+`ICommandSink.SaveCharacter`, and calls the new `CharacterDeparture.LeaveWorld`, which is the
+endpoint's `DetachCharacter` tail moved into a helper so both paths release the carried objects;
+the attach uses the live snapshot rather than the row read at login, because saving and then
+attaching the older row would roll the player back on the next autosave. CORE-01: `Learned`,
+`KnownGroups`, and `NoteReadStamps` are copied into the document instead of aliased, matching the
+`Conditions` copy already on the line above. Six new tests, suite 4023. No behaviour of the ROT 1.4
+source changed; the guards are port safety, and each says so at the call site.

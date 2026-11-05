@@ -179,9 +179,14 @@ builder.Services.AddSingleton(sp =>
     PromptWriter writer = sp.GetRequiredService<PromptWriter>();
     DescriptorRouter router = sp.GetRequiredService<DescriptorRouter>();
     ILogger<GameLoop> logger = sp.GetRequiredService<ILogger<GameLoop>>();
+    MudWorld world = sp.GetRequiredService<MudWorld>();
+
+    // One reporter for every tolerated fault: the loop's own hooks and anything a command or a
+    // compiled MobProg reports through the world land in the same server log.
+    world.ErrorReporter = (message, exception) => logger.LogError(exception, "{Message}", message);
 
     return new GameLoop(
-        sp.GetRequiredService<MudWorld>(),
+        world,
         handlers: sp.GetServices<IPulseHandler>(),
         dispatcher: router.Dispatch,
         flush: channel =>

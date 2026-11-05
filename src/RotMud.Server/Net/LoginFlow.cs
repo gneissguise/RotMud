@@ -119,6 +119,7 @@ public sealed partial class LoginFlow
     private readonly ICommandSink _sink;
     private readonly BanStore _bans;
     private readonly IServerControl _control;
+    private readonly ArrayPool<char> _passwordPool;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that actions are posted to.</param>
@@ -135,6 +136,10 @@ public sealed partial class LoginFlow
     /// </param>
     /// <param name="bans">Ban list, consulted at the door and again once a name is loaded.</param>
     /// <param name="control">Host switches, for the <c>wizlock</c> and <c>newlock</c> checks.</param>
+    /// <param name="passwordPool">
+    /// Pool the password lines are rented from, or null for <see cref="ArrayPool{T}.Shared"/>. The
+    /// seam exists so a test can count returns: one cancelled step must return one buffer.
+    /// </param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public LoginFlow(
         MudWorld world,
@@ -148,7 +153,8 @@ public sealed partial class LoginFlow
         ICommandExecutor executor,
         ICommandSink sink,
         BanStore bans,
-        IServerControl control)
+        IServerControl control,
+        ArrayPool<char>? passwordPool = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(authenticator);
@@ -175,6 +181,7 @@ public sealed partial class LoginFlow
         _sink = sink;
         _bans = bans;
         _control = control;
+        _passwordPool = passwordPool ?? ArrayPool<char>.Shared;
     }
 
     /// <summary>Greets a freshly accepted connection. Pulse thread only.</summary>
@@ -306,7 +313,7 @@ public sealed partial class LoginFlow
     private void HandlePassword(DescriptorData session, ReadOnlySpan<char> line)
     {
         int length = line.Length;
-        char[] buffer = ArrayPool<char>.Shared.Rent(length < 1 ? 1 : length);
+        char[] buffer = _passwordPool.Rent(length < 1 ? 1 : length);
         line.CopyTo(buffer);
 
         LoginRequest request = new(session.PendingName, buffer.AsMemory(0, length));
@@ -529,9 +536,17 @@ public sealed partial class LoginFlow
         _writer.WriteControl(session, staging => ControlMessageWriter.WriteState(staging, state));
     }
 
-    private static void ClearAndReturn(char[] buffer, int length)
+    /// <summary>Clears a rented password line and hands it back to the pool.</summary>
+    /// <param name="buffer">Rented buffer.</param>
+    /// <param name="length">Characters actually copied into it.</param>
+    /// <remarks>
+    /// Each rent is returned exactly once, and the <c>finally</c> block is the owner. A catch clause
+    /// that also returned the buffer handed the same array to the pool twice, which lets a second
+    /// renter take it while the first path still believes it holds it.
+    /// </remarks>
+    private void ClearAndReturn(char[] buffer, int length)
     {
         buffer.AsSpan(0, length).Clear();
-        ArrayPool<char>.Shared.Return(buffer);
+        _passwordPool.Return(buffer);
     }
 }

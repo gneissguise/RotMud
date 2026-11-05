@@ -153,6 +153,27 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
+    public void FromCharacter_CopiesTheSkillGroupAndNoteTables()
+    {
+        Character character = BuildCharacter();
+        character.SetLearned(0, 40);
+        Assert.True(character.LearnGroup(0));
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(character, StoredAt);
+
+        // The document is written on a worker thread while the pulse thread keeps training
+        // skills, so it owns its tables rather than aliasing the live character's arrays.
+        Assert.NotSame(character.Learned, save.Learned);
+        Assert.NotSame(character.KnownGroups, save.KnownGroups);
+        Assert.NotSame(character.NoteReadStamps, save.NoteReadStamps);
+
+        character.SetLearned(0, 99);
+
+        Assert.Equal(40, save.Learned[0]);
+        Assert.True(save.KnownGroups[0]);
+    }
+
+    [Fact]
     public void ApplyTo_RestoresTheDocumentOntoACharacter()
     {
         Character original = BuildCharacter();

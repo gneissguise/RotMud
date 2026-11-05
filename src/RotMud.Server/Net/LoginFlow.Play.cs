@@ -146,6 +146,15 @@ public sealed partial class LoginFlow
     /// the transport posts as a pulse action. Waiting would leave two character objects
     /// with the same name in the world for a pulse, and the old teardown would then remove
     /// the new one.
+    /// <para>
+    /// Detaching is not just leaving the room. The displaced body owes a snapshot, because its
+    /// teardown will never take one (the reference is cleared below), and it owes the release of
+    /// its carried objects, because the attach rebuilds them from the document and the old
+    /// instances would otherwise stay in the world index forever. The document handed to the
+    /// attach is therefore the live body's own snapshot, not the older row the authenticator
+    /// verified: anything gained since the last autosave travels with the player instead of being
+    /// silently rolled back.
+    /// </para>
     /// </remarks>
     private void TakeOver(DescriptorData session)
     {
@@ -160,8 +169,9 @@ public sealed partial class LoginFlow
         {
             if (existing.Character is Character character)
             {
-                character.LeaveRoom();
-                _world.RemoveCharacter(character);
+                save = CharacterSaveData.FromCharacter(character, _clock.GetUtcNow());
+                _sink.SaveCharacter(character);
+                CharacterDeparture.LeaveWorld(_world, character);
             }
 
             _sessions.UnbindCharacter(existing);

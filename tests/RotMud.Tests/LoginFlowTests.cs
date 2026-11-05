@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Net.WebSockets;
 using System.Text;
 using RotMud.Commands.Interp;
@@ -34,9 +35,31 @@ public class LoginFlowTests
             new(_result.Task);
     }
 
+    /// <summary>
+    /// An <see cref="ArrayPool{T}"/> that counts rents and returns without touching the shared
+    /// pool, so a double return fails the assertion instead of poisoning a later test.
+    /// </summary>
+    private sealed class TrackingPool : ArrayPool<char>
+    {
+        public int RentCount { get; private set; }
+
+        public int ReturnCount { get; private set; }
+
+        public override char[] Rent(int minimumLength)
+        {
+            RentCount++;
+            return new char[minimumLength];
+        }
+
+        public override void Return(char[] array, bool clearArray = false)
+        {
+            ReturnCount++;
+        }
+    }
+
     private sealed class Harness
     {
-        public Harness(ILoginAuthenticator authenticator)
+        public Harness(ILoginAuthenticator authenticator, ArrayPool<char>? passwordPool = null)
         {
             World = new MudWorld();
             Writer = new PromptWriter();
@@ -63,7 +86,8 @@ public class LoginFlowTests
                 sink,
                 new BanStore(new SqliteDatabase(
                     Path.Combine(Path.GetTempPath(), "rotmud-bans-test.db"))),
-                new FakeServerControl());
+                new FakeServerControl(),
+                passwordPool);
         }
 
         private sealed class RejectingRegistrar : ICharacterRegistrar
@@ -197,6 +221,37 @@ public class LoginFlowTests
 
         Assert.Equal(ConnectionState.GetOldPassword, harness.Session.State);
         Assert.Equal("Adminx", harness.Session.PendingName);
+    }
+
+    [Fact]
+    public async Task ACancelledPasswordStepReturnsTheRentedBufferOnce()
+    {
+        TrackingPool pool = new();
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")), pool);
+        harness.Begin();
+        harness.Handle("Aria");
+        harness.Handle("hunter2");
+
+        Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
+
+        // The socket goes away while the hash is queued. Cancelling makes the hash task complete
+        // as cancelled, and the finally block is the only owner of the buffer; a catch clause
+        // that also returned it handed the same array back to the pool twice.
+        harness.Session.RequestClose(WebSocketCloseCode.Normal);
+
+        int rents = pool.RentCount;
+        int returns = pool.ReturnCount;
+
+        harness.Flow.Handle(harness.Session, "hunter2");
+
+        // The continuation may settle on a pool thread, so give it a moment to run.
+        for (int attempt = 0; attempt < 200 && pool.ReturnCount == returns; attempt++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal(rents + 1, pool.RentCount);
+        Assert.Equal(returns + 1, pool.ReturnCount);
     }
 
     [Theory]

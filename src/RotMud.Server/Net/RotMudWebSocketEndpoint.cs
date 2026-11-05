@@ -180,8 +180,8 @@ public static class RotMudWebSocketEndpoint
     /// <remarks>
     /// <para>
     /// The snapshot is queued first, the way <c>quit</c> does it, because
-    /// <see cref="ReleaseCarried"/> detaches the carried objects from the world index. A save
-    /// after that point would describe a character who owns nothing.
+    /// <see cref="CharacterDeparture.LeaveWorld"/> detaches the carried objects from the world
+    /// index. A save after that point would describe a character who owns nothing.
     /// </para>
     /// <para>
     /// ROT 1.4 has no equivalent: a lost client link goes link-dead and stays in the world until
@@ -209,28 +209,7 @@ public static class RotMudWebSocketEndpoint
         // character itself either way.
         WiznetLines.NetDeath(world, sink, character);
 
-        character.LeaveRoom();
-        world.RemoveCharacter(character);
-        ReleaseCarried(world, character.Carrying);
-    }
-
-    /// <summary>
-    /// Drops the objects a departing character carried from the world's object list.
-    /// </summary>
-    /// <remarks>
-    /// The next login rebuilds them from the saved document, so keeping these instances
-    /// around would only grow the list on every reconnect.
-    /// </remarks>
-    private static void ReleaseCarried(MudWorld world, GameObject? item)
-    {
-        while (item is not null)
-        {
-            GameObject? next = item.NextContent;
-            ReleaseCarried(world, item.Contains);
-            item.Detach();
-            world.RemoveGameObject(item);
-            item = next;
-        }
+        CharacterDeparture.LeaveWorld(world, character);
     }
 
     private static async Task DrainSendAsync(Task sendTask, CancellationTokenSource lifetime)

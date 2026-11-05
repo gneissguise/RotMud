@@ -255,6 +255,26 @@ public sealed class MudWorld
         _diagnostics.Add(message);
     }
 
+    /// <summary>
+    /// Host sink for a tolerated runtime fault, wired to the server log by the host.
+    /// </summary>
+    /// <remarks>
+    /// A queued action, a pulse handler, or a compiled MobProg runs code that a player or a
+    /// builder can influence. The C source would take the process down with it; the port keeps
+    /// the world running and reports instead, which needs somewhere to report to. The property is
+    /// null in a unit test, where the outcome is asserted directly.
+    /// </remarks>
+    public Action<string, Exception?>? ErrorReporter { get; set; }
+
+    /// <summary>Reports a fault that was contained rather than thrown.</summary>
+    /// <param name="message">What failed.</param>
+    /// <param name="error">The exception, or null when there is none.</param>
+    /// <remarks>
+    /// Silently swallowed when no host wired <see cref="ErrorReporter"/>, which keeps a test
+    /// world free of an unbounded diagnostic list.
+    /// </remarks>
+    public void ReportError(string message, Exception? error = null) => ErrorReporter?.Invoke(message, error);
+
     /// <summary>Number of queued actions not yet drained.</summary>
     public int PendingActionCount => _actions.Count;
 
@@ -623,16 +643,28 @@ public sealed class MudWorld
 
     /// <summary>Runs queued actions in order, up to <paramref name="maxActions"/>.</summary>
     /// <param name="maxActions">Upper bound for this pulse. Defaults to <see cref="ActionDrainLimit"/>.</param>
+    /// <param name="onError">
+    /// Sink for an action that throws, or null to swallow. A faulting action must not stop the rest
+    /// of the queue: teardown, login continuations, and archive replies all share it.
+    /// </param>
     /// <returns>The number of actions that ran.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxActions"/> is negative.</exception>
-    public int DrainActions(int maxActions = ActionDrainLimit)
+    public int DrainActions(int maxActions = ActionDrainLimit, Action<string, Exception?>? onError = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxActions);
 
         int drained = 0;
         while (drained < maxActions && _actions.TryDequeue(out Action? action))
         {
-            action();
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                onError?.Invoke("A queued action failed.", exception);
+            }
+
             drained++;
         }
 

@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | 0.9 only, and it is optional |
+| Open milestones | Phase 9, the code audit remediation: 9.1 is done, 9.2 to 9.5 are open. Milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1049,14 +1049,14 @@ this phase did not touch is the server half of masking, because it already exist
 
 ## Phase 9: Code Audit Remediation
 
-[STATUS: NOT STARTED]
+[STATUS: IN PROGRESS]
 
 The plan for the defects recorded in
 [`docs/development/code-audit.md`](docs/development/code-audit.md). The audit is a dated snapshot
 of the 2026-11-04 build, and it lists each finding with its severity, location, fix shape, and
 existing test coverage. These milestones are the fix order; the audit page is the evidence.
 
-- [ ] **9.1** Wave 1, process or save. Closes `SRV-01` (one rented password buffer returned to
+- [x] **9.1** Wave 1, process or save. Closes `SRV-01` (one rented password buffer returned to
   `ArrayPool` twice), `SRV-02` (queued actions, pulse handlers, and MobProg delegates run bare, so
   one throw stops the host), `SRV-03` (takeover drops the displaced character without a save and
   without releasing its objects), and `CORE-01` (the save document aliases the live skill, group,
@@ -1066,7 +1066,18 @@ existing test coverage. These milestones are the fix order; the audit page is th
   `src/RotMud.Core/Serialization/CharacterSaveData.cs`. Verify: a cancelled password step rents
   and returns one buffer, a throwing queued action and a throwing program both leave the loop
   running, a takeover queues a save and empties `MudWorld.GameObjects`, and a save taken during a
-  skill gain serialises the values at the moment of the snapshot. Depends: nothing.
+  skill gain serialises the values at the moment of the snapshot. Depends: nothing. Done, suite at
+  4023, with two corrections. The password rent was duplicated a third time in
+  `LoginFlow.HandlePassword`, which rented from `ArrayPool<char>.Shared` while the flow returned
+  through its own helper, so every rent and return in the flow now goes through one injected pool
+  (`LoginFlow`'s new optional constructor argument), which is also the test seam that counts the
+  return. And the takeover attaches the displaced body's live snapshot rather than only saving it:
+  saving the body while attaching the older row the authenticator had read would have written the
+  newer state and then rolled the player back to the older one on the next autosave. New tests:
+  `ACancelledPasswordStepReturnsTheRentedBufferOnce`, `Step_ContinuesAfterAQueuedActionThrows`,
+  `Step_ContinuesAfterAPulseHandlerThrows`, `AThrowingProgramIsReportedAndDoesNotEscape`,
+  `AnsweringYes_ReleasesTheOldObjectsAndAttachesTheLiveState`, and
+  `FromCharacter_CopiesTheSkillGroupAndNoteTables`.
 - [ ] **9.2** Wave 2, correctness. Closes `CORE-02`, `CORE-03`, `CORE-05`, `IO-01`, `IO-02`,
   `CMD-01`, `CMD-02`, and `CMD-03`: bounded arithmetic at the save and area boundaries, an
   ancestor guard in `GameObject.AddContent`, room-driven walks instead of vnum-range walks, the

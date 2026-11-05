@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/mob_prog.c, the seven trigger entry points).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.MobCmds;
@@ -359,18 +360,31 @@ public static class Triggers
 
         MobProgRuntime runtime = new(context.For(mobile)) { Programs = programs };
 
-        program(new ProgContext
+        try
         {
-            Character = mobile,
-            Victim = victim,
-            SecondaryCharacter = second,
-            Room = mobile.InRoom,
-            Argument = argument,
-            PrimaryObject = primary,
-            SecondaryObject = secondary,
-            Generator = context.Generator,
-            Runtime = runtime,
-        });
+            program(new ProgContext
+            {
+                Character = mobile,
+                Victim = victim,
+                SecondaryCharacter = second,
+                Room = mobile.InRoom,
+                Argument = argument,
+                PrimaryObject = primary,
+                SecondaryObject = secondary,
+                Generator = context.Generator,
+                Runtime = runtime,
+            });
+        }
+        catch (Exception exception)
+        {
+            // A compiled program can fault on its own logic, and a fault here would otherwise
+            // reach the pulse loop. The trigger is spent and the world keeps running; the host
+            // turns the report into one log line.
+            context.World.ReportError(
+                "MobProg " + binding.Vnum.ToString(CultureInfo.InvariantCulture)
+                    + " on " + mobile.Name + " failed.",
+                exception);
+        }
 
         return true;
     }

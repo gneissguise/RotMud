@@ -213,6 +213,26 @@ public class MobProgTriggerTests
     }
 
     [Fact]
+    public void AThrowingProgramIsReportedAndDoesNotEscape()
+    {
+        Scene scene = Scene.Build("kill", "100", "mob echo The guard snarls.");
+        List<string> errors = [];
+
+        scene.World.ErrorReporter = (message, exception) => errors.Add($"{message} {exception?.Message}");
+        scene.World.Programs = static _ => static _ => throw new InvalidOperationException("program fault");
+
+        Fight fight = new(scene.World, scene.Sink, new Random(1));
+
+        // Compiled MobProg code runs on the pulse thread. A fault has to be contained and
+        // reported, because the C source would have taken the process down with it.
+        fight.Damage(scene.Player, scene.Mobile, 1, AttackTable.TypeUndefined, DamageClass.None, true);
+
+        Assert.Single(errors);
+        Assert.Contains("MobProg 3500", errors[0], StringComparison.Ordinal);
+        Assert.Contains("program fault", errors[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void FightFiresOnEachRoundAndHpcntWhenTheWoundsAreDeepEnough()
     {
         Scene scene = Scene.Build("fight", "100", "mob echo The guard presses the attack.");

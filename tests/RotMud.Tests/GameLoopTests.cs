@@ -139,6 +139,51 @@ public class GameLoopTests
     }
 
     [Fact]
+    public void Step_ContinuesAfterAQueuedActionThrows()
+    {
+        MudWorld world = new();
+        List<string> order = [];
+        List<string> errors = [];
+
+        world.EnqueueAction(() => throw new InvalidOperationException("bad action"));
+        world.EnqueueAction(() => order.Add("second"));
+
+        GameLoop loop = new(
+            world,
+            reportError: (message, exception) => errors.Add($"{message} {exception?.Message}"));
+
+        loop.Step();
+
+        // The queue carries teardown, login continuations, and archive replies. One fault must
+        // not strand the rest of the pulse's work.
+        Assert.Equal(["second"], order);
+        Assert.Single(errors);
+        Assert.Contains("bad action", errors[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Step_ContinuesAfterAPulseHandlerThrows()
+    {
+        MudWorld world = new();
+        List<PulsePhase> ran = [];
+        List<string> errors = [];
+
+        GameLoop loop = new(
+            world,
+            [
+                new DelegateHandler(PulsePhase.Area, () => throw new InvalidOperationException("bad handler")),
+                new RecordingHandler(PulsePhase.Every, ran),
+            ],
+            reportError: (message, exception) => errors.Add($"{message} {exception?.Message}"));
+
+        loop.Step();
+
+        Assert.Equal([PulsePhase.Every], ran);
+        Assert.Single(errors);
+        Assert.Contains("bad handler", errors[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Step_FlushesEveryConnection()
     {
         MudWorld world = new();

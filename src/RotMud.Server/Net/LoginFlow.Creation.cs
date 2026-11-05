@@ -1,4 +1,3 @@
-using System.Buffers;
 using RotMud.Commands.Comm;
 using RotMud.Core.Domain;
 using RotMud.Core.Progression;
@@ -73,7 +72,7 @@ public sealed partial class LoginFlow
         }
 
         int length = line.Length;
-        char[] buffer = ArrayPool<char>.Shared.Rent(length);
+        char[] buffer = _passwordPool.Rent(length);
         line.CopyTo(buffer);
 
         _ = HashNewPasswordAsync(session, buffer, length);
@@ -91,7 +90,6 @@ public sealed partial class LoginFlow
         }
         catch (OperationCanceledException)
         {
-            ClearAndReturn(buffer, length);
             return;
         }
         catch (Exception)
@@ -128,7 +126,7 @@ public sealed partial class LoginFlow
     private void HandleConfirmNewPassword(DescriptorData session, ReadOnlySpan<char> line)
     {
         int length = line.Length;
-        char[] buffer = ArrayPool<char>.Shared.Rent(length < 1 ? 1 : length);
+        char[] buffer = _passwordPool.Rent(length < 1 ? 1 : length);
         line.CopyTo(buffer);
 
         _ = VerifyNewPasswordAsync(session, buffer, length);
@@ -147,7 +145,6 @@ public sealed partial class LoginFlow
         }
         catch (OperationCanceledException)
         {
-            ClearAndReturn(buffer, length);
             return;
         }
         catch (Exception)

@@ -112,7 +112,7 @@ public sealed class GameLoop
     /// <summary>Runs exactly one pulse. Synchronous by design.</summary>
     public void Step()
     {
-        int drained = _world.DrainActions();
+        int drained = _world.DrainActions(onError: _reportError);
         if (drained >= MudWorld.ActionDrainLimit && _world.PendingActionCount > 0)
         {
             _reportError?.Invoke("The action queue reached the per-pulse drain limit.", null);
@@ -142,9 +142,20 @@ public sealed class GameLoop
         PulseDue due = _scheduler.Advance();
         foreach (IPulseHandler handler in _handlers)
         {
-            if (IsDue(handler.Phase, due))
+            if (!IsDue(handler.Phase, due))
+            {
+                continue;
+            }
+
+            // A handler owns a client-caused failure, not the world: a faulting area reset or
+            // combat round is reported and the remaining phases still run this pulse.
+            try
             {
                 handler.Execute();
+            }
+            catch (Exception exception)
+            {
+                _reportError?.Invoke("Pulse handler " + handler.GetType().Name + " failed.", exception);
             }
         }
 
@@ -203,7 +214,7 @@ public sealed class GameLoop
     {
         try
         {
-            _world.DrainActions();
+            _world.DrainActions(onError: _reportError);
         }
         catch (Exception exception)
         {
