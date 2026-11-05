@@ -10,8 +10,8 @@ resolves a word, how gating works, or what the C source did.
 
 ## One real session
 
-Everything quoted below comes from this session on a stock server, logged in as
-an Implementor so the room number shows. ANSI colour is stripped.
+Everything quoted below comes from two sessions on a stock server, logged in as an
+Implementor so the room number shows. ANSI colour is stripped.
 
 ```text
 > stand
@@ -49,6 +49,18 @@ You wear a sub issue vest on your torso.
 > remove vest
 You stop using a sub issue vest.
 
+> put map pack
+You put a map of Eastern Thera in a survival pack.
+
+> get map pack
+You get a map of Eastern Thera from a survival pack.
+
+> drop map
+You drop a map of Eastern Thera.
+
+> get map
+You get a map of Eastern Thera.
+
 > practice
 acid blast          87%  armor               75%  bless               75%
 mace               100%  parry               78%  recall              75%
@@ -61,11 +73,23 @@ You lost your concentration.
 PRACTICE
 Syntax: PRACTICE
 
+> kill healer
+the healer is unaffected by your pound!
+You parry the healer's attack.
+The healer: [**********]
+You: [*         ]
+
+> flee
+Temple of Thoth [Room 3001]
+  You are in the southern end of the temple hall in the Temple of Thoth.
+You flee from combat!
+You lost 10 exp.
+
 > hello
 Huh?
 ```
 
-Three details a reader can take from that:
+Four details a reader can take from that:
 
 - `say` and `tell` with no argument refuse rather than broadcast: `Say what?` and
   `Tell whom what?`.
@@ -74,6 +98,8 @@ Three details a reader can take from that:
   `Kill whom?` rather than running a social.
 - A wear that lands on an occupied slot swaps the old piece into the pack first,
   which is the `You stop using ...` line.
+- `flee` prints the destination room before `You flee from combat!`, so the
+  player sees where the escape landed and what it cost.
 
 ## Movement
 
@@ -132,7 +158,7 @@ Three details a reader can take from that:
 | `train` | `train [attribute]` | a trainer, a session | lists what is still below the race ceiling |
 | `gain` | `gain <group>`, `gain convert`, `gain study`, `gain points` | a trainer carrying `ACT_GAIN` | spells cannot be bought singly |
 | `save` | `save` | nothing | costs four rounds of lag |
-| `quit` | `quit` | no fight, no near-death state | costs twenty five rounds of lag; saves first |
+| `quit` | `quit` | no fight, no near-death state | queues a save; its lag is set but nothing reads it yet |
 | `help` | `help [topic]` | nothing | pages its entry |
 
 ## Why `hi` answered a kill prompt

@@ -1509,7 +1509,9 @@ its line break, so the first object below it was printed on the same line.
 - `docs/reference/command-catalogue.md` is new: what the twenty most-used verbs need and what they
   refuse, one table per family, with a real session at the top. It also explains why `hi` answers
   `Kill whom?`: the `hit` row precedes `hide` and shares the `kill` handler, so the prefix lands
-  there. `commands.md` points at it and keeps the machinery.
+  there. `commands.md` points at it and keeps the machinery. The session now also covers `put`,
+  `get from`, `drop`, `kill`, and `flee`, which shows a real round of combat and the two lines an
+escape prints.
 - The reference set is guarded by tests now. `DocumentationTests` fails when a relative Markdown
   link points at a file that does not exist, when any document uses an em or en dash, when a
   page under `docs/` does not open with a `**Status:**` line, or when a page under `docs/` is not
@@ -4746,3 +4748,16 @@ handler, so the prefix answers `Kill whom?`. The 611 lines of per-verb implement
 `commands.md` for now, with a pointer each way; moving them out is the next step of that split.
 The character used for the captures was left exactly as found, including its torso item.
 Verified: documentation guard passes, suite green.
+
+2026-11-04: [Modified] - The catalogue transcript grew to cover the verbs it had only tabulated.
+A second session captured `put map pack`, `get map pack`, `drop map`, `get map`, `kill healer`,
+and `flee`, so the page now shows a real exchange of blows (both sides parried, the condition bar
+for each) and the two lines a flee prints: the destination room first, then `You flee from combat!`
+and `You lost 10 exp.`. Two claims were corrected against what the capture showed: `quit` does
+not cost twenty five rounds of lag in any sense a player can feel, because nothing reads a
+player's lag, so the row says it queues a save and leaves the counter unread; and the temple
+healer turned out to be attackable, so the combat page's protection note is about the
+`ACT_IS_HEALER` flag rather than about every mobile standing behind an altar. The 611 lines of
+per-verb implementation notes are still in `commands.md`; moving them is the one part of this
+split that is not finished.
+Verified: documentation guard passes.
