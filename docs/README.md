@@ -70,6 +70,10 @@ fight, a shop, and a live C# session.
 - [Affects and spells](systems/affects-and-spells.md): the affect engine, the
   tick that ages an affect, casting order, every spell family, the weapon procs,
   the elemental shields, the pets a spell can make, and `identify`.
+- [Communication](systems/communication.md): channel gating, the three spoken
+  ranges, tells and their buffer, follow and group links, and clans.
+- [Currency and shops](systems/economy.md): the three tiers, the carry weight
+  coin costs, and the buy and sell price ladder.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 

@@ -1484,6 +1484,11 @@ its line break, so the first object below it was printed on the same line.
   five breath weapons, and `identify`. Two contradictions died on the way: the procs section
   said the acid and poison effects were unported when the breath weapons use them, and the
   spell table said `transport` is unreachable from `cast` when the casting verb implements it.
+- Two more pages leave the engine file: `docs/systems/communication.md` (channel gating, the
+  three spoken ranges, tells and their buffer, the follow and group links, and the clan table)
+  and `docs/systems/economy.md` (the three currency tiers, the carry weight they cost, and the
+  shop price ladder with its level gate). `engine-mechanics.md` now holds the entity graph, time
+  and resets, and the stealth grab bag.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4658,4 +4663,15 @@ section claimed the acid and poison effects were not ported, which the breath we
 and the spell table said `transport` could not be reached from `cast`, which its `TAR_OBJ_TRAN`
 branch in the casting verb does. `engine-mechanics.md` is down to 1,013 lines and holds
 communication, currency, the entity graph, time and resets, and the stealth grab bag.
+Verified: relative links resolve.
+
+2026-11-04: [Modified] - Communication and economy leave the engine page.
+`communication.md` carries the five channel checks in the order a player meets them, the three
+spoken ranges with their lag, the tell buffer behind `afk` and `replay`, the difference between
+the follow link and the group star, the four-step follower drag in `move_char`, the three events
+that break a follow chain, and the clan table with the roster that `clans.c` never actually
+builds. `economy.md` carries the three tiers, the carry weight each one costs, and the shop
+price ladder with the twin discount, the wand charge scaling, the stock decay timer, and the
+level gate on `buy`. Eight split pages now sit beside the engine file, which is down to
+865 lines and holds the entity graph, time and resets, and the stealth grab bag.
 Verified: relative links resolve.
