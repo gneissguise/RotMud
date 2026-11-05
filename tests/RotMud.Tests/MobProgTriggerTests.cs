@@ -16,6 +16,29 @@ namespace RotMud.Tests;
 public class MobProgTriggerTests
 {
     [Fact]
+    public void TheActSwitchIsPerThread()
+    {
+        bool previous = MobTriggerGuard.Disable();
+
+        try
+        {
+            bool seenElsewhere = false;
+            Thread other = new(() => seenElsewhere = MobTriggerGuard.Enabled);
+            other.Start();
+            other.Join();
+
+            // The engine runs every program on one thread, where a per-thread switch and the
+            // source's global are the same thing; a test driving a second world is not.
+            Assert.False(MobTriggerGuard.Enabled);
+            Assert.True(seenElsewhere);
+        }
+        finally
+        {
+            MobTriggerGuard.Restore(previous);
+        }
+    }
+
+    [Fact]
     public void SpeechFiresOnAPhraseThePlayerSpoke()
     {
         Scene scene = Scene.Build("speech", "help", "mob echo The guard perks up.");

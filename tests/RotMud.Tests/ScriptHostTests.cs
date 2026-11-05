@@ -341,6 +341,24 @@ public class ScriptHostTests
         Assert.Equal(["1", "2", "\"last\""], result.Lines());
     }
 
+    [Fact]
+    public void ASubmissionPastTheCapIsRefused()
+    {
+        (MudWorld world, Character self) = BuildWorld();
+        ScriptHost host = new(world, self, maximumSubmissions: 1);
+
+        ScriptResult first = host.Submit("1 + 1");
+        ScriptResult second = host.Submit("2 + 2");
+
+        Assert.True(first.Success);
+        Assert.False(second.Success);
+        Assert.Contains(
+            "which is the limit",
+            Assert.Single(second.Diagnostics),
+            StringComparison.Ordinal);
+        Assert.Equal(1, host.Submissions);
+    }
+
     private static ScriptHost Build()
     {
         (MudWorld world, Character self) = BuildWorld();

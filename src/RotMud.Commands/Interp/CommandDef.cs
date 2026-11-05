@@ -5,9 +5,7 @@ namespace RotMud.Commands.Interp;
 /// <c>interp.h:56</c>.
 /// </summary>
 /// <param name="Name">Command word, matched by prefix and compared by first character.</param>
-/// <param name="Handler">
-/// Implementation, or null when the command is ported but not yet implemented.
-/// </param>
+/// <param name="Handler">Implementation that runs when the row matches.</param>
 /// <param name="Position">Minimum <c>POS_*</c> value required to run the command.</param>
 /// <param name="Level">Minimum trusted level required to run the command.</param>
 /// <param name="Tier">
@@ -18,7 +16,7 @@ namespace RotMud.Commands.Interp;
 /// <param name="Show">Whether <c>commands</c> and <c>wizhelp</c> list the command.</param>
 public readonly record struct CommandDef(
     string Name,
-    CommandHandler? Handler,
+    CommandHandler Handler,
     int Position,
     int Level,
     int Tier,

@@ -344,16 +344,15 @@ public static class StealthCommands
             return;
         }
 
-        if (ch.CarryNumber + item.TotalNumber > ch.CarryCapacityNumber)
+        switch (ch.CheckCarry(item))
         {
-            SendToCharacter.WriteLine(context, "You have your hands full.");
-            return;
-        }
+            case CarryLimit.Count:
+                SendToCharacter.WriteLine(context, "You have your hands full.");
+                return;
 
-        if (ch.CarryWeight + item.TotalWeight > ch.CarryCapacityWeight)
-        {
-            SendToCharacter.WriteLine(context, "You can't carry that much weight.");
-            return;
+            case CarryLimit.Weight:
+                SendToCharacter.WriteLine(context, "You can't carry that much weight.");
+                return;
         }
 
         item.MoveToCharacter(ch);

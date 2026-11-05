@@ -8,9 +8,58 @@ using RotMud.Core.Domain;
 namespace RotMud.Commands.MobCmds;
 
 /// <summary>One row of <c>mob_cmd_table</c>: a word and the statement behind it.</summary>
-/// <param name="Name">Word after <c>mob</c>, matched by first character then prefix.</param>
-/// <param name="Handler">Statement that runs.</param>
-internal readonly record struct MobCommandRow(string Name, MobStatementHandler Handler);
+/// <remarks>
+/// Only <c>mob call</c> re-enters the program engine, so a row carries one of two shapes and the
+/// other statements never receive a runtime they would throw away.
+/// </remarks>
+internal readonly record struct MobCommandRow
+{
+    private readonly MobStatement? _statement;
+    private readonly MobStatementHandler? _statementWithRuntime;
+
+    /// <summary>Creates a row for a statement that does not need the runtime.</summary>
+    /// <param name="name">Word after <c>mob</c>.</param>
+    /// <param name="statement">Statement that runs.</param>
+    public MobCommandRow(string name, MobStatement statement)
+    {
+        Name = name;
+        _statement = statement;
+        _statementWithRuntime = null;
+    }
+
+    /// <summary>Creates a row for the one statement that re-enters the engine.</summary>
+    /// <param name="name">Word after <c>mob</c>.</param>
+    /// <param name="handler">Statement that runs.</param>
+    public MobCommandRow(string name, MobStatementHandler handler)
+    {
+        Name = name;
+        _statement = null;
+        _statementWithRuntime = handler;
+    }
+
+    /// <summary>Word after <c>mob</c>, matched by first character then prefix.</summary>
+    public string Name { get; }
+
+    /// <summary>Runs the statement.</summary>
+    /// <param name="context">Command context, addressed at the mobile.</param>
+    /// <param name="argument">Text after the statement word.</param>
+    /// <param name="runtime">The runtime running the program, or null for a staff line.</param>
+    public void Run(in CommandContext context, ReadOnlySpan<char> argument, MobProgRuntime? runtime)
+    {
+        if (_statement is { } statement)
+        {
+            statement(in context, argument);
+            return;
+        }
+
+        _statementWithRuntime!(in context, argument, runtime);
+    }
+}
+
+/// <summary>A statement that does not need the runtime running the program.</summary>
+/// <param name="context">Command context, addressed at the mobile.</param>
+/// <param name="argument">Text after the statement word.</param>
+internal delegate void MobStatement(in CommandContext context, ReadOnlySpan<char> argument);
 
 /// <summary>One mob statement's body, the <c>do_mp*</c> functions of <c>mob_cmds.c</c>.</summary>
 /// <param name="context">Command context, addressed at the mobile.</param>
@@ -144,7 +193,7 @@ public static class MobInterpreter
 
             if (row.Name.AsSpan().StartsWith(word, StringComparison.OrdinalIgnoreCase))
             {
-                row.Handler(context, rest, runtime);
+                row.Run(context, rest, runtime);
                 return;
             }
         }

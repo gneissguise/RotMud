@@ -9,6 +9,18 @@ namespace RotMud.Tests;
 /// </summary>
 public class AreaSpanLexerTests
 {
+    [Fact]
+    public void ReadWordSpan_ResumesAtTheCharacterItPushedBack()
+    {
+        // ReadNumber pushes its non-space terminator back, so the next word starts at that
+        // character and not one position earlier.
+        var lexer = new AreaSpanLexer("5# 0");
+
+        Assert.Equal(5, lexer.ReadNumber());
+        Assert.Equal("#", lexer.ReadWordSpan().ToString());
+        Assert.Equal(0, lexer.ReadNumber());
+    }
+
     [Theory]
     [InlineData("x", 'x')]
     [InlineData("  x", 'x')]

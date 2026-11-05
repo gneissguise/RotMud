@@ -45,11 +45,23 @@ internal static class AreaLookups
     /// <summary><c>ITEM_POTION</c>.</summary>
     internal const int ItemPotion = 10;
 
+    /// <summary><c>ITEM_CONTAINER</c>.</summary>
+    internal const int ItemContainer = 15;
+
+    /// <summary><c>ITEM_DRINK_CON</c>.</summary>
+    internal const int ItemDrinkCon = 17;
+
     /// <summary><c>ITEM_MONEY</c>.</summary>
     internal const int ItemMoney = 20;
 
+    /// <summary><c>ITEM_FOUNTAIN</c>.</summary>
+    internal const int ItemFountain = 25;
+
     /// <summary><c>ITEM_PILL</c>.</summary>
     internal const int ItemPill = 26;
+
+    /// <summary><c>ITEM_PIT</c>.</summary>
+    internal const int ItemPit = 37;
 
     private static readonly NamedValue[] Items =
     [

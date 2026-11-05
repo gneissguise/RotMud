@@ -441,12 +441,10 @@ public static class RotMudWebSocketEndpoint
         switch (message.Kind)
         {
             case ClientControlKind.Hello:
-                session.Client = new ClientInfo(
-                    message.Protocol,
-                    message.ClientName,
-                    session.Client.Columns,
-                    session.Client.Rows);
 
+                // Only the version is worth keeping. The name and the reported geometry were
+                // recorded per session and never read: the client lays out its own display and
+                // the server's text is already wrapped, so nothing consumed them.
                 if (message.Protocol != 0 && message.Protocol != WebConstants.ProtocolVersion)
                 {
                     session.RequestClose(WebSocketCloseCode.ProtocolViolation);
@@ -456,14 +454,6 @@ public static class RotMudWebSocketEndpoint
                 break;
 
             case ClientControlKind.Resize:
-                session.Client = session.Client with
-                {
-                    Columns = message.Columns,
-                    Rows = message.Rows,
-                };
-
-                break;
-
             case ClientControlKind.Pong:
             default:
                 break;

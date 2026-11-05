@@ -29,10 +29,11 @@ namespace RotMud.Commands.MobCmds;
 /// the pulse thread and a builder never sees the line either way.
 /// </para>
 /// <para>
-/// <c>mob call</c> is the one statement that needs more than the command context: it re-enters the
-/// program engine, which lives in <c>RotMud.Scripting</c> behind the runtime the host built. The
-/// handler therefore receives the runtime that is running, and a builder who types <c>mob call</c>
-/// from the command line reaches the source's invalid-program branch and does nothing.
+/// <c>mob call</c> is the one statement that needs more than the command context: it re-enters
+/// the program engine, which lives in <c>RotMud.Scripting</c> behind the runtime the host built.
+/// It is therefore the only statement that takes the runtime, and a builder who types
+/// <c>mob call</c> from the command line reaches the source's invalid-program branch and does
+/// nothing.
 /// </para>
 /// </remarks>
 public static class MobStatements
@@ -42,7 +43,6 @@ public static class MobStatements
     /// </summary>
     /// <param name="context">Command context, addressed at the mobile.</param>
     /// <param name="argument">Line to echo.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     /// <remarks>
     /// The source clears <c>MOBtrigger</c> around the echo so the line cannot start another
     /// program in the room that hears it. That guard is <see cref="MobTriggerGuard"/>, which the
@@ -50,11 +50,8 @@ public static class MobStatements
     /// </remarks>
     public static void Asound(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         if (argument.IsEmpty || context.Character.InRoom is not Room room)
         {
             return;
@@ -84,14 +81,10 @@ public static class MobStatements
     /// <summary>Prints the argument to every player in the world, the <c>do_mpgecho</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Line to print.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void GlobalEcho(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         if (argument.IsEmpty)
         {
             return;
@@ -109,14 +102,10 @@ public static class MobStatements
     /// <summary>Prints the argument to every player in the mobile's area, the <c>do_mpzecho</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Line to print.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void AreaEcho(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         if (argument.IsEmpty || context.Character.InRoom?.Area is not Area area)
         {
             return;
@@ -134,14 +123,10 @@ public static class MobStatements
     /// <summary>Starts a fight with a player in the room, the <c>do_mpkill</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Victim name.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Kill(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
 
         if (argument.IsEmpty)
@@ -173,14 +158,10 @@ public static class MobStatements
     /// <summary>Helps whoever a room character is fighting, the <c>do_mpassist</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Name of the character to help.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Assist(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
 
         if (argument.IsEmpty)
@@ -206,14 +187,10 @@ public static class MobStatements
     /// <summary>Destroys a carried, worn, or listed object, the <c>do_mpjunk</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Object name, or <c>all</c>.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Junk(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
@@ -263,14 +240,10 @@ public static class MobStatements
     /// <summary>Prints the argument to the room, the <c>do_mpecho</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Line to print.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Echo(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         if (!argument.IsEmpty)
         {
             Act.Write(context, argument, ActTarget.ToRoom);
@@ -280,14 +253,10 @@ public static class MobStatements
     /// <summary>Prints the argument to the room except one character, the <c>do_mpechoaround</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Victim name and the line.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void EchoAround(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (word.IsEmpty)
@@ -306,14 +275,10 @@ public static class MobStatements
     /// <summary>Prints the argument to one character, the <c>do_mpechoat</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Victim name and the line.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void EchoAt(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (word.IsEmpty || rest.IsEmpty)
@@ -332,14 +297,10 @@ public static class MobStatements
     /// <summary>Loads a mobile prototype into the room, the <c>do_mpmload</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Mobile vnum.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void LoadMobile(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
@@ -362,14 +323,10 @@ public static class MobStatements
     /// <summary>Loads an object prototype, the <c>do_mpoload</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Vnum, an optional level, and an optional <c>R</c> or <c>W</c>.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void LoadObject(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> vnumWord = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> levelWord = ArgumentReader.Word(rest, out ReadOnlySpan<char> flagWord);
@@ -434,14 +391,10 @@ public static class MobStatements
     /// <summary>Destroys mobiles and objects in the room, the <c>do_mppurge</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Optional target name.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Purge(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
@@ -505,14 +458,10 @@ public static class MobStatements
     /// <summary>Moves the mobile to a location, the <c>do_mpgoto</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Room vnum or name.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Goto(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
@@ -538,14 +487,10 @@ public static class MobStatements
     /// <summary>Runs a command in another room, the <c>do_mpat</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Room vnum or name, then the command.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void At(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
@@ -584,14 +529,10 @@ public static class MobStatements
     /// <summary>Moves people anywhere in the world, the <c>do_mptransfer</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Target, or <c>all</c>, then an optional location.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Transfer(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> where = ArgumentReader.Word(rest, out _);
@@ -649,14 +590,10 @@ public static class MobStatements
     /// <summary>Moves everyone in one character's group, the <c>do_mpgtransfer</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Group member name, then an optional location.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void GroupTransfer(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> where = ArgumentReader.Word(rest, out _);
@@ -689,14 +626,10 @@ public static class MobStatements
     /// <summary>Moves one object to a room, the <c>do_mpotransfer</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Object name, then the location.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void ObjectTransfer(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> where = ArgumentReader.Word(rest, out _);
@@ -728,14 +661,10 @@ public static class MobStatements
     /// <summary>Forces one character or the room, the <c>do_mpforce</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Target, or <c>all</c>, then the command.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Force(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
@@ -772,14 +701,10 @@ public static class MobStatements
     /// <summary>Forces a whole group, the <c>do_mpgforce</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Group member name, then the command.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void GroupForce(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
@@ -811,14 +736,10 @@ public static class MobStatements
     /// <summary>Forces every mobile of a vnum, the <c>do_mpvforce</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Mobile vnum, then the command.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void VnumForce(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
@@ -844,7 +765,6 @@ public static class MobStatements
     /// <summary>Casts a spell with no mana cost, the <c>do_mpcast</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Spell name, then an optional target.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     /// <remarks>
     /// The source calls the routine directly and checks almost nothing beyond the target kind, so
     /// a program is expected to have done its own checks. A spell row the port has no routine for
@@ -852,11 +772,8 @@ public static class MobStatements
     /// </remarks>
     public static void Cast(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> spellWord = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> targetWord = ArgumentReader.Word(rest, out _);
@@ -931,14 +848,10 @@ public static class MobStatements
     /// <summary>Causes unconditional damage, the <c>do_mpdamage</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Target or <c>all</c>, the two bounds, and an optional <c>kill</c>.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Damage(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         Character character = context.Character;
         ReadOnlySpan<char> target = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> min = ArgumentReader.Word(rest, out ReadOnlySpan<char> rest2);
@@ -992,14 +905,10 @@ public static class MobStatements
     /// <summary>Remembers a target for <c>$q</c>, the <c>do_mpremember</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Character name.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Remember(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (!word.IsEmpty)
@@ -1011,14 +920,11 @@ public static class MobStatements
     /// <summary>Forgets the remembered target, the <c>do_mpforget</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Ignored.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Forget(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
         _ = argument;
-        _ = runtime;
 
         context.Character.ProgTarget = null;
     }
@@ -1026,14 +932,10 @@ public static class MobStatements
     /// <summary>Arms the delay trigger, the <c>do_mpdelay</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Pulse count.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Delay(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (MobProgRuntime.IsNumber(word))
@@ -1045,14 +947,11 @@ public static class MobStatements
     /// <summary>Disarms the delay trigger, the <c>do_mpcancel</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Ignored.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Cancel(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
         _ = argument;
-        _ = runtime;
 
         context.Character.ProgDelay = -1;
     }
@@ -1111,7 +1010,6 @@ public static class MobStatements
     /// <summary>Makes the mobile walk away, the <c>do_mpflee</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Ignored.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     /// <remarks>
     /// The source refuses when the mobile is <em>already</em> fighting, which reads backwards and
     /// is what the file does: <c>if (ch-&gt;fighting != NULL) return;</c>. It is kept, because a
@@ -1119,11 +1017,9 @@ public static class MobStatements
     /// </remarks>
     public static void Flee(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
         _ = argument;
-        _ = runtime;
 
         Character character = context.Character;
 
@@ -1164,14 +1060,10 @@ public static class MobStatements
     /// <summary>Strips an object or everything from a victim, the <c>do_mpremove</c> port.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="argument">Victim name, then an object vnum or <c>all</c>.</param>
-    /// <param name="runtime">The runtime running the program, or null.</param>
     public static void Remove(
         in CommandContext context,
-        ReadOnlySpan<char> argument,
-        MobProgRuntime? runtime)
+        ReadOnlySpan<char> argument)
     {
-        _ = runtime;
-
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (Target(context, name) is not Character victim)

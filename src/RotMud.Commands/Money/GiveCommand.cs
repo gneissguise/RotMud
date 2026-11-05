@@ -239,16 +239,15 @@ public static class GiveCommand
             return;
         }
 
-        if (victim.CarryNumber + item.TotalNumber > victim.CarryCapacityNumber)
+        switch (victim.CheckCarry(item))
         {
-            Act.Write(context, "$N has $S hands full.", ActTarget.ToChar, victim);
-            return;
-        }
+            case CarryLimit.Count:
+                Act.Write(context, "$N has $S hands full.", ActTarget.ToChar, victim);
+                return;
 
-        if (victim.CarryWeight + item.TotalWeight > victim.CarryCapacityWeight)
-        {
-            Act.Write(context, "$N can't carry that much weight.", ActTarget.ToChar, victim);
-            return;
+            case CarryLimit.Weight:
+                Act.Write(context, "$N can't carry that much weight.", ActTarget.ToChar, victim);
+                return;
         }
 
         if (!Visibility.CanSeeObject(victim, item))

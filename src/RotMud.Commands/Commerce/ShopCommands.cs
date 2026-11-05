@@ -208,18 +208,15 @@ public static class ShopCommands
             return;
         }
 
-        // The count and the per-item figures are multiplied in `long`: both are unbounded ints, and
-        // a wrapped product would pass the gate that is supposed to stop the purchase.
-        if (ch.CarryNumber + ((long)number * item.TotalNumber) > ch.CarryCapacityNumber)
+        switch (ch.CheckCarry(item, number))
         {
-            SendToCharacter.WriteLine(context, "You can't carry that many items.");
-            return;
-        }
+            case CarryLimit.Count:
+                SendToCharacter.WriteLine(context, "You can't carry that many items.");
+                return;
 
-        if (ch.CarryWeight + ((long)number * item.TotalWeight) > ch.CarryCapacityWeight)
-        {
-            SendToCharacter.WriteLine(context, "You can't carry that much weight.");
-            return;
+            case CarryLimit.Weight:
+                SendToCharacter.WriteLine(context, "You can't carry that much weight.");
+                return;
         }
 
         int roll = Roll.Percent(context.Generator);

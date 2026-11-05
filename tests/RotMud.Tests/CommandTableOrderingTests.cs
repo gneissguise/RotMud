@@ -320,7 +320,8 @@ public class CommandTableOrderingTests
         Assert.NotNull(password.Handler);
 
         // mpedit was the last unbound row and 5.7 bound it, so every row of cmd_table now
-        // carries a handler and the placeholder line is unreachable through the table.
+        // carries a handler. The type says so: CommandDef.Handler is no longer nullable and the
+        // interpreter has no "not available yet" branch left to reach.
         Assert.True(CommandTable.TryResolve("mpedit", 200, 7, 110, out CommandDef mpedit));
         Assert.NotNull(mpedit.Handler);
     }

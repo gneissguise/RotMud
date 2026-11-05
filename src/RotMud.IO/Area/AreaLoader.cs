@@ -67,20 +67,8 @@ public static class AreaLoader
     {
         private static readonly SearchValues<char> Separators = SearchValues.Create(" \t\n\r\f\v");
 
-        private const int ItemScroll = 2;
-        private const int ItemWand = 3;
-        private const int ItemStaff = 4;
-        private const int ItemWeapon = 5;
-        private const int ItemArmor = 9;
-        private const int ItemPotion = 10;
-        private const int ItemContainer = 15;
-        private const int ItemDrinkCon = 17;
-        private const int ItemFountain = 25;
-        private const int ItemPill = 26;
-        private const int ItemPit = 37;
-
-        private const int PositionSleeping = 4;
-        private const int PositionStanding = 8;
+        // The item codes and the two positions come from AreaLookups and Positions rather than
+        // from private copies, so a correction to a shared table reaches the loader too.
         private const int SizeMedium = 2;
         private const int DoorCount = DoorData.DirectionCount;
 
@@ -567,14 +555,14 @@ public static class AreaLoader
                 int defaultPosition = lexer.ReadNumber();
                 int sex = lexer.ReadNumber();
 
-                if (startPosition < PositionSleeping)
+                if (startPosition < Positions.Sleeping)
                 {
-                    startPosition = PositionStanding;
+                    startPosition = Positions.Standing;
                 }
 
-                if (defaultPosition < PositionSleeping)
+                if (defaultPosition < Positions.Sleeping)
                 {
-                    defaultPosition = PositionStanding;
+                    defaultPosition = Positions.Standing;
                 }
 
                 ReadOnlySpan<char> firstKeyword = FirstWord(playerName);
@@ -767,7 +755,7 @@ public static class AreaLoader
                         clanSeen = true;
                         clan = AreaLookups.LookupClan(ReadString(ref lexer));
 
-                        if (itemType == ItemArmor)
+                        if (itemType == AreaLookups.ItemArmor)
                         {
                             value[0] = 0;
                             value[1] = 0;
@@ -776,7 +764,7 @@ public static class AreaLoader
                             level = 1;
                             cost = 0;
                         }
-                        else if (itemType == ItemWeapon)
+                        else if (itemType == AreaLookups.ItemWeapon)
                         {
                             value[1] = 1;
                             value[2] = 1;
@@ -834,7 +822,7 @@ public static class AreaLoader
 
             switch (itemType)
             {
-                case ItemWeapon:
+                case AreaLookups.ItemWeapon:
                     value[0] = AreaLookups.LookupWeaponType(ReadWord(ref lexer));
                     value[1] = lexer.ReadNumber();
                     value[2] = lexer.ReadNumber();
@@ -842,8 +830,8 @@ public static class AreaLoader
                     value[4] = (int)lexer.ReadFlag();
                     break;
 
-                case ItemContainer:
-                case ItemPit:
+                case AreaLookups.ItemContainer:
+                case AreaLookups.ItemPit:
                     value[0] = lexer.ReadNumber();
                     value[1] = (int)lexer.ReadFlag();
                     value[2] = lexer.ReadNumber();
@@ -851,8 +839,8 @@ public static class AreaLoader
                     value[4] = lexer.ReadNumber();
                     break;
 
-                case ItemDrinkCon:
-                case ItemFountain:
+                case AreaLookups.ItemDrinkCon:
+                case AreaLookups.ItemFountain:
                     value[0] = lexer.ReadNumber();
                     value[1] = lexer.ReadNumber();
                     value[2] = AreaLookups.LookupLiquid(ReadWord(ref lexer));
@@ -860,8 +848,8 @@ public static class AreaLoader
                     value[4] = lexer.ReadNumber();
                     break;
 
-                case ItemWand:
-                case ItemStaff:
+                case AreaLookups.ItemWand:
+                case AreaLookups.ItemStaff:
                     value[0] = lexer.ReadNumber();
                     value[1] = lexer.ReadNumber();
                     value[2] = lexer.ReadNumber();
@@ -869,9 +857,9 @@ public static class AreaLoader
                     value[4] = lexer.ReadNumber();
                     break;
 
-                case ItemScroll:
-                case ItemPotion:
-                case ItemPill:
+                case AreaLookups.ItemScroll:
+                case AreaLookups.ItemPotion:
+                case AreaLookups.ItemPill:
                     value[0] = lexer.ReadNumber();
                     value[1] = AreaLookups.LookupSkill(ReadWord(ref lexer));
                     value[2] = AreaLookups.LookupSkill(ReadWord(ref lexer));
@@ -931,7 +919,7 @@ public static class AreaLoader
                 int cost = lexer.ReadNumber();
                 _ = lexer.ReadNumber(); // Cost per day, discarded.
 
-                if (itemType == ItemWeapon
+                if (itemType == AreaLookups.ItemWeapon
                     && (IsName(name, "two") || IsName(name, "two-handed") || IsName(name, "claymore")))
                 {
                     value[4] |= AreaLookups.TwoHandsWeaponFlag;
@@ -969,7 +957,7 @@ public static class AreaLoader
                     }
                 }
 
-                if (itemType == ItemArmor)
+                if (itemType == AreaLookups.ItemArmor)
                 {
                     value[1] = value[0];
                     value[2] = value[1];
@@ -977,17 +965,17 @@ public static class AreaLoader
 
                 switch (itemType)
                 {
-                    case ItemPill:
-                    case ItemPotion:
-                    case ItemScroll:
+                    case AreaLookups.ItemPill:
+                    case AreaLookups.ItemPotion:
+                    case AreaLookups.ItemScroll:
                         value[1] = AreaLookups.LookupSlot(value[1]);
                         value[2] = AreaLookups.LookupSlot(value[2]);
                         value[3] = AreaLookups.LookupSlot(value[3]);
                         value[4] = AreaLookups.LookupSlot(value[4]);
                         break;
 
-                    case ItemStaff:
-                    case ItemWand:
+                    case AreaLookups.ItemStaff:
+                    case AreaLookups.ItemWand:
                         value[3] = AreaLookups.LookupSlot(value[3]);
                         break;
                 }

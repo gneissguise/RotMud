@@ -35,6 +35,37 @@ public class BanTests
     }
 
     [Fact]
+    public void MatchesIgnoresTheCaseOfTheHost()
+    {
+        BanList list = BanList.Empty.With(new BanEntry("evil.net", 102, BanFlags.All));
+
+        Assert.True(list.Matches("HOST.EVIL.NET", BanFlags.All));
+        Assert.True(list.Matches("Evil.Net", BanFlags.All));
+    }
+
+    [Fact]
+    public void ConcurrentAddsPublishEveryRecord()
+    {
+        using TempDatabase database = new();
+        BanStore store = new(database.Database);
+
+        // The snapshot swap is a compare-exchange loop, so a caller off the pulse thread cannot
+        // drop another caller's record the way a plain read-modify-write would.
+        Parallel.For(0, 8, worker =>
+        {
+            for (int index = 0; index < 25; index++)
+            {
+                store.Add(new BanEntry(
+                    $"host{worker}-{index}.example",
+                    102,
+                    BanFlags.All | BanFlags.Permanent));
+            }
+        });
+
+        Assert.Equal(200, store.Current.Entries.Count);
+    }
+
+    [Fact]
     public void APrefixRecordMatchesTheEndOfAHost()
     {
         BanList list = BanList.Empty.With(new BanEntry("example.com", 102, BanFlags.All | BanFlags.Prefix));

@@ -14,6 +14,19 @@ namespace RotMud.Tests;
 public class ColourCommandTests
 {
     [Fact]
+    public void PaletteCountMatchesTheChannelEnum()
+    {
+        // The override array is sized from Count, so a channel added to the enum must not leave it
+        // one short at runtime.
+        Assert.Equal(Enum.GetValues<AnsiChannel>().Length, AnsiChannelPalette.Count);
+
+        AnsiChannelPalette palette = new();
+        palette[Enum.GetValues<AnsiChannel>().Max()] = 7;
+
+        Assert.Equal(7, palette[Enum.GetValues<AnsiChannel>().Max()]);
+    }
+
+    [Fact]
     public void Colour_WithNoArgument_TurnsColourOn()
     {
         Fixture f = Setup();

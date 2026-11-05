@@ -24,6 +24,23 @@ public class AdvanceCommandTests
     }
 
     [Fact]
+    public void Execute_RaisingALevel_TakesItsRollsFromTheContextGenerator()
+    {
+        (MudWorld world, Character actor, Character victim, RecordingSink sink) = Setup();
+
+        AdvanceCommand.Execute(new CommandContext(actor, world, sink, random: new Random(42)), "tester 5");
+
+        (MudWorld otherWorld, Character otherActor, Character otherVictim, RecordingSink otherSink) = Setup();
+
+        AdvanceCommand.Execute(new CommandContext(otherActor, otherWorld, otherSink, random: new Random(42)), "tester 5");
+
+        // Five levels of hit, mana, and move rolls from the same seed land on the same numbers.
+        Assert.Equal(victim.Vitals.MaxHit, otherVictim.Vitals.MaxHit);
+        Assert.Equal(victim.Vitals.MaxMana, otherVictim.Vitals.MaxMana);
+        Assert.Equal(victim.Vitals.MaxMove, otherVictim.Vitals.MaxMove);
+    }
+
+    [Fact]
     public void Execute_WithoutArguments_ShowsTheSyntaxLine()
     {
         (MudWorld world, Character actor, Character _, RecordingSink sink) = Setup();

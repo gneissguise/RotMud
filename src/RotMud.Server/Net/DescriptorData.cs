@@ -97,9 +97,6 @@ public sealed class DescriptorData : IDisposable
     /// </remarks>
     public OlcSession Olc { get; } = new();
 
-    /// <summary>What the browser reported about itself.</summary>
-    public ClientInfo Client { get; set; } = ClientInfo.Unknown;
-
     /// <summary>Whether the client is currently masking input.</summary>
     public bool IsMasking { get; private set; }
 

@@ -1387,8 +1387,7 @@ public sealed partial class Fight
     /// </remarks>
     private void Retrieve(Character character, GameObject item)
     {
-        if (character.CarryNumber + item.TotalNumber > character.CarryCapacityNumber
-            || character.CarryWeight + item.TotalWeight > character.CarryCapacityWeight)
+        if (character.CheckCarry(item) != CarryLimit.None)
         {
             return;
         }

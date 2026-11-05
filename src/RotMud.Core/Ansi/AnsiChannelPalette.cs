@@ -82,8 +82,11 @@ public enum AnsiChannel : byte
 /// </summary>
 public sealed class AnsiChannelPalette
 {
-    /// <summary>Number of overridable channels.</summary>
-    public const int Count = 22;
+    /// <summary>
+    /// Number of overridable channels, taken from the enum so a new channel cannot leave the
+    /// fixed array one short at runtime.
+    /// </summary>
+    public static int Count { get; } = Enum.GetValues<AnsiChannel>().Length;
 
     private readonly byte[] _overrides = new byte[Count];
 

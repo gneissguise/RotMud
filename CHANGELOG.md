@@ -1702,6 +1702,13 @@ escape prints.
 
 ### Fixed
 
+- A ban added by staff is published atomically, so two callers cannot lose each other's record.
+- A host ban ignores the case of the remote address without copying and lowercasing it per
+  connection.
+- A 30 second ping no longer splits a pulse's game text from its prompt into two frames.
+- `advance` rolls its gains from the command's generator, so a seeded run is reproducible.
+- A scripting session refuses new submissions past a fixed count instead of leaking one compiled
+  assembly per line for the life of the process.
 - A container reset finds its object through a per-vnum index instead of scanning every live object
   in the world, so boot no longer walks the whole object list once per `'P'` reset.
 - A character's attribute ceilings are computed once and rebuilt only when race, class, or level
@@ -5064,3 +5071,28 @@ a peer that never answers cannot stall shutdown. CMD-09 is closed as won't fix a
 page records why. Six new tests, suite 4044, and the benchmark smoke job still runs all 26
 cases. SRV-13 has no test: proving the deadline needs a fake `WebSocket`, and the endpoint has
 no seam for one yet.
+2026-11-04: [Fixed] - Phase 9.5, the audit's tidiness wave. SRV-14: `BanStore.Add` and `Remove`
+publish through an `Interlocked.CompareExchange` loop instead of a read-modify-write, which was
+only safe while every caller happened to sit on the pulse thread; the queue drops its
+`SingleWriter` promise with it. SRV-15: `WriteControl` builds the control frame in a pooled buffer
+of its own rather than committing the session's staged text first, so a ping cannot split one
+pulse's output, and the write-only `DescriptorData.Client` and `ClientInfo` records are deleted
+since only the declared protocol version was ever read. CORE-08: the palette count is
+`Enum.GetValues<AnsiChannel>().Length`. CORE-09: `BanList.Find` is a loop and `Matches` compares
+the host span, so the login path loses both a LINQ closure and a per-connection lowercase copy.
+IO-05: the loader's private item and position codes are gone, four item codes were added to
+`AreaLookups`, and the two positions come from `Positions`. CMD-04: `do_advance` uses
+`context.Generator`. CMD-05: `MobTriggerGuard` holds its value in a `[ThreadStatic]` cell, which is
+indistinguishable from the source's global on the single pulse thread and stops two test worlds
+from sharing it. CMD-06: `MobCommandRow` now carries either a statement or a statement with a
+runtime, so twenty-eight signatures dropped a parameter none of them read and `mob call` is the
+only statement that still takes one. CMD-07: `CommandDef.Handler` is non-nullable and the
+interpreter's "not available yet" branch is gone. CMD-08: `Character.CheckCarry` returns which
+limit a pickup breaks, replacing the six near-identical copies of the slot-then-weight ladder.
+SCR-01: a session refuses submissions past `MaximumSubmissions`, and `Reset` deliberately does not
+clear the count because the assemblies are already in the default load context. Ten new tests,
+suite 4054. IO-03 is the wave's correction: it does not reproduce. `PushBack` only accepts a
+character the cursor has already advanced past, so `_pos - 1` is that character on the pushback
+path as well, and the new lexer case pins the behaviour instead of a fix that was never needed.
+SCR-02 keeps its trade, recorded on the audit page: one compilation per MobProg record is what
+per-program failure attribution costs.

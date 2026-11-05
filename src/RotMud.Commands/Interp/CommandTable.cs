@@ -24,10 +24,9 @@ namespace RotMud.Commands.Interp;
 /// <c>group</c> and <c>quiet</c> appear earlier. Never sort this array.
 /// </para>
 /// <para>
-/// Rows whose behaviour has not been ported yet keep a null
-/// <see cref="CommandDef.Handler"/>, which lets the table stay faithful while
-/// the interpreter reports the gap instead of pretending the word is unknown.
-/// Rows are grouped by the C section comments so a reviewer can diff blocks.
+/// Every row carries a handler: the last placeholder was bound with <c>mpedit</c>, so the table no
+/// longer needs the interpreter's "not available yet" answer. Rows are grouped by the C section
+/// comments so a reviewer can diff blocks.
 /// </para>
 /// </remarks>
 public static class CommandTable

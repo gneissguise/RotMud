@@ -1375,6 +1375,44 @@ public sealed class Character
     }
 
     /// <summary>
+    /// Which carry limit taking one more of an object would break, the pair of tests
+    /// <c>do_get</c> and its five copies each spelled out.
+    /// </summary>
+    /// <param name="item">Object being taken.</param>
+    /// <returns><see cref="CarryLimit.None"/> when the pickup fits.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public CarryLimit CheckCarry(GameObject item) => CheckCarry(item, 1);
+
+    /// <summary>
+    /// Which carry limit taking <paramref name="count"/> of an object would break.
+    /// </summary>
+    /// <param name="item">Object being taken.</param>
+    /// <param name="count">How many of it, for a shop's quantity or a container's contents.</param>
+    /// <returns><see cref="CarryLimit.None"/> when the pickup fits.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    /// <remarks>
+    /// The count and the per-item figures multiply in <see cref="long"/>, because both are
+    /// unbounded integers and a wrapped product would pass the gate it is meant to stop. The
+    /// slot count is tested before the weight, as the source does.
+    /// </remarks>
+    public CarryLimit CheckCarry(GameObject item, long count)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (CarryNumber + (count * item.TotalNumber) > CarryCapacityNumber)
+        {
+            return CarryLimit.Count;
+        }
+
+        if (CarryWeight + (count * item.TotalWeight) > CarryCapacityWeight)
+        {
+            return CarryLimit.Weight;
+        }
+
+        return CarryLimit.None;
+    }
+
+    /// <summary>
     /// Instances a mobile from its prototype, following the new-format branch of
     /// <c>create_mobile</c> (<c>db.c:2033</c>). Hit and mana maxima are rolled
     /// from the prototype dice and current values start full; movement stays at

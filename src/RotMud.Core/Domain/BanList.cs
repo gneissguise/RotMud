@@ -135,8 +135,20 @@ public sealed class BanList
     /// <summary>Finds the record with an exact name, or null.</summary>
     /// <param name="name">Name to look for.</param>
     /// <returns>The record, or null.</returns>
-    public BanEntry? Find(string name) =>
-        _entries.FirstOrDefault(entry => entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+    public BanEntry? Find(string name)
+    {
+        // A plain loop rather than a LINQ search: this runs on the login path, where the closure
+        // and the enumerator are the only allocations the query would add.
+        foreach (BanEntry entry in _entries)
+        {
+            if (entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return entry;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Whether a host matches a record of the given kind, the <c>check_ban</c> port.
@@ -150,7 +162,9 @@ public sealed class BanList
     /// condition at all. That last branch makes the first three redundant, so a record with
     /// <c>*</c> markers matches exactly the hosts a record without them would, and the
     /// wildcards only change how the listing prints. The port keeps the one test the four
-    /// reduce to rather than transcribing branches that cannot change an answer.
+    /// reduce to rather than transcribing branches that cannot change an answer. It also
+    /// compares the host span directly, because the source's lowercased copy was one string
+    /// per connection and a case-insensitive span comparison needs none.
     /// </remarks>
     public bool Matches(ReadOnlySpan<char> host, BanFlags kind)
     {
@@ -159,8 +173,6 @@ public sealed class BanList
             return false;
         }
 
-        string name = host.ToString().ToLowerInvariant();
-
         foreach (BanEntry entry in _entries)
         {
             if ((entry.Flags & kind) == 0)
@@ -168,9 +180,11 @@ public sealed class BanList
                 continue;
             }
 
-            if (entry.Name.Contains(name, StringComparison.OrdinalIgnoreCase)
-                || name.EndsWith(entry.Name, StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith(entry.Name, StringComparison.OrdinalIgnoreCase))
+            ReadOnlySpan<char> name = entry.Name;
+
+            if (host.Contains(name, StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(name, StringComparison.OrdinalIgnoreCase)
+                || host.StartsWith(name, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

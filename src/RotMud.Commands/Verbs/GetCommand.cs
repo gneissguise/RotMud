@@ -216,16 +216,15 @@ public static class GetCommand
             return;
         }
 
-        if (character.CarryNumber + item.TotalNumber > character.CarryCapacityNumber)
+        switch (character.CheckCarry(item))
         {
-            SendToCharacter.WriteLine(context, item.ShortDescription + ": you can't carry that many items.");
-            return;
-        }
+            case CarryLimit.Count:
+                SendToCharacter.WriteLine(context, item.ShortDescription + ": you can't carry that many items.");
+                return;
 
-        if (character.CarryWeight + item.TotalWeight > character.CarryCapacityWeight)
-        {
-            SendToCharacter.WriteLine(context, item.ShortDescription + ": you can't carry that much weight.");
-            return;
+            case CarryLimit.Weight:
+                SendToCharacter.WriteLine(context, item.ShortDescription + ": you can't carry that much weight.");
+                return;
         }
 
         if (!LootRights.CanLoot(character, container ?? item, context.World))

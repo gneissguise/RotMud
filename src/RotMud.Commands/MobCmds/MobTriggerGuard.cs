@@ -18,15 +18,23 @@ namespace RotMud.Commands.MobCmds;
 /// <c>act</c> trigger in <c>RotMud.Commands.MobProg</c> reads it.
 /// </para>
 /// <para>
-/// It is a plain static because the source's is: there is one engine, one pulse thread, and one
-/// nested call at a time. Nothing else may run while a program is between <c>Suppress</c> and its
-/// matching restore.
+/// It is a plain static because the source's is, and it carries the value per thread so a test
+/// can drive two worlds in parallel: the engine runs every program on one thread, where a
+/// per-thread value and a global are the same thing. Nothing may run between <c>Suppress</c> and
+/// its matching restore.
 /// </para>
 /// </remarks>
 public static class MobTriggerGuard
 {
+    [ThreadStatic]
+    private static bool? _enabled;
+
     /// <summary>Whether an <c>act</c> line may fire a program.</summary>
-    public static bool Enabled { get; private set; } = true;
+    public static bool Enabled
+    {
+        get => _enabled ?? true;
+        private set => _enabled = value;
+    }
 
     /// <summary>Clears the switch, the <c>MOBtrigger = FALSE</c> assignment.</summary>
     /// <returns>The value to hand back to <see cref="Restore"/>.</returns>

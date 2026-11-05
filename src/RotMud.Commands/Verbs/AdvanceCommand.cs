@@ -89,7 +89,7 @@ public static class AdvanceCommand
         for (int step = victim.Level; step < level; step++)
         {
             victim.Level++;
-            LevelGain gain = LevelUp.Apply(victim, Random.Shared, context.World.NowSeconds);
+            LevelGain gain = LevelUp.Apply(victim, context.Generator, context.World.NowSeconds);
             victim.Title = CharacterCreation.TitleFor(victim);
 
             SendGain(context, victim, gain);
@@ -124,7 +124,7 @@ public static class AdvanceCommand
 
         // advance_level_quiet is silent but still refreshes the title, so a demotion to
         // level one lands on the level-one rank rather than keeping the old title.
-        LevelUp.Apply(victim, Random.Shared, context.World.NowSeconds);
+        LevelUp.Apply(victim, context.Generator, context.World.NowSeconds);
         victim.Title = CharacterCreation.TitleFor(victim);
         victim.Practice = practices;
     }

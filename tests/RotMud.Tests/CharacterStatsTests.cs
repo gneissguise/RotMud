@@ -13,6 +13,16 @@ public class CharacterStatsTests
             PermStats = [13, 13, 13, 13, 13],
         };
 
+    private static GameObject Item(int weight) =>
+        GameObject.FromPrototype(new ObjectData
+        {
+            Vnum = 3301,
+            Name = "item",
+            ShortDescription = "an item",
+            Description = "An item lies here.",
+            Weight = weight,
+        });
+
     [Fact]
     public void NewCharacter_StartsWithThirteenInEveryAttribute()
     {
@@ -129,5 +139,24 @@ public class CharacterStatsTests
         character.Level = Levels.Immortal + 1;
 
         Assert.Equal(Stats.Maximum, character.GetCurrentStat(Stats.Dexterity));
+    }
+
+    [Fact]
+    public void CheckCarry_ReportsTheSlotCountBeforeTheWeight()
+    {
+        Character character = CreatePlayer("Tester", RaceTable.Lookup("human")!.Index, 0);
+        GameObject item = Item(weight: 1);
+
+        Assert.Equal(CarryLimit.None, character.CheckCarry(item));
+        Assert.Equal(CarryLimit.Count, character.CheckCarry(item, 1000));
+    }
+
+    [Fact]
+    public void CheckCarry_ReportsTheWeightWhenTheSlotsFit()
+    {
+        Character character = CreatePlayer("Tester", RaceTable.Lookup("human")!.Index, 0);
+        GameObject item = Item(character.CarryCapacityWeight + 1);
+
+        Assert.Equal(CarryLimit.Weight, character.CheckCarry(item));
     }
 }

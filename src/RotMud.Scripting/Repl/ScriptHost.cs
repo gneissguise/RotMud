@@ -44,11 +44,23 @@ public sealed class ScriptHost
     /// <summary>How many compiler diagnostics one refusal reports before it summarizes.</summary>
     public const int MaxReportedDiagnostics = 8;
 
+    /// <summary>
+    /// How many submissions one session may run before it refuses more.
+    /// </summary>
+    /// <remarks>
+    /// Each accepted submission compiles into the default, non-collectible load context and cannot
+    /// be reclaimed, so a long-lived session leaks one assembly per line. The cap bounds that
+    /// growth per session; it is deliberately not cleared by <see cref="Reset"/>, which discards
+    /// the script state but not the assemblies already emitted.
+    /// </remarks>
+    public const int MaximumSubmissions = 512;
+
     private static readonly Lazy<ScriptOptions> SharedOptions = new(CreateOptions);
 
     private readonly object _gate = new();
     private readonly List<string> _pending = [];
     private readonly ScriptGlobals _globals;
+    private readonly int _maximumSubmissions;
     private ScriptState<object>? _state;
     private int _submissions;
     private int _running;
@@ -56,12 +68,21 @@ public sealed class ScriptHost
     /// <summary>Creates a session over a world.</summary>
     /// <param name="world">The world every submission sees as <c>World</c>.</param>
     /// <param name="self">The operator's character, when the session has one.</param>
-    public ScriptHost(MudWorld world, Character? self = null)
+    /// <param name="maximumSubmissions">
+    /// How many submissions this session may run, defaulting to <see cref="MaximumSubmissions"/>.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="maximumSubmissions"/> is not positive.
+    /// </exception>
+    public ScriptHost(MudWorld world, Character? self = null, int maximumSubmissions = MaximumSubmissions)
     {
         ArgumentNullException.ThrowIfNull(world);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumSubmissions);
 
         World = world;
         Self = self;
+        _maximumSubmissions = maximumSubmissions;
         _globals = new ScriptGlobals(this);
     }
 
@@ -265,6 +286,18 @@ public sealed class ScriptHost
 
         lock (_gate)
         {
+            if (_submissions >= _maximumSubmissions)
+            {
+                return new ScriptResult
+                {
+                    Diagnostics =
+                    [
+                        $"This session has run {_maximumSubmissions} submissions, which is the limit. "
+                        + "Open a new session to keep going; the compiled assemblies cannot be reclaimed.",
+                    ],
+                };
+            }
+
             previous = _state;
             _pending.Clear();
         }

@@ -30,7 +30,9 @@ public sealed class BanStore : IBanControl
 {
     private readonly Channel<BanList> _queue;
     private readonly SqliteDatabase _database;
-    private volatile BanList _current = BanList.Empty;
+
+    /// <summary>The published snapshot. Swapped with <see cref="Interlocked.CompareExchange{T}(ref T, T, T)"/>.</summary>
+    private BanList _current = BanList.Empty;
 
     /// <summary>Creates the store.</summary>
     /// <param name="database">Database that owns the <c>bans</c> table.</param>
@@ -44,15 +46,18 @@ public sealed class BanStore : IBanControl
         {
             FullMode = BoundedChannelFullMode.DropOldest,
             SingleReader = true,
-            SingleWriter = true,
+
+            // The snapshot swap is a compare-exchange loop, so a caller off the pulse thread can
+            // publish too; the channel only carries the newest snapshot to the save worker.
+            SingleWriter = false,
         });
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<BanEntry> Entries => _current.Entries;
+    public IReadOnlyList<BanEntry> Entries => Volatile.Read(ref _current).Entries;
 
     /// <summary>The snapshot the login path reads.</summary>
-    public BanList Current => _current;
+    public BanList Current => Volatile.Read(ref _current);
 
     /// <summary>Reads the table once, at boot, before any connection is accepted.</summary>
     /// <returns>The number of records loaded.</returns>
@@ -85,25 +90,47 @@ public sealed class BanStore : IBanControl
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        BanList next = _current.With(entry);
-        _current = next;
-        _queue.Writer.TryWrite(next);
+        BanList current = Volatile.Read(ref _current);
+
+        while (true)
+        {
+            BanList next = current.With(entry);
+            BanList? observed = Interlocked.CompareExchange(ref _current, next, current);
+
+            if (ReferenceEquals(observed, current))
+            {
+                _queue.Writer.TryWrite(next);
+                return;
+            }
+
+            current = observed;
+        }
     }
 
     /// <inheritdoc />
     public bool Remove(string name)
     {
-        BanList next = _current.Without(name, out BanEntry? removed);
+        BanList current = Volatile.Read(ref _current);
 
-        if (removed is null)
+        while (true)
         {
-            return false;
+            BanList next = current.Without(name, out BanEntry? removed);
+
+            if (removed is null)
+            {
+                return false;
+            }
+
+            BanList? observed = Interlocked.CompareExchange(ref _current, next, current);
+
+            if (ReferenceEquals(observed, current))
+            {
+                _queue.Writer.TryWrite(next);
+                return true;
+            }
+
+            current = observed;
         }
-
-        _current = next;
-        _queue.Writer.TryWrite(next);
-
-        return true;
     }
 
     /// <summary>Closes the queue so the worker can finish, the twin of the character queues.</summary>

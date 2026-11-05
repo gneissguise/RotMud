@@ -94,6 +94,13 @@ Fix shape is `mechanical` when the change is local and covered or coverable by o
 | IO-04 | S4 | `src/RotMud.IO/Area/AreaLoader.cs:615` | determinism | The fallback attack type for an old-format mobile is chosen with `Random.Shared` during load, so boot is not reproducible and a test cannot pin the value without owning the process. Every other dice roll at load already takes a seeded generator or a prototype value. | mechanical: thread a generator into the loader, or derive the type from the record | none |
 | IO-05 | S4 | `src/RotMud.IO/Area/AreaLoader.cs:73-86` | coupling | Private copies of the item-type and position codes duplicate `AreaLookups` and `Positions`, one file apart, and the two copies disagree on which constants they include. | mechanical: delete the private copies and use the shared tables | compiler catches the change |
 
+`IO-03` does not reproduce. `ReadWordSpan` assumes its first character sits at `_pos - 1`, and that
+holds on the pushback path too: every `PushBack` call site passes a character `NextChar` has just
+returned, and a return from the source has already advanced `_pos` past it. The pushback cell
+changes nothing about the cursor, so the span cannot start early. `ReadWordSpan_ResumesAtThe
+CharacterItPushedBack` in `AreaSpanLexerTests` pins it with a number followed by a `#` terminator
+that the number reader pushes back.
+
 ## Command findings
 
 | ID | Sev | Location | Class | Symptom | Fix shape | Test |
@@ -111,13 +118,17 @@ Fix shape is `mechanical` when the change is local and covered or coverable by o
 `CMD-09` is closed as won't fix. The object is small and short lived, a shared instance would
 corrupt nested triggers, and a struct would ripple through every `MobStatements` method, so the
 change buys nothing measurable and costs a wide refactor.
-
 ## Scripting findings
 
 | ID | Sev | Location | Class | Symptom | Fix shape | Test |
 | --- | --- | --- | --- | --- | --- | --- |
 | SCR-01 | S3 | `src/RotMud.Scripting/Repl/ScriptHost.cs:262-306` | leak | Every accepted submission compiles a new assembly into the default, non-collectible load context. `Reset` nulls the state only, and `_submissions` has no cap, so a long-lived staff session leaks one assembly per line. | design: cap submissions per session, or compile submissions into a collectible context | `ScriptHostTests` covers behaviour only |
 | SCR-02 | S4 | `src/RotMud.Scripting/MobProg/MobProgSet.cs:80-93` | perf | One Roslyn compilation and one collectible context per MobProg record, so hundreds of programs mean hundreds of compilations at boot. The code documents this as the price of per-program failure isolation. | design: batch by area with per-program error attribution, or keep and record the trade | `MobProgSetTests` |
+
+`SCR-02` keeps the trade rather than removing it. A failed program has to be reported on its own
+record, which is what a per-program compilation buys, and batching by area would either lose that
+attribution or reintroduce a shared failure. Boot cost is paid once against a corpus that is loaded
+from local files, so the trade stays and is recorded here instead of being re-argued later.
 
 The scripting lane otherwise came up clean, which is worth recording because it is the lane most
 likely to hide a lifetime bug. `MobProgAssemblyLoadContext` clears the delegate cache before
@@ -177,5 +188,6 @@ The plan in `ROADMAP.md` splits these into five milestones. The first is deliber
    SRV-11, SRV-12.
 4. Wave 4, performance and determinism: CORE-04, CORE-06, CORE-07, IO-04, SRV-13. CMD-09 is
    closed as won't fix; see the note under the findings.
-5. Wave 5, tidiness: SRV-14, SRV-15, CORE-08, CORE-09, IO-03, IO-05, CMD-04, CMD-05, CMD-06,
-   CMD-07, CMD-08, SCR-01, SCR-02.
+5. Wave 5, tidiness: SRV-14, SRV-15, CORE-08, CORE-09, IO-05, CMD-04, CMD-05, CMD-06, CMD-07,
+   CMD-08, SCR-01. IO-03 does not reproduce and SCR-02 is a recorded trade; see the notes under
+   the findings.

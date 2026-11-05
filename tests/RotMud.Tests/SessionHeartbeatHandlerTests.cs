@@ -51,6 +51,27 @@ public class SessionHeartbeatHandlerTests
     }
 
     [Fact]
+    public void ThePingLeavesThePulsesTextStaged()
+    {
+        Harness harness = new();
+        harness.Writer.WriteText(harness.Session, "You see a plain room.");
+
+        for (int step = 0; step < 10; step++)
+        {
+            harness.Clock.Now = harness.Clock.Now.AddSeconds(3);
+            harness.Session.MarkActivity(harness.Clock.Now);
+            harness.Handler.Execute();
+        }
+
+        // The ping is the only frame: the staged game text stays in the buffer so the pulse's text
+        // and its prompt go out together instead of either side of the control message.
+        List<string> frames = harness.Drain();
+        Assert.Single(frames);
+        Assert.Contains("server.ping", frames[0], StringComparison.Ordinal);
+        Assert.True(harness.Session.Staging.WrittenCount > 0);
+    }
+
+    [Fact]
     public void ActiveSessionStaysOpen()
     {
         Harness harness = new();

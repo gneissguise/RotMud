@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 9, the code audit remediation: 9.1 to 9.4 are done, 9.5 is open. Milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1049,7 +1049,7 @@ this phase did not touch is the server half of masking, because it already exist
 
 ## Phase 9: Code Audit Remediation
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 The plan for the defects recorded in
 [`docs/development/code-audit.md`](docs/development/code-audit.md). The audit is a dated snapshot
@@ -1134,11 +1134,30 @@ existing test coverage. These milestones are the fix order; the audit page is th
   object per trigger fire, a shared instance would corrupt nested triggers, and a struct would
   ripple through every `MobStatements` method for no measurable gain. The finding stays on the
   audit page with that disposition.
-- [ ] **9.5** Wave 5, tidiness. Closes `SRV-14`, `SRV-15`, `CORE-08`, `CORE-09`, `IO-03`, `IO-05`,
-  `CMD-04` through `CMD-08`, `SCR-01`, and `SCR-02`: the derived palette count, the ban-scan
-  rewrite, the lexer pushback fix, the shared constants, the single carry-capacity helper, the
-  dead parameter and dead branch, the submission cap, and the recorded compilation trade. Depends:
-  nothing, but it is worth doing last so the diffs stay small.
+- [x] **9.5** Wave 5, tidiness. Closes `SRV-14`, `SRV-15`, `CORE-08`, `CORE-09`, `IO-05`,
+  `CMD-04` through `CMD-08`, and `SCR-01`, with `IO-03` not reproducing and `SCR-02` recorded as a
+  trade. Depends: nothing, but it is worth doing last so the diffs stay small. Done, suite at
+  4054, with one correction. `SRV-14`: `BanStore.Add` and `Remove` publish through a
+  compare-exchange loop over a field that is no longer `volatile`, so a caller off the pulse thread
+  cannot drop another's record, and the queue's `SingleWriter` had to become false with it.
+  `SRV-15`: `WriteControl` builds the frame in a pooled buffer of its own instead of committing
+  the session's staged text first, so a ping no longer splits a pulse's output, and
+  `DescriptorData.Client` and `ClientInfo` are deleted because only the protocol version was ever
+  read. `CORE-08`: the palette count is the enum's length. `CORE-09`: `Find` is a loop and
+  `Matches` compares the host span, dropping both the LINQ closure and the per-connection
+  lowercase copy. `IO-05`: the loader's private item and position codes are gone, `AreaLookups`
+  gained the four missing item codes, and the positions come from `Positions`. `CMD-04`: `advance`
+  threads `context.Generator`. `CMD-05`: `MobTriggerGuard` keeps its value per thread, which is the
+  same thing on the one pulse thread and stops two test worlds colliding. `CMD-06`: `MobCommandRow`
+  carries either of two statement shapes, so twenty-eight signatures lost a parameter none of them
+  read and only `mob call` still takes the runtime. `CMD-07`: `CommandDef.Handler` is no longer
+  nullable and the interpreter's "not available yet" branch is gone. `CMD-08`:
+  `Character.CheckCarry` replaces the six copies of the slot-then-weight ladder. `SCR-01`: a session
+  refuses submissions past `MaximumSubmissions`, which `Reset` does not clear because the
+  assemblies are already emitted. The correction is `IO-03`: it does not reproduce. `PushBack`
+  only accepts a character the cursor has already advanced past, so `_pos - 1` is that character on
+  the pushback path too, and `ReadWordSpan_ResumesAtTheCharacterItPushedBack` pins the behaviour
+  rather than a fix that was never needed.
 
 ## Cross-Phase Dependencies
 

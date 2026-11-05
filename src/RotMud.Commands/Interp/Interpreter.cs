@@ -182,15 +182,7 @@ public sealed class Interpreter
             return;
         }
 
-        CommandHandler? handler = entry.Handler;
-
-        if (handler is null)
-        {
-            SendToCharacter.WriteLine(context, "That command is not available yet.");
-            return;
-        }
-
-        handler(in context, argument);
+        entry.Handler(in context, argument);
     }
 
     private static void WritePositionRefusal(in CommandContext context, int position)
