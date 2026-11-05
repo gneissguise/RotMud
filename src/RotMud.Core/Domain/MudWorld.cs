@@ -33,6 +33,7 @@ public sealed class MudWorld
 
     private readonly ConcurrentQueue<Action> _actions = new();
     private readonly Dictionary<int, Room> _roomsByVnum = [];
+    private readonly Dictionary<int, List<GameObject>> _liveObjectsByVnum = [];
     private readonly Dictionary<int, MobileData> _mobilesByVnum = [];
     private readonly Dictionary<int, ObjectData> _objectsByVnum = [];
     private readonly List<Area> _areas = [];
@@ -719,6 +720,14 @@ public sealed class MudWorld
         ArgumentNullException.ThrowIfNull(item);
 
         _gameObjects.Add(item);
+
+        if (!_liveObjectsByVnum.TryGetValue(item.Vnum, out List<GameObject>? live))
+        {
+            live = [];
+            _liveObjectsByVnum[item.Vnum] = live;
+        }
+
+        live.Add(item);
         CountUp(_objectCounts, item.Vnum);
     }
 
@@ -738,9 +747,32 @@ public sealed class MudWorld
             return false;
         }
 
+        if (_liveObjectsByVnum.TryGetValue(item.Vnum, out List<GameObject>? live))
+        {
+            live.Remove(item);
+
+            if (live.Count == 0)
+            {
+                _liveObjectsByVnum.Remove(item.Vnum);
+            }
+        }
+
         CountDown(_objectCounts, item.Vnum);
         return true;
     }
+
+    /// <summary>
+    /// The first live object with a vnum, the <c>get_obj_type</c> scan the <c>'P'</c> reset makes.
+    /// </summary>
+    /// <param name="vnum">Object vnum.</param>
+    /// <returns>The first live instance in creation order, or null when none exist.</returns>
+    /// <remarks>
+    /// The index exists because the reset engine used to walk every live object in the world for
+    /// each container it filled. The list keeps creation order, so a world with two instances of
+    /// one prototype answers with the older one, as the source's list walk did.
+    /// </remarks>
+    public GameObject? GetFirstObjectOfVnum(int vnum) =>
+        _liveObjectsByVnum.TryGetValue(vnum, out List<GameObject>? live) && live.Count > 0 ? live[0] : null;
 
     /// <summary>
     /// How many live mobiles a prototype has, the <c>mob_index_data.count</c> the reset

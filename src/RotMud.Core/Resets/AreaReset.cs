@@ -389,18 +389,7 @@ public static class AreaReset
         return item;
     }
 
-    private static GameObject? FindObjectOfType(MudWorld world, int vnum)
-    {
-        foreach (GameObject item in world.GameObjects)
-        {
-            if (item.Vnum == vnum)
-            {
-                return item;
-            }
-        }
-
-        return null;
-    }
+    private static GameObject? FindObjectOfType(MudWorld world, int vnum) => world.GetFirstObjectOfVnum(vnum);
 
     private static int CountObjectsIn(int vnum, GameObject? list)
     {

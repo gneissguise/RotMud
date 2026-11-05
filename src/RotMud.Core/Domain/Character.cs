@@ -28,6 +28,12 @@ namespace RotMud.Core.Domain;
 public sealed class Character
 {
     private Vitals _vitals;
+    private int _level;
+    private int _class;
+    private int _race;
+
+    /// <summary>Attribute ceilings, rebuilt after a race, class, or level change.</summary>
+    private int[]? _statCeilings;
 
     /// <summary>Creates an empty character shell.</summary>
     /// <param name="id">Unique runtime identifier.</param>
@@ -55,7 +61,16 @@ public sealed class Character
     public string Description { get; set; } = "";
 
     /// <summary>Current level.</summary>
-    public int Level { get; set; }
+    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
+    public int Level
+    {
+        get => _level;
+        set
+        {
+            _level = value;
+            _statCeilings = null;
+        }
+    }
 
     /// <summary>Administrative trust level, separate from <see cref="Level"/>.</summary>
     public int Trust { get; set; }
@@ -70,10 +85,28 @@ public sealed class Character
     public int TrueSex { get; set; }
 
     /// <summary>Class index, from 0 to <c>MAX_CLASS - 1</c>.</summary>
-    public int Class { get; set; }
+    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
+    public int Class
+    {
+        get => _class;
+        set
+        {
+            _class = value;
+            _statCeilings = null;
+        }
+    }
 
     /// <summary>Race index.</summary>
-    public int Race { get; set; }
+    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
+    public int Race
+    {
+        get => _race;
+        set
+        {
+            _race = value;
+            _statCeilings = null;
+        }
+    }
 
     /// <summary>Position, from <c>POS_DEAD</c> (0) to <c>POS_STANDING</c> (8).</summary>
     public int Position { get; set; }
@@ -337,36 +370,52 @@ public sealed class Character
             return Stats.Minimum;
         }
 
-        int maximum;
-
-        if (IsNpc || Level > Levels.Immortal)
-        {
-            maximum = Stats.Maximum;
-        }
-        else
-        {
-            PlayerRace? race = RaceTable.At(Race);
-            int raceMaximum = race is null ? Stats.Default : race.MaxStats[stat];
-
-            maximum = raceMaximum + 4;
-
-            if (ClassTable.PrimeAttribute(Class) == stat)
-            {
-                maximum += 2;
-            }
-
-            if (race is not null && race.Name == "human")
-            {
-                maximum += 1;
-            }
-
-            maximum = Math.Min(maximum, Stats.Maximum);
-        }
+        // The ceiling depends only on race, class, level, and whether this is a mobile, and the
+        // combat maths reads it several times per swing, so it is built once and invalidated by
+        // those setters rather than recomputed on every hit roll.
+        int[] ceilings = _statCeilings ??= ComputeStatCeilings();
 
         int permanent = PermStats.Length == Stats.Count ? PermStats[stat] : Stats.Default;
         int modifier = ModStats.Length == Stats.Count ? ModStats[stat] : 0;
 
-        return Math.Clamp(permanent + modifier, Stats.Minimum, maximum);
+        return Math.Clamp(permanent + modifier, Stats.Minimum, ceilings[stat]);
+    }
+
+    /// <summary>Builds the per-attribute ceilings described on <see cref="GetCurrentStat"/>.</summary>
+    /// <returns>One ceiling per entry in <see cref="Stats"/>.</returns>
+    private int[] ComputeStatCeilings()
+    {
+        int[] ceilings = new int[Stats.Count];
+
+        if (IsNpc || Level > Levels.Immortal)
+        {
+            Array.Fill(ceilings, Stats.Maximum);
+            return ceilings;
+        }
+
+        PlayerRace? race = RaceTable.At(Race);
+        int prime = ClassTable.PrimeAttribute(Class);
+        bool human = race is not null && race.Name == "human";
+
+        for (int stat = 0; stat < ceilings.Length; stat++)
+        {
+            int raceMaximum = race is null ? Stats.Default : race.MaxStats[stat];
+            int maximum = raceMaximum + 4;
+
+            if (prime == stat)
+            {
+                maximum += 2;
+            }
+
+            if (human)
+            {
+                maximum += 1;
+            }
+
+            ceilings[stat] = Math.Min(maximum, Stats.Maximum);
+        }
+
+        return ceilings;
     }
 
     /// <summary>

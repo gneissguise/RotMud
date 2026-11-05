@@ -46,6 +46,9 @@ public static class RotMudWebSocketEndpoint
 
     private static readonly TimeSpan SendDrainTimeout = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long a close handshake may take before the socket is abandoned.</summary>
+    private static readonly TimeSpan CloseHandshakeTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Maps the WebSocket endpoint.</summary>
     /// <param name="endpoints">Application endpoint builder.</param>
     /// <returns>The same builder, for chaining.</returns>
@@ -224,9 +227,19 @@ public static class RotMudWebSocketEndpoint
         catch (TimeoutException)
         {
             // A peer that stopped reading can leave a send in flight. Abort it so the
-            // socket, session, and pooled buffers are released.
+            // session, and pooled buffers are released, but the second wait is bounded too: a
+            // send stuck in a dead connection must not hold graceful shutdown open.
             CancelQuietly(lifetime);
-            await AwaitSendAsync(sendTask);
+
+            try
+            {
+                await sendTask.WaitAsync(SendDrainTimeout);
+            }
+            catch (TimeoutException)
+            {
+                // The buffer's disposal releases whatever is still queued, and the connection is
+                // closed below either way.
+            }
         }
     }
 
@@ -540,20 +553,6 @@ public static class RotMudWebSocketEndpoint
         }
     }
 
-    private static async Task AwaitSendAsync(Task sendTask)
-    {
-        try
-        {
-            await sendTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (WebSocketException)
-        {
-        }
-    }
-
     private static async Task CloseAsync(WebSocket socket, int closeCode)
     {
         if (socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived))
@@ -565,7 +564,11 @@ public static class RotMudWebSocketEndpoint
 
         try
         {
-            await socket.CloseOutputAsync((WebSocketCloseStatus)code, null, CancellationToken.None);
+            // A peer that keeps the TCP connection open but never answers the close would
+            // otherwise hold this request, and therefore Kestrel's graceful stop, open.
+            using CancellationTokenSource closing = new(CloseHandshakeTimeout);
+
+            await socket.CloseOutputAsync((WebSocketCloseStatus)code, null, closing.Token);
         }
         catch (WebSocketException)
         {

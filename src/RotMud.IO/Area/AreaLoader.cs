@@ -622,10 +622,13 @@ public static class AreaLoader
                 bonus = Math.Max(0, (level * 9 / 4) - (number * type));
                 DiceRoll damage = new(number, type, bonus);
 
-                int damageType = Random.Shared.Next(1, 4) switch
+                // number_range(1,4) in C. A load-time random makes boot irreproducible and
+                // unseedable, so the record's own vnum picks among the three types instead; the
+                // spread across vnums is even, which is what the range gave.
+                int damageType = (vnum % 3) switch
                 {
-                    1 => 3,  // slash
-                    2 => 7,  // pound
+                    0 => 3,  // slash
+                    1 => 7,  // pound
                     _ => 11, // pierce
                 };
 

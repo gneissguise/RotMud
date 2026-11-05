@@ -1702,6 +1702,16 @@ escape prints.
 
 ### Fixed
 
+- A container reset finds its object through a per-vnum index instead of scanning every live object
+  in the world, so boot no longer walks the whole object list once per `'P'` reset.
+- A character's attribute ceilings are computed once and rebuilt only when race, class, or level
+  changes, so combat no longer works them out on every hit roll and skill check.
+- An expiring affect is removed by its position in the list instead of by a reference scan, so a
+  tick that expires several buffs no longer walks the list once per expiry.
+- A legacy area file's mobiles get the same attack type on every boot, because the record's vnum
+  picks among the three types instead of a load-time random roll.
+- A peer that never answers a close is abandoned at a deadline, so one dead connection can no
+  longer hold a graceful shutdown open.
 - Shutting down now keeps draining queued pulse work until the queue has been quiet for a moment,
   so a connection that closes in the last few milliseconds still gets its departure save instead
   of having the teardown stranded.
@@ -5036,3 +5046,21 @@ the queue stays quiet for five rounds or two seconds, because `ApplicationStoppi
 close before any service stops and their teardown is posted afterwards. Eight new tests, suite
 4038. Three properties are inspection-verified only and listed in the roadmap: the endpoint
 teardown ordering, the registration thread hop, and the REPL session cap.
+2026-11-04: [Fixed] - Phase 9.4, the audit's performance and determinism wave. CORE-04:
+`MudWorld` keeps a `_liveObjectsByVnum` index beside the prototype index, and
+`AreaReset.FindObjectOfType` reads it instead of scanning the object list, which turned a `'P'`
+reset into an O(n) walk at boot. CORE-06: `Character.GetCurrentStat` cached nothing, so every
+hit roll recomputed a race, prime, and human bonus beyond the level and class lookups; the
+ceilings are now an `int[]` built once and cleared by the `Level`, `Class`, and `Race` setters,
+which are the only inputs besides `IsNpc`. CORE-07: `AffectEngine.RemoveAt` removes by index
+and `AffectPulse` uses it, since the aging loop already knows the position and `Remove` scanned
+for the reference. IO-04: the legacy mobile converter called `number_range(1,4)` for the attack
+type, so two boots of one area file disagreed; the plan said to thread a generator into the
+loader, but a seeded generator would still depend on load order, so `vnum % 3` picks among the
+same three types and `Load_LegacyMobile_PicksTheDamageTypeFromTheVnum` pins it. SRV-13: the
+second send wait after a cancelled drain is bounded by `SendDrainTimeout`, and
+`CloseOutputAsync` uses a `CloseHandshakeTimeout` source instead of `CancellationToken.None`, so
+a peer that never answers cannot stall shutdown. CMD-09 is closed as won't fix and the audit
+page records why. Six new tests, suite 4044, and the benchmark smoke job still runs all 26
+cases. SRV-13 has no test: proving the deadline needs a fake `WebSocket`, and the endpoint has
+no seam for one yet.

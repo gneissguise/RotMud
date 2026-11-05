@@ -279,6 +279,35 @@ public class AreaLoaderTests
     }
 
     [Fact]
+    public void Load_LegacyMobile_PicksTheDamageTypeFromTheVnum()
+    {
+        const string text =
+            "#AREADATA\n" +
+            "Name Legacy~\n" +
+            "VNUMs 1 99\n" +
+            "End\n" +
+            "#MOBOLD\n" +
+            "#1\n" +
+            "oldstyle guard~\n" +
+            "the guard~\n" +
+            "a guard stands here.~\n" +
+            "A guard watches the road.~\n" +
+            "0 0 500 S 10\n" +
+            "0 0 0 d 1 + 0 0 d 1 + 0\n" +
+            "100 0 8 8 1\n" +
+            "#0\n" +
+            "#$\n";
+
+        MobileData first = Assert.Single(AreaLoader.Load(text, "legacy.are").Mobiles);
+        MobileData again = Assert.Single(AreaLoader.Load(text, "legacy.are").Mobiles);
+
+        // The C source rolled number_range(1,4) here. Booting the same area twice has to produce the
+        // same mobiles, so the vnum decides: 1 % 3 is 1, which is pound.
+        Assert.Equal(7, first.DamageType);
+        Assert.Equal(first.DamageType, again.DamageType);
+    }
+
+    [Fact]
     public void Load_LegacyMobileWithAnImpossibleLevel_IsRefused()
     {
         // convert_mobile squares the level. A value far outside the game would overflow the

@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 9, the code audit remediation: 9.1 to 9.3 are done, 9.4 and 9.5 are open. Milestone 0.9 remains optional |
+| Open milestones | Phase 9, the code audit remediation: 9.1 to 9.4 are done, 9.5 is open. Milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1116,10 +1116,24 @@ existing test coverage. These milestones are the fix order; the audit page is th
   Not covered by a test, and called out rather than claimed: the endpoint teardown ordering needs a
   fake WebSocket, the registration `Task.Run` needs a fake registrar threaded through the
   persistence harness, and the REPL session cap needs concurrent socket clients.
-- [ ] **9.4** Wave 4, performance and determinism. Closes `CORE-04`, `CORE-06`, `CORE-07`,
-  `CMD-09`, `IO-04`, and `SRV-13`: a vnum index for resets, a cached stat ceiling, affect removal
-  by index, one runtime per trigger, a generator threaded into the loader, and bounded waits on
-  shutdown. Verify with the benchmark smoke job before and after. Depends: 9.2.
+- [x] **9.4** Wave 4, performance and determinism. Closes `CORE-04`, `CORE-06`, `CORE-07`,
+  `IO-04`, and `SRV-13`: a vnum index for resets, a cached stat ceiling, affect removal by index,
+  a deterministic boot, and bounded waits on shutdown. Verify with the benchmark smoke job before
+  and after. Depends: 9.2. Done, suite at 4044, with one correction. `CORE-04` keeps a live
+  object per vnum in `MudWorld`, so `AreaReset.FindObjectOfType` is one dictionary hit instead of a
+  world scan per `'P'` reset; the field is `_liveObjectsByVnum` because `_objectsByVnum` already
+  holds prototypes. `CORE-06` caches the attribute ceilings and invalidates them from the `Level`,
+  `Class`, and `Race` setters, which are the only inputs besides `IsNpc`.
+  `Load_LegacyMobile_PicksTheDamageTypeFromTheVnum` pins the correction: the plan said to
+  thread a generator into the loader, but a shared generator would still vary with load order and
+  would put boot state in the loader, so the record's vnum picks among the three types instead,
+  matching the even spread `number_range(1,4)` gave. `SRV-13` is the one item without a test: the
+  second send wait and the close handshake both have a deadline now, and proving that needs a
+  fake `WebSocket` that never answers, which the endpoint has no seam for yet. `CMD-09` (one
+  `MobProgRuntime` per trigger) is dropped rather than deferred again: the allocation is one small
+  object per trigger fire, a shared instance would corrupt nested triggers, and a struct would
+  ripple through every `MobStatements` method for no measurable gain. The finding stays on the
+  audit page with that disposition.
 - [ ] **9.5** Wave 5, tidiness. Closes `SRV-14`, `SRV-15`, `CORE-08`, `CORE-09`, `IO-03`, `IO-05`,
   `CMD-04` through `CMD-08`, `SCR-01`, and `SCR-02`: the derived palette count, the ban-scan
   rewrite, the lexer pushback fix, the shared constants, the single carry-capacity helper, the

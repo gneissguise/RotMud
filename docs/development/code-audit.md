@@ -108,6 +108,10 @@ Fix shape is `mechanical` when the change is local and covered or coverable by o
 | CMD-08 | S4 | `GetCommand.cs:219-225`, `GiveCommand.cs:242-248`, `CastCommand.cs:412-418`, `ShopCommands.cs:203-209`, `StealthCommands.cs:345-351`, `Fight.Skills.cs:1390-1391` | coupling | The carry-capacity ladder is copied six times, each copy slightly different, while `Character` exposes the two capacity numbers and no shared test. A rule change is six edits. | design: one `CanCarry` helper on `Character` with the count and weight tests | per-verb tests only |
 | CMD-09 | S4 | `src/RotMud.Commands/MobProg/Triggers.cs:352-374` | perf | Every trigger fire allocates a `MobProgRuntime`. Triggers run per pulse on mobiles, so this is steady-state garbage. | mechanical: reuse one runtime per `ProgContext`, or make it a struct | `MobProgRuntimeTests` |
 
+`CMD-09` is closed as won't fix. The object is small and short lived, a shared instance would
+corrupt nested triggers, and a struct would ripple through every `MobStatements` method, so the
+change buys nothing measurable and costs a wide refactor.
+
 ## Scripting findings
 
 | ID | Sev | Location | Class | Symptom | Fix shape | Test |
@@ -171,6 +175,7 @@ The plan in `ROADMAP.md` splits these into five milestones. The first is deliber
 2. Wave 2, correctness: CORE-02, CORE-03, CORE-05, IO-01, IO-02, CMD-01, CMD-02, CMD-03.
 3. Wave 3, lifecycle and concurrency: SRV-04, SRV-05, SRV-06, SRV-07, SRV-08, SRV-09, SRV-10,
    SRV-11, SRV-12.
-4. Wave 4, performance and determinism: CORE-04, CORE-06, CORE-07, CMD-09, IO-04, SRV-13.
+4. Wave 4, performance and determinism: CORE-04, CORE-06, CORE-07, IO-04, SRV-13. CMD-09 is
+   closed as won't fix; see the note under the findings.
 5. Wave 5, tidiness: SRV-14, SRV-15, CORE-08, CORE-09, IO-03, IO-05, CMD-04, CMD-05, CMD-06,
    CMD-07, CMD-08, SCR-01, SCR-02.

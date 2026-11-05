@@ -82,7 +82,9 @@ public static class AffectPulse
                 }
             }
 
-            AffectEngine.Remove(ch, affect);
+            // The loop walks downward and already holds the index, so the affect is removed by
+            // position rather than by a reference scan of the whole list.
+            AffectEngine.RemoveAt(ch, index);
         }
     }
 

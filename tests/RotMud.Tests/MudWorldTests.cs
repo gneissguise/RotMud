@@ -10,6 +10,35 @@ namespace RotMud.Tests;
 /// </summary>
 public class MudWorldTests
 {
+    private static GameObject Object(int vnum) =>
+        GameObject.FromPrototype(new ObjectData
+        {
+            Vnum = vnum,
+            Name = "item",
+            ShortDescription = "an item",
+            Description = "An item lies here.",
+        });
+
+    [Fact]
+    public void GetFirstObjectOfVnum_ReturnsTheOldestLiveCopyThenTheNext()
+    {
+        MudWorld world = new();
+        GameObject first = Object(3301);
+        GameObject second = Object(3301);
+
+        Assert.Null(world.GetFirstObjectOfVnum(3301));
+
+        world.AddGameObject(first);
+        world.AddGameObject(second);
+        Assert.Same(first, world.GetFirstObjectOfVnum(3301));
+
+        Assert.True(world.RemoveGameObject(first));
+        Assert.Same(second, world.GetFirstObjectOfVnum(3301));
+
+        Assert.True(world.RemoveGameObject(second));
+        Assert.Null(world.GetFirstObjectOfVnum(3301));
+    }
+
     [Fact]
     public void EnqueueAction_RunsDelegatesInOrder()
     {

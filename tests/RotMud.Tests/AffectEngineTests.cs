@@ -147,6 +147,34 @@ public class AffectEngineTests
 
     private static int SpellSlot(string name) => SkillTable.Lookup(name);
 
+    [Fact]
+    public void RemoveAt_UndoesTheAffectAtTheKnownIndex()
+    {
+        Character ch = Player();
+
+        AffectEngine.Add(ch, Armor(level: 10));
+        AffectEngine.Add(ch, Sanctuary(level: 12));
+        Assert.Equal(2, ch.Affects.Count);
+        Assert.True((ch.ShieldedBy & ShieldFlags.Sanctuary) != 0);
+
+        // Add prepends, so the sanctuary added last is at index 0.
+        Assert.True(AffectEngine.RemoveAt(ch, 0));
+
+        Assert.Single(ch.Affects);
+        Assert.False((ch.ShieldedBy & ShieldFlags.Sanctuary) != 0);
+    }
+
+    [Fact]
+    public void RemoveAt_RefusesAnIndexOutsideTheList()
+    {
+        Character ch = Player();
+        AffectEngine.Add(ch, Armor(level: 10));
+
+        Assert.False(AffectEngine.RemoveAt(ch, 1));
+        Assert.False(AffectEngine.RemoveAt(ch, -1));
+        Assert.Single(ch.Affects);
+    }
+
     private static Character Player() =>
         new(1, "tester")
         {

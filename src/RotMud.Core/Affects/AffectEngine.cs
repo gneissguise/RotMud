@@ -78,6 +78,33 @@ public static class AffectEngine
     }
 
     /// <summary>
+    /// Removes the affect at a known index and undoes it, for a caller already walking the list.
+    /// </summary>
+    /// <param name="character">Character carrying the affect.</param>
+    /// <param name="index">Position in <see cref="Character.Affects"/>.</param>
+    /// <returns>Whether an affect was removed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="character"/> is null.</exception>
+    /// <remarks>
+    /// <see cref="Remove"/> scans for the reference, which a tick that expires several buffs turns
+    /// into a quadratic walk. The aging loop already has the index, so it removes by it.
+    /// </remarks>
+    public static bool RemoveAt(Character character, int index)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        if ((uint)index >= (uint)character.Affects.Count)
+        {
+            return false;
+        }
+
+        Affect affect = character.Affects[index];
+        character.Affects.RemoveAt(index);
+        Modify(character, affect, false);
+        Check(character, affect.Where, affect.BitVector);
+        return true;
+    }
+
+    /// <summary>
     /// Adds an affect to an object, the <c>affect_to_obj</c> port.
     /// </summary>
     /// <param name="item">Object receiving the affect.</param>

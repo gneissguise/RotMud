@@ -100,4 +100,34 @@ public class CharacterStatsTests
         Assert.Equal(Stats.Minimum, character.GetCurrentStat(Stats.Count));
         Assert.Equal(Stats.Minimum, character.GetCurrentStat(-1));
     }
+
+    [Fact]
+    public void GetCurrentStat_TracksAClassChangeAgainstTheCachedCeiling()
+    {
+        // Gnome strength tops out at 16, so a warrior ceilings at 16 + 4 + 2 and a mage at 16 + 4.
+        int gnome = RaceTable.Lookup("gnome")!.Index;
+        Character character = CreatePlayer("Tester", gnome, 3);
+        character.PermStats = [30, 30, 30, 30, 30];
+
+        Assert.Equal(22, character.GetCurrentStat(Stats.Strength));
+
+        character.Class = 0;
+
+        Assert.Equal(20, character.GetCurrentStat(Stats.Strength));
+    }
+
+    [Fact]
+    public void GetCurrentStat_TracksALevelChangeAgainstTheCachedCeiling()
+    {
+        // Gnome dexterity tops out at 15, so a mortal mage ceilings at 19 and an immortal at 25.
+        int gnome = RaceTable.Lookup("gnome")!.Index;
+        Character character = CreatePlayer("Tester", gnome, 0);
+        character.PermStats = [30, 30, 30, 30, 30];
+
+        Assert.Equal(19, character.GetCurrentStat(Stats.Dexterity));
+
+        character.Level = Levels.Immortal + 1;
+
+        Assert.Equal(Stats.Maximum, character.GetCurrentStat(Stats.Dexterity));
+    }
 }
