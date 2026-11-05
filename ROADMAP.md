@@ -1047,6 +1047,46 @@ this phase did not touch is the server half of masking, because it already exist
   - **The cap is documented** beside the 5,000 line rendering scrollback, so the two depths are not confused.
   - Verify: `node --check`; the effect is the one comparison in `submit`. Depends: 8.3. Done. Raised to 500, which is a few tens of kilobytes at the 254 character line cap. The 5,000 line terminal scrollback is a separate number and stays where it is: it is what the wheel scrolls, while the history is what Up and Down walk.
 
+## Phase 9: Code Audit Remediation
+
+[STATUS: NOT STARTED]
+
+The plan for the defects recorded in
+[`docs/development/code-audit.md`](docs/development/code-audit.md). The audit is a dated snapshot
+of the 2026-11-04 build, and it lists each finding with its severity, location, fix shape, and
+existing test coverage. These milestones are the fix order; the audit page is the evidence.
+
+- [ ] **9.1** Wave 1, process or save. Closes `SRV-01` (one rented password buffer returned to
+  `ArrayPool` twice), `SRV-02` (queued actions, pulse handlers, and MobProg delegates run bare, so
+  one throw stops the host), `SRV-03` (takeover drops the displaced character without a save and
+  without releasing its objects), and `CORE-01` (the save document aliases the live skill, group,
+  and note arrays). Files: `src/RotMud.Server/Net/LoginFlow.Creation.cs`,
+  `src/RotMud.Server/Net/LoginFlow.Play.cs`, `src/RotMud.Server/Loop/GameLoop.cs`,
+  `src/RotMud.Core/Domain/MudWorld.cs`, `src/RotMud.Commands/MobProg/Triggers.cs`,
+  `src/RotMud.Core/Serialization/CharacterSaveData.cs`. Verify: a cancelled password step rents
+  and returns one buffer, a throwing queued action and a throwing program both leave the loop
+  running, a takeover queues a save and empties `MudWorld.GameObjects`, and a save taken during a
+  skill gain serialises the values at the moment of the snapshot. Depends: nothing.
+- [ ] **9.2** Wave 2, correctness. Closes `CORE-02`, `CORE-03`, `CORE-05`, `IO-01`, `IO-02`,
+  `CMD-01`, `CMD-02`, and `CMD-03`: bounded arithmetic at the save and area boundaries, an
+  ancestor guard in `GameObject.AddContent`, room-driven walks instead of vnum-range walks, the
+  signed weapon value in `AreaWriter`, the direct `WearCommand.Wear` call for a forced piece, and
+  `long` arithmetic for counts and currency. Depends: 9.1.
+- [ ] **9.3** Wave 3, lifecycle and concurrency. Closes `SRV-04` through `SRV-12`: teardown before
+  buffer disposal, registration off the pulse thread, snoop back-pointers cleared at teardown,
+  Argon2 parameters bounded and hashing concurrency capped, the dev-session flag released on
+  cancellation, the archive read faulted safely, REPL shutdown ordered, off-thread reads replaced
+  with pulse snapshots, and a shutdown drain that does not strand teardown. Depends: 9.1.
+- [ ] **9.4** Wave 4, performance and determinism. Closes `CORE-04`, `CORE-06`, `CORE-07`,
+  `CMD-09`, `IO-04`, and `SRV-13`: a vnum index for resets, a cached stat ceiling, affect removal
+  by index, one runtime per trigger, a generator threaded into the loader, and bounded waits on
+  shutdown. Verify with the benchmark smoke job before and after. Depends: 9.2.
+- [ ] **9.5** Wave 5, tidiness. Closes `SRV-14`, `SRV-15`, `CORE-08`, `CORE-09`, `IO-03`, `IO-05`,
+  `CMD-04` through `CMD-08`, `SCR-01`, and `SCR-02`: the derived palette count, the ban-scan
+  rewrite, the lexer pushback fix, the shared constants, the single carry-capacity helper, the
+  dead parameter and dead branch, the submission cap, and the recorded compilation trade. Depends:
+  nothing, but it is worth doing last so the diffs stay small.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

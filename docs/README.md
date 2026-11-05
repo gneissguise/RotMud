@@ -134,6 +134,9 @@ fight, a shop, and a live C# session.
 - [Staff tools](operations/staff-tools.md): the command dumps, staff travel, the
   connection directory, wiznet, logging and snooping, switching bodies, the
   stat dumps, the pager, and the password exchange.
+- [Code audit](development/code-audit.md): the 2026-11-04 snapshot of server, core, IO,
+  command, and scripting defects, the severity rubric, what was checked and found safe, and
+  the remediation waves planned in `ROADMAP.md`.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
 - [Test inventory](development/test-inventory.md): what each test class pins,

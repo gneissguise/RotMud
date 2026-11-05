@@ -4921,3 +4921,16 @@ hole covered the death corpse transfer in `MakeCorpse`, the cheat-cap weapon rem
 verb. Three tests pin it: `MovingAWornObjectToARoom_ClearsItsSlot` in `EntityGraphTests`,
 `Get_APieceThatWasZappedOutOfItsSlot_ArrivesUnworn` in `ObjectCommandTests`, and
 `GroupGain_ZapsAMisalignedPieceToTheFloorAndOutOfItsSlot` in `CombatHandlerTests`. Suite at 4014.
+2026-11-04: [Verified] - Whole-solution code audit, published as
+`docs/development/code-audit.md` and planned as Phase 9 in `ROADMAP.md`. Five read-only passes:
+baseline (build clean, 4014 tests, no vulnerable packages, 26 benchmark dry runs), a grep sweep for
+async, blocking, catch-all, parsing, randomness, clock, and allocation patterns, then one lane per
+project (Server, Core, IO, Commands, Scripting, Tests), then a confirmation pass against the call
+sites and `ROT1_4Src/`, then triage into five fix waves. 40 findings: 1 S1 (a password buffer
+returned to `ArrayPool` twice in `LoginFlow.Creation.cs`), 5 S2 (unguarded pulse handlers, takeover
+without a save or object release, teardown before send drain, registration on the pulse thread, and
+the save document aliasing live arrays), 17 S3, and 17 S4. The report also records what was checked
+and found safe (`GameObject.TrueWeight` matches `get_true_weight`, the guarded `ValueTask.Result`,
+the deliberate `Task.Run` wrappers, the single-writer channels) and what was not inspected (browser
+client, Python tooling, OLC editors beyond named call sites, migration SQL). No production file
+changed; `git status --porcelain src tests` was empty at the end of the pass.
