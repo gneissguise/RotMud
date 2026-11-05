@@ -1506,6 +1506,11 @@ its line break, so the first object below it was printed on the same line.
   bodies, `stat` and its dumps, the pager, and the password exchange). Stealth, theft, and
   off-hand weapons joined `combat.md`; tracking and recall joined `movement.md`; training and
   the group table joined `progression.md`; the service counters joined `economy.md`.
+- The reference set is guarded by tests now. `DocumentationTests` fails when a relative Markdown
+  link points at a file that does not exist, when any document uses an em or en dash, when a
+  page under `docs/` does not open with a `**Status:**` line, or when a page under `docs/` is not
+  reachable from `docs/README.md`. The 2026-11-04 pass fixed all four by hand, so the test is
+  what keeps the next drift from landing silently.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4714,3 +4719,13 @@ logging, switching, dumps, pager, and password exchange to a new `operations/sta
 `engine-mechanics.md` is now 42 lines: a table of the twelve manuals and the two invariants that
 span them. The blank lines the removals left behind were collapsed in the same pass.
 Verified: relative links resolve, no em or en dashes, suite green.
+
+2026-11-04: [Implemented] - The reference set has a guard. `tests/RotMud.Tests/DocumentationTests.cs`
+walks every Markdown file from the repository root down through `docs/` and asserts four things
+the documentation pass had been checking by hand: each relative link resolves to a file that
+exists, no document contains an em or en dash, every page under `docs/` opens with a
+`**Status:**` line within its first eight lines, and every page under `docs/` is linked from
+`docs/README.md`. The status rule skips the four living documents at the root and the index
+itself, since none of them is a reference page. It found nothing new when it landed, which is
+the point: the 12 page split and the 18 fixed status lines are now pinned rather than promised.
+Verified: 109 documentation cases pass alongside the suite.
