@@ -67,6 +67,9 @@ fight, a shop, and a live C# session.
   modifiers, gates walked as exits, and the drifting chain.
 - [Equipment](systems/equipment.md): what wearing a piece does, the two affect
   lists, the two-handed rules, and item decay.
+- [Affects and spells](systems/affects-and-spells.md): the affect engine, the
+  tick that ages an affect, casting order, every spell family, the weapon procs,
+  the elemental shields, the pets a spell can make, and `identify`.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 

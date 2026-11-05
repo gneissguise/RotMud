@@ -1477,6 +1477,13 @@ its line break, so the first object below it was printed on the same line.
   the prototype and instance affect lists, the two-handed ladder, and item decay). One stale
   sentence went with them: the regeneration section pointed "below" at a section that is not on
   the same page any more, so it names `SkillImprove` and links progression instead.
+- `docs/systems/affects-and-spells.md` takes the largest block, 410 lines: the six affect
+  operations, the tick that ages an affect and runs the plague chain, casting order, the
+  offensive family, the weapon procs, the three shields, the clerical tail, the travel spells,
+  the affect tail, both enchantments, `empower`, the three pet spells, the pet lifecycle, the
+  five breath weapons, and `identify`. Two contradictions died on the way: the procs section
+  said the acid and poison effects were unported when the breath weapons use them, and the
+  spell table said `transport` is unreachable from `cast` when the casting verb implements it.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4639,3 +4646,16 @@ improvement it does not make is described "below", which was true in the old fil
 the new page, so it names `SkillImprove` and links progression instead. `engine-mechanics.md` is
 down from 1,938 lines to 1,401 and its contents table lists all five split pages. Verified:
 relative links resolve.
+
+2026-11-04: [Modified] - The largest block leaves the engine page. `affects-and-spells.md`
+carries 410 lines: the six affect operations and their vectors, the duration tick with the
+plague chain, the casting order, the offensive family with the damage table, the weapon procs,
+the three elemental shields, the clerical tail, the travel spells and their gate objects, the
+affect tail, both enchantments with their failure tables, `empower`, the three pet spells, the
+pet lifecycle and the pet shop, the five breath weapons with the damage formula, and
+`identify`. Two statements that contradicted the port were corrected in the move: the procs
+section claimed the acid and poison effects were not ported, which the breath weapons disprove,
+and the spell table said `transport` could not be reached from `cast`, which its `TAR_OBJ_TRAN`
+branch in the casting verb does. `engine-mechanics.md` is down to 1,013 lines and holds
+communication, currency, the entity graph, time and resets, and the stealth grab bag.
+Verified: relative links resolve.
