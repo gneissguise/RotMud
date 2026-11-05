@@ -61,6 +61,12 @@ fight, a shop, and a live C# session.
   drink, and how a room is read.
 - [Combat](systems/combat.md): the violence round, the damage ladder, the
   eleven skills, who may be attacked, and what a death leaves behind.
+- [Regeneration](systems/regeneration.md): hit, mana, and movement gain, the
+  four condition counters, the light timer, and the idle timer and the void.
+- [Movement](systems/movement.md): sector costs, the flight and haste
+  modifiers, gates walked as exits, and the drifting chain.
+- [Equipment](systems/equipment.md): what wearing a piece does, the two affect
+  lists, the two-handed rules, and item decay.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 

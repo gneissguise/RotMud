@@ -11,7 +11,10 @@ long to read. Start with the page you need:
 | --- | --- |
 | Vitals, `update_pos`, position verbs, doors, containers, food, drink, stun | [Vitals and position](vitals-and-position.md) |
 | The violence round, damage, the eleven skills, death, corpses, money | [Combat](combat.md) |
-| Affects, spells, regeneration, equipment, communication, time, resets | the sections below |
+| Hit, mana, and movement regen, conditions, the light timer, the void | [Regeneration](regeneration.md) |
+| Sector costs, gates, and the drifting chain | [Movement](movement.md) |
+| Wearing a piece, the two affect lists, two-handed rules, item decay | [Equipment](equipment.md) |
+| Affects and spells, communication, currency, the entity graph, time and resets | the sections below |
 
 The file formats that feed these rules are in
 [the area specification](../formats/area-file-spec.md).
@@ -441,234 +444,18 @@ The names it needs live in `ObjectNames` (`item_type_name`, and the `liq_table` 
 columns) and `FlagNames` (extra, weapon, container, affect, immunity, resistance, vulnerability,
 and shield bits).
 
-## 6. Regeneration
+## Regeneration
 
-Regeneration belongs to `char_update` on the tick phase (every 240 pulses, 60 s) and
-applies only when `Position >= POS_STUNNED` (that is, not mortal, incap, or dead).
-It is implemented in `Regeneration` for the formulas and `CharUpdate` for the
-tick that drives them.
-
-PC hit gain, before modifiers:
-
-```
-gain = max(3, con - 3 + level / 2) + class.hp_max - 10
-```
-
-Then:
-
-| Modifier | Effect |
-| --- | --- |
-| Fast healing skill roll | adds `number * gain / 100` |
-| Sleeping | no reduction |
-| Resting | `gain / 2` |
-| Fighting | `gain / 6` |
-| Other positions | `gain / 4` |
-| Hunger 0 | `gain / 2` |
-| Thirst 0 | `gain / 2` |
-| Room heal rate | `gain * heal_rate / 90` |
-| Furniture | `gain * value[3] / 90` |
-| Poison | `gain / 4` |
-| Plague | `gain / 8` |
-| Haste or slow | `gain / 2` |
-
-The result is capped at `MaxHit - Hit`. Mana uses the same shape with
-`(wis + int + level) / 3 * 2`, a meditation roll, and `mana_rate`. Movement uses
-`max(15, level)` plus dexterity when sleeping or resting, then the same room,
-furniture, condition, poison, plague, and haste modifiers.
-
-NPC gains are simpler: `5 + level` for hit and mana, `level` for movement, with
-multipliers for sleeping, resting, and fighting. `AFF_REGENERATION` doubles NPC
-hit gain. Mobiles have no conditions, so hunger and thirst never apply to them.
-
-Regeneration itself does not train anything: `char_update` in the source calls no improvement
-hook, so a fast healing roll grants the extra hit points and nothing more. The improvement that
-does exist is described under "Learning by doing" below.
-
-After regeneration, `char_update` calls `update_pos` for characters at
-`POS_STUNNED`, so a character who regenerates above zero stands up.
-
-### Conditions and the light timer
-
-Four counters in `pcdata->condition` drift each tick, and a new character starts
-at 48 for full, thirst, and hunger and 0 for drink:
-
-| Condition | Change per tick | Announcement |
-| --- | --- | --- |
-| drunk | -1 | `You are sober.` on reaching 0 from a non-zero value |
-| full | -2, or -4 above medium size | none |
-| thirst | -1 | `You are thirsty.` on reaching 0 |
-| hunger | -1, or -2 above medium size | `You are hungry.` on reaching 0 |
-
-Counters clamp between 0 and 48, and a counter of -1 is frozen for that
-character. The hunger and thirst lines repeat every tick while the counter sits
-at zero, matching the source. Mobiles and immortals are skipped.
-
-The same tick burns one hour off a lit `ITEM_LIGHT` in the light slot: the charge
-in `value[2]` falls, `a torch flickers.` is sent while five or fewer remain, and
-at zero the room's light count falls, the object is extracted, and the holder and
-the room are told the light went out.
-
-### The idle timer and the void
-
-`char_data.timer` is one field with two jobs. A player below immortal advances it
-once a tick, and an abandoned pet counts down to dust on it as well.
-
-| Timer | What happens |
-| --- | --- |
-| 12 | The void opens. The room is remembered in `was_in_room`, any fight is released, the room hears `$n disappears into the void.`, the player is told `You disappear into the void.`, is saved if above level one, and is moved to limbo |
-| 30 | The player is remembered, and after the loop `char_update` runs `do_quit(ch, "")` on them |
-| 6 (`hastimer`) | A pet that lost its master decays into dust and is extracted with what it carries |
-
-Every input line calls `stop_idling` before anything is parsed, page and password
-prompts included: the counter returns to zero, `was_in_room` is cleared, and the
-room hears `$n has returned from the void.` An immortal never reaches the counter,
-so staff are never collected; the source carries a second `IS_IMMORTAL` test that
-pins the counter to zero but sits inside the guard that already excludes them, so
-it can never fire.
-
-The tick also dismisses the entering player's own alternates: `nanny` sweeps
-`pcdata->dupes` through `get_char_mortal` and runs `force_quit` on any that are
-already playing, which costs 25 experience for a connected fighter and 50 for an
-incapacitated one, twice that for a link-dead copy. Until a line arrives, a tell to
-a player whose link has gone is held in their tell buffer rather than lost.
-
-One branch of `char_update` is not ported. The wander-home test reads `ch->zone`,
-and nothing in ROT 1.4 ever assigns that field anything but NULL: `char_to_room`
-does not touch it, `alloc_perm` hands out zeroed memory, and the only three writers
-clear it. The branch cannot fire and is recorded as dead code rather than given a
-home-zone concept the source does not have.
+The hit, mana, and movement formulas, the four condition counters, the light
+timer, the idle timer, and the void now have their own page,
+[regeneration](regeneration.md).
 
 
-### Travel cost
+## Movement and equipment
 
-Walking charges movement points from `movement_loss[]` in `const.c`, indexed by
-sector type and clamped at `SECT_MAX - 1`:
-
-| Sector | Cost | Sector | Cost |
-| --- | --- | --- | --- |
-| inside | 1 | water (swim) | 4 |
-| city | 2 | water (no swim) | 6 |
-| field | 2 | unused | 1 |
-| forest | 3 | air | 6 |
-| hills | 4 | desert | 10 |
-| mountain | 6 | | |
-
-The cost for one step is `(loss[from] + loss[to]) / 2`. Flying or haste halves
-it, slow doubles it, and a character whose movement points are below the cost
-sees `You are too exhausted.` and stays put. Only players pay; mobiles move for
-free.
-
-### Moveable exits and the chain
-
-A gate is an object rather than an exit. It is an `ITEM_EXIT` whose keyword list is `exit
-<direction>` and whose short description is the bare direction word, so `north` answers to it,
-and whose `value[0]` is the room it leads to. Three readers make one work:
-
-- `exits` and the `[Exits:]` line list the direction a gate stands for when the room has no exit
-  there, which is how the chain gate appears at all.
-- Walking a direction the room has no exit for runs `enter_exit` when an object answers to that
-  word, so `down` in the chain room steps through the gate. This only happens when nobody is
-  reading quietly, which is why a mobile never walks into one.
-- `enter <gate>` is a different routine over a different object type: that is `do_enter`, the
-  portal spell's `ITEM_PORTAL` gate, which carries a charge count and gate flags. A gate has
-  neither, so `enter` will not take you through one.
-
-`enter_exit` charges the same average sector cost `move_char` does but not the guild-room refusal,
-and it charges one round of lag where a walk charges none, so a gate is a way past a locked door
-rather than a free step. Its departure line names the gate (`$n leaves $p.`) instead of a
-direction, and its follower chain recurses into itself rather than into `move_char`.
-
-`randomize_entrances` is what builds them. It has two branches and three callers:
-
-| Branch | Runs when | What it does |
-| --- | --- | --- |
-| clan halls | the boot pass, or `randclan` | rebuilds one reciprocal gate pair per hall |
-| the chain | the boot pass, or the tick | drifts the chain to a random neighbour |
-
-The clan branch asks for a hall with no exit in the drawn direction and a landing room that keeps
-both its own door and its evil-aligned twin clear, and refuses a landing that is private, safe,
-solitary, implementor only, gods only, heroes only, newbies only, lawful, nowhere, or locked. All
-fifteen rows of the shipped `clan_table` point at the altar, so in practice `randclan` still moves
-nothing; the branch exists for a builder who gives a clan a hall.
-
-The chain branch runs only for room 7914 in `redferne.are`, gives up half the time, and moves the
-chain one room. It reads the current room out of the `exit down` gate in 7914, draws a door from
-0 to 3 that leads into the castle's own rooms (3100 to 3141 except 3106, 3110, 3114, 3137, and
-3138, plus 3270 to 3273, 3144, and 3255), announces `The chain drifts off to the <direction>.` to
-the room it leaves and `A chain drifts in from the <opposite>.` to the room it reaches, rebuilds
-the gate in 7914, and drops the chain object in the new room. The `chain` room number also makes
-`look` append the huge black iron chain sentence to whichever room it is hanging over, which is
-the only trace a player who is not standing in it ever sees.
-
-Two of the source's loops here are unbounded, because they keep drawing until the data satisfies
-a filter that a sparse vnum space may never satisfy. The port bounds both and gives up instead.
-
-## 7. Equipment
-
-### Wearing an object
-
-`equip_char` does three things in order, and `unequip_char` undoes each of them exactly.
-
-1. The armour contribution is subtracted from the four armour slots. Only `ITEM_ARMOR`
-   contributes, and the slot decides the multiplier: a body covering counts triple, a head,
-   about-cloak, or face covering double, and everything else face value, all read out of the
-   object's own `value[AC_PIERCE]` through `value[AC_EXOTIC]`.
-2. The wear slot is taken.
-3. Every affect the object carries is applied to the wearer, through the same
-   `affect_modify` the spells use, so a ring of strength raises the attribute and a cursed
-   sword lowers the saving throw. An enchanted object skips its prototype's list, because the
-   instance list is then the whole truth.
-
-Two lists exist for a reason. The prototype's affects are shared by every copy of an object,
-so a sword from a reset is affected the same way as any other. The instance list is where a
-spell writes, so blessing one sword in a stack does not bless the others.
-
-Removal re-checks the flag bits with `affect_check`, which is what keeps a bit alive when a
-second source still provides it, and a lit light adjusts the room's light count on the way in
-and out.
-
-Three rules sit around that core. An object flagged `ITEM_QUESTPOINT` pays a quest point as it
-is put on, clearing the flag and telling the wearer and the room. A shield cannot be worn while
-a two-handed weapon is wielded, and a two-handed weapon cannot be wielded while a shield or a
-second weapon is held, unless the class is exempt: mage and wizard always are, and cleric,
-priest, and strider stop being refused at level 50, 25, and 50. An exempt character levitates
-the piece in front of them instead of wearing it. Finally, `affect_modify` ends with a weight
-check: when a strength change leaves the wielded weapon heavier than `wield * 10`, the weapon
-is dropped on the floor and both the holder and the room are told.
-
-### Item decay
-
-`obj_update` runs on the same tick as `char_update`, after it. Each object ages twice.
-
-An affect on the object counts its duration down, and one tick in five also drops its level,
-which is how a curse cast by a low caster weakens before it goes. At duration zero the skill's
-`msg_obj` line is sent once per run of the same spell, so `blessed` tells the holder
-`a long sword's holy aura fades.` and the room as well when the object floats. A negative
-duration never expires.
-
-The decay timer comes next, and only objects with a positive timer are touched at all, which
-is why reset stock never rots. When the count reaches zero the object says its last line:
-
-| Item type | Line |
-| --- | --- |
-| fountain | `$p dries up.` |
-| corpse (player or mobile) | `$p decays into dust.` |
-| food | `$p decomposes.` |
-| potion | `$p has evaporated from disuse.` |
-| portal | `$p fades out of existence.` |
-| floating container or pit | `$p flickers and vanishes, spilling its contents on the floor.` |
-| floating container or pit, empty | `$p flickers and vanishes.` |
-| anything else, containers included | `$p crumbles into dust.` |
-
-The line goes to whoever holds the object, and to the room as well when it is floating. A
-shopkeeper is the exception: the keeper says nothing and banks a fifth of the object's cost in
-silver, which is how shop stock disappears without the customer watching it crumble.
-
-Two cases leave something behind. A player's corpse and a floating container spill their
-contents, into the container that held the dead object if there was one, otherwise into the
-holder's room if it was floating or the holder's pack if it was worn, otherwise into the room
-it lay in, and only then into nothing. Everything else takes its contents with it, recursively,
-which is the second loop in `extract_obj`.
+Sector costs and the gate and chain logic are in [movement](movement.md).
+Wearing a piece, the two affect lists, the two-handed rules, and item decay are in
+[equipment](equipment.md).
 
 ## 8. Communication
 

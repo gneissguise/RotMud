@@ -1470,6 +1470,13 @@ its line break, so the first object below it was printed on the same line.
   damage ladder, the eleven skills, the attack rules, death, corpses, and money. Both carry
   their own status line and a related-links block, and `engine-mechanics.md` keeps a contents
   table and a pointer where the moved text used to be.
+- Three more pages split out of the same file: `docs/systems/regeneration.md` (the hit, mana,
+  and movement formulas, the four condition counters, the light timer, the idle timer, and the
+  void), `docs/systems/movement.md` (sector costs, the flight and haste modifiers, gates walked
+  as exits, and the drifting chain), and `docs/systems/equipment.md` (what wearing a piece does,
+  the prototype and instance affect lists, the two-handed ladder, and item decay). One stale
+  sentence went with them: the regeneration section pointed "below" at a section that is not on
+  the same page any more, so it names `SkillImprove` and links progression instead.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4619,3 +4626,16 @@ from headings and two cross-links, the new pages carry status lines and related-
 and the old page keeps a contents table plus a pointer where each block used to sit. Section 12
 of the old page, "Stealth and theft", is still a grab bag of unrelated verbs and is next.
 Verified: relative links resolve.
+
+2026-11-04: [Modified] - The engine page split continues with three pages in one pass.
+`regeneration.md` takes the hit, mana, and movement formulas with their modifier ladder, the
+four condition counters, the light timer, the idle timer, the void, and the duplicate-account
+sweep. `movement.md` takes the sector cost table and the gate and chain machinery, which had
+been sitting at the end of the regeneration section because the old file ordered topics by when
+they were written rather than by what they are. `equipment.md` takes `equip_char`, the two
+affect lists, the quest point object, the two-handed ladder, the strength weight drop, and item
+decay. Removing them exposed one stale cross-reference: the regeneration text said the
+improvement it does not make is described "below", which was true in the old file and is not on
+the new page, so it names `SkillImprove` and links progression instead. `engine-mechanics.md` is
+down from 1,938 lines to 1,401 and its contents table lists all five split pages. Verified:
+relative links resolve.
