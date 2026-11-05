@@ -2,7 +2,11 @@
 
 **Status:** Reference. All 306 active `cmd_table` rows are bound, in source
 order. Behaviour is taken from `ROT1_4Src/src/interp.c`, `handler.c`, and
-`merc.h`, and was checked against the port on 2026-11-04. The code lives in
+`merc.h`, and was checked against the port on 2026-11-04.
+
+For what a given verb needs and what it says when it refuses, with a worked
+session, see [the command catalogue](command-catalogue.md). This page is the
+machinery behind it. The code lives in
 `src/RotMud.Commands/Interp/` (`CommandTable`, `Interpreter`, `CommandDef`,
 `TrustResolver`, `ICommandSink`), `src/RotMud.Commands/Lookup/`
 (`ArgumentReader`, `KeywordResolver`, `Visibility`), and

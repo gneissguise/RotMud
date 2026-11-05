@@ -94,6 +94,8 @@ fight, a shop, and a live C# session.
 
 - [Command dispatch](reference/commands.md): ordered table, prefix matching,
   position, level, and tier gating.
+- [Command catalogue](reference/command-catalogue.md): what the twenty most-used
+  verbs need and what they refuse, with a real session behind every quotation.
 - [ANSI and prompt](reference/ansi-and-prompt.md): brace tokens, SGR mappings,
   channel overrides, and prompt expansion.
 

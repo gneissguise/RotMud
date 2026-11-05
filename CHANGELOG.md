@@ -1506,6 +1506,10 @@ its line break, so the first object below it was printed on the same line.
   bodies, `stat` and its dumps, the pager, and the password exchange). Stealth, theft, and
   off-hand weapons joined `combat.md`; tracking and recall joined `movement.md`; training and
   the group table joined `progression.md`; the service counters joined `economy.md`.
+- `docs/reference/command-catalogue.md` is new: what the twenty most-used verbs need and what they
+  refuse, one table per family, with a real session at the top. It also explains why `hi` answers
+  `Kill whom?`: the `hit` row precedes `hide` and shares the `kill` handler, so the prefix lands
+  there. `commands.md` points at it and keeps the machinery.
 - The reference set is guarded by tests now. `DocumentationTests` fails when a relative Markdown
   link points at a file that does not exist, when any document uses an em or en dash, when a
   page under `docs/` does not open with a `**Status:**` line, or when a page under `docs/` is not
@@ -4729,3 +4733,16 @@ exists, no document contains an em or en dash, every page under `docs/` opens wi
 itself, since none of them is a reference page. It found nothing new when it landed, which is
 the point: the 12 page split and the 18 fixed status lines are now pinned rather than promised.
 Verified: 109 documentation cases pass alongside the suite.
+
+2026-11-04: [Implemented] - The command catalogue lands. `docs/reference/command-catalogue.md`
+answers the question a player or a new contributor actually asks, which the 850 line dispatch page
+did not: what does this verb need, and what does it say when it refuses. It opens with a real
+session captured against a running server (stand, look, exits, say, tell, who, get, wear, remove,
+practice, cast, help, and an unknown word), then gives one table per family for movement,
+communication, character information, objects, combat, and progression. Two behaviours the
+session exposed are documented rather than smoothed over: an empty `say` or `tell` refuses instead
+of broadcasting, and `hi` reaches `hit` because that row precedes `hide` and shares the `kill`
+handler, so the prefix answers `Kill whom?`. The 611 lines of per-verb implementation notes stay in
+`commands.md` for now, with a pointer each way; moving them out is the next step of that split.
+The character used for the captures was left exactly as found, including its torso item.
+Verified: documentation guard passes, suite green.
