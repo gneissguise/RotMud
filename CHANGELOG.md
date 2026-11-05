@@ -1489,6 +1489,15 @@ its line break, so the first object below it was printed on the same line.
   and `docs/systems/economy.md` (the three currency tiers, the carry weight they cost, and the
   shop price ladder with its level gate). `engine-mechanics.md` now holds the entity graph, time
   and resets, and the stealth grab bag.
+- `docs/systems/world-and-time.md` takes the entity graph, the game clock with the barometer
+  walk and the sky thresholds, the player clock and what a save stores of it, the tick order
+  and the noon rollover, the area age ladder, the reset letters, room darkness, the mobile
+  phase, all 25 special procedures, and the jukebox and its music phase. `mock` and the voodoo
+  dolls went to `docs/systems/combat.md` instead, because both read the fight rules.
+  `engine-mechanics.md` now holds only the stealth grab bag and the invariants.
+- `docs/systems/combat.md` gained two sections: `mock`, which reports a swing without applying
+  it, and the voodoo dolls with their pin, trip, and throw actions and the cooldown shield they
+  share with `protection voodoo`.
 
 ## [0.1.0] - 2026-10-25
 
@@ -4674,4 +4683,15 @@ builds. `economy.md` carries the three tiers, the carry weight each one costs, a
 price ladder with the twin discount, the wand charge scaling, the stock decay timer, and the
 level gate on `buy`. Eight split pages now sit beside the engine file, which is down to
 865 lines and holds the entity graph, time and resets, and the stealth grab bag.
+Verified: relative links resolve.
+
+2026-11-04: [Modified] - The world page lands, and only the stealth grab bag is left in the
+engine file. `world-and-time.md` carries ten sections: the cyclic entity graph and the
+one-thread rule over it, the game clock with its four sun lines and the barometer random walk,
+the player clock and which half of it a save stores, the tick order with the `TICK!` line and
+the noon rollover that hangs off `count`, the area age ladder, the seven reset letters, room
+darkness, the five mobile-phase rules, the twenty-five special procedures with the three
+stateful oddities, and the jukebox with its music phase. `mock` and the voodoo dolls were sent
+to `combat.md` rather than here, since both read the swing arithmetic and the fight rules.
+`engine-mechanics.md` is down to 575 lines and holds section 12 and the invariants.
 Verified: relative links resolve.

@@ -74,6 +74,9 @@ fight, a shop, and a live C# session.
   ranges, tells and their buffer, follow and group links, and clans.
 - [Currency and shops](systems/economy.md): the three tiers, the carry weight
   coin costs, and the buy and sell price ladder.
+- [World, time, and resets](systems/world-and-time.md): the entity graph, the
+  game clock and weather, the player clock, the tick order, area resets, mobile
+  movement, special procedures, and the music phase.
 - [Classes, races, and progression](systems/progression.md): class and race
   tables, experience cost, level gain, and skills.
 

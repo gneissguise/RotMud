@@ -166,6 +166,66 @@ are text rather than references because either player may be offline, and `can_l
 access to the owner, the killer, an immortal, anyone sharing the owner's group, and anyone
 at all while the owner still has `PLR_CANLOOT` set.
 
+## Measuring a blow with `mock`
+
+`mock` rolls one swing and reports it. Nothing is applied: no fight starts, no hit
+points move, no position changes, and the swing skips parry, dodge, and shield
+block the way the source's `one_hit_mock` does.
+
+The figure it reports is the figure a real swing would produce, and that is a
+structural property rather than a promise. The source writes the swing arithmetic
+twice, once in `one_hit` and once in `one_hit_mock`, and the modifiers of `damage`
+twice as well. The port keeps one `ResolveSwing`, one `ModifyDamage`, and one
+`ApplyImmunity`, so the two pipelines cannot drift apart. The mock does keep one
+effect the real swing has: it trains the weapon skill and enhanced damage, because
+`one_hit_mock` calls `check_improve`.
+
+| Refusal | When |
+| --- | --- |
+| `Not in this room.` | The victim's room has `ROOM_SAFE` |
+| `You can only use this on a player.` | The victim is a mobile |
+| `This player is busy at the moment.` | The victim is fighting |
+| `You've already got your hands full!` | The speaker is fighting |
+
+An immortal skips the safe-room and mobile refusals entirely, which is the source's
+first test. A character may mock themselves, and the report then speaks of "yourself"
+and of the victim as `$mself`.
+
+An implementor of the top level sees the total multiplied by sixty three, which is
+the source's way of making the figure worth reading to somebody who cannot be hurt.
+
+## Voodoo dolls
+
+A doll exists because somebody cut a body part off a player and cast `voodoo` on it.
+The spell rewrites the doll's keywords, short description, and long description so
+the first word of the keywords is the player's name, and that word is the whole link
+back to the victim. Nothing stores a name anywhere else, so a renamed doll is a doll
+that points somewhere else.
+
+Holding a doll and typing `voodoo pin`, `voodoo trip`, or `voodoo throw` works on the
+player it names:
+
+| Action | What the victim feels |
+| --- | --- |
+| `pin` | A sudden pain in the gut |
+| `trip` | Their feet slide out and they land face first |
+| `throw` | A gust that either throws them through a random exit or into a wall |
+
+Every action hangs a one tick `SHD_PROTECT_VOODOO` shield on the victim, which is the
+cooldown: a second action in the same tick is refused with `They are still realing
+from a previous voodoo.` The same bit is what `protection voodoo` grants, so the
+spell and the doll's own cooldown are the same thing.
+
+The three refusals, in the source's order, are an immortal stronger than the speaker,
+a victim below level twenty when the speaker is a mortal, and the shield.
+
+Two of the doll's own consequences live elsewhere. A victim carrying a doll naming
+their attacker is fair game whatever the clan rules say, which is `is_voodood` and
+the only hole in the player fight rules. And `curse voodoo` or `repent voodoo` marks
+every such doll for decay: the priest charges the full one platinum and promises the
+curses will soon be destroyed, which is literally what the tick does to a doll whose
+timer is one.
+
 ## Invariants
 
 - Do not run combat off the pulse loop.
