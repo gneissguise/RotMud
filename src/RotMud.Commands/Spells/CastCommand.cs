@@ -134,7 +134,7 @@ public static class CastCommand
                 }
                 else
                 {
-                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
 
                     if (victim is null)
                     {
@@ -166,7 +166,7 @@ public static class CastCommand
                 }
                 else
                 {
-                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
 
                     if (victim is null)
                     {
@@ -198,7 +198,7 @@ public static class CastCommand
                     return;
                 }
 
-                item = ObjectSearch.FindCarried(ch, targetName);
+                item = ObjectSearch.FindCarriedUnworn(ch, targetName);
 
                 if (item is null)
                 {
@@ -219,8 +219,8 @@ public static class CastCommand
                     break;
                 }
 
-                victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
-                item = victim is null ? ObjectSearch.FindCarried(ch, targetName) : null;
+                victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
+                item = victim is null ? ObjectSearch.FindCarriedUnworn(ch, targetName) : null;
 
                 if (victim is null && item is null)
                 {
@@ -246,7 +246,7 @@ public static class CastCommand
                     victim = ch.Fighting;
                     target = SpellTargetKind.Character;
                 }
-                else if (RoomSearch.FindCharacter(context, ch.InRoom, targetName) is Character found)
+                else if (RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true) is Character found)
                 {
                     victim = found;
                     target = SpellTargetKind.Character;
@@ -374,7 +374,7 @@ public static class CastCommand
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, objectWord) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, objectWord) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You are not carrying that.");
             return;

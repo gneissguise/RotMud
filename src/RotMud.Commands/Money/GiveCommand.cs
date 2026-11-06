@@ -181,7 +181,7 @@ public static class GiveCommand
         ReadOnlySpan<char> name,
         ReadOnlySpan<char> targetName)
     {
-        GameObject? item = ObjectSearch.FindCarried(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
 
         if (item is null)
         {

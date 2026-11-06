@@ -149,11 +149,41 @@ public class LookCommandTests
     }
 
     [Fact]
-    public void LookAtSelfShowsTheRoom()
+    public void LookAtSelfShowsTheCharacterSheet()
     {
         (MudWorld world, Character character, _, _) = Setup();
+        character.Description = "A weathered adventurer.\n\r";
 
-        Assert.Contains("The Square", CommandFixtures.Run(world, character, "look self"), StringComparison.Ordinal);
+        string text = CommandFixtures.Run(world, character, "look self");
+
+        Assert.Contains("A weathered adventurer.", text, StringComparison.Ordinal);
+        Assert.Contains("is in excellent condition.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("The Square", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookAtOwnNameShowsTheCharacterSheet()
+    {
+        (MudWorld world, Character character, _, _) = Setup();
+        character.Description = "A weathered adventurer.\n\r";
+
+        Assert.Contains(
+            "A weathered adventurer.",
+            CommandFixtures.Run(world, character, "look Tester"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LookAtSelf_AnnouncesTheLookToTheRoom()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        character.Sex = 1;
+        CommandFixtures.CreatePlayer(world, "Watcher", room);
+
+        Assert.Contains(
+            "Tester looks at himself.",
+            CommandFixtures.Run(world, character, "look self"),
+            StringComparison.Ordinal);
     }
 
     [Fact]

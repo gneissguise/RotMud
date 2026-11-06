@@ -70,7 +70,7 @@ public static class WearCommand
             return;
         }
 
-        GameObject? found = ObjectSearch.FindCarried(character, word);
+        GameObject? found = ObjectSearch.FindCarriedUnworn(character, word);
 
         if (found is null)
         {

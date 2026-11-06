@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Two in Phase 11 (11.7, 11.8). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.8, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,8 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped; it holds two open findings from the
-2026-11-06 object lookup sweep.
+closing ledger for defects found after a phase shipped, and it is empty again.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1228,14 +1227,14 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
 entry lives here with its own verification. The `look` defect is the player report that opened
 the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
 verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
-filled 11.4 to 11.6 and left 11.7 and 11.8 open.
+closed 11.4 to 11.8.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1315,37 +1314,46 @@ found no other faulty anchor, and no call that drops a `$N`, `$p`, `$P`, or `$t`
 11.4 to 11.6 changed together, and the full suite is green at 4163 (six new cases). The sweep
 started from `do_look` and followed every `number_argument` call site in `handler.c`'s lookup
 family: `get_obj_list`, `get_obj_carry`, `get_obj_wear`, `get_obj_here`, `get_obj_world`,
-`get_obj_keeper`, `get_char_room`, and `get_char_world`. It found two divergences that are not
-count faults and are recorded rather than fixed, because each needs a caller-by-caller audit.
+`get_obj_keeper`, `get_char_room`, and `get_char_world`. It also found two divergences that are
+not count faults, and 11.7 and 11.8 close them.
 
-- [ ] **11.7** Verbs that should skip worn objects reach them through `FindCarried`.
-  Files: `src/RotMud.Commands/Lookup/ObjectSearch.cs` and the callers named below.
-  Namespace: `RotMud.Commands.Lookup`. Symptom: `drop sword`, `give sword`, `sell sword`,
-  `eat bread`, `fill flask`, `put sword in pack`, `compare sword`, `steal sword`, and
-  `wear sword` can select an object the character is wearing, where the C replies
-  `You do not have that item.` Cause: `FindCarried` maps to `get_obj_list(ch, arg, carrying)`,
-  which includes worn objects, while those verbs call `get_obj_carry` (`handler.c:2339`),
-  which tests `wear_loc == WEAR_NONE` before anything else. The `wear_loc != WEAR_NONE`
-  refusals in `do_give` (`act_obj.c:1349`) and `do_restring` (`act_obj.c:1944`) are unreachable
-  in C for that reason, and the port reaches their messages. Fix shape: switch the
-  `get_obj_carry` callers to `FindCarriedUnworn`, checking each against its source first,
-  because a few callers need `get_obj_list` instead and a worn container is a legitimate
-  `get_obj_here` target. Verify: a worn-only item is refused by drop, give, sell, and wear, and
-  a carried twin is selected ahead of it. Depends: nothing.
+- [x] **11.7** Verbs that should skip worn objects reached them through `FindCarried`. Files:
+  `src/RotMud.Commands/Lookup/ObjectSearch.cs` and the command and spell callers switched with
+  it. Namespace: `RotMud.Commands.Lookup`. Symptom: `drop sword`, `give sword`, `sell sword`,
+  `eat bread`, `fill flask`, `put sword in pack`, `compare sword`, `steal sword`, `wear sword`,
+  `restring`, `recite`, `cast transport`, and the mob `carries` check could select an object the
+  character was wearing, where the C answers `You do not have that item.` Cause: `FindCarried`
+  maps to `get_obj_list(ch, arg, carrying)`, which includes worn objects, while those verbs call
+  `get_obj_carry` (`handler.c:2339`), which tests `wear_loc == WEAR_NONE` first. Fix: the callers
+  now use `FindCarriedUnworn`, and the one that reads the whole inventory keeps `FindCarried`:
+  `do_envenom` (`act_obj.c:1451`). The `wear_loc !=
+  WEAR_NONE` refusals in `do_give` (`act_obj.c:1349`), `do_restring` (`act_obj.c:1944`), and
+  `TAR_OBJ_TRAN` (`magic.c:611`) stay in place and are now unreachable, as they are in C.
+  Verify: `Drop_OfAWornItem_Refuses`, `Wear_OfAnAlreadyWornItem_Refuses`,
+  `Sell_RefusesAWornItem`, `Restring_RefusesAWornPiece`, and
+  `Transport_AWornObject_IsNotCarried`. Depends: nothing.
 
-- [ ] **11.8** `look self` shows the room, and `look <own name>` does not find the actor.
-  Files: `src/RotMud.Commands/Verbs/LookCommand.cs`,
-  `src/RotMud.Commands/Lookup/RoomSearch.cs`, `tests/RotMud.Tests/LookCommandTests.cs`.
-  Namespace: `RotMud.Commands.Verbs`. Symptom: `look self` prints the room name and
-  description, and naming the character directly answers `You do not see that here.` Ground
-  truth: `get_char_room` returns the actor for `self` (`handler.c:2165`) and matches the
-  actor's own name in the room list, so `show_char_to_char_1` prints the actor's description,
-  condition, and worn sheet while the room reads `$n looks at $mself.` (`act_info.c:497-509`).
-  Two port choices cause it: `RoomSearch.FindCharacter` skips the searcher, and
-  `ShowCharacter`'s self branch calls `DescribeRoom`. Fix shape: include the actor in the room
-  scan and let the normal character view run for self, which also gives `cast 'armor' <own
-  name>` a target. Verify: `look self` and `look <own name>` print the character sheet and the
-  room sees the self line. Depends: nothing.
+- [x] **11.8** `look self` showed the room, and `look <own name>` did not find the actor. Files:
+  `src/RotMud.Commands/Verbs/LookCommand.cs`, `src/RotMud.Commands/Lookup/RoomSearch.cs`,
+  `src/RotMud.Commands/Spells/CastCommand.cs`, `tests/RotMud.Tests/LookCommandTests.cs`,
+  `tests/RotMud.Tests/CastCommandTests.cs`. Namespace: `RotMud.Commands.Verbs`. Symptom:
+  `look self` printed the room name and description, naming the character directly answered
+  `You do not see that here.`, and `cast armor <own name>` said `They aren't here.` Ground truth:
+  `get_char_room` returns the actor for `self` (`handler.c:2165`) and matches the actor's own
+  name in the room list, so `show_char_to_char_1` prints the actor's description, condition, and
+  worn sheet while the room reads `$n looks at $mself.` (`act_info.c:497-509`); the offensive
+  self guard in `do_cast` is commented out (`magic.c:400-408`), so every cast target can be the
+  caster by name. Fix: `RoomSearch.FindCharacter` gained an `includeSelf` opt-in that defaults to
+  the existing skip, and `LookCommand` and the four `CastCommand` target branches use it; the
+  `ShowCharacter` self branch now runs the normal sheet, and the automatic peek skips the
+  viewer, as the source tests `victim != ch` (`act_info.c:589`). Verify:
+  `LookAtSelfShowsTheCharacterSheet`, `LookAtOwnNameShowsTheCharacterSheet`,
+  `LookAtSelf_AnnouncesTheLookToTheRoom`, and `Cast_ArmorOnOwnName_ProtectsTheCaster`.
+  Depends: nothing.
+
+11.7 and 11.8 changed together, and the full suite is green at 4168 (five new cases, four
+rewritten from the port's old worn-item answers). The deliberate opt-in keeps the room scan's
+default skip, so a misaimed `kill` still cannot land on the speaker.
 
 ## Cross-Phase Dependencies
 

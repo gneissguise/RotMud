@@ -484,7 +484,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
                 return IsNumber(operand)
                     ? HasItem(subject, (int)ParseNumber(operand), -1, false)
-                    : ObjectSearch.FindCarried(subject, operand) is not null;
+                    : ObjectSearch.FindCarriedUnworn(subject, operand) is not null;
 
             case ProgCheck.Wears:
                 if (subject is null)

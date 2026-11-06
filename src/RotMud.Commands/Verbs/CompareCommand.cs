@@ -56,7 +56,7 @@ public static class CompareCommand
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, first) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, first) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;
@@ -74,7 +74,7 @@ public static class CompareCommand
                 return;
             }
         }
-        else if (ObjectSearch.FindCarried(ch, second) is not GameObject named)
+        else if (ObjectSearch.FindCarriedUnworn(ch, second) is not GameObject named)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;

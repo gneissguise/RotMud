@@ -257,7 +257,7 @@ public static class RecordCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, keyword) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, keyword) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, RestringNotCarriedLine);
             return;

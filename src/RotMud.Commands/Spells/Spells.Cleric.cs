@@ -83,7 +83,7 @@ public static partial class Spells
 
         if (context.Argument.Length > 0)
         {
-            if (ObjectSearch.FindCarried(caster, context.Argument.AsSpan()) is not GameObject item)
+            if (ObjectSearch.FindCarriedUnworn(caster, context.Argument.AsSpan()) is not GameObject item)
             {
                 SendToCharacter.WriteLine(context.For(caster), "You don't see that here.");
                 return;

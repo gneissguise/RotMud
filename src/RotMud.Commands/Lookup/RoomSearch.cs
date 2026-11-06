@@ -21,8 +21,17 @@ public static class RoomSearch
     /// <param name="context">Command context, supplying the acting character and world.</param>
     /// <param name="room">Room to search.</param>
     /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
+    /// <param name="includeSelf">
+    /// Whether a keyword matching the actor resolves to the actor. The C <c>get_char_room</c>
+    /// includes the speaker, so verbs that rely on that answer opt in; the default refuses it,
+    /// which keeps a misaimed <c>kill</c> from landing on the speaker.
+    /// </param>
     /// <returns>The matching character, or <see langword="null"/> when absent.</returns>
-    public static Character? FindCharacter(in CommandContext context, Room? room, ReadOnlySpan<char> argument)
+    public static Character? FindCharacter(
+        in CommandContext context,
+        Room? room,
+        ReadOnlySpan<char> argument,
+        bool includeSelf = false)
     {
         if (room is null || argument.IsEmpty)
         {
@@ -48,7 +57,7 @@ public static class RoomSearch
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, character))
+            if (!includeSelf && ReferenceEquals(other, character))
             {
                 continue;
             }

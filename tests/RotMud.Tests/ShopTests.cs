@@ -240,6 +240,20 @@ public class ShopTests
     }
 
     [Fact]
+    public void Sell_RefusesAWornItem()
+    {
+        (MudWorld world, Character ch, _) = Shop();
+        GameObject sword = Sword(world, level: 5, cost: 500);
+        ch.AddCarried(sword);
+        ch.Wear(sword, WearSlots.Wield);
+
+        RecordingSink sink = Run(world, ch, "sell sword");
+
+        Assert.Contains("You don't have that item", sink.TextFor(ch));
+        Assert.Same(sword, ch.GetEquipment(WearSlots.Wield));
+    }
+
+    [Fact]
     public void Value_QuotesTheSellPrice()
     {
         (MudWorld world, Character ch, Character keeper) = Shop(profitSell: 50);

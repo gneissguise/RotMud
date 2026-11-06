@@ -77,6 +77,23 @@ public class CastCommandTests
     }
 
     [Fact]
+    public void Cast_ArmorOnOwnName_ProtectsTheCaster()
+    {
+        (MudWorld world, Character mage, _) = Setup();
+        mage.ArmorClass = [100, 100, 100, 100];
+
+        RecordingSink sink = new();
+        new Interpreter().Execute(
+            new CommandContext(mage, world, sink, new ScriptedRandom(1)),
+            "cast armor Tester");
+
+        // get_char_room returns the speaker for their own name, so a defensive spell can name
+        // the caster instead of relying on the empty-target branch.
+        Assert.All(mage.ArmorClass, value => Assert.Equal(80, value));
+        Assert.Single(mage.Affects);
+    }
+
+    [Fact]
     public void Cast_ArmorTwice_SaysAlreadyArmoured()
     {
         (MudWorld world, Character mage, _) = Setup();

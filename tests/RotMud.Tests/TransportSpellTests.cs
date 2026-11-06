@@ -78,14 +78,14 @@ public class TransportSpellTests
     }
 
     [Fact]
-    public void Transport_AWornObject_AsksTheCasterToRemoveItFirst()
+    public void Transport_AWornObject_IsNotCarried()
     {
         Fixture f = Setup();
         f.Gem.WearLoc = WearSlots.Hold;
 
-        Assert.Contains(
-            "You must remove it first.",
-            Run(f, "cast transport gem receiver"));
+        // get_obj_carry skips equipped objects, so the source never reaches its own
+        // wear_loc check and answers that the gem is not carried.
+        Assert.Contains("You are not carrying that.", Run(f, "cast transport gem receiver"));
     }
 
     [Fact]

@@ -64,10 +64,18 @@ public static class ObjectSearch
         return null;
     }
 
-    /// <summary>Finds a visible object the character carries, worn or not.</summary>
+    /// <summary>
+    /// Finds a visible object in the character's inventory, worn or not, the
+    /// <c>get_obj_list</c> scan over <c>ch-&gt;carrying</c>.
+    /// </summary>
     /// <param name="character">Character to search.</param>
     /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null.</returns>
+    /// <remarks>
+    /// Most object verbs call <c>get_obj_carry</c>, which skips equipped objects, so they want
+    /// <see cref="FindCarriedUnworn"/>. This form is for the few that read the whole inventory,
+    /// such as <c>do_envenom</c> (<c>act_obj.c:1451</c>).
+    /// </remarks>
     public static GameObject? FindCarried(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);

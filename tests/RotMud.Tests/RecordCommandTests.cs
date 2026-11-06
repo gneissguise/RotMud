@@ -278,7 +278,9 @@ public class RecordCommandTests
         sword.WearLoc = WearSlots.Wield;
         f.Actor.QuestPoints = 20;
 
-        Assert.Equal(RecordCommands.RestringWornLine, f.Run("restring sword a blade").Trim());
+        // get_obj_carry skips equipped objects, so the source's own wear_loc check is
+        // unreachable and the answer is the not-carried line.
+        Assert.Equal(RecordCommands.RestringNotCarriedLine, f.Run("restring sword a blade").Trim());
         Assert.Equal("a long sword", sword.ShortDescription);
         Assert.Equal(20, f.Actor.QuestPoints);
     }

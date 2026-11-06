@@ -1737,8 +1737,8 @@ escape prints.
 - `ROADMAP.md` gained Phase 11, the bug ledger. It opens with the `look` announcement that
   reports the target's name instead of the looker's, plus two verbs the follow-up sweep found
   with the same faulty `act()` anchoring: `peek` and `surrender`.
-- `ROADMAP.md` Phase 11 grew to eight entries after the object lookup sweep. 11.4 to 11.6 are
-  fixed and 11.7 and 11.8 stay open; the phase is `[STATUS: IN PROGRESS]` until they close.
+- `ROADMAP.md` Phase 11, the bug ledger, grew to eight entries after the object lookup sweep.
+  11.4 to 11.8 are fixed and the phase is `[STATUS: COMPLETE]`.
 
 ### Fixed
 
@@ -2171,6 +2171,15 @@ its line break, so the first object below it was printed on the same line.
   family. The prefix was previously matched as part of the keyword.
 - `look i <container>` and `look on <container>` work like `look in <container>`. Only the last
   spelling reached the container before.
+- A worn object is no longer a valid target for `drop`, `give`, `sell`, `wear`, `eat`, `quaff`,
+  `fill`, `pour`, `put`, `compare`, `steal`, `restring`, `recite`, `cast transport`, `mquest`,
+  `mpoint`, or the mob `carries` check. Those verbs answer `You do not have that item.`, which
+  is what the source's `get_obj_carry` scan says, and the carried copy wins when both exist.
+- `look self` and `look <own name>` show the character's own description, condition, and worn
+  sheet, and the room sees `X looks at himself.` (`herself` and `itself` follow the sex). They
+  used to print the room instead.
+- `cast <spell> <own name>` reaches the caster, which is how a defensive spell can be aimed at
+  yourself by name.
 
 ### Security
 
@@ -5276,3 +5285,18 @@ list. The same sweep recorded two findings and left them open: verbs that call
 `get_obj_carry` reach worn objects through `FindCarried` (11.7), and `look self`
 shows the room because the room scan skips the actor and the self branch calls
 `DescribeRoom` (11.8). Suite green at 4163.
+
+2026-11-06: [Implemented] - Closed Phase 11 by fixing 11.7 and 11.8. Every verb
+whose source calls `get_obj_carry` now uses `FindCarriedUnworn`: drop, give,
+sell, value, wear, eat, quaff, fill, pour, put, compare, steal, restring,
+recite, continual light, mquest, mpoint, the mob `carries` check, `TAR_OBJ_INV`,
+`TAR_OBJ_CHAR_DEF`, and transport. `do_envenom` keeps `FindCarried` because
+`act_obj.c:1451` reads the whole inventory, and the now unreachable `wear_loc`
+refusals stay in place as they are in C. The room scan gained an `includeSelf`
+opt-in rather than a changed default, so a misaimed kill still cannot land on
+the speaker: `look` and the four cast target branches opt in, `ShowCharacter`
+runs the normal sheet for self and lets the room see `$n looks at $mself.`, and
+the automatic peek skips the viewer as `act_info.c:589` does. Five tests were
+added and four rewritten where they had pinned the port's old answers: dropping
+a worn vest, transport of a worn gem, restring of a worn sword, and `look self`.
+Suite green at 4168.

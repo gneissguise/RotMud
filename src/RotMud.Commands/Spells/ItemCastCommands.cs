@@ -63,7 +63,7 @@ public static class ItemCastCommands
         ReadOnlySpan<char> scrollName = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> targetName = ArgumentReader.Word(rest, out _);
 
-        if (ObjectSearch.FindCarried(ch, scrollName) is not GameObject scroll)
+        if (ObjectSearch.FindCarriedUnworn(ch, scrollName) is not GameObject scroll)
         {
             SendToCharacter.WriteLine(context, "You do not have that scroll.");
             return;

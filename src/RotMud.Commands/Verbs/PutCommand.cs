@@ -109,7 +109,7 @@ public static class PutCommand
         ReadOnlySpan<char> name,
         GameObject container)
     {
-        if (ObjectSearch.FindCarried(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;

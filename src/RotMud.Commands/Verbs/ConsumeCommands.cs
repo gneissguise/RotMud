@@ -71,7 +71,7 @@ public static class ConsumeCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;
@@ -256,7 +256,7 @@ public static class ConsumeCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that potion.");
             return;

@@ -72,7 +72,7 @@ public static class QuestItemCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(context.Character, argument) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(context.Character, argument) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;

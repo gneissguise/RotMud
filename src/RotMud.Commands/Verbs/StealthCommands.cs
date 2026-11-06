@@ -328,7 +328,7 @@ public static class StealthCommands
         Character victim,
         ReadOnlySpan<char> name)
     {
-        if (ObjectSearch.FindCarried(victim, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(victim, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You can't find it.");
             return;

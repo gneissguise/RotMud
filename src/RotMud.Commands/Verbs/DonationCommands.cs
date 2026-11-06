@@ -121,7 +121,7 @@ public static class DonationCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;

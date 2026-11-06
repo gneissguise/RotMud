@@ -104,10 +104,10 @@ public static class LookCommand
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, room, first);
+        Character? victim = RoomSearch.FindCharacter(context, room, first, includeSelf: true);
         if (victim is not null)
         {
-            ShowCharacter(context, victim, holylight);
+            ShowCharacter(context, victim);
             return;
         }
 
@@ -659,28 +659,25 @@ public static class LookCommand
     /// sentence, the condition line, the elemental shields, the worn sheet, and the automatic
     /// peek.
     /// </summary>
-    private static void ShowCharacter(in CommandContext context, Character victim, bool holylight)
+    private static void ShowCharacter(in CommandContext context, Character victim)
     {
-        if (ReferenceEquals(victim, context.Character))
-        {
-            if (victim.InRoom is Room own)
-            {
-                DescribeRoom(context, own, bare: true, holylight);
-            }
-
-            return;
-        }
-
         // The target is told they are being looked at, unless the looker is a ghost they cannot
-        // perceive. The self case above returns first, so the source's "looks at $mself" arm
-        // belongs to the bare look, not here.
+        // perceive. Looking at yourself is the source's own arm: the room sees the self line and
+        // the sheet below is your own.
         Character looker = context.Character;
 
         if (Visibility.CanSee(victim, looker, context.World)
             && TrustResolver.Resolve(victim) >= looker.GhostLevel)
         {
-            Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim);
-            Act.Write(context, "$n looks at $N.", ActTarget.ToNotVictim, victim);
+            if (ReferenceEquals(victim, looker))
+            {
+                Act.Write(context, "$n looks at $mself.", ActTarget.ToRoom);
+            }
+            else
+            {
+                Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim);
+                Act.Write(context, "$n looks at $N.", ActTarget.ToNotVictim, victim);
+            }
         }
 
         if (victim.Description.Length > 0)
@@ -798,7 +795,8 @@ public static class LookCommand
     {
         Character viewer = context.Character;
 
-        if (viewer.IsNpc
+        if (ReferenceEquals(viewer, victim)
+            || viewer.IsNpc
             || ((ulong)viewer.Act & (ulong)PlayerFlags.AutoPeek) == 0
             || Roll.Percent(context.Generator) >= CombatMath.SkillPercent(viewer, GsnPeek))
         {

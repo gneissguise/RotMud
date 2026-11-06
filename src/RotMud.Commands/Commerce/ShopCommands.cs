@@ -305,7 +305,7 @@ public static class ShopCommands
             return;
         }
 
-        GameObject? item = ObjectSearch.FindCarried(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
 
         if (item is null)
         {
@@ -412,7 +412,7 @@ public static class ShopCommands
             return;
         }
 
-        GameObject? item = ObjectSearch.FindCarried(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
 
         if (item is null)
         {

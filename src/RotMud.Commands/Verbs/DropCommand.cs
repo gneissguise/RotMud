@@ -65,7 +65,7 @@ public static class DropCommand
 
     private static void DropOne(in CommandContext context, Character character, ReadOnlySpan<char> word)
     {
-        GameObject? item = ObjectSearch.FindCarried(character, word);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(character, word);
 
         if (item is null)
         {

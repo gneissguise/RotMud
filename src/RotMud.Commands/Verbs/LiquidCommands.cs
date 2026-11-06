@@ -52,7 +52,7 @@ public static class LiquidCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, name) is not GameObject container)
+        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject container)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;
@@ -140,7 +140,7 @@ public static class LiquidCommands
             return;
         }
 
-        if (ObjectSearch.FindCarried(ch, sourceName) is not GameObject source)
+        if (ObjectSearch.FindCarriedUnworn(ch, sourceName) is not GameObject source)
         {
             SendToCharacter.WriteLine(context, "You don't have that item.");
             return;

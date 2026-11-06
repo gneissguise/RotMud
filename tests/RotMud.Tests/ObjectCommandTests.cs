@@ -478,16 +478,30 @@ public class ObjectCommandTests
     }
 
     [Fact]
-    public void Drop_MovesTheObjectToTheRoomAndUnequipsIt()
+    public void Drop_OfAWornItem_Refuses()
     {
         Fixture f = Setup(withRoomSword: false);
         f.Actor.Wear(f.Vest, WearSlots.Body);
 
         f.Run("drop vest");
 
-        Assert.Equal(WearSlots.None, f.Vest.WearLoc);
-        Assert.Same(f.Vest, f.Actor.InRoom!.Contents);
-        Assert.Contains("You drop a leather vest.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+        // get_obj_carry skips equipped objects, so a worn piece is not a drop target.
+        Assert.Equal(WearSlots.Body, f.Vest.WearLoc);
+        Assert.Same(f.Actor, f.Vest.CarriedBy);
+        Assert.Null(f.Actor.InRoom!.Contents);
+        Assert.Contains("You do not have that item.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_OfAnAlreadyWornItem_Refuses()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Actor.Wear(f.Vest, WearSlots.Body);
+
+        f.Run("wear vest");
+
+        Assert.Equal(WearSlots.Body, f.Vest.WearLoc);
+        Assert.Contains("You do not have that item.", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
     }
 
     [Fact]
