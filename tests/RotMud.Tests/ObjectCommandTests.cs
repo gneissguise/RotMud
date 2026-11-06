@@ -827,6 +827,58 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void Get_TheSecondOfTwoMatchesTakesTheSecondOne()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        Room room = f.Actor.InRoom!;
+        GameObject far = Spawn(f.World, f.World.GetObjectPrototype(3100)!);
+        GameObject near = Spawn(f.World, f.World.GetObjectPrototype(3100)!);
+
+        // obj_to_room links at the head, so the room list reads near then far.
+        room.AddObject(far);
+        room.AddObject(near);
+
+        f.Run("get 2.sword");
+
+        Assert.Same(f.Actor, far.CarriedBy);
+        Assert.Same(room, near.InRoom);
+    }
+
+    [Fact]
+    public void Drop_TheSecondOfTwoMatchesDropsTheSecondOne()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        GameObject far = Spawn(f.World, f.World.GetObjectPrototype(3100)!);
+        GameObject near = Spawn(f.World, f.World.GetObjectPrototype(3100)!);
+
+        // obj_to_char links at the head, so the carrying list reads near then far.
+        f.Actor.AddCarried(far);
+        f.Actor.AddCarried(near);
+
+        f.Run("drop 2.sword");
+
+        Assert.Same(f.Actor, near.CarriedBy);
+        Assert.Same(f.Actor.InRoom, far.InRoom);
+    }
+
+    [Fact]
+    public void Wear_TheSecondOfTwoMatchesWearsTheSecondOne()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        GameObject far = Spawn(f.World, f.World.GetObjectPrototype(3101)!);
+        GameObject near = Spawn(f.World, f.World.GetObjectPrototype(3101)!);
+
+        f.Actor.AddCarried(far);
+        f.Actor.AddCarried(near);
+
+        f.Run("wear 2.vest");
+
+        Assert.Same(f.Actor, near.CarriedBy);
+        Assert.Equal(WearSlots.Body, far.WearLoc);
+        Assert.Equal(WearSlots.None, near.WearLoc);
+    }
+
+    [Fact]
     public void ObjectSearch_MatchesAllForms()
     {
         Assert.True(ObjectSearch.IsAll("all", out ReadOnlySpan<char> plain));

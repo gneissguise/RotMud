@@ -1737,6 +1737,8 @@ escape prints.
 - `ROADMAP.md` gained Phase 11, the bug ledger. It opens with the `look` announcement that
   reports the target's name instead of the looker's, plus two verbs the follow-up sweep found
   with the same faulty `act()` anchoring: `peek` and `surrender`.
+- `ROADMAP.md` Phase 11 grew to eight entries after the object lookup sweep. 11.4 to 11.6 are
+  fixed and 11.7 and 11.8 stay open; the phase is `[STATUS: IN PROGRESS]` until they close.
 
 ### Fixed
 
@@ -2161,6 +2163,14 @@ its line break, so the first object below it was printed on the same line.
   you.`
 - `surrender` announces the surrender to the mobile being surrendered to, which now reads
   `Actor surrenders to you!` instead of telling the mobile it surrendered to itself.
+- `look <count>.<object>` selects the numbered object instead of printing the first one. A pack
+  of three maps shows the eastern, western, and city maps on `look map`, `look 2.map`, and
+  `look 3.map`, where the second and third used to answer `A rolled up map is here.`
+- Every verb that accepts a `count.name` form now finds the numbered match: `get 2.sword`,
+  `drop 2.sword`, `wear 2.vest`, `sacrifice 2.corpse`, `look 2.guard`, and the rest of the
+  family. The prefix was previously matched as part of the keyword.
+- `look i <container>` and `look on <container>` work like `look in <container>`. Only the last
+  spelling reached the container before.
 
 ### Security
 
@@ -5246,3 +5256,23 @@ assertions were tightened from a suffix to a full sentence (`Novice looks at
 you.`, `Peer peers intently at you.`, `Actor peers intently at you.`) and
 `Surrender_AnnouncesTheSurrendererToTheMobile` was added, because the old
 suffix matches passed with the wrong name. Suite green at 4157.
+
+2026-11-06: [Implemented] - Fixed the `look 2.map` report and the object lookup
+count faults the follow-up sweep found. `ShowObject` credited a prototype extra
+description and the object's own keyword to the same object, so in a pack of
+three maps `look 2.map` printed the eastern map's room sentence instead of the
+western map's art. The carrying loop now stops at the first matching
+description, as `act_info.c:1358` does, while the room loop keeps the source's
+double count at `act_info.c:1398`. `FindInList`, `FindCarried`, `FindWorn`, and
+`RoomSearch.FindCharacter` now parse `number_argument` the way `get_obj_list`,
+`get_obj_carry`, `get_obj_wear`, and `get_char_room` do, and `FindHere` follows
+`get_obj_here`: room, then unworn carried, then worn. `look i` and `look on`
+now reach `ShowContainer` like `look in`, which `act_info.c:1306` has always
+done. Six tests were added: three maps by number, two guards by number, the `i`
+and `on` spellings, and numbered get, drop, and wear. One existing test moved
+its exit object from the inventory to the room, because `get_obj_here` reaches
+an exit through the room list while `can_see_obj` refuses exits in the carried
+list. The same sweep recorded two findings and left them open: verbs that call
+`get_obj_carry` reach worn objects through `FindCarried` (11.7), and `look self`
+shows the room because the room scan skips the actor and the self branch calls
+`DescribeRoom` (11.8). Suite green at 4163.

@@ -264,7 +264,10 @@ public class StaffWorldCommandTests
     public void Clone_RefusesAnExitObject()
     {
         Fixture f = Setup(level: 104);
-        f.Carry(Item(ExitVnum, "gate", "a gate", take: false, itemType: ItemTypes.Exit));
+
+        // get_obj_here reaches an exit through the room list; can_see_obj refuses exits, so
+        // the carried list never returns one.
+        f.Place(Item(ExitVnum, "gate", "a gate", take: false, itemType: ItemTypes.Exit));
 
         Assert.Equal(StaffWorldCommands.CloneExitLine, f.Run("clone gate").Trim());
     }

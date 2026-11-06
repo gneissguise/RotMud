@@ -97,15 +97,8 @@ public static class LookCommand
         }
 
         if (first.Equals("i", StringComparison.OrdinalIgnoreCase)
+            || first.Equals("in", StringComparison.OrdinalIgnoreCase)
             || first.Equals("on", StringComparison.OrdinalIgnoreCase))
-        {
-            SendToCharacter.WriteLine(
-                context,
-                second.IsEmpty ? "Look in what?" : "You do not see that here.");
-            return;
-        }
-
-        if (first.Equals("in", StringComparison.OrdinalIgnoreCase))
         {
             ShowContainer(context, character, second);
             return;
@@ -119,18 +112,21 @@ public static class LookCommand
         }
 
         int count = 0;
-        if (ShowObject(context, character.Carrying, name, number, ref count))
+        if (ShowObject(context, character.Carrying, name, number, ref count, oneCountPerObject: true))
         {
             return;
         }
 
-        if (ShowObject(context, room.Contents, name, number, ref count))
+        if (ShowObject(context, room.Contents, name, number, ref count, oneCountPerObject: false))
         {
             return;
         }
 
-        if (ShowExtraDescription(context, room.Prototype.ExtraDescriptions, name, number, ref count))
+        string? roomExtra = FindExtraDescription(room.Prototype.ExtraDescriptions, name);
+
+        if (roomExtra is not null && ++count == number)
         {
+            SendToCharacter.Write(context, roomExtra);
             return;
         }
 
@@ -397,7 +393,8 @@ public static class LookCommand
         GameObject? list,
         ReadOnlySpan<char> name,
         int number,
-        ref int count)
+        ref int count,
+        bool oneCountPerObject)
     {
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
@@ -406,13 +403,40 @@ public static class LookCommand
                 continue;
             }
 
-            // do_look tests the instance's extra descriptions, then the prototype's, and only
-            // then the object's own keywords. A hit on either description consumes the object,
-            // so its description is never printed for the same word.
-            if (ShowExtraDescription(context, item.ExtraDescriptions, name, number, ref count)
-                || ShowExtraDescription(context, item.Prototype.ExtraDescriptions, name, number, ref count))
+            // do_look checks the instance's extra descriptions, then the prototype's, then the
+            // object's own keywords. The carrying loop credits one match per object and moves
+            // on; the room loop keeps counting the same object, which is the source's own
+            // asymmetry (act_info.c:1358 against act_info.c:1398).
+            string? instance = FindExtraDescription(item.ExtraDescriptions, name);
+
+            if (instance is not null)
             {
-                return true;
+                if (++count == number)
+                {
+                    SendToCharacter.Write(context, instance);
+                    return true;
+                }
+
+                if (oneCountPerObject)
+                {
+                    continue;
+                }
+            }
+
+            string? prototype = FindExtraDescription(item.Prototype.ExtraDescriptions, name);
+
+            if (prototype is not null)
+            {
+                if (++count == number)
+                {
+                    SendToCharacter.Write(context, prototype);
+                    return true;
+                }
+
+                if (oneCountPerObject)
+                {
+                    continue;
+                }
             }
 
             if (!KeywordResolver.IsName(name, item.Keywords))
@@ -432,39 +456,23 @@ public static class LookCommand
     }
 
     /// <summary>
-    /// Writes the extra description a keyword selects, the <c>get_extra_descr</c> half of
-    /// <c>do_look</c>.
+    /// The first extra description whose keywords match, the <c>get_extra_descr</c> half of
+    /// <c>do_look</c>. Only the first match is returned, as the source returns the first record.
     /// </summary>
-    /// <param name="context">Command context.</param>
     /// <param name="extras">Descriptions to search.</param>
     /// <param name="name">Keyword typed by the player.</param>
-    /// <param name="number">Occurrence asked for.</param>
-    /// <param name="count">Running total of matches.</param>
-    /// <returns>Whether the requested occurrence was printed.</returns>
-    private static bool ShowExtraDescription(
-        in CommandContext context,
-        List<ExtraDescription> extras,
-        ReadOnlySpan<char> name,
-        int number,
-        ref int count)
+    /// <returns>The matching description, or <see langword="null"/>.</returns>
+    private static string? FindExtraDescription(List<ExtraDescription> extras, ReadOnlySpan<char> name)
     {
         foreach (ExtraDescription extra in extras)
         {
-            if (!KeywordResolver.IsName(name, extra.Keywords))
+            if (KeywordResolver.IsName(name, extra.Keywords))
             {
-                continue;
+                return extra.Description;
             }
-
-            if (++count == number)
-            {
-                SendToCharacter.Write(context, extra.Description);
-                return true;
-            }
-
-            return false;
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>Writes the <c>You only see ...</c> message for an ambiguous object match.</summary>

@@ -23,30 +23,41 @@ public static class ObjectSearch
     /// <summary>Finds a visible object in a linked list by keyword.</summary>
     /// <param name="viewer">Character doing the looking.</param>
     /// <param name="list">Head of the list: a room's contents, a character's carrying, or a container's contents.</param>
-    /// <param name="name">Keyword list typed by the player.</param>
+    /// <param name="argument">Keyword list typed by the player, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null when nothing matches.</returns>
     /// <remarks>
     /// An <c>ITEM_EXIT</c> is matched before the visibility gate, which is the branch
     /// <c>get_obj_list</c> (<c>handler.c:2264</c>) keeps for it. That gate can never pass an exit
-    /// object, so without the branch a gate could not be walked or entered by name.
+    /// object, so without the branch a gate could not be walked or entered by name. The
+    /// <c>number_argument</c> prefix is parsed here, so <c>2.sword</c> asks for the second match.
     /// </remarks>
-    public static GameObject? FindInList(Character viewer, GameObject? list, ReadOnlySpan<char> name)
+    public static GameObject? FindInList(Character viewer, GameObject? list, ReadOnlySpan<char> argument)
     {
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
+
         if (name.IsEmpty)
         {
             return null;
         }
 
+        int count = 0;
+
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
-            if (!KeywordResolver.IsName(name, item.Keywords))
+            if (item.ItemType == ItemTypes.Exit && KeywordResolver.IsName(name, item.Keywords))
             {
-                continue;
+                if (++count == number)
+                {
+                    return item;
+                }
             }
 
-            if (item.ItemType == ItemTypes.Exit || Visibility.CanSeeObject(viewer, item))
+            if (Visibility.CanSeeObject(viewer, item) && KeywordResolver.IsName(name, item.Keywords))
             {
-                return item;
+                if (++count == number)
+                {
+                    return item;
+                }
             }
         }
 
@@ -55,13 +66,13 @@ public static class ObjectSearch
 
     /// <summary>Finds a visible object the character carries, worn or not.</summary>
     /// <param name="character">Character to search.</param>
-    /// <param name="name">Keyword list.</param>
+    /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null.</returns>
-    public static GameObject? FindCarried(Character character, ReadOnlySpan<char> name)
+    public static GameObject? FindCarried(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        return FindInList(character, character.Carrying, name);
+        return FindInList(character, character.Carrying, argument);
     }
 
     /// <summary>
@@ -109,16 +120,20 @@ public static class ObjectSearch
 
     /// <summary>Finds a visible object the character wears, the <c>get_obj_wear</c> scan.</summary>
     /// <param name="character">Character to search.</param>
-    /// <param name="name">Keyword list.</param>
+    /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching worn object, or null.</returns>
-    public static GameObject? FindWorn(Character character, ReadOnlySpan<char> name)
+    public static GameObject? FindWorn(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);
+
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
 
         if (name.IsEmpty)
         {
             return null;
         }
+
+        int count = 0;
 
         for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
         {
@@ -126,7 +141,10 @@ public static class ObjectSearch
                 && KeywordResolver.IsName(name, item.Keywords)
                 && Visibility.CanSeeObject(character, item))
             {
-                return item;
+                if (++count == number)
+                {
+                    return item;
+                }
             }
         }
 
@@ -134,18 +152,19 @@ public static class ObjectSearch
     }
 
     /// <summary>
-    /// Finds an object in the room, then in the character's hands, the <c>get_obj_here</c>
-    /// order.
+    /// Finds an object in the room, then unworn in the character's hands, then worn, the
+    /// <c>get_obj_here</c> order (<c>handler.c:2388</c>).
     /// </summary>
     /// <param name="character">Character to search around.</param>
-    /// <param name="name">Keyword list.</param>
+    /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null.</returns>
-    public static GameObject? FindHere(Character character, ReadOnlySpan<char> name)
+    public static GameObject? FindHere(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        return FindInList(character, character.InRoom?.Contents, name)
-            ?? FindCarried(character, name);
+        return FindInList(character, character.InRoom?.Contents, argument)
+            ?? FindCarriedUnworn(character, argument)
+            ?? FindWorn(character, argument);
     }
 
     /// <summary>

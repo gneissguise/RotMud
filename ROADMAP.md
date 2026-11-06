@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.3, and milestone 0.9 remains optional |
+| Open milestones | Two in Phase 11 (11.7, 11.8). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,8 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is empty again.
+closing ledger for defects found after a phase shipped; it holds two open findings from the
+2026-11-06 object lookup sweep.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1227,13 +1228,14 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
 entry lives here with its own verification. The `look` defect is the player report that opened
 the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
-verbs.
+verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
+filled 11.4 to 11.6 and left 11.7 and 11.8 open.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1275,6 +1277,75 @@ the actor as `$n` and the target as the `TO_VICT` recipient, for example
 All three changed together, and the full suite is green at 4157 (one new case). The sweep that
 filled the ledger checked every `Act.Write` and `Act.WriteToRoom` call site against the C and
 found no other faulty anchor, and no call that drops a `$N`, `$p`, `$P`, or `$t` argument.
+
+- [x] **11.4** `look 2.map` printed a carried map's room sentence instead of its art. Files:
+  `src/RotMud.Commands/Verbs/LookCommand.cs`, `tests/RotMud.Tests/LookCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: Fuzz carried three maps, `look map` showed the
+  first map's art, and `look 2.map` answered `A rolled up map is here.` Cause: `ShowObject`
+  credited the prototype extra description and then the object's own keyword to the same
+  object, so the first map consumed count 1 and count 2. Instance objects do not copy the
+  prototype's extra descriptions, which is why the first map matched only through its
+  prototype. The C carrying loop continues to the next object as soon as a description matches
+  (`act_info.c:1358`); the room loop keeps counting the same object (`act_info.c:1398`). Fix:
+  `ShowObject` takes a one-count-per-object rule and the room loop keeps the source's double
+  count. Verify: `LookAtTheSecondCarriedMapShowsThatMapsDescription` selects all three maps by
+  number. Depends: nothing.
+
+- [x] **11.5** Every verb that accepts a count ignored it on the object and character lookup.
+  Files: `src/RotMud.Commands/Lookup/ObjectSearch.cs`,
+  `src/RotMud.Commands/Lookup/RoomSearch.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`,
+  `tests/RotMud.Tests/LookCommandTests.cs`. Namespace: `RotMud.Commands.Lookup`. Symptom:
+  `get 2.sword`, `drop 2.sword`, `wear 2.vest`, `sacrifice 2.corpse`, and `look 2.guard` all
+  missed the second match, because `FindInList`, `FindCarried`, `FindWorn`, and `FindCharacter`
+  matched the whole argument as a keyword. Ground truth: `get_obj_list` (`handler.c:2261`),
+  `get_obj_carry` (`2339`), `get_obj_wear` (`2367`), and `get_char_room` (`2163`) each call
+  `number_argument` before matching. Fix: each lookup parses the count, and `FindHere` now
+  follows `get_obj_here` (`2388`): room, then unworn carried, then worn. Verify: three
+  `ObjectCommandTests` cases for get, drop, and wear, plus
+  `LookAtTheSecondOfTwoGuardsShowsTheSecondOne`. Depends: nothing.
+
+- [x] **11.6** `look i <container>` and `look on <container>` refused. Files:
+  `src/RotMud.Commands/Verbs/LookCommand.cs`, `tests/RotMud.Tests/LookCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: only `look in <container>` reached the inside,
+  because `i` and `on` answered `You do not see that here.` whenever a second word was present.
+  Ground truth: `act_info.c:1306-1310` treats `i`, `in`, and `on` as one branch before
+  `get_obj_here`. Fix: route all three to `ShowContainer`. Verify:
+  `LookIAcceptsTheContainerShortcuts`. Depends: nothing.
+
+11.4 to 11.6 changed together, and the full suite is green at 4163 (six new cases). The sweep
+started from `do_look` and followed every `number_argument` call site in `handler.c`'s lookup
+family: `get_obj_list`, `get_obj_carry`, `get_obj_wear`, `get_obj_here`, `get_obj_world`,
+`get_obj_keeper`, `get_char_room`, and `get_char_world`. It found two divergences that are not
+count faults and are recorded rather than fixed, because each needs a caller-by-caller audit.
+
+- [ ] **11.7** Verbs that should skip worn objects reach them through `FindCarried`.
+  Files: `src/RotMud.Commands/Lookup/ObjectSearch.cs` and the callers named below.
+  Namespace: `RotMud.Commands.Lookup`. Symptom: `drop sword`, `give sword`, `sell sword`,
+  `eat bread`, `fill flask`, `put sword in pack`, `compare sword`, `steal sword`, and
+  `wear sword` can select an object the character is wearing, where the C replies
+  `You do not have that item.` Cause: `FindCarried` maps to `get_obj_list(ch, arg, carrying)`,
+  which includes worn objects, while those verbs call `get_obj_carry` (`handler.c:2339`),
+  which tests `wear_loc == WEAR_NONE` before anything else. The `wear_loc != WEAR_NONE`
+  refusals in `do_give` (`act_obj.c:1349`) and `do_restring` (`act_obj.c:1944`) are unreachable
+  in C for that reason, and the port reaches their messages. Fix shape: switch the
+  `get_obj_carry` callers to `FindCarriedUnworn`, checking each against its source first,
+  because a few callers need `get_obj_list` instead and a worn container is a legitimate
+  `get_obj_here` target. Verify: a worn-only item is refused by drop, give, sell, and wear, and
+  a carried twin is selected ahead of it. Depends: nothing.
+
+- [ ] **11.8** `look self` shows the room, and `look <own name>` does not find the actor.
+  Files: `src/RotMud.Commands/Verbs/LookCommand.cs`,
+  `src/RotMud.Commands/Lookup/RoomSearch.cs`, `tests/RotMud.Tests/LookCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: `look self` prints the room name and
+  description, and naming the character directly answers `You do not see that here.` Ground
+  truth: `get_char_room` returns the actor for `self` (`handler.c:2165`) and matches the
+  actor's own name in the room list, so `show_char_to_char_1` prints the actor's description,
+  condition, and worn sheet while the room reads `$n looks at $mself.` (`act_info.c:497-509`).
+  Two port choices cause it: `RoomSearch.FindCharacter` skips the searcher, and
+  `ShowCharacter`'s self branch calls `DescribeRoom`. Fix shape: include the actor in the room
+  scan and let the normal character view run for self, which also gives `cast 'armor' <own
+  name>` a target. Verify: `look self` and `look <own name>` print the character sheet and the
+  room sees the self line. Depends: nothing.
 
 ## Cross-Phase Dependencies
 

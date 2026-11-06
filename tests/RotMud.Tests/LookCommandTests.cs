@@ -309,6 +309,40 @@ public class LookCommandTests
     }
 
     [Fact]
+    public void LookAtTheSecondCarriedMapShowsThatMapsDescription()
+    {
+        // Three maps share the keyword and each carries its art in a prototype extra
+        // description. A count must select the map, not the extra and then the keyword again.
+        (MudWorld world, Character character, _, _) = Setup();
+
+        CarriedMap(world, character, 3172, "a map of the city of Midgaard", "The city map.\n\r");
+        CarriedMap(world, character, 3171, "a map of Western Thera", "The western map.\n\r");
+        CarriedMap(world, character, 3169, "a map of Eastern Thera", "The eastern map.\n\r");
+
+        // obj_to_char links at the head, so the maps read in the order they were added last.
+        Assert.Equal("The eastern map.\n\r", RunLook(world, character, "look map"));
+        Assert.Equal("The western map.\n\r", RunLook(world, character, "look 2.map"));
+        Assert.Equal("The city map.\n\r", RunLook(world, character, "look 3.map"));
+    }
+
+    [Fact]
+    public void LookAtTheSecondOfTwoGuardsShowsTheSecondOne()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+
+        Character second = CommandFixtures.CreateMobile(world, "guard", "the second guard", room);
+        Character first = CommandFixtures.CreateMobile(world, "guard", "the first guard", room);
+
+        first.Description = "The first guard watches the gate.\n\r";
+        second.Description = "The second guard watches the road.\n\r";
+
+        string text = RunLook(world, character, "look 2.guard");
+
+        Assert.Contains("The second guard watches the road.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("The first guard watches the gate.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LookAtARoomExtraDescriptionPrintsItsText()
     {
         MudWorld world = CommandFixtures.CreateWorld(new RoomData
@@ -449,6 +483,24 @@ public class LookCommandTests
     }
 
     [Fact]
+    public void LookIAcceptsTheContainerShortcuts()
+    {
+        (MudWorld world, Character character, Room room, _) = Setup();
+        GameObject chest = Container(world, room);
+        chest.AddContent(Spawn(world, 3103, "a loaf of bread"));
+
+        // do_look reads "i", "in", and "on" as the same branch.
+        Assert.Contains(
+            "a loaf of bread",
+            CommandFixtures.Run(world, character, "look i chest"),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "a loaf of bread",
+            CommandFixtures.Run(world, character, "look on chest"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ExamineADrinkContainerReachesTheSameLine()
     {
         (MudWorld world, Character character, Room room, _) = Setup();
@@ -514,5 +566,29 @@ public class LookCommandTests
 
         world.AddGameObject(item);
         return item;
+    }
+
+    /// <summary>Gives a character a map whose art lives on the prototype extra description.</summary>
+    private static void CarriedMap(
+        MudWorld world,
+        Character character,
+        int vnum,
+        string shortDescription,
+        string art)
+    {
+        GameObject map = new(new ObjectData
+        {
+            Vnum = vnum,
+            Name = "map",
+            ShortDescription = shortDescription,
+            Description = "A rolled up map is here.\n\r",
+            ExtraDescriptions =
+            [
+                new ExtraDescription { Keywords = "map", Description = art },
+            ],
+        });
+
+        world.AddGameObject(map);
+        character.AddCarried(map);
     }
 }

@@ -20,11 +20,18 @@ public static class RoomSearch
     /// <summary>Finds a visible occupant of the room by keyword.</summary>
     /// <param name="context">Command context, supplying the acting character and world.</param>
     /// <param name="room">Room to search.</param>
-    /// <param name="name">Keyword list typed by the player.</param>
+    /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching character, or <see langword="null"/> when absent.</returns>
-    public static Character? FindCharacter(in CommandContext context, Room? room, ReadOnlySpan<char> name)
+    public static Character? FindCharacter(in CommandContext context, Room? room, ReadOnlySpan<char> argument)
     {
-        if (room is null || name.IsEmpty)
+        if (room is null || argument.IsEmpty)
+        {
+            return null;
+        }
+
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
+
+        if (name.IsEmpty)
         {
             return null;
         }
@@ -36,6 +43,8 @@ public static class RoomSearch
         {
             return character;
         }
+
+        int count = 0;
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
@@ -52,7 +61,10 @@ public static class RoomSearch
             if (Visibility.CanSee(character, other, context.World)
                 && KeywordResolver.IsName(name, other.Name))
             {
-                return other;
+                if (++count == number)
+                {
+                    return other;
+                }
             }
         }
 
