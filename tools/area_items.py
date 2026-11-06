@@ -332,6 +332,17 @@ class Cursor:
         self.pos = end + 1
         return self.text[start:end].replace("\r", "")
 
+    def read_to_eol(self):
+        """Consumes the rest of the current line and returns it, the fread_to_eol port."""
+        end = self.text.find("\n", self.pos)
+        if end < 0:
+            line = self.text[self.pos:]
+            self.pos = len(self.text)
+            return line
+        line = self.text[self.pos:end]
+        self.pos = end + 1
+        return line
+
 
 def lookup_prefix(name, table):
     """The loader's Matches: first character must equal, then a case-insensitive prefix."""
@@ -523,6 +534,57 @@ def render_affects(cursor):
     return affects, clan
 
 
+def read_object(cursor, area):
+    """Parses one #<vnum> object record. Returns None at the #0 terminator."""
+    vnum = cursor.read_number()
+    if vnum == 0:
+        return None
+
+    cursor.read_tilde_string()  # keywords
+    short_descr = cursor.read_tilde_string()
+    cursor.read_tilde_string()  # long description
+    cursor.read_tilde_string()  # material
+
+    item_type = lookup_prefix(cursor.read_word(), ITEM_TYPES)
+    extra_flags = cursor.read_word()
+    wear_flags = cursor.read_word()
+    values = [cursor.read_word() for _ in range(5)]
+
+    level = cursor.read_number()
+    weight = cursor.read_number()
+    cost = cursor.read_number()
+    cursor.read_letter()  # condition
+
+    affects, clan = render_affects(cursor)
+
+    if clan and item_type == ITEM_WEAPON:
+        # db2.c:604: a clan weapon is 1d1 at level 1.
+        values[1] = "1"
+        values[2] = "1"
+        level = 1
+        cost = 0
+    elif clan and item_type == ITEM_ARMOR:
+        # db2.c:598: a clan piece ignores its four armour values.
+        values[0] = values[1] = values[2] = values[3] = "0"
+        level = 1
+        cost = 0
+
+    return ObjectRecord(
+        vnum=vnum,
+        name=solo(short_descr),
+        item_type=item_type if item_type is not None else -1,
+        extra_flags=extra_flags,
+        wear_flags=wear_flags,
+        values=values,
+        level=level,
+        weight=weight,
+        cost=cost,
+        affects=affects,
+        clan=clan,
+        area=area,
+    )
+
+
 def iter_objects(path):
     """Yields one ObjectRecord per new-format prototype, in file order."""
     text = Path(path).read_text(encoding="latin-1")
@@ -539,53 +601,11 @@ def iter_objects(path):
             if cursor.eof() or cursor.read_letter() != "#":
                 break
 
-            vnum = cursor.read_number()
-            if vnum == 0:
+            record = read_object(cursor, area)
+            if record is None:
                 break
 
-            cursor.read_tilde_string()  # keywords
-            short_descr = cursor.read_tilde_string()
-            cursor.read_tilde_string()  # long description
-            cursor.read_tilde_string()  # material
-
-            item_type = lookup_prefix(cursor.read_word(), ITEM_TYPES)
-            extra_flags = cursor.read_word()
-            wear_flags = cursor.read_word()
-            values = [cursor.read_word() for _ in range(5)]
-
-            level = cursor.read_number()
-            weight = cursor.read_number()
-            cost = cursor.read_number()
-            cursor.read_letter()  # condition
-
-            affects, clan = render_affects(cursor)
-
-            if clan and item_type == ITEM_WEAPON:
-                # db2.c:604: a clan weapon is 1d1 at level 1.
-                values[1] = "1"
-                values[2] = "1"
-                level = 1
-                cost = 0
-            elif clan and item_type == ITEM_ARMOR:
-                # db2.c:598: a clan piece ignores its four armour values.
-                values[0] = values[1] = values[2] = values[3] = "0"
-                level = 1
-                cost = 0
-
-            yield ObjectRecord(
-                vnum=vnum,
-                name=solo(short_descr),
-                item_type=item_type if item_type is not None else -1,
-                extra_flags=extra_flags,
-                wear_flags=wear_flags,
-                values=values,
-                level=level,
-                weight=weight,
-                cost=cost,
-                affects=affects,
-                clan=clan,
-                area=area,
-            )
+            yield record
 
 
 def render_table(columns, rows):

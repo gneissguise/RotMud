@@ -114,6 +114,10 @@ fight, a shop, and a live C# session.
   potions, pills, and scrolls in the booted corpus, with the type-specific
   values, affects, weight, and cost. Regenerate with
   `tools/generate_consumable_table.py`.
+- [Area catalogue](items/areas.csv): the 57 areas in the booted corpus, in load
+  order, with vnum range, mobile level range and mean, room, mobile, and object
+  counts, shops, specials, MobProgs, reset counts, security, builders, and
+  credits. Regenerate with `tools/generate_area_table.py`.
 
 ## Game manual
 

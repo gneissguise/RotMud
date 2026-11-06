@@ -1,0 +1,58 @@
+file,name,vnum_min,vnum_max,rooms,mobiles,objects,level_min,level_max,level_avg,shops,specials,mobprogs,reset_mobs,reset_objects,reset_doors,security,builders,credits
+limbo.are,Limbo,1,54,3,0,26,,,,0,0,0,0,0,0,9,None,NONE} Diku Limbo
+smurf.are,Smurfville,100,199,29,12,11,1,19,8.0,0,12,0,21,17,0,9,None,1 20} Generic Smurf Village
+plains.are,Plains,300,399,44,9,11,1,48,23.8,2,1,0,6,13,0,9,None,1 40} Copper Plains of the North
+ofcol2.are,New Ofcol,600,699,100,35,70,2,84,31.7,6,13,0,73,167,18,9,None,9 70} Hatchet New Ofcol
+olympus.are,Olympus,900,999,50,26,29,12,110,76.7,1,15,0,42,62,9,9,None,9 99} Generic Olympus
+air.are,In the Air,1000,1099,40,2,1,9,16,12.5,0,1,0,4,0,0,9,None,9 20} Copper In the Air
+shire.are,Shire,1100,1199,58,32,19,3,99,20.9,5,10,0,90,52,0,9,None,9 70} Poohb The Shire
+morgue.are,Morgue,30200,30299,1,0,0,,,,0,0,0,0,0,0,9,None,All } Lestat Morgue
+immort.are,Valhalla,1200,1299,25,2,4,72,107,89.5,0,0,0,2,0,10,9,None,IMM } ROM Immortal Zone
+midgaard.are,Midgaard,2900,3399,191,90,178,0,103,39.2,24,33,0,110,315,9,9,None,ALL } Diku Midgaard
+hitower.are,High Tower,1300,1499,183,66,95,1,99,33.1,2,54,0,109,96,102,9,None,9 60} Skylar High Tower of Sorcery
+gnome.are,Gnome Village,1500,1599,89,25,24,1,30,12.7,0,9,0,65,45,3,9,None,9 30} Vougon Gnome Village
+wyvern.are,Wyvern's Tower,1600,1799,61,28,21,10,39,22.8,0,6,0,49,27,0,9,None,9 60} Tyrst Wyvern's Tower
+catacomb.are,Catacombs,2000,2099,69,17,16,10,47,24.5,0,7,0,70,47,4,9,None,9 40} Raff Dwarven Catacombs
+hood.are,Gangland,2100,2199,70,11,19,9,26,17.1,0,9,0,91,121,4,9,None,9 30} Raff Dangerous Neighborhood
+draconia.are,Dragon Tower,2200,2299,44,19,41,9,102,43.8,0,15,0,53,47,7,9,None,9 60} Wench Dragon Tower
+mahntor.are,Mahn-Tor,2300,2399,100,34,98,3,65,44.4,0,12,0,70,150,14,9,None,9 70} Chris The Keep of Mahn-Tor
+trollden.are,Troll Den,2800,2899,5,9,6,5,25,14.6,0,0,0,18,6,0,9,None,9 30} Merc Troll Den
+chapel.are,Chapel,3400,3499,67,17,24,1,55,22.0,0,14,0,46,39,18,9,None,9 50} Copper Chapel Catacombs
+midennir.are,Miden'nir,3500,3599,52,8,6,8,19,14.5,0,1,0,16,27,0,9,None,9 30} Copper Miden'nir
+grave.are,Graveyard,3600,3699,33,6,10,5,11,7.5,0,5,0,14,14,30,9,None,9 20} Alfa Graveyard
+school.are,Mud School,3700,3799,59,21,23,0,103,24.0,1,3,0,21,15,7,9,None,1 09} Hatchet Mud School
+camelot.are,Camelot,3800,3899,72,14,22,20,35,26.6,0,3,0,51,56,29,9,None,0 35} Spencer Camelot
+moria.are,Moria,3900,4199,121,34,29,5,27,16.2,0,13,0,65,70,0,9,None,9 30} Alfa Moria
+eastern.are,Sands of Sorrow,5000,5099,47,17,32,5,60,20.2,0,3,0,22,36,2,9,None,9 40} Anon Sands of Sorrow
+drow.are,Drow City,5100,5199,51,12,15,2,70,34.3,0,4,0,25,32,1,9,None,9 50} Drkside Drow City
+thalos.are,Thalos,5200,5299,81,9,39,6,50,25.7,0,1,0,30,59,3,9,None,9 50} Drkside Thalos
+mirror.are,Old Thalos,5300,5399,86,35,32,0,70,27.0,6,14,0,91,171,0,9,None,1 60} Kahn Old Thalos
+ofcol.are,Ofcol,5500,5599,8,0,0,,,,0,0,0,7,5,0,9,None,ALL } Alfa Ofcol
+arachnos.are,Arachnos,6200,6399,56,19,4,9,51,25.5,0,6,0,27,6,2,9,None,9 40} Mahatma Arachnos
+haon.are,Haon Dor,6000,6199,71,12,21,3,49,14.3,0,2,0,27,27,3,9,None,9 20} Diku Haon Dor
+dwarven.are,Dwarven Kingdom,6500,6599,51,18,17,6,69,33.6,2,0,0,44,52,18,9,None,9 50} Anon Dwarven Kingdom
+daycare.are,Day Care,6600,6699,19,9,8,1,16,5.2,0,4,0,25,20,0,9,None,1 05} Sandman Dwarven Day Care
+quifael.are,Quifael's,6900,6999,6,0,0,,,,0,0,0,0,0,0,9,None,1 70} Quifael Quifael's Area
+sewer.are,Sewers,7000,7499,177,24,33,1,64,18.4,0,10,0,57,35,16,9,None,9 60} Diku Sewer
+astral.are,Astral Plane,7700,7799,80,20,26,15,73,37.3,0,11,0,62,88,35,9,None,9 70} Anderse Astral/Githyanki
+valley.are,Valley of the Elves,7800,7899,84,15,26,5,50,20.7,0,4,0,48,87,18,9,None,9 40} Hatchet Valley of the Elves
+redferne.are,Redferne's,7900,7999,19,2,6,1,57,29.0,0,1,0,2,18,16,9,None,9 60} Diku Redferne's Residence
+mega1.are,Mega City One,8000,8099,28,13,17,9,59,35.3,0,5,0,27,31,6,9,None,9 70} Glop Mega-City One
+marsh.are,Marsh,8300,8399,18,17,6,6,60,29.4,0,5,0,37,15,0,9,None,9 50} Generic Old Marsh
+dream.are,Machine Dreams,8600,8699,36,1,4,15,15,15.0,0,0,0,1,5,0,9,None,1 05} Furey Machine Dreams
+pyramid.are,Pyramid,8700,8799,60,18,29,9,81,35.9,0,11,0,45,44,17,9,None,0 99} Anderse The Great Pyramid
+grove.are,Holy Grove,8900,8999,22,11,14,3,40,19.8,0,7,0,14,25,20,9,None,9 40} Alfa Holy Grove
+nirvana.are,Nirvana,9000,9099,60,12,3,16,80,46.2,0,0,0,43,3,0,9,None,9 70} Fstall Nirvana
+dylan.are,Dylan's Area,9100,9199,88,7,5,40,61,50.3,0,1,0,47,4,1,9,None,9 50} Dylan Dylan's Area
+canyon.are,Elemental Canyon,9200,9299,55,37,31,1,60,29.1,1,23,0,122,44,0,9,None,9 60} Raff Elemental Canyon
+galaxy.are,Galaxy,9300,9399,61,32,27,8,60,37.4,0,21,0,61,30,4,9,None,9 60} Doctor Galaxy
+mobfact.are,Mob Factory,9400,9499,25,7,0,3,24,10.7,0,0,0,33,0,0,9,None,9 30} PinkF Mob Factory
+newthalos.are,New Thalos,9500,9799,267,99,100,2,80,37.2,15,28,0,191,134,46,9,None,9 70} Conner New Thalos
+tohell.are,Hell,10400,10599,141,70,50,59,104,89.4,2,32,0,98,71,30,9,None,3 99} Strahd Descent to Hell
+divsouls.are,Divided Souls,11600,11699,100,79,100,45,86,66.2,0,18,0,101,113,22,9,None,5 85} Ydri Divided Souls
+dark.are,Dark Continent,14500,14599,99,20,38,5,35,13.1,4,1,0,20,53,18,9,None,5 35} Mort Dark Continent
+drakyri.are,Drakyri Isle,11700,11799,100,89,100,65,110,86.4,1,37,0,116,126,96,9,None,5 99} Ydri Drakyri Isle
+stonebow.are,StoneBow Dale,13000,13199,192,58,23,6,109,64.5,7,1,0,64,12,1,9,None,ALL } Eriana StoneBow Dale
+sacrifice.are,Sacrifice,13500,13699,120,2,3,32,46,39.0,1,1,0,3,3,0,9,None,LOCK} Veng Sacrifice
+pirate.are,Pirate Ship,16000,16199,98,17,61,35,60,47.2,1,2,0,67,170,16,9,None,5 60} Lance Pirate Ship
+fanatics.are,Fanatics' Tower,19900,19999,100,43,24,82,132,106.9,0,43,0,183,43,0,9,None,0 140} Artema Fanatics' Tower

@@ -1338,6 +1338,12 @@ notice, or tagged by anyone below their level.
   area. `tools/generate_consumable_table.py` writes it and its `--check` mode
   catches drift; spell names resolve through `AreaLookups.Skills` and drink
   liquids through the liquid table, the way the loader does.
+- `docs/items/areas.csv`, the 57 areas the server boots, in load order, with
+  vnum range, mobile level range and mean, room, mobile, and object counts,
+  shops, specials, MobProgs, reset counts, security, builders, and credits. The
+  five listed files that carry no area header (help, socials, groups, the RoT
+  help, and the OLC help) are left out. `tools/generate_area_table.py` writes it
+  and its `--check` mode catches drift.
 
 ### Changed
 
@@ -5197,6 +5203,19 @@ quoted, and `flag_value` now mirrors `fread_flag` exactly, including the leading
 minus and the `|` chain, which is what makes letter-coded food poison flags and
 the negative `some black powder` values read correctly. The weapon and armor
 sheets stayed byte-identical.
+
+2026-11-06: [Implemented] - `docs/items/areas.csv` and
+`tools/generate_area_table.py`. The sheet lists the 57 areas in `area.lst` load
+order with their header metadata, vnum range, prototype counts, mobile level
+range and mean, shop, special, and MobProg counts, and reset counts. The five
+listed files that carry no area header (help.are, social.are, group.are, rot.are,
+and olc.hlp) are left out. Verified against `AreaCorpusLoader`: 57 rows, zero
+mismatches on name, vnum bounds, room, mobile, and object counts, mobile level
+min, max, and mean, shop, special, and MobProg counts, M and object reset counts,
+and security. The D reset count has no loader column, so it was checked line by
+line against the `#RESETS` section and matched as well. `read_object` was split
+out of `iter_objects` so the area reader could count objects without a second
+parser; the three item tables' `--check` runs stayed byte-identical.
 
 2026-11-06: [Modified] - `ROADMAP.md` gained Phase 11, the bug ledger, and the
 plan now tracks defects found after a phase closed instead of reopening it.
