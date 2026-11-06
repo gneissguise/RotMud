@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | Three in Phase 11 (11.1 to 11.3). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -65,8 +65,10 @@ dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --filter "FullyQualifiedName~
 `CommandTableOrderingTests` pins the 306 source names in order, then the two port rows after them,
 so a row inserted in the wrong place fails before it can change an abbreviation.
 
-What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
-editor behind the tool family is where the rest of the remaining OLC code lives.
+What remains is two optional or corrective tracks. Every player-facing row is bound, and the
+MobProg code editor behind the tool family is where the rest of the remaining OLC code lives.
+The second track is the bug ledger in Phase 11, which records defects found after a phase was
+closed rather than reopening the phase that shipped them.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1224,8 +1226,57 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
   Verify: full suite at 4156, and a live boot.
   Depends: 10.1, 10.4.
 
+## Phase 11: Bug Ledger
+
+[STATUS: NOT STARTED]
+
+A defect ledger for faults reported by players or found by a later sweep, and for the shape of
+the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
+entry lives here with its own verification. The `look` defect is the player report that opened
+the ledger; the sweep that followed added 11.2 and 11.3, which are the same fault in two other
+verbs.
+
+The shared fault is an `act()` message anchored on `context.For(victim)` while its first
+sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
+substituting the target's context makes `$n` name the target. The source sends these lines with
+the actor as `$n` and the target as the `TO_VICT` recipient, for example
+`act("$n looks at you.", ch, NULL, victim, TO_VICT)` at `act_info.c:506`.
+
+- [ ] **11.1** The `look` announcement names the target instead of the looker. Files:
+  `src/RotMud.Commands/Verbs/LookCommand.cs`, `tests/RotMud.Tests/GhostVisibilityTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: Fuzz is looked at and reads
+  `Fuzz looks at you.`, when the line should carry the looker's name. Cause:
+  `Act.Write(context.For(victim), "$n looks at you.", ActTarget.ToChar)` in `ShowCharacter`
+  (`LookCommand.cs:674`) makes `$n` resolve to the victim. Ground truth: `act_info.c:503-507`.
+  Fix shape: `Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim)`, which keeps
+  the literal `you` and leaves `$n` on the looker; the `$n looks at $N.` line beside it is
+  already correct. Verify: assert that the looker's name precedes `looks at you.` in the
+  target's output. `Look_AnnouncesTheLookToTheTarget` only matches the suffix today, so it
+  passes with the wrong name. Depends: nothing.
+
+- [ ] **11.2** The `peek` announcement has the same fault. Files:
+  `src/RotMud.Commands/Verbs/AwarenessCommands.cs`, `tests/RotMud.Tests/GhostVisibilityTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: a peeked character reads their own name
+  followed by `peers intently at you.` Cause: the `Act.Write` call at
+  `AwarenessCommands.cs:82` passes `context.For(victim)` with a `$n` sentence and
+  `ActTarget.ToChar`, which is the same substitution as 11.1. Ground truth:
+  `act_info.c:672-673`. Fix shape: swap the substituted context for the
+  actor's context and target with `ActTarget.ToVictim`. Verify: assert the peeker's name in the
+  target's line; `Peek_AnnouncesAnOrdinaryPeekerToTheTarget` only matches `peers intently`.
+  Depends: nothing.
+
+- [ ] **11.3** `surrender` tells the wrong character. Files:
+  `src/RotMud.Commands/Verbs/UtilityCommands.cs`, `tests/RotMud.Tests/PlayerUtilityCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: the mobile being surrendered to reads
+  `Mob surrenders to you!` about itself, and the player's surrender is never announced to that
+  mobile. Cause: `Act.Write(context.For(mob), "$n surrenders to you!", ActTarget.ToChar)` at
+  `UtilityCommands.cs:89`. Ground truth: `fight.c:4913-4915`. Fix shape: write from the player's
+  context to the mobile with `ActTarget.ToVictim`. Verify: assert the surrendering player's name
+  in the mobile's line. Depends: nothing.
+
 ## Cross-Phase Dependencies
 
+- Phase 11 has no dependencies. It records defects in work that already shipped.
 - Phase 1 depends on Phase 0.
 - Phase 2 depends on Phase 1 (records, flags, dice) for domain types.
 - Phase 3 depends on Phase 2 (loop, mailbox).

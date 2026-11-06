@@ -1728,6 +1728,9 @@ escape prints.
   `## [0.1.0] - 2026-10-25` section that repeated the same categories. Everything now sits under
   `## [0.1.0]`, undated until the version ships, with a single Added, Changed, Fixed, and Security
   block above the dated development log. No entry was rewritten or dropped in the move.
+- `ROADMAP.md` gained Phase 11, the bug ledger. It opens with the `look` announcement that
+  reports the target's name instead of the looker's, plus two verbs the follow-up sweep found
+  with the same faulty `act()` anchoring: `peek` and `surrender`.
 
 ### Fixed
 
@@ -5188,3 +5191,23 @@ quoted, and `flag_value` now mirrors `fread_flag` exactly, including the leading
 minus and the `|` chain, which is what makes letter-coded food poison flags and
 the negative `some black powder` values read correctly. The weapon and armor
 sheets stayed byte-identical.
+
+2026-11-06: [Modified] - `ROADMAP.md` gained Phase 11, the bug ledger, and the
+plan now tracks defects found after a phase closed instead of reopening it.
+11.1 records the player report that opened the ledger: `look <character>` tells
+the target `Fuzz looks at you.`, naming the target rather than the looker. The
+cause is `Act.Write(context.For(victim), "$n looks at you.", ActTarget.ToChar)`
+in `ShowCharacter`, where `$n` reads `context.Character` and therefore expands
+to the victim. The C sends `act("$n looks at you.", ch, NULL, victim, TO_VICT)`
+at `act_info.c:506`. A sweep of every `Act.Write` call site looked for the same
+shape, a `$n` sentence written for the actor but anchored on another character,
+and for missing victim, object, and text arguments. It found two more:
+`surrender` tells the mobile that it surrendered to itself
+(`UtilityCommands.cs:89`, `fight.c:4913`), and `peek` tells the target that it
+peered at itself (`AwarenessCommands.cs:82`, `act_info.c:672`). Both are logged
+as 11.2 and 11.3. Every other substituted-context call was checked against the C
+and is intended: the actor slot is the victim, the item carrier, or a witness
+because that is whose point of view the room line uses. The argument sweep found
+no call that drops a `$N`, `$p`, `$P`, or `$t` token. No code changed; the
+existing announcement tests only match the suffix `looks at you.` and
+`peers intently`, which is why the wrong name passed.
