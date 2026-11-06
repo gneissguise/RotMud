@@ -1344,6 +1344,13 @@ notice, or tagged by anyone below their level.
   five listed files that carry no area header (help, socials, groups, the RoT
   help, and the OLC help) are left out. `tools/generate_area_table.py` writes it
   and its `--check` mode catches drift.
+- `docs/items/skill-groups.csv`, one row per skill, class, and class group from
+  `SkillTable.Generated.cs`, `GroupTable.Generated.cs`, and `ClassTable.cs`, so a
+  sheet can filter a class group down to its skills or a class down to every
+  group it can take. Nested groups are expanded and the `via` column names the
+  sub-group, the cost column is the class rating, and skills with no group are
+  listed as `(none)`. `tools/generate_skill_table.py` writes it and its `--check`
+  mode catches drift.
 
 ### Changed
 
@@ -5235,6 +5242,16 @@ and security. The D reset count has no loader column, so it was checked line by
 line against the `#RESETS` section and matched as well. `read_object` was split
 out of `iter_objects` so the area reader could count objects without a second
 parser; the three item tables' `--check` runs stayed byte-identical.
+
+2026-11-06: [Implemented] - `docs/items/skill-groups.csv` and
+`tools/generate_skill_table.py`. 1,902 rows: one per skill, class, and class
+group, expanded through nested groups the way `SkillGrants.AddMembers` expands
+them, plus 131 ungrouped rows for skills a class has a level for but no group
+grants. 150 skills, 48 groups, 14 classes. The reserved slot 0 and five spell
+slots with no group and a level of 102 or higher for every class (protection
+voodoo, quest pill, restore mana, general purpose, high explosive) are left out.
+Verified by dumping the same rows from `SkillTable`, `GroupTable`, and
+`ClassTable` in C# and diffing: 1,902 lines, zero differences.
 
 2026-11-06: [Modified] - `ROADMAP.md` gained Phase 11, the bug ledger, and the
 plan now tracks defects found after a phase closed instead of reopening it.

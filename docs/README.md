@@ -118,6 +118,10 @@ fight, a shop, and a live C# session.
   order, with vnum range, mobile level range and mean, room, mobile, and object
   counts, shops, specials, MobProgs, reset counts, security, builders, and
   credits. Regenerate with `tools/generate_area_table.py`.
+- [Skill and group catalogue](items/skill-groups.csv): one row per skill, class,
+  and class group, with the creation cost, nested group path, minimum position,
+  and the class's learn level and rating. Regenerate with
+  `tools/generate_skill_table.py`.
 
 ## Game manual
 

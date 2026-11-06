@@ -1,0 +1,1909 @@
+skill,kind,position,class,group,group_cost,via,learn_level,learn_rating
+recall,skill,standing,mage,rom basics,0,,1,2
+scrolls,skill,standing,mage,rom basics,0,,2,2
+staves,skill,standing,mage,rom basics,0,,1,2
+wands,skill,standing,mage,rom basics,0,,1,2
+recall,skill,standing,cleric,rom basics,0,,1,2
+scrolls,skill,standing,cleric,rom basics,0,,1,3
+staves,skill,standing,cleric,rom basics,0,,1,3
+wands,skill,standing,cleric,rom basics,0,,1,3
+recall,skill,standing,thief,rom basics,0,,1,2
+scrolls,skill,standing,thief,rom basics,0,,1,5
+staves,skill,standing,thief,rom basics,0,,1,5
+wands,skill,standing,thief,rom basics,0,,1,5
+recall,skill,standing,warrior,rom basics,0,,1,2
+scrolls,skill,standing,warrior,rom basics,0,,1,8
+staves,skill,standing,warrior,rom basics,0,,1,8
+wands,skill,standing,warrior,rom basics,0,,1,8
+recall,skill,standing,ranger,rom basics,0,,1,2
+scrolls,skill,standing,ranger,rom basics,0,,1,7
+staves,skill,standing,ranger,rom basics,0,,1,7
+wands,skill,standing,ranger,rom basics,0,,1,7
+recall,skill,standing,druid,rom basics,0,,1,2
+scrolls,skill,standing,druid,rom basics,0,,1,3
+staves,skill,standing,druid,rom basics,0,,1,3
+wands,skill,standing,druid,rom basics,0,,1,3
+recall,skill,standing,vampire,rom basics,0,,1,2
+scrolls,skill,standing,vampire,rom basics,0,,1,8
+staves,skill,standing,vampire,rom basics,0,,1,8
+wands,skill,standing,vampire,rom basics,0,,1,8
+recall,skill,standing,wizard,rom basics,0,,1,1
+scrolls,skill,standing,wizard,rom basics,0,,1,1
+staves,skill,standing,wizard,rom basics,0,,1,1
+wands,skill,standing,wizard,rom basics,0,,1,1
+recall,skill,standing,priest,rom basics,0,,1,1
+scrolls,skill,standing,priest,rom basics,0,,1,2
+staves,skill,standing,priest,rom basics,0,,1,2
+wands,skill,standing,priest,rom basics,0,,1,2
+recall,skill,standing,mercenary,rom basics,0,,1,2
+scrolls,skill,standing,mercenary,rom basics,0,,1,4
+staves,skill,standing,mercenary,rom basics,0,,1,4
+wands,skill,standing,mercenary,rom basics,0,,1,5
+recall,skill,standing,gladiator,rom basics,0,,1,1
+scrolls,skill,standing,gladiator,rom basics,0,,1,7
+staves,skill,standing,gladiator,rom basics,0,,1,7
+wands,skill,standing,gladiator,rom basics,0,,1,7
+recall,skill,standing,strider,rom basics,0,,1,1
+scrolls,skill,standing,strider,rom basics,0,,1,6
+staves,skill,standing,strider,rom basics,0,,1,6
+wands,skill,standing,strider,rom basics,0,,1,6
+recall,skill,standing,sage,rom basics,0,,1,1
+scrolls,skill,standing,sage,rom basics,0,,1,2
+staves,skill,standing,sage,rom basics,0,,1,2
+wands,skill,standing,sage,rom basics,0,,1,2
+recall,skill,standing,lich,rom basics,0,,1,1
+scrolls,skill,standing,lich,rom basics,0,,1,7
+staves,skill,standing,lich,rom basics,0,,1,7
+wands,skill,standing,lich,rom basics,0,,1,7
+dagger,skill,fighting,mage,mage basics,0,,1,2
+mace,skill,fighting,cleric,cleric basics,0,,1,1
+dagger,skill,fighting,thief,thief basics,0,,1,2
+pass door,spell,standing,thief,thief basics,0,,49,2
+steal,skill,standing,thief,thief basics,0,,7,4
+dual wield,skill,fighting,warrior,warrior basics,0,,3,2
+second attack,skill,fighting,warrior,warrior basics,0,,7,3
+sword,skill,fighting,warrior,warrior basics,0,,1,1
+second attack,skill,fighting,ranger,ranger basics,0,,1,4
+spear,skill,fighting,ranger,ranger basics,0,,1,1
+track,skill,standing,ranger,ranger basics,0,,20,2
+invisibility,spell,standing,druid,druid basics,0,,39,1
+polearm,skill,fighting,druid,druid basics,0,,1,2
+dagger,skill,fighting,vampire,vampire basics,0,,1,1
+hide,skill,resting,vampire,vampire basics,0,,1,3
+sneak,skill,standing,vampire,vampire basics,0,,2,1
+dagger,skill,fighting,wizard,wizard basics,0,,1,2
+mace,skill,fighting,priest,priest basics,0,,1,1
+dagger,skill,fighting,mercenary,mercenary basics,0,,1,1
+grip,skill,fighting,mercenary,mercenary basics,0,,103,0
+pass door,spell,standing,mercenary,mercenary basics,0,,39,2
+steal,skill,standing,mercenary,mercenary basics,0,,5,3
+dual wield,skill,fighting,gladiator,gladiator basics,0,,1,1
+second attack,skill,fighting,gladiator,gladiator basics,0,,6,2
+sword,skill,fighting,gladiator,gladiator basics,0,,1,1
+dagger,skill,fighting,strider,strider basics,0,,1,1
+second attack,skill,fighting,strider,strider basics,0,,1,3
+track,skill,standing,strider,strider basics,0,,10,1
+invisibility,spell,standing,sage,sage basics,0,,29,1
+polearm,skill,fighting,sage,sage basics,0,,1,1
+dagger,skill,fighting,lich,lich basics,0,,1,1
+feed,skill,fighting,lich,lich basics,0,,11,1
+hide,skill,resting,lich,lich basics,0,,1,2
+sneak,skill,standing,lich,lich basics,0,,1,1
+acid blast,spell,fighting,mage,mage default,40,combat,55,1
+animate,spell,standing,mage,mage default,40,beguiling,103,1
+armor,spell,standing,mage,mage default,40,protective,13,1
+blindness,spell,fighting,mage,mage default,40,maladictions,24,1
+burning hands,spell,fighting,mage,mage default,40,combat,13,1
+call lightning,spell,fighting,mage,mage default,40,weather,103,1
+calm,spell,fighting,mage,mage default,40,beguiling,95,1
+cancellation,spell,fighting,mage,mage default,40,protective,51,1
+chain lightning,spell,fighting,mage,mage default,40,combat,66,1
+change sex,spell,fighting,mage,mage default,40,maladictions,103,1
+charm person,spell,standing,mage,mage default,40,beguiling,40,1
+chill touch,spell,fighting,mage,mage default,40,combat,12,1
+colour spray,spell,fighting,mage,mage default,40,combat,32,1
+control weather,spell,standing,mage,mage default,40,weather,102,1
+curse,spell,fighting,mage,mage default,40,maladictions,35,1
+detect evil,spell,standing,mage,mage default,40,detection,22,1
+detect good,spell,standing,mage,mage default,40,detection,23,1
+detect hidden,spell,standing,mage,mage default,40,detection,24,1
+detect invis,spell,standing,mage,mage default,40,detection,25,1
+detect magic,spell,standing,mage,mage default,40,detection,26,1
+detect poison,spell,standing,mage,mage default,40,detection,27,1
+dispel magic,spell,fighting,mage,mage default,40,protective,48,1
+energy drain,spell,fighting,mage,mage default,40,maladictions,38,1
+faerie fire,spell,fighting,mage,mage default,40,weather,12,1
+faerie fog,spell,standing,mage,mage default,40,weather,28,1
+farsight,spell,standing,mage,mage default,40,detection,4,1
+fireball,spell,fighting,mage,mage default,40,combat,44,1
+fireproof,spell,standing,mage,mage default,40,protective,25,1
+fireshield,spell,standing,mage,mage default,40,shielding,50,3
+fly,spell,standing,mage,mage default,40,transportation,19,1
+gate,spell,fighting,mage,mage default,40,transportation,54,1
+giant strength,spell,standing,mage,mage default,40,enhancement,41,1
+haste,spell,fighting,mage,mage default,40,enhancement,42,1
+iceshield,spell,standing,mage,mage default,40,shielding,30,3
+identify,spell,standing,mage,mage default,40,detection,30,1
+infravision,spell,standing,mage,mage default,40,enhancement,18,1
+invisibility,spell,standing,mage,mage default,40,illusion,9,1
+know alignment,spell,fighting,mage,mage default,40,detection,24,1
+lightning bolt,spell,fighting,mage,mage default,40,combat,25,1
+locate object,spell,standing,mage,mage default,40,detection,17,1
+lore,skill,resting,mage,mage default,40,,15,6
+magic missile,spell,fighting,mage,mage default,40,combat,1,1
+mass invis,spell,standing,mage,mage default,40,illusion,43,1
+nexus,spell,standing,mage,mage default,40,transportation,79,2
+pass door,spell,standing,mage,mage default,40,transportation,48,1
+plague,spell,fighting,mage,mage default,40,maladictions,46,1
+poison,spell,fighting,mage,mage default,40,maladictions,33,1
+portal,spell,standing,mage,mage default,40,transportation,70,2
+protection evil,spell,standing,mage,mage default,40,protective,24,1
+protection good,spell,standing,mage,mage default,40,protective,24,1
+refresh,spell,standing,mage,mage default,40,enhancement,16,1
+resurrect,spell,standing,mage,mage default,40,beguiling,103,1
+sanctuary,spell,standing,mage,mage default,40,protective,52,1
+shield,spell,standing,mage,mage default,40,protective,40,1
+shocking grasp,spell,fighting,mage,mage default,40,combat,20,1
+shockshield,spell,standing,mage,mage default,40,shielding,60,3
+sleep,spell,standing,mage,mage default,40,beguiling,20,1
+slow,spell,fighting,mage,mage default,40,maladictions,45,1
+stone skin,spell,standing,mage,mage default,40,protective,49,1
+summon,spell,standing,mage,mage default,40,transportation,48,1
+teleport,spell,fighting,mage,mage default,40,transportation,24,1
+transport,spell,standing,mage,mage default,40,transportation,25,1
+ventriloquate,spell,standing,mage,mage default,40,illusion,1,1
+voodoo,spell,standing,mage,mage default,40,maladictions,102,1
+weaken,spell,fighting,mage,mage default,40,maladictions,21,1
+word of recall,spell,resting,mage,mage default,40,transportation,63,1
+armor,spell,standing,cleric,cleric default,40,protective,2,1
+bless,spell,standing,cleric,cleric default,40,benedictions,13,1
+blindness,spell,fighting,cleric,cleric default,40,maladictions,15,1
+call lightning,spell,fighting,cleric,cleric default,40,weather,36,1
+calm,spell,fighting,cleric,cleric default,40,benedictions,32,1
+cancellation,spell,fighting,cleric,cleric default,40,protective,51,1
+change sex,spell,fighting,cleric,cleric default,40,maladictions,103,1
+conjure,spell,standing,cleric,cleric default,40,creation,102,1
+continual light,spell,standing,cleric,cleric default,40,creation,8,1
+control weather,spell,standing,cleric,cleric default,40,weather,48,1
+create food,spell,standing,cleric,cleric default,40,creation,10,1
+create rose,spell,standing,cleric,cleric default,40,creation,21,1
+create spring,spell,standing,cleric,cleric default,40,creation,34,1
+create water,spell,standing,cleric,cleric default,40,creation,5,1
+cure blindness,spell,fighting,cleric,cleric default,40,curative,11,1
+cure critical,spell,fighting,cleric,cleric default,40,healing,25,1
+cure disease,spell,standing,cleric,cleric default,40,curative,26,1
+cure light,spell,fighting,cleric,cleric default,40,healing,4,1
+cure poison,spell,standing,cleric,cleric default,40,curative,28,1
+cure serious,spell,fighting,cleric,cleric default,40,healing,14,1
+curse,spell,fighting,cleric,cleric default,40,maladictions,35,1
+demonfire,spell,fighting,cleric,cleric default,40,attack,68,1
+detect evil,spell,standing,cleric,cleric default,40,detection,22,1
+detect good,spell,standing,cleric,cleric default,40,detection,22,1
+detect hidden,spell,standing,cleric,cleric default,40,detection,22,1
+detect invis,spell,standing,cleric,cleric default,40,detection,16,1
+detect magic,spell,standing,cleric,cleric default,40,detection,11,1
+detect poison,spell,standing,cleric,cleric default,40,detection,14,1
+dispel evil,spell,fighting,cleric,cleric default,40,attack,30,1
+dispel good,spell,fighting,cleric,cleric default,40,attack,30,1
+dispel magic,spell,fighting,cleric,cleric default,40,protective,48,1
+earthquake,spell,fighting,cleric,cleric default,40,attack,20,1
+empower,spell,resting,cleric,cleric default,40,creation,40,1
+energy drain,spell,fighting,cleric,cleric default,40,maladictions,44,1
+faerie fire,spell,fighting,cleric,cleric default,40,weather,5,1
+faerie fog,spell,standing,cleric,cleric default,40,weather,41,1
+farsight,spell,standing,cleric,cleric default,40,detection,8,1
+fireproof,spell,standing,cleric,cleric default,40,protective,24,1
+flail,skill,fighting,cleric,cleric default,40,,2,3
+flamestrike,spell,fighting,cleric,cleric default,40,attack,40,1
+floating disc,spell,standing,cleric,cleric default,40,creation,19,1
+fly,spell,standing,cleric,cleric default,40,transportation,36,1
+frenzy,spell,standing,cleric,cleric default,40,benedictions,48,1
+gate,spell,fighting,cleric,cleric default,40,transportation,34,1
+heal,spell,fighting,cleric,cleric default,40,healing,32,1
+heat metal,spell,fighting,cleric,cleric default,40,attack,42,1
+holy word,spell,fighting,cleric,cleric default,40,benedictions,71,2
+identify,spell,standing,cleric,cleric default,40,detection,32,1
+know alignment,spell,fighting,cleric,cleric default,40,detection,17,1
+lightning bolt,spell,fighting,cleric,cleric default,40,weather,46,1
+locate object,spell,standing,cleric,cleric default,40,detection,30,1
+mass healing,spell,standing,cleric,cleric default,40,healing,75,2
+nexus,spell,standing,cleric,cleric default,40,transportation,69,2
+pass door,spell,standing,cleric,cleric default,40,transportation,63,1
+plague,spell,fighting,cleric,cleric default,40,maladictions,34,1
+poison,spell,fighting,cleric,cleric default,40,maladictions,24,1
+portal,spell,standing,cleric,cleric default,40,transportation,59,2
+protection evil,spell,standing,cleric,cleric default,40,protective,18,1
+protection good,spell,standing,cleric,cleric default,40,protective,18,1
+ray of truth,spell,fighting,cleric,cleric default,40,attack,69,1
+remove curse,spell,standing,cleric,cleric default,40,benedictions,35,1
+sanctuary,spell,standing,cleric,cleric default,40,protective,39,1
+shield,spell,standing,cleric,cleric default,40,protective,70,1
+shield block,skill,fighting,cleric,cleric default,40,,1,4
+slow,spell,fighting,cleric,cleric default,40,maladictions,40,1
+stone skin,spell,standing,cleric,cleric default,40,protective,70,1
+summon,spell,standing,cleric,cleric default,40,transportation,23,1
+teleport,spell,fighting,cleric,cleric default,40,transportation,44,1
+transport,spell,standing,cleric,cleric default,40,transportation,46,1
+voodoo,spell,standing,cleric,cleric default,40,maladictions,80,1
+weaken,spell,fighting,cleric,cleric default,40,maladictions,28,1
+word of recall,spell,resting,cleric,cleric default,40,transportation,56,1
+backstab,skill,standing,thief,thief default,40,,1,2
+charm person,spell,standing,thief,thief default,40,,50,2
+circle,skill,fighting,thief,thief default,40,,38,4
+disarm,skill,fighting,thief,thief default,40,,18,6
+dodge,skill,fighting,thief,thief default,40,,1,4
+hide,skill,resting,thief,thief default,40,,1,4
+mace,skill,fighting,thief,thief default,40,,1,3
+peek,skill,standing,thief,thief default,40,,1,3
+pick lock,skill,standing,thief,thief default,40,,10,4
+second attack,skill,fighting,thief,thief default,40,,18,5
+sneak,skill,standing,thief,thief default,40,,6,4
+sword,skill,fighting,thief,thief default,40,,1,3
+trip,skill,fighting,thief,thief default,40,,2,4
+axe,skill,fighting,warrior,warrior default,40,weaponsmaster,1,3
+bash,skill,fighting,warrior,warrior default,40,,1,2
+dagger,skill,fighting,warrior,warrior default,40,weaponsmaster,1,1
+disarm,skill,fighting,warrior,warrior default,40,,18,3
+enhanced damage,skill,fighting,warrior,warrior default,40,,1,3
+flail,skill,fighting,warrior,warrior default,40,weaponsmaster,1,3
+fourth attack,skill,fighting,warrior,warrior default,40,,65,4
+grip,skill,fighting,warrior,warrior default,40,,25,2
+mace,skill,fighting,warrior,warrior default,40,weaponsmaster,1,2
+parry,skill,fighting,warrior,warrior default,40,,1,4
+polearm,skill,fighting,warrior,warrior default,40,weaponsmaster,1,3
+rescue,skill,fighting,warrior,warrior default,40,,1,4
+shield block,skill,fighting,warrior,warrior default,40,,1,1
+spear,skill,fighting,warrior,warrior default,40,weaponsmaster,1,2
+sword,skill,fighting,warrior,warrior default,40,weaponsmaster,1,1
+third attack,skill,fighting,warrior,warrior default,40,,18,4
+whip,skill,fighting,warrior,warrior default,40,weaponsmaster,1,3
+axe,skill,fighting,ranger,ranger default,40,weaponsmaster,1,4
+cure blindness,spell,fighting,ranger,ranger default,40,curative,13,2
+cure critical,spell,fighting,ranger,ranger default,40,healing,49,2
+cure disease,spell,standing,ranger,ranger default,40,curative,28,2
+cure light,spell,fighting,ranger,ranger default,40,healing,3,2
+cure poison,spell,standing,ranger,ranger default,40,curative,37,2
+cure serious,spell,fighting,ranger,ranger default,40,healing,34,2
+dagger,skill,fighting,ranger,ranger default,40,weaponsmaster,1,2
+dirt kicking,skill,fighting,ranger,ranger default,40,,1,4
+earthquake,spell,fighting,ranger,ranger default,40,,36,2
+enhanced damage,skill,fighting,ranger,ranger default,40,,30,6
+envenom,skill,resting,ranger,ranger default,40,,19,1
+flail,skill,fighting,ranger,ranger default,40,weaponsmaster,1,4
+fly,spell,standing,ranger,ranger default,40,transportation,31,2
+gate,spell,fighting,ranger,ranger default,40,transportation,42,2
+hand to hand,skill,fighting,ranger,ranger default,40,,22,4
+heal,spell,fighting,ranger,ranger default,40,healing,65,2
+kick,skill,fighting,ranger,ranger default,40,,20,4
+mace,skill,fighting,ranger,ranger default,40,weaponsmaster,1,3
+mass healing,spell,standing,ranger,ranger default,40,healing,85,2
+nexus,spell,standing,ranger,ranger default,40,transportation,81,4
+parry,skill,fighting,ranger,ranger default,40,,15,5
+pass door,spell,standing,ranger,ranger default,40,transportation,60,2
+polearm,skill,fighting,ranger,ranger default,40,weaponsmaster,1,3
+portal,spell,standing,ranger,ranger default,40,transportation,72,4
+shield block,skill,fighting,ranger,ranger default,40,,1,2
+spear,skill,fighting,ranger,ranger default,40,weaponsmaster,1,1
+summon,spell,standing,ranger,ranger default,40,transportation,33,2
+sword,skill,fighting,ranger,ranger default,40,weaponsmaster,1,2
+teleport,spell,fighting,ranger,ranger default,40,transportation,59,2
+third attack,skill,fighting,ranger,ranger default,40,,29,7
+transport,spell,standing,ranger,ranger default,40,transportation,45,2
+whip,skill,fighting,ranger,ranger default,40,weaponsmaster,1,3
+word of recall,spell,resting,ranger,ranger default,40,transportation,47,2
+acid blast,spell,fighting,druid,druid default,40,combat,45,1
+armor,spell,standing,druid,druid default,40,protective,23,1
+bless,spell,standing,druid,druid default,40,benedictions,16,1
+burning hands,spell,fighting,druid,druid default,40,combat,23,1
+call lightning,spell,fighting,druid,druid default,40,weather,48,1
+calm,spell,fighting,druid,druid default,40,benedictions,46,1
+cancellation,spell,fighting,druid,druid default,40,protective,46,1
+chain lightning,spell,fighting,druid,druid default,40,combat,103,1
+chill touch,spell,fighting,druid,druid default,40,combat,22,1
+colour spray,spell,fighting,druid,druid default,40,combat,20,1
+conjure,spell,standing,druid,druid default,40,creation,95,1
+continual light,spell,standing,druid,druid default,40,creation,5,1
+control weather,spell,standing,druid,druid default,40,weather,20,1
+create food,spell,standing,druid,druid default,40,creation,7,1
+create rose,spell,standing,druid,druid default,40,creation,11,1
+create spring,spell,standing,druid,druid default,40,creation,24,1
+create water,spell,standing,druid,druid default,40,creation,3,1
+cure blindness,spell,fighting,druid,druid default,40,curative,16,1
+cure critical,spell,fighting,druid,druid default,40,healing,37,1
+cure disease,spell,standing,druid,druid default,40,curative,32,1
+cure light,spell,fighting,druid,druid default,40,healing,8,1
+cure poison,spell,standing,druid,druid default,40,curative,33,1
+cure serious,spell,fighting,druid,druid default,40,healing,24,1
+demonfire,spell,fighting,druid,druid default,40,attack,103,1
+dispel evil,spell,fighting,druid,druid default,40,attack,35,1
+dispel good,spell,fighting,druid,druid default,40,attack,35,1
+dispel magic,spell,fighting,druid,druid default,40,protective,36,1
+earthquake,spell,fighting,druid,druid default,40,attack,11,1
+empower,spell,resting,druid,druid default,40,creation,42,1
+faerie fire,spell,fighting,druid,druid default,40,weather,2,1
+faerie fog,spell,standing,druid,druid default,40,weather,18,1
+fireball,spell,fighting,druid,druid default,40,combat,44,1
+fireproof,spell,standing,druid,druid default,40,protective,21,1
+flamestrike,spell,fighting,druid,druid default,40,attack,30,1
+floating disc,spell,standing,druid,druid default,40,creation,15,1
+frenzy,spell,standing,druid,druid default,40,benedictions,103,1
+harm,spell,fighting,druid,druid default,40,,41,1
+heal,spell,fighting,druid,druid default,40,healing,55,1
+heat metal,spell,fighting,druid,druid default,40,attack,22,1
+holy word,spell,fighting,druid,druid default,40,benedictions,77,2
+lightning bolt,spell,fighting,druid,druid default,40,combat,42,1
+lore,skill,resting,druid,druid default,40,,14,5
+magic missile,spell,fighting,druid,druid default,40,combat,12,1
+mass healing,spell,standing,druid,druid default,40,healing,85,2
+protection evil,spell,standing,druid,druid default,40,protective,19,1
+protection good,spell,standing,druid,druid default,40,protective,19,1
+ray of truth,spell,fighting,druid,druid default,40,attack,96,1
+remove curse,spell,standing,druid,druid default,40,benedictions,49,1
+sanctuary,spell,standing,druid,druid default,40,protective,40,1
+second attack,skill,fighting,druid,druid default,40,,25,8
+shield,spell,standing,druid,druid default,40,protective,80,1
+shield block,skill,fighting,druid,druid default,40,,1,4
+shocking grasp,spell,fighting,druid,druid default,40,combat,30,1
+stone skin,spell,standing,druid,druid default,40,protective,90,1
+animate,spell,standing,vampire,vampire default,40,beguiling,45,1
+backstab,skill,standing,vampire,vampire default,40,,7,2
+blindness,spell,fighting,vampire,vampire default,40,maladictions,34,1
+calm,spell,fighting,vampire,vampire default,40,beguiling,59,2
+change sex,spell,fighting,vampire,vampire default,40,maladictions,103,1
+charm person,spell,standing,vampire,vampire default,40,beguiling,43,1
+curse,spell,fighting,vampire,vampire default,40,maladictions,45,1
+detect evil,spell,standing,vampire,vampire default,40,detection,17,1
+detect good,spell,standing,vampire,vampire default,40,detection,17,1
+detect hidden,spell,standing,vampire,vampire default,40,detection,18,1
+detect invis,spell,standing,vampire,vampire default,40,detection,4,1
+detect magic,spell,standing,vampire,vampire default,40,detection,3,1
+detect poison,spell,standing,vampire,vampire default,40,detection,11,1
+disarm,skill,fighting,vampire,vampire default,40,,20,3
+dodge,skill,fighting,vampire,vampire default,40,,10,2
+energy drain,spell,fighting,vampire,vampire default,40,maladictions,10,1
+farsight,spell,standing,vampire,vampire default,40,detection,6,1
+fast healing,skill,sleeping,vampire,vampire default,40,,2,1
+feed,skill,fighting,vampire,vampire default,40,,29,2
+fly,spell,standing,vampire,vampire default,40,transportation,33,1
+gate,spell,fighting,vampire,vampire default,40,transportation,56,1
+giant strength,spell,standing,vampire,vampire default,40,enhancement,37,2
+hand to hand,skill,fighting,vampire,vampire default,40,,12,2
+haste,spell,fighting,vampire,vampire default,40,enhancement,52,1
+identify,spell,standing,vampire,vampire default,40,detection,28,1
+infravision,spell,standing,vampire,vampire default,40,enhancement,12,2
+invisibility,spell,standing,vampire,vampire default,40,illusion,13,1
+know alignment,spell,fighting,vampire,vampire default,40,detection,33,1
+locate object,spell,standing,vampire,vampire default,40,detection,24,1
+mass invis,spell,standing,vampire,vampire default,40,illusion,54,2
+nexus,spell,standing,vampire,vampire default,40,transportation,92,4
+pass door,spell,standing,vampire,vampire default,40,transportation,42,1
+plague,spell,fighting,vampire,vampire default,40,maladictions,65,1
+poison,spell,fighting,vampire,vampire default,40,maladictions,22,1
+portal,spell,standing,vampire,vampire default,40,transportation,83,4
+refresh,spell,standing,vampire,vampire default,40,enhancement,16,2
+resurrect,spell,standing,vampire,vampire default,40,beguiling,28,1
+shield block,skill,fighting,vampire,vampire default,40,,1,3
+sleep,spell,standing,vampire,vampire default,40,beguiling,15,1
+slow,spell,fighting,vampire,vampire default,40,maladictions,51,1
+summon,spell,standing,vampire,vampire default,40,transportation,51,1
+teleport,spell,fighting,vampire,vampire default,40,transportation,59,1
+transport,spell,standing,vampire,vampire default,40,transportation,51,1
+ventriloquate,spell,standing,vampire,vampire default,40,illusion,4,1
+voodoo,spell,standing,vampire,vampire default,40,maladictions,65,1
+weaken,spell,fighting,vampire,vampire default,40,maladictions,25,1
+word of recall,spell,resting,vampire,vampire default,40,transportation,73,1
+acid blast,spell,fighting,wizard,wizard default,40,combat,45,1
+animate,spell,standing,wizard,wizard default,40,beguiling,103,1
+armor,spell,standing,wizard,wizard default,40,protective,3,1
+blindness,spell,fighting,wizard,wizard default,40,maladictions,14,1
+burning hands,spell,fighting,wizard,wizard default,40,combat,3,1
+call lightning,spell,fighting,wizard,wizard default,40,weather,92,1
+calm,spell,fighting,wizard,wizard default,40,beguiling,85,1
+cancellation,spell,fighting,wizard,wizard default,40,protective,41,1
+chain lightning,spell,fighting,wizard,wizard default,40,combat,55,1
+change sex,spell,fighting,wizard,wizard default,40,maladictions,103,1
+charm person,spell,standing,wizard,wizard default,40,beguiling,30,1
+chill touch,spell,fighting,wizard,wizard default,40,combat,2,1
+colour spray,spell,fighting,wizard,wizard default,40,combat,22,1
+control weather,spell,standing,wizard,wizard default,40,weather,102,1
+cure blindness,spell,fighting,wizard,wizard default,40,,90,1
+curse,spell,fighting,wizard,wizard default,40,maladictions,25,1
+detect evil,spell,standing,wizard,wizard default,40,detection,12,1
+detect good,spell,standing,wizard,wizard default,40,detection,13,1
+detect hidden,spell,standing,wizard,wizard default,40,detection,14,1
+detect invis,spell,standing,wizard,wizard default,40,detection,15,1
+detect magic,spell,standing,wizard,wizard default,40,detection,16,1
+detect poison,spell,standing,wizard,wizard default,40,detection,17,1
+dispel magic,spell,fighting,wizard,wizard default,40,protective,38,1
+energy drain,spell,fighting,wizard,wizard default,40,maladictions,28,1
+faerie fire,spell,fighting,wizard,wizard default,40,weather,2,1
+faerie fog,spell,standing,wizard,wizard default,40,weather,18,1
+farsight,spell,standing,wizard,wizard default,40,detection,3,1
+fireball,spell,fighting,wizard,wizard default,40,combat,34,1
+fireproof,spell,standing,wizard,wizard default,40,protective,15,1
+fireshield,spell,standing,wizard,wizard default,40,shielding,40,3
+fly,spell,standing,wizard,wizard default,40,transportation,9,1
+gate,spell,fighting,wizard,wizard default,40,transportation,44,1
+giant strength,spell,standing,wizard,wizard default,40,enhancement,31,1
+haste,spell,fighting,wizard,wizard default,40,enhancement,32,1
+iceshield,spell,standing,wizard,wizard default,40,shielding,20,3
+identify,spell,standing,wizard,wizard default,40,detection,20,1
+infravision,spell,standing,wizard,wizard default,40,enhancement,8,1
+invisibility,spell,standing,wizard,wizard default,40,illusion,8,1
+know alignment,spell,fighting,wizard,wizard default,40,detection,14,1
+lightning bolt,spell,fighting,wizard,wizard default,40,combat,15,1
+locate object,spell,standing,wizard,wizard default,40,detection,7,1
+lore,skill,resting,wizard,wizard default,40,,5,5
+magic missile,spell,fighting,wizard,wizard default,40,combat,1,1
+mass invis,spell,standing,wizard,wizard default,40,illusion,33,1
+nexus,spell,standing,wizard,wizard default,40,transportation,69,2
+pass door,spell,standing,wizard,wizard default,40,transportation,38,1
+plague,spell,fighting,wizard,wizard default,40,maladictions,36,1
+poison,spell,fighting,wizard,wizard default,40,maladictions,23,1
+portal,spell,standing,wizard,wizard default,40,transportation,60,2
+protection evil,spell,standing,wizard,wizard default,40,protective,14,1
+protection good,spell,standing,wizard,wizard default,40,protective,14,1
+refresh,spell,standing,wizard,wizard default,40,enhancement,6,1
+resurrect,spell,standing,wizard,wizard default,40,beguiling,103,1
+sanctuary,spell,standing,wizard,wizard default,40,protective,42,1
+shield,spell,standing,wizard,wizard default,40,protective,30,1
+shocking grasp,spell,fighting,wizard,wizard default,40,combat,10,1
+shockshield,spell,standing,wizard,wizard default,40,shielding,50,3
+sleep,spell,standing,wizard,wizard default,40,beguiling,10,1
+slow,spell,fighting,wizard,wizard default,40,maladictions,35,1
+stone skin,spell,standing,wizard,wizard default,40,protective,39,1
+summon,spell,standing,wizard,wizard default,40,transportation,38,1
+teleport,spell,fighting,wizard,wizard default,40,transportation,14,1
+transport,spell,standing,wizard,wizard default,40,transportation,15,1
+ventriloquate,spell,standing,wizard,wizard default,40,illusion,1,1
+voodoo,spell,standing,wizard,wizard default,40,maladictions,102,1
+weaken,spell,fighting,wizard,wizard default,40,maladictions,11,1
+word of recall,spell,resting,wizard,wizard default,40,transportation,53,1
+armor,spell,standing,priest,priest default,40,protective,1,1
+bless,spell,standing,priest,priest default,40,benedictions,3,1
+blindness,spell,fighting,priest,priest default,40,maladictions,5,1
+call lightning,spell,fighting,priest,priest default,40,weather,26,1
+calm,spell,fighting,priest,priest default,40,benedictions,22,1
+cancellation,spell,fighting,priest,priest default,40,protective,41,1
+change sex,spell,fighting,priest,priest default,40,maladictions,103,1
+conjure,spell,standing,priest,priest default,40,creation,102,1
+continual light,spell,standing,priest,priest default,40,creation,7,1
+control weather,spell,standing,priest,priest default,40,weather,38,1
+create food,spell,standing,priest,priest default,40,creation,1,1
+create rose,spell,standing,priest,priest default,40,creation,11,1
+create spring,spell,standing,priest,priest default,40,creation,24,1
+create water,spell,standing,priest,priest default,40,creation,1,1
+cure blindness,spell,fighting,priest,priest default,40,curative,1,1
+cure critical,spell,fighting,priest,priest default,40,healing,15,1
+cure disease,spell,standing,priest,priest default,40,curative,16,1
+cure light,spell,fighting,priest,priest default,40,healing,3,1
+cure poison,spell,standing,priest,priest default,40,curative,18,1
+cure serious,spell,fighting,priest,priest default,40,healing,4,1
+curse,spell,fighting,priest,priest default,40,maladictions,25,1
+demonfire,spell,fighting,priest,priest default,40,attack,58,1
+detect evil,spell,standing,priest,priest default,40,detection,12,1
+detect good,spell,standing,priest,priest default,40,detection,12,1
+detect hidden,spell,standing,priest,priest default,40,detection,12,1
+detect invis,spell,standing,priest,priest default,40,detection,6,1
+detect magic,spell,standing,priest,priest default,40,detection,1,1
+detect poison,spell,standing,priest,priest default,40,detection,4,1
+dispel evil,spell,fighting,priest,priest default,40,attack,20,1
+dispel good,spell,fighting,priest,priest default,40,attack,20,1
+dispel magic,spell,fighting,priest,priest default,40,protective,38,1
+earthquake,spell,fighting,priest,priest default,40,attack,10,1
+empower,spell,resting,priest,priest default,40,creation,30,1
+energy drain,spell,fighting,priest,priest default,40,maladictions,34,1
+faerie fire,spell,fighting,priest,priest default,40,weather,4,1
+faerie fog,spell,standing,priest,priest default,40,weather,31,1
+farsight,spell,standing,priest,priest default,40,detection,7,1
+fireproof,spell,standing,priest,priest default,40,protective,14,1
+flail,skill,fighting,priest,priest default,40,,1,2
+flamestrike,spell,fighting,priest,priest default,40,attack,30,1
+floating disc,spell,standing,priest,priest default,40,creation,9,1
+fly,spell,standing,priest,priest default,40,transportation,26,1
+frenzy,spell,standing,priest,priest default,40,benedictions,38,1
+gate,spell,fighting,priest,priest default,40,transportation,24,1
+heal,spell,fighting,priest,priest default,40,healing,22,1
+heat metal,spell,fighting,priest,priest default,40,attack,32,1
+holy word,spell,fighting,priest,priest default,40,benedictions,61,2
+identify,spell,standing,priest,priest default,40,detection,22,1
+know alignment,spell,fighting,priest,priest default,40,detection,7,1
+lightning bolt,spell,fighting,priest,priest default,40,weather,36,1
+locate object,spell,standing,priest,priest default,40,detection,20,1
+mass healing,spell,standing,priest,priest default,40,healing,65,2
+nexus,spell,standing,priest,priest default,40,transportation,59,2
+pass door,spell,standing,priest,priest default,40,transportation,53,1
+plague,spell,fighting,priest,priest default,40,maladictions,24,1
+poison,spell,fighting,priest,priest default,40,maladictions,14,1
+portal,spell,standing,priest,priest default,40,transportation,49,2
+protection evil,spell,standing,priest,priest default,40,protective,8,1
+protection good,spell,standing,priest,priest default,40,protective,8,1
+ray of truth,spell,fighting,priest,priest default,40,attack,59,1
+remove curse,spell,standing,priest,priest default,40,benedictions,25,1
+sanctuary,spell,standing,priest,priest default,40,protective,29,1
+shield,spell,standing,priest,priest default,40,protective,60,1
+shield block,skill,fighting,priest,priest default,40,,1,3
+slow,spell,fighting,priest,priest default,40,maladictions,30,1
+stone skin,spell,standing,priest,priest default,40,protective,60,1
+summon,spell,standing,priest,priest default,40,transportation,13,1
+teleport,spell,fighting,priest,priest default,40,transportation,34,1
+transport,spell,standing,priest,priest default,40,transportation,36,1
+voodoo,spell,standing,priest,priest default,40,maladictions,45,1
+weaken,spell,fighting,priest,priest default,40,maladictions,18,1
+word of recall,spell,resting,priest,priest default,40,transportation,46,1
+backstab,skill,standing,mercenary,mercenary default,40,,1,2
+charm person,spell,standing,mercenary,mercenary default,40,,40,2
+circle,skill,fighting,mercenary,mercenary default,40,,26,3
+disarm,skill,fighting,mercenary,mercenary default,40,,8,5
+dodge,skill,fighting,mercenary,mercenary default,40,,1,3
+dual wield,skill,fighting,mercenary,mercenary default,40,,8,2
+hide,skill,resting,mercenary,mercenary default,40,,1,3
+mace,skill,fighting,mercenary,mercenary default,40,,1,3
+peek,skill,standing,mercenary,mercenary default,40,,1,2
+pick lock,skill,standing,mercenary,mercenary default,40,,6,3
+second attack,skill,fighting,mercenary,mercenary default,40,,8,4
+sneak,skill,standing,mercenary,mercenary default,40,,5,3
+sword,skill,fighting,mercenary,mercenary default,40,,1,2
+trip,skill,fighting,mercenary,mercenary default,40,,1,3
+axe,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,2
+bash,skill,fighting,gladiator,gladiator default,40,,1,1
+dagger,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,1
+disarm,skill,fighting,gladiator,gladiator default,40,,8,2
+enhanced damage,skill,fighting,gladiator,gladiator default,40,,1,2
+flail,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,2
+fourth attack,skill,fighting,gladiator,gladiator default,40,,55,3
+mace,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,1
+parry,skill,fighting,gladiator,gladiator default,40,,1,3
+polearm,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,2
+rescue,skill,fighting,gladiator,gladiator default,40,,1,3
+shield block,skill,fighting,gladiator,gladiator default,40,,1,1
+spear,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,1
+sword,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,1
+third attack,skill,fighting,gladiator,gladiator default,40,,8,3
+whip,skill,fighting,gladiator,gladiator default,40,weaponsmaster,1,3
+animate,spell,standing,strider,strider default,40,beguiling,103,2
+armor,spell,standing,strider,strider default,40,protective,102,2
+axe,skill,fighting,strider,strider default,40,weaponsmaster,1,3
+calm,spell,fighting,strider,strider default,40,beguiling,80,2
+cancellation,spell,fighting,strider,strider default,40,protective,102,2
+charm person,spell,standing,strider,strider default,40,beguiling,40,2
+cure blindness,spell,fighting,strider,strider default,40,curative,3,2
+cure critical,spell,fighting,strider,strider default,40,healing,39,2
+cure disease,spell,standing,strider,strider default,40,curative,18,2
+cure light,spell,fighting,strider,strider default,40,healing,1,2
+cure poison,spell,standing,strider,strider default,40,curative,27,2
+cure serious,spell,fighting,strider,strider default,40,healing,24,2
+dagger,skill,fighting,strider,strider default,40,weaponsmaster,1,1
+dispel magic,spell,fighting,strider,strider default,40,protective,103,2
+dual wield,skill,fighting,strider,strider default,40,,15,3
+enhanced damage,skill,fighting,strider,strider default,40,,20,5
+envenom,skill,resting,strider,strider default,40,,9,1
+fireproof,spell,standing,strider,strider default,40,protective,102,2
+flail,skill,fighting,strider,strider default,40,weaponsmaster,1,3
+fly,spell,standing,strider,strider default,40,transportation,21,2
+gate,spell,fighting,strider,strider default,40,transportation,32,2
+hand to hand,skill,fighting,strider,strider default,40,,12,3
+heal,spell,fighting,strider,strider default,40,healing,55,2
+kick,skill,fighting,strider,strider default,40,,10,3
+mace,skill,fighting,strider,strider default,40,weaponsmaster,1,2
+mass healing,spell,standing,strider,strider default,40,healing,75,2
+nexus,spell,standing,strider,strider default,40,transportation,71,4
+parry,skill,fighting,strider,strider default,40,,5,4
+pass door,spell,standing,strider,strider default,40,transportation,50,2
+polearm,skill,fighting,strider,strider default,40,weaponsmaster,1,2
+portal,spell,standing,strider,strider default,40,transportation,62,4
+protection evil,spell,standing,strider,strider default,40,protective,54,2
+protection good,spell,standing,strider,strider default,40,protective,54,2
+resurrect,spell,standing,strider,strider default,40,beguiling,103,2
+sanctuary,spell,standing,strider,strider default,40,protective,57,2
+shield,spell,standing,strider,strider default,40,protective,78,2
+sleep,spell,standing,strider,strider default,40,beguiling,11,2
+spear,skill,fighting,strider,strider default,40,weaponsmaster,1,1
+stone skin,spell,standing,strider,strider default,40,protective,90,2
+summon,spell,standing,strider,strider default,40,transportation,23,2
+sword,skill,fighting,strider,strider default,40,weaponsmaster,1,1
+teleport,spell,fighting,strider,strider default,40,transportation,49,2
+third attack,skill,fighting,strider,strider default,40,,19,6
+transport,spell,standing,strider,strider default,40,transportation,35,2
+whip,skill,fighting,strider,strider default,40,weaponsmaster,1,2
+word of recall,spell,resting,strider,strider default,40,transportation,37,2
+acid blast,spell,fighting,sage,sage default,40,combat,35,1
+armor,spell,standing,sage,sage default,40,protective,13,1
+bless,spell,standing,sage,sage default,40,benedictions,6,1
+burning hands,spell,fighting,sage,sage default,40,combat,13,1
+call lightning,spell,fighting,sage,sage default,40,weather,38,1
+calm,spell,fighting,sage,sage default,40,benedictions,36,1
+cancellation,spell,fighting,sage,sage default,40,protective,36,1
+chain lightning,spell,fighting,sage,sage default,40,combat,103,1
+chill touch,spell,fighting,sage,sage default,40,combat,12,1
+colour spray,spell,fighting,sage,sage default,40,combat,10,1
+conjure,spell,standing,sage,sage default,40,creation,71,1
+continual light,spell,standing,sage,sage default,40,creation,4,1
+control weather,spell,standing,sage,sage default,40,weather,10,1
+create food,spell,standing,sage,sage default,40,creation,6,1
+create rose,spell,standing,sage,sage default,40,creation,1,1
+create spring,spell,standing,sage,sage default,40,creation,14,1
+create water,spell,standing,sage,sage default,40,creation,2,1
+cure blindness,spell,fighting,sage,sage default,40,curative,6,1
+cure critical,spell,fighting,sage,sage default,40,healing,27,1
+cure disease,spell,standing,sage,sage default,40,curative,22,1
+cure light,spell,fighting,sage,sage default,40,healing,1,1
+cure poison,spell,standing,sage,sage default,40,curative,23,1
+cure serious,spell,fighting,sage,sage default,40,healing,14,1
+demonfire,spell,fighting,sage,sage default,40,attack,103,1
+dispel evil,spell,fighting,sage,sage default,40,attack,25,1
+dispel good,spell,fighting,sage,sage default,40,attack,25,1
+dispel magic,spell,fighting,sage,sage default,40,protective,35,1
+earthquake,spell,fighting,sage,sage default,40,attack,1,1
+empower,spell,resting,sage,sage default,40,creation,32,1
+faerie fire,spell,fighting,sage,sage default,40,weather,1,1
+faerie fog,spell,standing,sage,sage default,40,weather,8,1
+fireball,spell,fighting,sage,sage default,40,combat,34,1
+fireproof,spell,standing,sage,sage default,40,protective,11,1
+flamestrike,spell,fighting,sage,sage default,40,attack,20,1
+floating disc,spell,standing,sage,sage default,40,creation,5,1
+frenzy,spell,standing,sage,sage default,40,benedictions,103,1
+heal,spell,fighting,sage,sage default,40,healing,45,1
+heat metal,spell,fighting,sage,sage default,40,attack,12,1
+holy word,spell,fighting,sage,sage default,40,benedictions,67,2
+lightning bolt,spell,fighting,sage,sage default,40,combat,32,1
+lore,skill,resting,sage,sage default,40,,4,4
+magic missile,spell,fighting,sage,sage default,40,combat,2,1
+mass healing,spell,standing,sage,sage default,40,healing,75,2
+protection evil,spell,standing,sage,sage default,40,protective,9,1
+protection good,spell,standing,sage,sage default,40,protective,9,1
+ray of truth,spell,fighting,sage,sage default,40,attack,86,1
+remove curse,spell,standing,sage,sage default,40,benedictions,39,1
+sanctuary,spell,standing,sage,sage default,40,protective,30,1
+second attack,skill,fighting,sage,sage default,40,,15,7
+shield,spell,standing,sage,sage default,40,protective,70,1
+shield block,skill,fighting,sage,sage default,40,,1,3
+shocking grasp,spell,fighting,sage,sage default,40,combat,20,1
+stone skin,spell,standing,sage,sage default,40,protective,80,1
+animate,spell,standing,lich,lich default,40,beguiling,35,1
+backstab,skill,standing,lich,lich default,40,,6,1
+blindness,spell,fighting,lich,lich default,40,maladictions,24,1
+calm,spell,fighting,lich,lich default,40,beguiling,49,2
+change sex,spell,fighting,lich,lich default,40,maladictions,103,1
+charm person,spell,standing,lich,lich default,40,beguiling,33,1
+curse,spell,fighting,lich,lich default,40,maladictions,35,1
+detect evil,spell,standing,lich,lich default,40,detection,7,1
+detect good,spell,standing,lich,lich default,40,detection,7,1
+detect hidden,spell,standing,lich,lich default,40,detection,8,1
+detect invis,spell,standing,lich,lich default,40,detection,3,1
+detect magic,spell,standing,lich,lich default,40,detection,2,1
+detect poison,spell,standing,lich,lich default,40,detection,1,1
+disarm,skill,fighting,lich,lich default,40,,10,2
+dodge,skill,fighting,lich,lich default,40,,1,1
+energy drain,spell,fighting,lich,lich default,40,maladictions,1,1
+farsight,spell,standing,lich,lich default,40,detection,5,1
+fast healing,skill,sleeping,lich,lich default,40,,1,1
+fly,spell,standing,lich,lich default,40,transportation,23,1
+gate,spell,fighting,lich,lich default,40,transportation,46,1
+giant strength,spell,standing,lich,lich default,40,enhancement,27,2
+hand to hand,skill,fighting,lich,lich default,40,,2,1
+haste,spell,fighting,lich,lich default,40,enhancement,42,1
+identify,spell,standing,lich,lich default,40,detection,18,1
+infravision,spell,standing,lich,lich default,40,enhancement,2,2
+invisibility,spell,standing,lich,lich default,40,illusion,3,1
+know alignment,spell,fighting,lich,lich default,40,detection,23,1
+locate object,spell,standing,lich,lich default,40,detection,14,1
+mass invis,spell,standing,lich,lich default,40,illusion,44,2
+nexus,spell,standing,lich,lich default,40,transportation,82,4
+pass door,spell,standing,lich,lich default,40,transportation,32,1
+plague,spell,fighting,lich,lich default,40,maladictions,55,1
+poison,spell,fighting,lich,lich default,40,maladictions,12,1
+portal,spell,standing,lich,lich default,40,transportation,73,4
+refresh,spell,standing,lich,lich default,40,enhancement,6,2
+resurrect,spell,standing,lich,lich default,40,beguiling,18,1
+shield block,skill,fighting,lich,lich default,40,,1,2
+sleep,spell,standing,lich,lich default,40,beguiling,5,1
+slow,spell,fighting,lich,lich default,40,maladictions,41,1
+summon,spell,standing,lich,lich default,40,transportation,41,1
+teleport,spell,fighting,lich,lich default,40,transportation,49,1
+transport,spell,standing,lich,lich default,40,transportation,41,1
+ventriloquate,spell,standing,lich,lich default,40,illusion,3,1
+voodoo,spell,standing,lich,lich default,40,maladictions,30,1
+weaken,spell,fighting,lich,lich default,40,maladictions,15,1
+calm,spell,fighting,vampire,vampire default,40,beguiling,59,2
+change sex,spell,fighting,vampire,vampire default,40,maladictions,103,1
+charm person,spell,standing,vampire,vampire default,40,beguiling,43,1
+curse,spell,fighting,vampire,vampire default,40,maladictions,45,1
+detect evil,spell,standing,vampire,vampire default,40,detection,17,1
+detect good,spell,standing,vampire,vampire default,40,detection,17,1
+word of recall,spell,resting,lich,lich default,40,transportation,63,1
+axe,skill,fighting,mage,weaponsmaster,40,,1,6
+dagger,skill,fighting,mage,weaponsmaster,40,,1,2
+flail,skill,fighting,mage,weaponsmaster,40,,1,6
+mace,skill,fighting,mage,weaponsmaster,40,,1,5
+polearm,skill,fighting,mage,weaponsmaster,40,,1,6
+spear,skill,fighting,mage,weaponsmaster,40,,1,4
+sword,skill,fighting,mage,weaponsmaster,40,,1,5
+whip,skill,fighting,mage,weaponsmaster,40,,1,6
+axe,skill,fighting,cleric,weaponsmaster,40,,2,6
+dagger,skill,fighting,cleric,weaponsmaster,40,,1,3
+flail,skill,fighting,cleric,weaponsmaster,40,,2,3
+mace,skill,fighting,cleric,weaponsmaster,40,,1,1
+polearm,skill,fighting,cleric,weaponsmaster,40,,1,6
+spear,skill,fighting,cleric,weaponsmaster,40,,1,4
+sword,skill,fighting,cleric,weaponsmaster,40,,1,6
+whip,skill,fighting,cleric,weaponsmaster,40,,1,5
+axe,skill,fighting,thief,weaponsmaster,40,,1,5
+dagger,skill,fighting,thief,weaponsmaster,40,,1,2
+flail,skill,fighting,thief,weaponsmaster,40,,1,6
+mace,skill,fighting,thief,weaponsmaster,40,,1,3
+polearm,skill,fighting,thief,weaponsmaster,40,,1,6
+spear,skill,fighting,thief,weaponsmaster,40,,1,4
+sword,skill,fighting,thief,weaponsmaster,40,,1,3
+whip,skill,fighting,thief,weaponsmaster,40,,1,5
+axe,skill,fighting,warrior,weaponsmaster,20,,1,3
+dagger,skill,fighting,warrior,weaponsmaster,20,,1,1
+flail,skill,fighting,warrior,weaponsmaster,20,,1,3
+mace,skill,fighting,warrior,weaponsmaster,20,,1,2
+polearm,skill,fighting,warrior,weaponsmaster,20,,1,3
+spear,skill,fighting,warrior,weaponsmaster,20,,1,2
+sword,skill,fighting,warrior,weaponsmaster,20,,1,1
+whip,skill,fighting,warrior,weaponsmaster,20,,1,3
+axe,skill,fighting,ranger,weaponsmaster,30,,1,4
+dagger,skill,fighting,ranger,weaponsmaster,30,,1,2
+flail,skill,fighting,ranger,weaponsmaster,30,,1,4
+mace,skill,fighting,ranger,weaponsmaster,30,,1,3
+polearm,skill,fighting,ranger,weaponsmaster,30,,1,3
+spear,skill,fighting,ranger,weaponsmaster,30,,1,1
+sword,skill,fighting,ranger,weaponsmaster,30,,1,2
+whip,skill,fighting,ranger,weaponsmaster,30,,1,3
+axe,skill,fighting,druid,weaponsmaster,40,,1,6
+dagger,skill,fighting,druid,weaponsmaster,40,,1,3
+flail,skill,fighting,druid,weaponsmaster,40,,1,3
+mace,skill,fighting,druid,weaponsmaster,40,,1,2
+polearm,skill,fighting,druid,weaponsmaster,40,,1,2
+spear,skill,fighting,druid,weaponsmaster,40,,1,3
+sword,skill,fighting,druid,weaponsmaster,40,,1,4
+whip,skill,fighting,druid,weaponsmaster,40,,1,4
+axe,skill,fighting,vampire,weaponsmaster,30,,1,5
+dagger,skill,fighting,vampire,weaponsmaster,30,,1,1
+flail,skill,fighting,vampire,weaponsmaster,30,,1,5
+mace,skill,fighting,vampire,weaponsmaster,30,,1,3
+polearm,skill,fighting,vampire,weaponsmaster,30,,1,5
+spear,skill,fighting,vampire,weaponsmaster,30,,1,5
+sword,skill,fighting,vampire,weaponsmaster,30,,1,3
+whip,skill,fighting,vampire,weaponsmaster,30,,1,5
+axe,skill,fighting,wizard,weaponsmaster,40,,1,5
+dagger,skill,fighting,wizard,weaponsmaster,40,,1,2
+flail,skill,fighting,wizard,weaponsmaster,40,,1,5
+mace,skill,fighting,wizard,weaponsmaster,40,,1,4
+polearm,skill,fighting,wizard,weaponsmaster,40,,1,5
+spear,skill,fighting,wizard,weaponsmaster,40,,1,3
+sword,skill,fighting,wizard,weaponsmaster,40,,1,4
+whip,skill,fighting,wizard,weaponsmaster,40,,1,5
+axe,skill,fighting,priest,weaponsmaster,40,,1,5
+dagger,skill,fighting,priest,weaponsmaster,40,,1,2
+flail,skill,fighting,priest,weaponsmaster,40,,1,2
+mace,skill,fighting,priest,weaponsmaster,40,,1,1
+polearm,skill,fighting,priest,weaponsmaster,40,,1,5
+spear,skill,fighting,priest,weaponsmaster,40,,1,3
+sword,skill,fighting,priest,weaponsmaster,40,,1,5
+whip,skill,fighting,priest,weaponsmaster,40,,1,4
+axe,skill,fighting,mercenary,weaponsmaster,40,,1,5
+dagger,skill,fighting,mercenary,weaponsmaster,40,,1,1
+flail,skill,fighting,mercenary,weaponsmaster,40,,1,5
+mace,skill,fighting,mercenary,weaponsmaster,40,,1,3
+polearm,skill,fighting,mercenary,weaponsmaster,40,,1,5
+spear,skill,fighting,mercenary,weaponsmaster,40,,1,3
+sword,skill,fighting,mercenary,weaponsmaster,40,,1,2
+whip,skill,fighting,mercenary,weaponsmaster,40,,1,4
+axe,skill,fighting,gladiator,weaponsmaster,20,,1,2
+dagger,skill,fighting,gladiator,weaponsmaster,20,,1,1
+flail,skill,fighting,gladiator,weaponsmaster,20,,1,2
+mace,skill,fighting,gladiator,weaponsmaster,20,,1,1
+polearm,skill,fighting,gladiator,weaponsmaster,20,,1,2
+spear,skill,fighting,gladiator,weaponsmaster,20,,1,1
+sword,skill,fighting,gladiator,weaponsmaster,20,,1,1
+whip,skill,fighting,gladiator,weaponsmaster,20,,1,3
+axe,skill,fighting,strider,weaponsmaster,30,,1,3
+dagger,skill,fighting,strider,weaponsmaster,30,,1,1
+flail,skill,fighting,strider,weaponsmaster,30,,1,3
+mace,skill,fighting,strider,weaponsmaster,30,,1,2
+polearm,skill,fighting,strider,weaponsmaster,30,,1,2
+spear,skill,fighting,strider,weaponsmaster,30,,1,1
+sword,skill,fighting,strider,weaponsmaster,30,,1,1
+whip,skill,fighting,strider,weaponsmaster,30,,1,2
+axe,skill,fighting,sage,weaponsmaster,40,,1,5
+dagger,skill,fighting,sage,weaponsmaster,40,,1,2
+flail,skill,fighting,sage,weaponsmaster,40,,1,2
+mace,skill,fighting,sage,weaponsmaster,40,,1,1
+polearm,skill,fighting,sage,weaponsmaster,40,,1,1
+spear,skill,fighting,sage,weaponsmaster,40,,1,2
+sword,skill,fighting,sage,weaponsmaster,40,,1,3
+whip,skill,fighting,sage,weaponsmaster,40,,1,3
+axe,skill,fighting,lich,weaponsmaster,30,,1,4
+dagger,skill,fighting,lich,weaponsmaster,30,,1,1
+flail,skill,fighting,lich,weaponsmaster,30,,1,4
+mace,skill,fighting,lich,weaponsmaster,30,,1,2
+polearm,skill,fighting,lich,weaponsmaster,30,,1,4
+spear,skill,fighting,lich,weaponsmaster,30,,1,4
+sword,skill,fighting,lich,weaponsmaster,30,,1,2
+whip,skill,fighting,lich,weaponsmaster,30,,1,4
+demonfire,spell,fighting,mage,attack,6,,76,1
+dispel evil,spell,fighting,mage,attack,6,,103,1
+dispel good,spell,fighting,mage,attack,6,,103,1
+earthquake,spell,fighting,mage,attack,6,,83,1
+flamestrike,spell,fighting,mage,attack,6,,34,1
+heat metal,spell,fighting,mage,attack,6,,73,1
+ray of truth,spell,fighting,mage,attack,6,,103,1
+demonfire,spell,fighting,cleric,attack,5,,68,1
+dispel evil,spell,fighting,cleric,attack,5,,30,1
+dispel good,spell,fighting,cleric,attack,5,,30,1
+earthquake,spell,fighting,cleric,attack,5,,20,1
+flamestrike,spell,fighting,cleric,attack,5,,40,1
+heat metal,spell,fighting,cleric,attack,5,,42,1
+ray of truth,spell,fighting,cleric,attack,5,,69,1
+demonfire,spell,fighting,druid,attack,6,,103,1
+dispel evil,spell,fighting,druid,attack,6,,35,1
+dispel good,spell,fighting,druid,attack,6,,35,1
+earthquake,spell,fighting,druid,attack,6,,11,1
+flamestrike,spell,fighting,druid,attack,6,,30,1
+heat metal,spell,fighting,druid,attack,6,,22,1
+ray of truth,spell,fighting,druid,attack,6,,96,1
+demonfire,spell,fighting,vampire,attack,5,,77,1
+dispel evil,spell,fighting,vampire,attack,5,,53,2
+dispel good,spell,fighting,vampire,attack,5,,53,2
+earthquake,spell,fighting,vampire,attack,5,,76,1
+flamestrike,spell,fighting,vampire,attack,5,,47,1
+heat metal,spell,fighting,vampire,attack,5,,103,1
+ray of truth,spell,fighting,vampire,attack,5,,103,2
+demonfire,spell,fighting,wizard,attack,5,,66,1
+dispel evil,spell,fighting,wizard,attack,5,,103,1
+dispel good,spell,fighting,wizard,attack,5,,103,1
+earthquake,spell,fighting,wizard,attack,5,,73,1
+flamestrike,spell,fighting,wizard,attack,5,,24,1
+heat metal,spell,fighting,wizard,attack,5,,63,1
+ray of truth,spell,fighting,wizard,attack,5,,103,1
+demonfire,spell,fighting,priest,attack,4,,58,1
+dispel evil,spell,fighting,priest,attack,4,,20,1
+dispel good,spell,fighting,priest,attack,4,,20,1
+earthquake,spell,fighting,priest,attack,4,,10,1
+flamestrike,spell,fighting,priest,attack,4,,30,1
+heat metal,spell,fighting,priest,attack,4,,32,1
+ray of truth,spell,fighting,priest,attack,4,,59,1
+demonfire,spell,fighting,sage,attack,5,,103,1
+dispel evil,spell,fighting,sage,attack,5,,25,1
+dispel good,spell,fighting,sage,attack,5,,25,1
+earthquake,spell,fighting,sage,attack,5,,1,1
+flamestrike,spell,fighting,sage,attack,5,,20,1
+heat metal,spell,fighting,sage,attack,5,,12,1
+ray of truth,spell,fighting,sage,attack,5,,86,1
+demonfire,spell,fighting,lich,attack,4,,67,1
+dispel evil,spell,fighting,lich,attack,4,,43,2
+dispel good,spell,fighting,lich,attack,4,,43,2
+earthquake,spell,fighting,lich,attack,4,,66,1
+flamestrike,spell,fighting,lich,attack,4,,37,1
+heat metal,spell,fighting,lich,attack,4,,103,1
+ray of truth,spell,fighting,lich,attack,4,,103,2
+animate,spell,standing,mage,beguiling,5,,103,1
+calm,spell,fighting,mage,beguiling,5,,95,1
+charm person,spell,standing,mage,beguiling,5,,40,1
+resurrect,spell,standing,mage,beguiling,5,,103,1
+sleep,spell,standing,mage,beguiling,5,,20,1
+animate,spell,standing,cleric,beguiling,4,,103,1
+calm,spell,fighting,cleric,beguiling,4,,32,1
+charm person,spell,standing,cleric,beguiling,4,,30,1
+resurrect,spell,standing,cleric,beguiling,4,,103,1
+sleep,spell,standing,cleric,beguiling,4,,103,1
+animate,spell,standing,ranger,beguiling,5,,103,2
+calm,spell,fighting,ranger,beguiling,5,,90,2
+charm person,spell,standing,ranger,beguiling,5,,50,2
+resurrect,spell,standing,ranger,beguiling,5,,103,2
+sleep,spell,standing,ranger,beguiling,5,,21,2
+animate,spell,standing,vampire,beguiling,6,,45,1
+calm,spell,fighting,vampire,beguiling,6,,59,2
+charm person,spell,standing,vampire,beguiling,6,,43,1
+resurrect,spell,standing,vampire,beguiling,6,,28,1
+sleep,spell,standing,vampire,beguiling,6,,15,1
+animate,spell,standing,wizard,beguiling,4,,103,1
+calm,spell,fighting,wizard,beguiling,4,,85,1
+charm person,spell,standing,wizard,beguiling,4,,30,1
+resurrect,spell,standing,wizard,beguiling,4,,103,1
+sleep,spell,standing,wizard,beguiling,4,,10,1
+animate,spell,standing,priest,beguiling,3,,103,1
+calm,spell,fighting,priest,beguiling,3,,22,1
+charm person,spell,standing,priest,beguiling,3,,20,1
+resurrect,spell,standing,priest,beguiling,3,,103,1
+sleep,spell,standing,priest,beguiling,3,,95,1
+animate,spell,standing,strider,beguiling,4,,103,2
+calm,spell,fighting,strider,beguiling,4,,80,2
+charm person,spell,standing,strider,beguiling,4,,40,2
+resurrect,spell,standing,strider,beguiling,4,,103,2
+sleep,spell,standing,strider,beguiling,4,,11,2
+animate,spell,standing,lich,beguiling,5,,35,1
+calm,spell,fighting,lich,beguiling,5,,49,2
+charm person,spell,standing,lich,beguiling,5,,33,1
+resurrect,spell,standing,lich,beguiling,5,,18,1
+sleep,spell,standing,lich,beguiling,5,,5,1
+bless,spell,standing,mage,benedictions,2,,102,1
+calm,spell,fighting,mage,benedictions,2,,95,1
+frenzy,spell,standing,mage,benedictions,2,,66,1
+holy word,spell,fighting,mage,benedictions,2,,103,2
+remove curse,spell,standing,mage,benedictions,2,,102,1
+bless,spell,standing,cleric,benedictions,4,,13,1
+calm,spell,fighting,cleric,benedictions,4,,32,1
+frenzy,spell,standing,cleric,benedictions,4,,48,1
+holy word,spell,fighting,cleric,benedictions,4,,71,2
+remove curse,spell,standing,cleric,benedictions,4,,35,1
+bless,spell,standing,ranger,benedictions,5,,102,2
+calm,spell,fighting,ranger,benedictions,5,,90,2
+frenzy,spell,standing,ranger,benedictions,5,,57,2
+holy word,spell,fighting,ranger,benedictions,5,,103,4
+remove curse,spell,standing,ranger,benedictions,5,,93,2
+bless,spell,standing,druid,benedictions,4,,16,1
+calm,spell,fighting,druid,benedictions,4,,46,1
+frenzy,spell,standing,druid,benedictions,4,,103,1
+holy word,spell,fighting,druid,benedictions,4,,77,2
+remove curse,spell,standing,druid,benedictions,4,,49,1
+bless,spell,standing,vampire,benedictions,3,,102,2
+calm,spell,fighting,vampire,benedictions,3,,59,2
+frenzy,spell,standing,vampire,benedictions,3,,55,2
+holy word,spell,fighting,vampire,benedictions,3,,103,4
+remove curse,spell,standing,vampire,benedictions,3,,102,2
+bless,spell,standing,wizard,benedictions,1,,75,1
+calm,spell,fighting,wizard,benedictions,1,,85,1
+frenzy,spell,standing,wizard,benedictions,1,,56,1
+holy word,spell,fighting,wizard,benedictions,1,,103,2
+remove curse,spell,standing,wizard,benedictions,1,,93,1
+bless,spell,standing,priest,benedictions,3,,3,1
+calm,spell,fighting,priest,benedictions,3,,22,1
+frenzy,spell,standing,priest,benedictions,3,,38,1
+holy word,spell,fighting,priest,benedictions,3,,61,2
+remove curse,spell,standing,priest,benedictions,3,,25,1
+bless,spell,standing,strider,benedictions,4,,102,2
+calm,spell,fighting,strider,benedictions,4,,80,2
+frenzy,spell,standing,strider,benedictions,4,,47,2
+holy word,spell,fighting,strider,benedictions,4,,103,4
+remove curse,spell,standing,strider,benedictions,4,,83,2
+bless,spell,standing,sage,benedictions,3,,6,1
+calm,spell,fighting,sage,benedictions,3,,36,1
+frenzy,spell,standing,sage,benedictions,3,,103,1
+holy word,spell,fighting,sage,benedictions,3,,67,2
+remove curse,spell,standing,sage,benedictions,3,,39,1
+bless,spell,standing,lich,benedictions,2,,102,2
+calm,spell,fighting,lich,benedictions,2,,49,2
+frenzy,spell,standing,lich,benedictions,2,,45,2
+holy word,spell,fighting,lich,benedictions,2,,103,4
+remove curse,spell,standing,lich,benedictions,2,,102,2
+acid blast,spell,fighting,mage,combat,5,,55,1
+burning hands,spell,fighting,mage,combat,5,,13,1
+chain lightning,spell,fighting,mage,combat,5,,66,1
+chill touch,spell,fighting,mage,combat,5,,12,1
+colour spray,spell,fighting,mage,combat,5,,32,1
+fireball,spell,fighting,mage,combat,5,,44,1
+lightning bolt,spell,fighting,mage,combat,5,,25,1
+magic missile,spell,fighting,mage,combat,5,,1,1
+shocking grasp,spell,fighting,mage,combat,5,,20,1
+acid blast,spell,fighting,cleric,combat,5,,93,1
+burning hands,spell,fighting,cleric,combat,5,,87,1
+chain lightning,spell,fighting,cleric,combat,5,,103,1
+chill touch,spell,fighting,cleric,combat,5,,103,1
+colour spray,spell,fighting,cleric,combat,5,,103,1
+fireball,spell,fighting,cleric,combat,5,,89,1
+lightning bolt,spell,fighting,cleric,combat,5,,46,1
+magic missile,spell,fighting,cleric,combat,5,,103,1
+shocking grasp,spell,fighting,cleric,combat,5,,103,1
+acid blast,spell,fighting,ranger,combat,4,,100,2
+burning hands,spell,fighting,ranger,combat,4,,103,2
+chain lightning,spell,fighting,ranger,combat,4,,103,2
+chill touch,spell,fighting,ranger,combat,4,,103,2
+colour spray,spell,fighting,ranger,combat,4,,103,2
+fireball,spell,fighting,ranger,combat,4,,103,2
+lightning bolt,spell,fighting,ranger,combat,4,,40,1
+magic missile,spell,fighting,ranger,combat,4,,103,2
+shocking grasp,spell,fighting,ranger,combat,4,,103,2
+acid blast,spell,fighting,druid,combat,6,,45,1
+burning hands,spell,fighting,druid,combat,6,,23,1
+chain lightning,spell,fighting,druid,combat,6,,103,1
+chill touch,spell,fighting,druid,combat,6,,22,1
+colour spray,spell,fighting,druid,combat,6,,20,1
+fireball,spell,fighting,druid,combat,6,,44,1
+lightning bolt,spell,fighting,druid,combat,6,,42,1
+magic missile,spell,fighting,druid,combat,6,,12,1
+shocking grasp,spell,fighting,druid,combat,6,,30,1
+acid blast,spell,fighting,vampire,combat,5,,65,1
+burning hands,spell,fighting,vampire,combat,5,,103,1
+chain lightning,spell,fighting,vampire,combat,5,,103,1
+chill touch,spell,fighting,vampire,combat,5,,40,1
+colour spray,spell,fighting,vampire,combat,5,,103,1
+fireball,spell,fighting,vampire,combat,5,,81,1
+lightning bolt,spell,fighting,vampire,combat,5,,91,1
+magic missile,spell,fighting,vampire,combat,5,,103,1
+shocking grasp,spell,fighting,vampire,combat,5,,27,1
+acid blast,spell,fighting,wizard,combat,4,,45,1
+burning hands,spell,fighting,wizard,combat,4,,3,1
+chain lightning,spell,fighting,wizard,combat,4,,55,1
+chill touch,spell,fighting,wizard,combat,4,,2,1
+colour spray,spell,fighting,wizard,combat,4,,22,1
+fireball,spell,fighting,wizard,combat,4,,34,1
+lightning bolt,spell,fighting,wizard,combat,4,,15,1
+magic missile,spell,fighting,wizard,combat,4,,1,1
+shocking grasp,spell,fighting,wizard,combat,4,,10,1
+acid blast,spell,fighting,priest,combat,4,,83,1
+burning hands,spell,fighting,priest,combat,4,,77,1
+chain lightning,spell,fighting,priest,combat,4,,103,1
+chill touch,spell,fighting,priest,combat,4,,100,1
+colour spray,spell,fighting,priest,combat,4,,103,1
+fireball,spell,fighting,priest,combat,4,,79,1
+lightning bolt,spell,fighting,priest,combat,4,,36,1
+magic missile,spell,fighting,priest,combat,4,,103,1
+shocking grasp,spell,fighting,priest,combat,4,,103,1
+acid blast,spell,fighting,strider,combat,3,,90,2
+burning hands,spell,fighting,strider,combat,3,,103,2
+chain lightning,spell,fighting,strider,combat,3,,103,2
+chill touch,spell,fighting,strider,combat,3,,103,2
+colour spray,spell,fighting,strider,combat,3,,103,2
+fireball,spell,fighting,strider,combat,3,,103,2
+lightning bolt,spell,fighting,strider,combat,3,,30,1
+magic missile,spell,fighting,strider,combat,3,,103,2
+shocking grasp,spell,fighting,strider,combat,3,,103,2
+acid blast,spell,fighting,sage,combat,5,,35,1
+burning hands,spell,fighting,sage,combat,5,,13,1
+chain lightning,spell,fighting,sage,combat,5,,103,1
+chill touch,spell,fighting,sage,combat,5,,12,1
+colour spray,spell,fighting,sage,combat,5,,10,1
+fireball,spell,fighting,sage,combat,5,,34,1
+lightning bolt,spell,fighting,sage,combat,5,,32,1
+magic missile,spell,fighting,sage,combat,5,,2,1
+shocking grasp,spell,fighting,sage,combat,5,,20,1
+acid blast,spell,fighting,lich,combat,4,,55,1
+burning hands,spell,fighting,lich,combat,4,,85,1
+chain lightning,spell,fighting,lich,combat,4,,103,1
+chill touch,spell,fighting,lich,combat,4,,30,1
+colour spray,spell,fighting,lich,combat,4,,103,1
+fireball,spell,fighting,lich,combat,4,,71,1
+lightning bolt,spell,fighting,lich,combat,4,,81,1
+magic missile,spell,fighting,lich,combat,4,,103,1
+shocking grasp,spell,fighting,lich,combat,4,,17,1
+conjure,spell,standing,mage,creation,4,,85,1
+continual light,spell,standing,mage,creation,4,,11,1
+create food,spell,standing,mage,creation,4,,19,1
+create rose,spell,standing,mage,creation,4,,32,1
+create spring,spell,standing,mage,creation,4,,28,1
+create water,spell,standing,mage,creation,4,,15,1
+empower,spell,resting,mage,creation,4,,36,1
+floating disc,spell,standing,mage,creation,4,,7,1
+conjure,spell,standing,cleric,creation,4,,102,1
+continual light,spell,standing,cleric,creation,4,,8,1
+create food,spell,standing,cleric,creation,4,,10,1
+create rose,spell,standing,cleric,creation,4,,21,1
+create spring,spell,standing,cleric,creation,4,,34,1
+create water,spell,standing,cleric,creation,4,,5,1
+empower,spell,resting,cleric,creation,4,,40,1
+floating disc,spell,standing,cleric,creation,4,,19,1
+conjure,spell,standing,ranger,creation,7,,102,1
+continual light,spell,standing,ranger,creation,7,,7,1
+create food,spell,standing,ranger,creation,7,,6,1
+create rose,spell,standing,ranger,creation,7,,16,1
+create spring,spell,standing,ranger,creation,7,,26,1
+create water,spell,standing,ranger,creation,7,,2,1
+empower,spell,resting,ranger,creation,7,,103,2
+floating disc,spell,standing,ranger,creation,7,,45,1
+conjure,spell,standing,druid,creation,4,,95,1
+continual light,spell,standing,druid,creation,4,,5,1
+create food,spell,standing,druid,creation,4,,7,1
+create rose,spell,standing,druid,creation,4,,11,1
+create spring,spell,standing,druid,creation,4,,24,1
+create water,spell,standing,druid,creation,4,,3,1
+empower,spell,resting,druid,creation,4,,42,1
+floating disc,spell,standing,druid,creation,4,,15,1
+conjure,spell,standing,wizard,creation,3,,59,1
+continual light,spell,standing,wizard,creation,3,,1,1
+create food,spell,standing,wizard,creation,3,,9,1
+create rose,spell,standing,wizard,creation,3,,22,1
+create spring,spell,standing,wizard,creation,3,,18,1
+create water,spell,standing,wizard,creation,3,,5,1
+empower,spell,resting,wizard,creation,3,,26,1
+floating disc,spell,standing,wizard,creation,3,,6,1
+conjure,spell,standing,priest,creation,3,,102,1
+continual light,spell,standing,priest,creation,3,,7,1
+create food,spell,standing,priest,creation,3,,1,1
+create rose,spell,standing,priest,creation,3,,11,1
+create spring,spell,standing,priest,creation,3,,24,1
+create water,spell,standing,priest,creation,3,,1,1
+empower,spell,resting,priest,creation,3,,30,1
+floating disc,spell,standing,priest,creation,3,,9,1
+conjure,spell,standing,strider,creation,6,,102,1
+continual light,spell,standing,strider,creation,6,,1,1
+create food,spell,standing,strider,creation,6,,1,1
+create rose,spell,standing,strider,creation,6,,6,1
+create spring,spell,standing,strider,creation,6,,16,1
+create water,spell,standing,strider,creation,6,,1,1
+empower,spell,resting,strider,creation,6,,103,2
+floating disc,spell,standing,strider,creation,6,,35,1
+conjure,spell,standing,sage,creation,3,,71,1
+continual light,spell,standing,sage,creation,3,,4,1
+create food,spell,standing,sage,creation,3,,6,1
+create rose,spell,standing,sage,creation,3,,1,1
+create spring,spell,standing,sage,creation,3,,14,1
+create water,spell,standing,sage,creation,3,,2,1
+empower,spell,resting,sage,creation,3,,32,1
+floating disc,spell,standing,sage,creation,3,,5,1
+cure blindness,spell,fighting,cleric,curative,4,,11,1
+cure disease,spell,standing,cleric,curative,4,,26,1
+cure poison,spell,standing,cleric,curative,4,,28,1
+cure blindness,spell,fighting,ranger,curative,7,,13,2
+cure disease,spell,standing,ranger,curative,7,,28,2
+cure poison,spell,standing,ranger,curative,7,,37,2
+cure blindness,spell,fighting,druid,curative,5,,16,1
+cure disease,spell,standing,druid,curative,5,,32,1
+cure poison,spell,standing,druid,curative,5,,33,1
+cure blindness,spell,fighting,priest,curative,3,,1,1
+cure disease,spell,standing,priest,curative,3,,16,1
+cure poison,spell,standing,priest,curative,3,,18,1
+cure blindness,spell,fighting,strider,curative,6,,3,2
+cure disease,spell,standing,strider,curative,6,,18,2
+cure poison,spell,standing,strider,curative,6,,27,2
+cure blindness,spell,fighting,sage,curative,4,,6,1
+cure disease,spell,standing,sage,curative,4,,22,1
+cure poison,spell,standing,sage,curative,4,,23,1
+detect evil,spell,standing,mage,detection,4,,22,1
+detect good,spell,standing,mage,detection,4,,23,1
+detect hidden,spell,standing,mage,detection,4,,24,1
+detect invis,spell,standing,mage,detection,4,,25,1
+detect magic,spell,standing,mage,detection,4,,26,1
+detect poison,spell,standing,mage,detection,4,,27,1
+farsight,spell,standing,mage,detection,4,,4,1
+identify,spell,standing,mage,detection,4,,30,1
+know alignment,spell,fighting,mage,detection,4,,24,1
+locate object,spell,standing,mage,detection,4,,17,1
+detect evil,spell,standing,cleric,detection,3,,22,1
+detect good,spell,standing,cleric,detection,3,,22,1
+detect hidden,spell,standing,cleric,detection,3,,22,1
+detect invis,spell,standing,cleric,detection,3,,16,1
+detect magic,spell,standing,cleric,detection,3,,11,1
+detect poison,spell,standing,cleric,detection,3,,14,1
+farsight,spell,standing,cleric,detection,3,,8,1
+identify,spell,standing,cleric,detection,3,,32,1
+know alignment,spell,fighting,cleric,detection,3,,17,1
+locate object,spell,standing,cleric,detection,3,,30,1
+detect evil,spell,standing,thief,detection,6,,102,2
+detect good,spell,standing,thief,detection,6,,102,2
+detect hidden,spell,standing,thief,detection,6,,24,2
+detect invis,spell,standing,thief,detection,6,,11,2
+detect magic,spell,standing,thief,detection,6,,8,2
+detect poison,spell,standing,thief,detection,6,,18,2
+farsight,spell,standing,thief,detection,6,,103,2
+identify,spell,standing,thief,detection,6,,35,2
+know alignment,spell,fighting,thief,detection,6,,102,2
+locate object,spell,standing,thief,detection,6,,102,2
+detect evil,spell,standing,ranger,detection,3,,10,1
+detect good,spell,standing,ranger,detection,3,,10,1
+detect hidden,spell,standing,ranger,detection,3,,29,1
+detect invis,spell,standing,ranger,detection,3,,25,1
+detect magic,spell,standing,ranger,detection,3,,24,1
+detect poison,spell,standing,ranger,detection,3,,8,1
+farsight,spell,standing,ranger,detection,3,,15,1
+identify,spell,standing,ranger,detection,3,,46,1
+know alignment,spell,fighting,ranger,detection,3,,36,1
+locate object,spell,standing,ranger,detection,3,,38,1
+detect evil,spell,standing,druid,detection,6,,102,1
+detect good,spell,standing,druid,detection,6,,102,1
+detect hidden,spell,standing,druid,detection,6,,26,1
+detect invis,spell,standing,druid,detection,6,,25,1
+detect magic,spell,standing,druid,detection,6,,21,1
+detect poison,spell,standing,druid,detection,6,,11,1
+farsight,spell,standing,druid,detection,6,,9,1
+identify,spell,standing,druid,detection,6,,42,1
+know alignment,spell,fighting,druid,detection,6,,27,1
+locate object,spell,standing,druid,detection,6,,35,1
+detect evil,spell,standing,vampire,detection,4,,17,1
+detect good,spell,standing,vampire,detection,4,,17,1
+detect hidden,spell,standing,vampire,detection,4,,18,1
+detect invis,spell,standing,vampire,detection,4,,4,1
+detect magic,spell,standing,vampire,detection,4,,3,1
+detect poison,spell,standing,vampire,detection,4,,11,1
+farsight,spell,standing,vampire,detection,4,,6,1
+identify,spell,standing,vampire,detection,4,,28,1
+know alignment,spell,fighting,vampire,detection,4,,33,1
+locate object,spell,standing,vampire,detection,4,,24,1
+detect evil,spell,standing,wizard,detection,3,,12,1
+detect good,spell,standing,wizard,detection,3,,13,1
+detect hidden,spell,standing,wizard,detection,3,,14,1
+detect invis,spell,standing,wizard,detection,3,,15,1
+detect magic,spell,standing,wizard,detection,3,,16,1
+detect poison,spell,standing,wizard,detection,3,,17,1
+farsight,spell,standing,wizard,detection,3,,3,1
+identify,spell,standing,wizard,detection,3,,20,1
+know alignment,spell,fighting,wizard,detection,3,,14,1
+locate object,spell,standing,wizard,detection,3,,7,1
+detect evil,spell,standing,priest,detection,2,,12,1
+detect good,spell,standing,priest,detection,2,,12,1
+detect hidden,spell,standing,priest,detection,2,,12,1
+detect invis,spell,standing,priest,detection,2,,6,1
+detect magic,spell,standing,priest,detection,2,,1,1
+detect poison,spell,standing,priest,detection,2,,4,1
+farsight,spell,standing,priest,detection,2,,7,1
+identify,spell,standing,priest,detection,2,,22,1
+know alignment,spell,fighting,priest,detection,2,,7,1
+locate object,spell,standing,priest,detection,2,,20,1
+detect evil,spell,standing,mercenary,detection,5,,102,2
+detect good,spell,standing,mercenary,detection,5,,102,2
+detect hidden,spell,standing,mercenary,detection,5,,14,2
+detect invis,spell,standing,mercenary,detection,5,,1,2
+detect magic,spell,standing,mercenary,detection,5,,1,2
+detect poison,spell,standing,mercenary,detection,5,,8,2
+farsight,spell,standing,mercenary,detection,5,,103,2
+identify,spell,standing,mercenary,detection,5,,25,2
+know alignment,spell,fighting,mercenary,detection,5,,102,2
+locate object,spell,standing,mercenary,detection,5,,102,2
+detect evil,spell,standing,strider,detection,2,,1,1
+detect good,spell,standing,strider,detection,2,,1,1
+detect hidden,spell,standing,strider,detection,2,,19,1
+detect invis,spell,standing,strider,detection,2,,15,1
+detect magic,spell,standing,strider,detection,2,,14,1
+detect poison,spell,standing,strider,detection,2,,1,1
+farsight,spell,standing,strider,detection,2,,5,1
+identify,spell,standing,strider,detection,2,,36,1
+know alignment,spell,fighting,strider,detection,2,,26,1
+locate object,spell,standing,strider,detection,2,,28,1
+detect evil,spell,standing,sage,detection,5,,85,1
+detect good,spell,standing,sage,detection,5,,102,1
+detect hidden,spell,standing,sage,detection,5,,16,1
+detect invis,spell,standing,sage,detection,5,,15,1
+detect magic,spell,standing,sage,detection,5,,11,1
+detect poison,spell,standing,sage,detection,5,,1,1
+farsight,spell,standing,sage,detection,5,,8,1
+identify,spell,standing,sage,detection,5,,32,1
+know alignment,spell,fighting,sage,detection,5,,17,1
+locate object,spell,standing,sage,detection,5,,25,1
+detect evil,spell,standing,lich,detection,3,,7,1
+detect good,spell,standing,lich,detection,3,,7,1
+detect hidden,spell,standing,lich,detection,3,,8,1
+detect invis,spell,standing,lich,detection,3,,3,1
+detect magic,spell,standing,lich,detection,3,,2,1
+detect poison,spell,standing,lich,detection,3,,1,1
+farsight,spell,standing,lich,detection,3,,5,1
+identify,spell,standing,lich,detection,3,,18,1
+know alignment,spell,fighting,lich,detection,3,,23,1
+locate object,spell,standing,lich,detection,3,,14,1
+acid breath,spell,fighting,mage,draconian,8,,62,1
+fire breath,spell,fighting,mage,draconian,8,,80,1
+frost breath,spell,fighting,mage,draconian,8,,67,1
+gas breath,spell,fighting,mage,draconian,8,,77,1
+lightning breath,spell,fighting,mage,draconian,8,,74,1
+acid breath,spell,fighting,cleric,draconian,4,,103,1
+fire breath,spell,fighting,cleric,draconian,4,,90,1
+frost breath,spell,fighting,cleric,draconian,4,,103,1
+gas breath,spell,fighting,cleric,draconian,4,,103,1
+lightning breath,spell,fighting,cleric,draconian,4,,103,1
+acid breath,spell,fighting,wizard,draconian,7,,52,1
+fire breath,spell,fighting,wizard,draconian,7,,70,1
+frost breath,spell,fighting,wizard,draconian,7,,57,1
+gas breath,spell,fighting,wizard,draconian,7,,67,1
+lightning breath,spell,fighting,wizard,draconian,7,,64,1
+acid breath,spell,fighting,priest,draconian,3,,103,1
+fire breath,spell,fighting,priest,draconian,3,,80,1
+frost breath,spell,fighting,priest,draconian,3,,103,1
+gas breath,spell,fighting,priest,draconian,3,,103,1
+lightning breath,spell,fighting,priest,draconian,3,,103,1
+enchant armor,spell,standing,mage,enchantment,4,,31,2
+enchant weapon,spell,standing,mage,enchantment,4,,32,2
+fireproof,spell,standing,mage,enchantment,4,,25,1
+recharge,spell,standing,mage,enchantment,4,,18,1
+enchant armor,spell,standing,cleric,enchantment,7,,90,2
+enchant weapon,spell,standing,cleric,enchantment,7,,90,2
+fireproof,spell,standing,cleric,enchantment,7,,24,1
+recharge,spell,standing,cleric,enchantment,7,,63,1
+enchant armor,spell,standing,druid,enchantment,3,,102,2
+enchant weapon,spell,standing,druid,enchantment,3,,102,2
+fireproof,spell,standing,druid,enchantment,3,,21,1
+recharge,spell,standing,druid,enchantment,3,,52,1
+enchant armor,spell,standing,wizard,enchantment,3,,21,2
+enchant weapon,spell,standing,wizard,enchantment,3,,22,2
+fireproof,spell,standing,wizard,enchantment,3,,15,1
+recharge,spell,standing,wizard,enchantment,3,,8,1
+enchant armor,spell,standing,priest,enchantment,6,,80,2
+enchant weapon,spell,standing,priest,enchantment,6,,80,2
+fireproof,spell,standing,priest,enchantment,6,,14,1
+recharge,spell,standing,priest,enchantment,6,,53,1
+enchant armor,spell,standing,strider,enchantment,3,,101,4
+enchant weapon,spell,standing,strider,enchantment,3,,101,4
+fireproof,spell,standing,strider,enchantment,3,,102,2
+recharge,spell,standing,strider,enchantment,3,,103,2
+enchant armor,spell,standing,sage,enchantment,3,,100,2
+enchant weapon,spell,standing,sage,enchantment,3,,100,2
+fireproof,spell,standing,sage,enchantment,3,,11,1
+recharge,spell,standing,sage,enchantment,3,,42,1
+giant strength,spell,standing,mage,enhancement,5,,41,1
+haste,spell,fighting,mage,enhancement,5,,42,1
+infravision,spell,standing,mage,enhancement,5,,18,1
+refresh,spell,standing,mage,enhancement,5,,16,1
+giant strength,spell,standing,cleric,enhancement,6,,42,1
+haste,spell,fighting,cleric,enhancement,6,,54,1
+infravision,spell,standing,cleric,enhancement,6,,26,1
+refresh,spell,standing,cleric,enhancement,6,,9,1
+giant strength,spell,standing,ranger,enhancement,4,,37,2
+haste,spell,fighting,ranger,enhancement,4,,60,2
+infravision,spell,standing,ranger,enhancement,4,,102,2
+refresh,spell,standing,ranger,enhancement,4,,18,2
+giant strength,spell,standing,druid,enhancement,4,,31,1
+haste,spell,fighting,druid,enhancement,4,,26,1
+infravision,spell,standing,druid,enhancement,4,,18,1
+refresh,spell,standing,druid,enhancement,4,,10,1
+giant strength,spell,standing,vampire,enhancement,6,,37,2
+haste,spell,fighting,vampire,enhancement,6,,52,1
+infravision,spell,standing,vampire,enhancement,6,,12,2
+refresh,spell,standing,vampire,enhancement,6,,16,2
+giant strength,spell,standing,wizard,enhancement,4,,31,1
+haste,spell,fighting,wizard,enhancement,4,,32,1
+infravision,spell,standing,wizard,enhancement,4,,8,1
+refresh,spell,standing,wizard,enhancement,4,,6,1
+giant strength,spell,standing,priest,enhancement,5,,32,1
+haste,spell,fighting,priest,enhancement,5,,44,1
+infravision,spell,standing,priest,enhancement,5,,16,1
+refresh,spell,standing,priest,enhancement,5,,4,1
+giant strength,spell,standing,strider,enhancement,3,,27,2
+haste,spell,fighting,strider,enhancement,3,,50,2
+infravision,spell,standing,strider,enhancement,3,,102,2
+refresh,spell,standing,strider,enhancement,3,,8,2
+giant strength,spell,standing,sage,enhancement,3,,21,1
+haste,spell,fighting,sage,enhancement,3,,16,1
+infravision,spell,standing,sage,enhancement,3,,8,1
+refresh,spell,standing,sage,enhancement,3,,1,1
+giant strength,spell,standing,lich,enhancement,5,,27,2
+haste,spell,fighting,lich,enhancement,5,,42,1
+infravision,spell,standing,lich,enhancement,5,,2,2
+refresh,spell,standing,lich,enhancement,5,,6,2
+cause critical,spell,fighting,mage,harmful,3,,45,1
+cause light,spell,fighting,mage,harmful,3,,5,1
+cause serious,spell,fighting,mage,harmful,3,,20,1
+harm,spell,fighting,mage,harmful,3,,43,1
+cause critical,spell,fighting,cleric,harmful,4,,45,1
+cause light,spell,fighting,cleric,harmful,4,,2,1
+cause serious,spell,fighting,cleric,harmful,4,,23,1
+harm,spell,fighting,cleric,harmful,4,,46,1
+cause critical,spell,fighting,vampire,harmful,6,,21,1
+cause light,spell,fighting,vampire,harmful,6,,5,1
+cause serious,spell,fighting,vampire,harmful,6,,11,1
+harm,spell,fighting,vampire,harmful,6,,103,1
+cause critical,spell,fighting,wizard,harmful,2,,35,1
+cause light,spell,fighting,wizard,harmful,2,,1,1
+cause serious,spell,fighting,wizard,harmful,2,,10,1
+harm,spell,fighting,wizard,harmful,2,,33,1
+cause critical,spell,fighting,priest,harmful,3,,35,1
+cause light,spell,fighting,priest,harmful,3,,1,1
+cause serious,spell,fighting,priest,harmful,3,,13,1
+harm,spell,fighting,priest,harmful,3,,36,1
+cause critical,spell,fighting,sage,harmful,4,,103,1
+cause light,spell,fighting,sage,harmful,4,,90,1
+cause serious,spell,fighting,sage,harmful,4,,100,1
+harm,spell,fighting,sage,harmful,4,,31,1
+cause critical,spell,fighting,lich,harmful,5,,11,1
+cause light,spell,fighting,lich,harmful,5,,4,1
+cause serious,spell,fighting,lich,harmful,5,,9,1
+harm,spell,fighting,lich,harmful,5,,103,1
+cure critical,spell,fighting,cleric,healing,3,,25,1
+cure light,spell,fighting,cleric,healing,3,,4,1
+cure serious,spell,fighting,cleric,healing,3,,14,1
+heal,spell,fighting,cleric,healing,3,,32,1
+mass healing,spell,standing,cleric,healing,3,,75,2
+cure critical,spell,fighting,ranger,healing,5,,49,2
+cure light,spell,fighting,ranger,healing,5,,3,2
+cure serious,spell,fighting,ranger,healing,5,,34,2
+heal,spell,fighting,ranger,healing,5,,65,2
+mass healing,spell,standing,ranger,healing,5,,85,2
+cure critical,spell,fighting,druid,healing,4,,37,1
+cure light,spell,fighting,druid,healing,4,,8,1
+cure serious,spell,fighting,druid,healing,4,,24,1
+heal,spell,fighting,druid,healing,4,,55,1
+mass healing,spell,standing,druid,healing,4,,85,2
+cure critical,spell,fighting,priest,healing,2,,15,1
+cure light,spell,fighting,priest,healing,2,,3,1
+cure serious,spell,fighting,priest,healing,2,,4,1
+heal,spell,fighting,priest,healing,2,,22,1
+mass healing,spell,standing,priest,healing,2,,65,2
+cure critical,spell,fighting,strider,healing,4,,39,2
+cure light,spell,fighting,strider,healing,4,,1,2
+cure serious,spell,fighting,strider,healing,4,,24,2
+heal,spell,fighting,strider,healing,4,,55,2
+mass healing,spell,standing,strider,healing,4,,75,2
+cure critical,spell,fighting,sage,healing,3,,27,1
+cure light,spell,fighting,sage,healing,3,,1,1
+cure serious,spell,fighting,sage,healing,3,,14,1
+heal,spell,fighting,sage,healing,3,,45,1
+mass healing,spell,standing,sage,healing,3,,75,2
+invisibility,spell,standing,mage,illusion,4,,9,1
+mass invis,spell,standing,mage,illusion,4,,43,1
+ventriloquate,spell,standing,mage,illusion,4,,1,1
+invisibility,spell,standing,cleric,illusion,6,,37,1
+mass invis,spell,standing,cleric,illusion,6,,49,1
+ventriloquate,spell,standing,cleric,illusion,6,,102,1
+invisibility,spell,standing,thief,illusion,7,,17,2
+mass invis,spell,standing,thief,illusion,7,,103,2
+ventriloquate,spell,standing,thief,illusion,7,,2,2
+invisibility,spell,standing,ranger,illusion,7,,12,2
+mass invis,spell,standing,ranger,illusion,7,,55,2
+ventriloquate,spell,standing,ranger,illusion,7,,5,2
+invisibility,spell,standing,vampire,illusion,4,,13,1
+mass invis,spell,standing,vampire,illusion,4,,54,2
+ventriloquate,spell,standing,vampire,illusion,4,,4,1
+invisibility,spell,standing,wizard,illusion,3,,8,1
+mass invis,spell,standing,wizard,illusion,3,,33,1
+ventriloquate,spell,standing,wizard,illusion,3,,1,1
+invisibility,spell,standing,priest,illusion,5,,27,1
+mass invis,spell,standing,priest,illusion,5,,39,1
+ventriloquate,spell,standing,priest,illusion,5,,102,1
+invisibility,spell,standing,mercenary,illusion,6,,7,2
+mass invis,spell,standing,mercenary,illusion,6,,103,2
+ventriloquate,spell,standing,mercenary,illusion,6,,1,2
+invisibility,spell,standing,strider,illusion,6,,2,2
+mass invis,spell,standing,strider,illusion,6,,45,2
+ventriloquate,spell,standing,strider,illusion,6,,1,2
+invisibility,spell,standing,lich,illusion,3,,3,1
+mass invis,spell,standing,lich,illusion,3,,44,2
+ventriloquate,spell,standing,lich,illusion,3,,3,1
+blindness,spell,fighting,mage,maladictions,5,,24,1
+change sex,spell,fighting,mage,maladictions,5,,103,1
+curse,spell,fighting,mage,maladictions,5,,35,1
+energy drain,spell,fighting,mage,maladictions,5,,38,1
+plague,spell,fighting,mage,maladictions,5,,46,1
+poison,spell,fighting,mage,maladictions,5,,33,1
+slow,spell,fighting,mage,maladictions,5,,45,1
+voodoo,spell,standing,mage,maladictions,5,,102,1
+weaken,spell,fighting,mage,maladictions,5,,21,1
+blindness,spell,fighting,cleric,maladictions,5,,15,1
+change sex,spell,fighting,cleric,maladictions,5,,103,1
+curse,spell,fighting,cleric,maladictions,5,,35,1
+energy drain,spell,fighting,cleric,maladictions,5,,44,1
+plague,spell,fighting,cleric,maladictions,5,,34,1
+poison,spell,fighting,cleric,maladictions,5,,24,1
+slow,spell,fighting,cleric,maladictions,5,,40,1
+voodoo,spell,standing,cleric,maladictions,5,,80,1
+weaken,spell,fighting,cleric,maladictions,5,,28,1
+blindness,spell,fighting,ranger,maladictions,6,,65,2
+change sex,spell,fighting,ranger,maladictions,6,,103,2
+curse,spell,fighting,ranger,maladictions,6,,103,2
+energy drain,spell,fighting,ranger,maladictions,6,,103,2
+plague,spell,fighting,ranger,maladictions,6,,59,2
+poison,spell,fighting,ranger,maladictions,6,,49,2
+slow,spell,fighting,ranger,maladictions,6,,60,2
+voodoo,spell,standing,ranger,maladictions,6,,102,1
+weaken,spell,fighting,ranger,maladictions,6,,40,2
+blindness,spell,fighting,druid,maladictions,8,,14,1
+change sex,spell,fighting,druid,maladictions,8,,103,1
+curse,spell,fighting,druid,maladictions,8,,38,1
+energy drain,spell,fighting,druid,maladictions,8,,103,1
+plague,spell,fighting,druid,maladictions,8,,39,1
+poison,spell,fighting,druid,maladictions,8,,27,1
+slow,spell,fighting,druid,maladictions,8,,66,1
+voodoo,spell,standing,druid,maladictions,8,,102,1
+weaken,spell,fighting,druid,maladictions,8,,31,1
+blindness,spell,fighting,vampire,maladictions,5,,34,1
+change sex,spell,fighting,vampire,maladictions,5,,103,1
+curse,spell,fighting,vampire,maladictions,5,,45,1
+energy drain,spell,fighting,vampire,maladictions,5,,10,1
+plague,spell,fighting,vampire,maladictions,5,,65,1
+poison,spell,fighting,vampire,maladictions,5,,22,1
+slow,spell,fighting,vampire,maladictions,5,,51,1
+voodoo,spell,standing,vampire,maladictions,5,,65,1
+weaken,spell,fighting,vampire,maladictions,5,,25,1
+blindness,spell,fighting,wizard,maladictions,4,,14,1
+change sex,spell,fighting,wizard,maladictions,4,,103,1
+curse,spell,fighting,wizard,maladictions,4,,25,1
+energy drain,spell,fighting,wizard,maladictions,4,,28,1
+plague,spell,fighting,wizard,maladictions,4,,36,1
+poison,spell,fighting,wizard,maladictions,4,,23,1
+slow,spell,fighting,wizard,maladictions,4,,35,1
+voodoo,spell,standing,wizard,maladictions,4,,102,1
+weaken,spell,fighting,wizard,maladictions,4,,11,1
+blindness,spell,fighting,priest,maladictions,4,,5,1
+change sex,spell,fighting,priest,maladictions,4,,103,1
+curse,spell,fighting,priest,maladictions,4,,25,1
+energy drain,spell,fighting,priest,maladictions,4,,34,1
+plague,spell,fighting,priest,maladictions,4,,24,1
+poison,spell,fighting,priest,maladictions,4,,14,1
+slow,spell,fighting,priest,maladictions,4,,30,1
+voodoo,spell,standing,priest,maladictions,4,,45,1
+weaken,spell,fighting,priest,maladictions,4,,18,1
+blindness,spell,fighting,strider,maladictions,5,,55,2
+change sex,spell,fighting,strider,maladictions,5,,103,2
+curse,spell,fighting,strider,maladictions,5,,103,2
+energy drain,spell,fighting,strider,maladictions,5,,103,2
+plague,spell,fighting,strider,maladictions,5,,49,2
+poison,spell,fighting,strider,maladictions,5,,39,2
+slow,spell,fighting,strider,maladictions,5,,50,2
+voodoo,spell,standing,strider,maladictions,5,,102,1
+weaken,spell,fighting,strider,maladictions,5,,30,2
+blindness,spell,fighting,sage,maladictions,7,,4,1
+change sex,spell,fighting,sage,maladictions,7,,103,1
+curse,spell,fighting,sage,maladictions,7,,28,1
+energy drain,spell,fighting,sage,maladictions,7,,103,1
+plague,spell,fighting,sage,maladictions,7,,29,1
+poison,spell,fighting,sage,maladictions,7,,17,1
+slow,spell,fighting,sage,maladictions,7,,56,1
+voodoo,spell,standing,sage,maladictions,7,,102,1
+weaken,spell,fighting,sage,maladictions,7,,21,1
+blindness,spell,fighting,lich,maladictions,4,,24,1
+change sex,spell,fighting,lich,maladictions,4,,103,1
+curse,spell,fighting,lich,maladictions,4,,35,1
+energy drain,spell,fighting,lich,maladictions,4,,1,1
+plague,spell,fighting,lich,maladictions,4,,55,1
+poison,spell,fighting,lich,maladictions,4,,12,1
+slow,spell,fighting,lich,maladictions,4,,41,1
+voodoo,spell,standing,lich,maladictions,4,,30,1
+weaken,spell,fighting,lich,maladictions,4,,15,1
+armor,spell,standing,mage,protective,4,,13,1
+cancellation,spell,fighting,mage,protective,4,,51,1
+dispel magic,spell,fighting,mage,protective,4,,48,1
+fireproof,spell,standing,mage,protective,4,,25,1
+protection evil,spell,standing,mage,protective,4,,24,1
+protection good,spell,standing,mage,protective,4,,24,1
+sanctuary,spell,standing,mage,protective,4,,52,1
+shield,spell,standing,mage,protective,4,,40,1
+stone skin,spell,standing,mage,protective,4,,49,1
+armor,spell,standing,cleric,protective,4,,2,1
+cancellation,spell,fighting,cleric,protective,4,,51,1
+dispel magic,spell,fighting,cleric,protective,4,,48,1
+fireproof,spell,standing,cleric,protective,4,,24,1
+protection evil,spell,standing,cleric,protective,4,,18,1
+protection good,spell,standing,cleric,protective,4,,18,1
+sanctuary,spell,standing,cleric,protective,4,,39,1
+shield,spell,standing,cleric,protective,4,,70,1
+stone skin,spell,standing,cleric,protective,4,,70,1
+armor,spell,standing,ranger,protective,7,,102,2
+cancellation,spell,fighting,ranger,protective,7,,102,2
+dispel magic,spell,fighting,ranger,protective,7,,103,2
+fireproof,spell,standing,ranger,protective,7,,102,2
+protection evil,spell,standing,ranger,protective,7,,64,2
+protection good,spell,standing,ranger,protective,7,,64,2
+sanctuary,spell,standing,ranger,protective,7,,98,2
+shield,spell,standing,ranger,protective,7,,88,2
+stone skin,spell,standing,ranger,protective,7,,100,2
+armor,spell,standing,druid,protective,5,,23,1
+cancellation,spell,fighting,druid,protective,5,,46,1
+dispel magic,spell,fighting,druid,protective,5,,36,1
+fireproof,spell,standing,druid,protective,5,,21,1
+protection evil,spell,standing,druid,protective,5,,19,1
+protection good,spell,standing,druid,protective,5,,19,1
+sanctuary,spell,standing,druid,protective,5,,40,1
+shield,spell,standing,druid,protective,5,,80,1
+stone skin,spell,standing,druid,protective,5,,90,1
+armor,spell,standing,vampire,protective,7,,102,2
+cancellation,spell,fighting,vampire,protective,7,,102,2
+dispel magic,spell,fighting,vampire,protective,7,,103,2
+fireproof,spell,standing,vampire,protective,7,,102,2
+protection evil,spell,standing,vampire,protective,7,,66,2
+protection good,spell,standing,vampire,protective,7,,66,2
+sanctuary,spell,standing,vampire,protective,7,,103,2
+shield,spell,standing,vampire,protective,7,,102,2
+stone skin,spell,standing,vampire,protective,7,,102,2
+armor,spell,standing,wizard,protective,3,,3,1
+cancellation,spell,fighting,wizard,protective,3,,41,1
+dispel magic,spell,fighting,wizard,protective,3,,38,1
+fireproof,spell,standing,wizard,protective,3,,15,1
+protection evil,spell,standing,wizard,protective,3,,14,1
+protection good,spell,standing,wizard,protective,3,,14,1
+sanctuary,spell,standing,wizard,protective,3,,42,1
+shield,spell,standing,wizard,protective,3,,30,1
+stone skin,spell,standing,wizard,protective,3,,39,1
+armor,spell,standing,priest,protective,3,,1,1
+cancellation,spell,fighting,priest,protective,3,,41,1
+dispel magic,spell,fighting,priest,protective,3,,38,1
+fireproof,spell,standing,priest,protective,3,,14,1
+protection evil,spell,standing,priest,protective,3,,8,1
+protection good,spell,standing,priest,protective,3,,8,1
+sanctuary,spell,standing,priest,protective,3,,29,1
+shield,spell,standing,priest,protective,3,,60,1
+stone skin,spell,standing,priest,protective,3,,60,1
+armor,spell,standing,strider,protective,6,,102,2
+cancellation,spell,fighting,strider,protective,6,,102,2
+dispel magic,spell,fighting,strider,protective,6,,103,2
+fireproof,spell,standing,strider,protective,6,,102,2
+protection evil,spell,standing,strider,protective,6,,54,2
+protection good,spell,standing,strider,protective,6,,54,2
+sanctuary,spell,standing,strider,protective,6,,57,2
+shield,spell,standing,strider,protective,6,,78,2
+stone skin,spell,standing,strider,protective,6,,90,2
+armor,spell,standing,sage,protective,4,,13,1
+cancellation,spell,fighting,sage,protective,4,,36,1
+dispel magic,spell,fighting,sage,protective,4,,35,1
+fireproof,spell,standing,sage,protective,4,,11,1
+protection evil,spell,standing,sage,protective,4,,9,1
+protection good,spell,standing,sage,protective,4,,9,1
+sanctuary,spell,standing,sage,protective,4,,30,1
+shield,spell,standing,sage,protective,4,,70,1
+stone skin,spell,standing,sage,protective,4,,80,1
+armor,spell,standing,lich,protective,6,,102,2
+cancellation,spell,fighting,lich,protective,6,,102,2
+dispel magic,spell,fighting,lich,protective,6,,103,2
+fireproof,spell,standing,lich,protective,6,,102,2
+protection evil,spell,standing,lich,protective,6,,56,2
+protection good,spell,standing,lich,protective,6,,56,2
+sanctuary,spell,standing,lich,protective,6,,103,2
+shield,spell,standing,lich,protective,6,,102,2
+stone skin,spell,standing,lich,protective,6,,102,2
+fireshield,spell,standing,mage,shielding,8,,50,3
+iceshield,spell,standing,mage,shielding,8,,30,3
+shockshield,spell,standing,mage,shielding,8,,60,3
+fireshield,spell,standing,cleric,shielding,8,,60,3
+iceshield,spell,standing,cleric,shielding,8,,30,3
+shockshield,spell,standing,cleric,shielding,8,,40,3
+fireshield,spell,standing,druid,shielding,8,,55,3
+iceshield,spell,standing,druid,shielding,8,,35,3
+shockshield,spell,standing,druid,shielding,8,,90,3
+fireshield,spell,standing,wizard,shielding,6,,40,3
+iceshield,spell,standing,wizard,shielding,6,,20,3
+shockshield,spell,standing,wizard,shielding,6,,50,3
+fireshield,spell,standing,priest,shielding,7,,50,3
+iceshield,spell,standing,priest,shielding,7,,20,3
+shockshield,spell,standing,priest,shielding,7,,30,3
+fireshield,spell,standing,sage,shielding,7,,45,3
+iceshield,spell,standing,sage,shielding,7,,25,3
+shockshield,spell,standing,sage,shielding,7,,80,3
+fly,spell,standing,mage,transportation,4,,19,1
+gate,spell,fighting,mage,transportation,4,,54,1
+nexus,spell,standing,mage,transportation,4,,79,2
+pass door,spell,standing,mage,transportation,4,,48,1
+portal,spell,standing,mage,transportation,4,,70,2
+summon,spell,standing,mage,transportation,4,,48,1
+teleport,spell,fighting,mage,transportation,4,,24,1
+transport,spell,standing,mage,transportation,4,,25,1
+word of recall,spell,resting,mage,transportation,4,,63,1
+fly,spell,standing,cleric,transportation,4,,36,1
+gate,spell,fighting,cleric,transportation,4,,34,1
+nexus,spell,standing,cleric,transportation,4,,69,2
+pass door,spell,standing,cleric,transportation,4,,63,1
+portal,spell,standing,cleric,transportation,4,,59,2
+summon,spell,standing,cleric,transportation,4,,23,1
+teleport,spell,fighting,cleric,transportation,4,,44,1
+transport,spell,standing,cleric,transportation,4,,46,1
+word of recall,spell,resting,cleric,transportation,4,,56,1
+fly,spell,standing,ranger,transportation,5,,31,2
+gate,spell,fighting,ranger,transportation,5,,42,2
+nexus,spell,standing,ranger,transportation,5,,81,4
+pass door,spell,standing,ranger,transportation,5,,60,2
+portal,spell,standing,ranger,transportation,5,,72,4
+summon,spell,standing,ranger,transportation,5,,33,2
+teleport,spell,fighting,ranger,transportation,5,,59,2
+transport,spell,standing,ranger,transportation,5,,45,2
+word of recall,spell,resting,ranger,transportation,5,,47,2
+fly,spell,standing,druid,transportation,7,,66,1
+gate,spell,fighting,druid,transportation,7,,81,1
+nexus,spell,standing,druid,transportation,7,,102,2
+pass door,spell,standing,druid,transportation,7,,102,1
+portal,spell,standing,druid,transportation,7,,102,2
+summon,spell,standing,druid,transportation,7,,102,1
+teleport,spell,fighting,druid,transportation,7,,102,1
+transport,spell,standing,druid,transportation,7,,53,1
+word of recall,spell,resting,druid,transportation,7,,103,1
+fly,spell,standing,vampire,transportation,4,,33,1
+gate,spell,fighting,vampire,transportation,4,,56,1
+nexus,spell,standing,vampire,transportation,4,,92,4
+pass door,spell,standing,vampire,transportation,4,,42,1
+portal,spell,standing,vampire,transportation,4,,83,4
+summon,spell,standing,vampire,transportation,4,,51,1
+teleport,spell,fighting,vampire,transportation,4,,59,1
+transport,spell,standing,vampire,transportation,4,,51,1
+word of recall,spell,resting,vampire,transportation,4,,73,1
+fly,spell,standing,wizard,transportation,3,,9,1
+gate,spell,fighting,wizard,transportation,3,,44,1
+nexus,spell,standing,wizard,transportation,3,,69,2
+pass door,spell,standing,wizard,transportation,3,,38,1
+portal,spell,standing,wizard,transportation,3,,60,2
+summon,spell,standing,wizard,transportation,3,,38,1
+teleport,spell,fighting,wizard,transportation,3,,14,1
+transport,spell,standing,wizard,transportation,3,,15,1
+word of recall,spell,resting,wizard,transportation,3,,53,1
+fly,spell,standing,priest,transportation,3,,26,1
+gate,spell,fighting,priest,transportation,3,,24,1
+nexus,spell,standing,priest,transportation,3,,59,2
+pass door,spell,standing,priest,transportation,3,,53,1
+portal,spell,standing,priest,transportation,3,,49,2
+summon,spell,standing,priest,transportation,3,,13,1
+teleport,spell,fighting,priest,transportation,3,,34,1
+transport,spell,standing,priest,transportation,3,,36,1
+word of recall,spell,resting,priest,transportation,3,,46,1
+fly,spell,standing,strider,transportation,4,,21,2
+gate,spell,fighting,strider,transportation,4,,32,2
+nexus,spell,standing,strider,transportation,4,,71,4
+pass door,spell,standing,strider,transportation,4,,50,2
+portal,spell,standing,strider,transportation,4,,62,4
+summon,spell,standing,strider,transportation,4,,23,2
+teleport,spell,fighting,strider,transportation,4,,49,2
+transport,spell,standing,strider,transportation,4,,35,2
+word of recall,spell,resting,strider,transportation,4,,37,2
+fly,spell,standing,sage,transportation,6,,56,1
+gate,spell,fighting,sage,transportation,6,,71,1
+nexus,spell,standing,sage,transportation,6,,102,2
+pass door,spell,standing,sage,transportation,6,,102,1
+portal,spell,standing,sage,transportation,6,,102,2
+summon,spell,standing,sage,transportation,6,,102,1
+teleport,spell,fighting,sage,transportation,6,,102,1
+transport,spell,standing,sage,transportation,6,,43,1
+word of recall,spell,resting,sage,transportation,6,,103,1
+fly,spell,standing,lich,transportation,3,,23,1
+gate,spell,fighting,lich,transportation,3,,46,1
+nexus,spell,standing,lich,transportation,3,,82,4
+pass door,spell,standing,lich,transportation,3,,32,1
+portal,spell,standing,lich,transportation,3,,73,4
+summon,spell,standing,lich,transportation,3,,41,1
+teleport,spell,fighting,lich,transportation,3,,49,1
+transport,spell,standing,lich,transportation,3,,41,1
+word of recall,spell,resting,lich,transportation,3,,63,1
+call lightning,spell,fighting,mage,weather,4,,103,1
+control weather,spell,standing,mage,weather,4,,102,1
+faerie fire,spell,fighting,mage,weather,4,,12,1
+faerie fog,spell,standing,mage,weather,4,,28,1
+lightning bolt,spell,fighting,mage,weather,4,,25,1
+call lightning,spell,fighting,cleric,weather,4,,36,1
+control weather,spell,standing,cleric,weather,4,,48,1
+faerie fire,spell,fighting,cleric,weather,4,,5,1
+faerie fog,spell,standing,cleric,weather,4,,41,1
+lightning bolt,spell,fighting,cleric,weather,4,,46,1
+call lightning,spell,fighting,ranger,weather,5,,30,1
+control weather,spell,standing,ranger,weather,5,,32,1
+faerie fire,spell,fighting,ranger,weather,5,,17,1
+faerie fog,spell,standing,ranger,weather,5,,35,1
+lightning bolt,spell,fighting,ranger,weather,5,,40,1
+call lightning,spell,fighting,druid,weather,5,,48,1
+control weather,spell,standing,druid,weather,5,,20,1
+faerie fire,spell,fighting,druid,weather,5,,2,1
+faerie fog,spell,standing,druid,weather,5,,18,1
+lightning bolt,spell,fighting,druid,weather,5,,42,1
+call lightning,spell,fighting,vampire,weather,7,,103,1
+control weather,spell,standing,vampire,weather,7,,102,2
+faerie fire,spell,fighting,vampire,weather,7,,92,2
+faerie fog,spell,standing,vampire,weather,7,,103,2
+lightning bolt,spell,fighting,vampire,weather,7,,91,1
+call lightning,spell,fighting,wizard,weather,3,,92,1
+control weather,spell,standing,wizard,weather,3,,102,1
+faerie fire,spell,fighting,wizard,weather,3,,2,1
+faerie fog,spell,standing,wizard,weather,3,,18,1
+lightning bolt,spell,fighting,wizard,weather,3,,15,1
+call lightning,spell,fighting,priest,weather,3,,26,1
+control weather,spell,standing,priest,weather,3,,38,1
+faerie fire,spell,fighting,priest,weather,3,,4,1
+faerie fog,spell,standing,priest,weather,3,,31,1
+lightning bolt,spell,fighting,priest,weather,3,,36,1
+call lightning,spell,fighting,strider,weather,4,,20,1
+control weather,spell,standing,strider,weather,4,,22,1
+faerie fire,spell,fighting,strider,weather,4,,7,1
+faerie fog,spell,standing,strider,weather,4,,25,1
+lightning bolt,spell,fighting,strider,weather,4,,30,1
+call lightning,spell,fighting,sage,weather,4,,38,1
+control weather,spell,standing,sage,weather,4,,10,1
+faerie fire,spell,fighting,sage,weather,4,,1,1
+faerie fog,spell,standing,sage,weather,4,,8,1
+lightning bolt,spell,fighting,sage,weather,4,,32,1
+call lightning,spell,fighting,lich,weather,6,,103,1
+control weather,spell,standing,lich,weather,6,,102,2
+faerie fire,spell,fighting,lich,weather,6,,82,2
+faerie fog,spell,standing,lich,weather,6,,103,2
+lightning bolt,spell,fighting,lich,weather,6,,81,1
+meditation,skill,sleeping,mage,(none),,,9,5
+second attack,skill,fighting,mage,(none),,,45,7
+shield block,skill,fighting,mage,(none),,,1,6
+fast healing,skill,sleeping,cleric,(none),,,13,5
+kick,skill,fighting,cleric,(none),,,18,4
+lore,skill,resting,cleric,(none),,,15,6
+meditation,skill,sleeping,cleric,(none),,,9,5
+second attack,skill,fighting,cleric,(none),,,36,8
+dirt kicking,skill,fighting,thief,(none),,,4,4
+dual wield,skill,fighting,thief,(none),,,35,3
+envenom,skill,resting,thief,(none),,,15,4
+fourth attack,skill,fighting,thief,(none),,,90,10
+gouge,skill,fighting,thief,(none),,,52,2
+haggle,skill,resting,thief,(none),,,1,3
+hand to hand,skill,fighting,thief,(none),,,22,4
+kick,skill,fighting,thief,(none),,,21,6
+lore,skill,resting,thief,(none),,,9,4
+parry,skill,fighting,thief,(none),,,19,4
+shield block,skill,fighting,thief,(none),,,1,6
+third attack,skill,fighting,thief,(none),,,36,9
+backstab,skill,standing,warrior,(none),,,50,4
+berserk,skill,fighting,warrior,(none),,,27,2
+dirt kicking,skill,fighting,warrior,(none),,,4,4
+dodge,skill,fighting,warrior,(none),,,19,6
+envenom,skill,resting,warrior,(none),,,90,6
+fast healing,skill,sleeping,warrior,(none),,,9,4
+fifth attack,skill,fighting,warrior,(none),,,80,4
+hand to hand,skill,fighting,warrior,(none),,,9,2
+hide,skill,resting,warrior,(none),,,18,6
+kick,skill,fighting,warrior,(none),,,12,3
+sneak,skill,standing,warrior,(none),,,15,6
+stun,skill,fighting,warrior,(none),,,45,3
+trip,skill,fighting,warrior,(none),,,22,8
+backstab,skill,standing,ranger,(none),,,7,4
+disarm,skill,fighting,ranger,(none),,,32,5
+dodge,skill,fighting,ranger,(none),,,10,5
+dual wield,skill,fighting,ranger,(none),,,29,3
+fast healing,skill,sleeping,ranger,(none),,,55,8
+fifth attack,skill,fighting,ranger,(none),,,95,5
+fourth attack,skill,fighting,ranger,(none),,,80,5
+haggle,skill,resting,ranger,(none),,,42,5
+hide,skill,resting,ranger,(none),,,5,5
+lore,skill,resting,ranger,(none),,,5,4
+meditation,skill,sleeping,ranger,(none),,,15,6
+rescue,skill,fighting,ranger,(none),,,13,3
+sneak,skill,standing,ranger,(none),,,2,3
+trip,skill,fighting,ranger,(none),,,25,5
+dirt kicking,skill,fighting,druid,(none),,,9,6
+fast healing,skill,sleeping,druid,(none),,,34,5
+kick,skill,fighting,druid,(none),,,17,6
+meditation,skill,sleeping,druid,(none),,,13,6
+parry,skill,fighting,druid,(none),,,27,5
+circle,skill,fighting,vampire,(none),,,98,5
+dirt kicking,skill,fighting,vampire,(none),,,3,2
+enhanced damage,skill,fighting,vampire,(none),,,33,7
+envenom,skill,resting,vampire,(none),,,9,3
+kick,skill,fighting,vampire,(none),,,15,2
+parry,skill,fighting,vampire,(none),,,17,2
+peek,skill,standing,vampire,(none),,,4,4
+pick lock,skill,standing,vampire,(none),,,37,8
+second attack,skill,fighting,vampire,(none),,,20,2
+third attack,skill,fighting,vampire,(none),,,30,3
+trip,skill,fighting,vampire,(none),,,5,3
+enhanced damage,skill,fighting,wizard,(none),,,100,0
+meditation,skill,sleeping,wizard,(none),,,8,4
+peek,skill,standing,wizard,(none),,,90,6
+second attack,skill,fighting,wizard,(none),,,35,6
+shield block,skill,fighting,wizard,(none),,,1,5
+fast healing,skill,sleeping,priest,(none),,,12,4
+kick,skill,fighting,priest,(none),,,8,3
+lore,skill,resting,priest,(none),,,5,5
+meditation,skill,sleeping,priest,(none),,,1,4
+second attack,skill,fighting,priest,(none),,,26,7
+dirt kicking,skill,fighting,mercenary,(none),,,1,3
+envenom,skill,resting,mercenary,(none),,,5,3
+fourth attack,skill,fighting,mercenary,(none),,,80,9
+gouge,skill,fighting,mercenary,(none),,,24,1
+haggle,skill,resting,mercenary,(none),,,1,2
+hand to hand,skill,fighting,mercenary,(none),,,12,3
+kick,skill,fighting,mercenary,(none),,,11,5
+lore,skill,resting,mercenary,(none),,,1,3
+parry,skill,fighting,mercenary,(none),,,9,3
+shield block,skill,fighting,mercenary,(none),,,1,5
+third attack,skill,fighting,mercenary,(none),,,26,8
+backstab,skill,standing,gladiator,(none),,,40,3
+berserk,skill,fighting,gladiator,(none),,,17,1
+dirt kicking,skill,fighting,gladiator,(none),,,1,3
+dodge,skill,fighting,gladiator,(none),,,9,5
+envenom,skill,resting,gladiator,(none),,,80,5
+fast healing,skill,sleeping,gladiator,(none),,,1,3
+fifth attack,skill,fighting,gladiator,(none),,,70,3
+grip,skill,fighting,gladiator,(none),,,10,1
+hand to hand,skill,fighting,gladiator,(none),,,8,1
+hide,skill,resting,gladiator,(none),,,8,5
+kick,skill,fighting,gladiator,(none),,,2,2
+sneak,skill,standing,gladiator,(none),,,5,5
+stun,skill,fighting,gladiator,(none),,,23,2
+trip,skill,fighting,gladiator,(none),,,12,7
+backstab,skill,standing,strider,(none),,,1,3
+dirt kicking,skill,fighting,strider,(none),,,1,3
+disarm,skill,fighting,strider,(none),,,22,4
+dodge,skill,fighting,strider,(none),,,1,4
+earthquake,spell,fighting,strider,(none),,,26,2
+fast healing,skill,sleeping,strider,(none),,,45,7
+fifth attack,skill,fighting,strider,(none),,,85,4
+fourth attack,skill,fighting,strider,(none),,,70,4
+haggle,skill,resting,strider,(none),,,32,4
+hide,skill,resting,strider,(none),,,1,4
+lore,skill,resting,strider,(none),,,4,3
+meditation,skill,sleeping,strider,(none),,,5,5
+rescue,skill,fighting,strider,(none),,,3,2
+shield block,skill,fighting,strider,(none),,,1,1
+sneak,skill,standing,strider,(none),,,1,2
+trip,skill,fighting,strider,(none),,,15,4
+dirt kicking,skill,fighting,sage,(none),,,8,5
+fast healing,skill,sleeping,sage,(none),,,24,4
+kick,skill,fighting,sage,(none),,,7,5
+meditation,skill,sleeping,sage,(none),,,3,5
+parry,skill,fighting,sage,(none),,,17,4
+circle,skill,fighting,lich,(none),,,85,4
+dirt kicking,skill,fighting,lich,(none),,,2,1
+enhanced damage,skill,fighting,lich,(none),,,32,6
+envenom,skill,resting,lich,(none),,,1,2
+kick,skill,fighting,lich,(none),,,5,1
+meditation,skill,sleeping,lich,(none),,,70,6
+parry,skill,fighting,lich,(none),,,7,1
+peek,skill,standing,lich,(none),,,1,3
+pick lock,skill,standing,lich,(none),,,27,7
+second attack,skill,fighting,lich,(none),,,10,1
+third attack,skill,fighting,lich,(none),,,20,2
+trip,skill,fighting,lich,(none),,,1,2
