@@ -86,7 +86,7 @@ public static class UtilityCommands
         }
 
         Act.Write(context, "You surrender to $N!", ActTarget.ToChar, mob);
-        Act.Write(context.For(mob), "$n surrenders to you!", ActTarget.ToChar);
+        Act.Write(context, "$n surrenders to you!", ActTarget.ToVictim, mob);
         Act.Write(context, "$n tries to surrender to $N!", ActTarget.ToNotVictim, mob);
 
         Fight fight = new(context.World, context.Sink, context.Generator);

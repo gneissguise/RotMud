@@ -105,7 +105,7 @@ public sealed class GhostVisibilityTests
         Run(fixture, peeker, "peek Novice");
 
         Assert.Contains(
-            "peers intently",
+            "Peer peers intently at you.",
             fixture.LastTextFor(target),
             StringComparison.Ordinal);
     }
@@ -119,7 +119,7 @@ public sealed class GhostVisibilityTests
 
         Run(fixture, watcher, "look Target");
 
-        Assert.Contains("looks at you.", fixture.LastTextFor(target), StringComparison.Ordinal);
+        Assert.Contains("Novice looks at you.", fixture.LastTextFor(target), StringComparison.Ordinal);
     }
 
     [Fact]

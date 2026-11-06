@@ -2149,6 +2149,12 @@ its line break, so the first object below it was printed on the same line.
 - A restart can only ever move the schema forward. Rolling back is an explicit verb, so an
   unplanned restart cannot delete a row, and the runbook asks for a backup before a downgrade
   because the baseline's `down.sql` is the one that drops every table.
+- `look <character>` names the character who is looking rather than the one being looked at, so
+  being looked at reads `Novice looks at you.` instead of your own name.
+- `peek <character>` names the peeker the same way, so the target reads `Peer peers intently at
+  you.`
+- `surrender` announces the surrender to the mobile being surrendered to, which now reads
+  `Actor surrenders to you!` instead of telling the mobile it surrendered to itself.
 
 ### Security
 
@@ -5211,3 +5217,13 @@ because that is whose point of view the room line uses. The argument sweep found
 no call that drops a `$N`, `$p`, `$P`, or `$t` token. No code changed; the
 existing announcement tests only match the suffix `looks at you.` and
 `peers intently`, which is why the wrong name passed.
+
+2026-11-06: [Implemented] - Closed Phase 11 by fixing all three act anchoring
+faults. `LookCommand.ShowCharacter`, `AwarenessCommands.Peek`, and
+`UtilityCommands.Surrender` no longer build a context for the second party;
+each keeps the actor's context and passes the other character as the victim
+with `ActTarget.ToVictim`, which is the source's `TO_VICT` shape. Three
+assertions were tightened from a suffix to a full sentence (`Novice looks at
+you.`, `Peer peers intently at you.`, `Actor peers intently at you.`) and
+`Surrender_AnnouncesTheSurrendererToTheMobile` was added, because the old
+suffix matches passed with the wrong name. Suite green at 4157.

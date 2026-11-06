@@ -671,7 +671,7 @@ public static class LookCommand
         if (Visibility.CanSee(victim, looker, context.World)
             && TrustResolver.Resolve(victim) >= looker.GhostLevel)
         {
-            Act.Write(context.For(victim), "$n looks at you.", ActTarget.ToChar);
+            Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim);
             Act.Write(context, "$n looks at $N.", ActTarget.ToNotVictim, victim);
         }
 

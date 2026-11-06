@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Three in Phase 11 (11.1 to 11.3). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.3, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -65,10 +65,9 @@ dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --filter "FullyQualifiedName~
 `CommandTableOrderingTests` pins the 306 source names in order, then the two port rows after them,
 so a row inserted in the wrong place fails before it can change an abbreviation.
 
-What remains is two optional or corrective tracks. Every player-facing row is bound, and the
-MobProg code editor behind the tool family is where the rest of the remaining OLC code lives.
-The second track is the bug ledger in Phase 11, which records defects found after a phase was
-closed rather than reopening the phase that shipped them.
+What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
+editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
+closing ledger for defects found after a phase shipped, and it is empty again.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1228,12 +1227,12 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: NOT STARTED]
+[STATUS: COMPLETE]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
 entry lives here with its own verification. The `look` defect is the player report that opened
-the ledger; the sweep that followed added 11.2 and 11.3, which are the same fault in two other
+the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
 verbs.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
@@ -1242,37 +1241,40 @@ substituting the target's context makes `$n` name the target. The source sends t
 the actor as `$n` and the target as the `TO_VICT` recipient, for example
 `act("$n looks at you.", ch, NULL, victim, TO_VICT)` at `act_info.c:506`.
 
-- [ ] **11.1** The `look` announcement names the target instead of the looker. Files:
+- [x] **11.1** The `look` announcement names the target instead of the looker. Files:
   `src/RotMud.Commands/Verbs/LookCommand.cs`, `tests/RotMud.Tests/GhostVisibilityTests.cs`.
   Namespace: `RotMud.Commands.Verbs`. Symptom: Fuzz is looked at and reads
   `Fuzz looks at you.`, when the line should carry the looker's name. Cause:
   `Act.Write(context.For(victim), "$n looks at you.", ActTarget.ToChar)` in `ShowCharacter`
-  (`LookCommand.cs:674`) makes `$n` resolve to the victim. Ground truth: `act_info.c:503-507`.
-  Fix shape: `Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim)`, which keeps
-  the literal `you` and leaves `$n` on the looker; the `$n looks at $N.` line beside it is
-  already correct. Verify: assert that the looker's name precedes `looks at you.` in the
-  target's output. `Look_AnnouncesTheLookToTheTarget` only matches the suffix today, so it
-  passes with the wrong name. Depends: nothing.
+  (`LookCommand.cs:674`) made `$n` resolve to the victim. Ground truth: `act_info.c:503-507`.
+  Fix: `Act.Write(context, "$n looks at you.", ActTarget.ToVictim, victim)`, which keeps the
+  literal `you` and leaves `$n` on the looker; the `$n looks at $N.` line beside it was already
+  correct. Verify: `Look_AnnouncesTheLookToTheTarget` now asserts `Novice looks at you.` rather
+  than the bare suffix, so the wrong name fails. Depends: nothing.
 
-- [ ] **11.2** The `peek` announcement has the same fault. Files:
-  `src/RotMud.Commands/Verbs/AwarenessCommands.cs`, `tests/RotMud.Tests/GhostVisibilityTests.cs`.
-  Namespace: `RotMud.Commands.Verbs`. Symptom: a peeked character reads their own name
-  followed by `peers intently at you.` Cause: the `Act.Write` call at
-  `AwarenessCommands.cs:82` passes `context.For(victim)` with a `$n` sentence and
-  `ActTarget.ToChar`, which is the same substitution as 11.1. Ground truth:
-  `act_info.c:672-673`. Fix shape: swap the substituted context for the
-  actor's context and target with `ActTarget.ToVictim`. Verify: assert the peeker's name in the
-  target's line; `Peek_AnnouncesAnOrdinaryPeekerToTheTarget` only matches `peers intently`.
-  Depends: nothing.
+- [x] **11.2** The `peek` announcement has the same fault. Files:
+  `src/RotMud.Commands/Verbs/AwarenessCommands.cs`, `tests/RotMud.Tests/GhostVisibilityTests.cs`,
+  `tests/RotMud.Tests/PlayerUtilityCommandTests.cs`. Namespace: `RotMud.Commands.Verbs`.
+  Symptom: a peeked character read their own name followed by `peers intently at you.` Cause:
+  the `Act.Write` call at `AwarenessCommands.cs:82` passed `context.For(victim)` with a `$n`
+  sentence and `ActTarget.ToChar`, the same substitution as 11.1. Ground truth:
+  `act_info.c:672-673`. Fix: the actor's context with `ActTarget.ToVictim`. Verify:
+  `Peek_AnnouncesAnOrdinaryPeekerToTheTarget` now asserts `Peer peers intently at you.`, and
+  `Peek_IsNoticedByThePersonPeekedAt` asserts `Actor peers intently at you.`. Depends: nothing.
 
-- [ ] **11.3** `surrender` tells the wrong character. Files:
+- [x] **11.3** `surrender` told the wrong character. Files:
   `src/RotMud.Commands/Verbs/UtilityCommands.cs`, `tests/RotMud.Tests/PlayerUtilityCommandTests.cs`.
-  Namespace: `RotMud.Commands.Verbs`. Symptom: the mobile being surrendered to reads
-  `Mob surrenders to you!` about itself, and the player's surrender is never announced to that
+  Namespace: `RotMud.Commands.Verbs`. Symptom: the mobile being surrendered to read
+  `Mob surrenders to you!` about itself, and the player's surrender was never announced to that
   mobile. Cause: `Act.Write(context.For(mob), "$n surrenders to you!", ActTarget.ToChar)` at
-  `UtilityCommands.cs:89`. Ground truth: `fight.c:4913-4915`. Fix shape: write from the player's
-  context to the mobile with `ActTarget.ToVictim`. Verify: assert the surrendering player's name
-  in the mobile's line. Depends: nothing.
+  `UtilityCommands.cs:89`. Ground truth: `fight.c:4913-4915`. Fix: write from the player's
+  context to the mobile with `ActTarget.ToVictim`. Verify:
+  `Surrender_AnnouncesTheSurrendererToTheMobile` asserts `Actor surrenders to you!` in the
+  mobile's output. Depends: nothing.
+
+All three changed together, and the full suite is green at 4157 (one new case). The sweep that
+filled the ledger checked every `Act.Write` and `Act.WriteToRoom` call site against the C and
+found no other faulty anchor, and no call that drops a `$N`, `$p`, `$P`, or `$t` argument.
 
 ## Cross-Phase Dependencies
 

@@ -86,7 +86,7 @@ public class PlayerUtilityCommandTests
 
         f.Run("peek bob");
 
-        Assert.Contains("peers intently at you", f.Sink.TextFor(bob), StringComparison.Ordinal);
+        Assert.Contains("Actor peers intently at you.", f.Sink.TextFor(bob), StringComparison.Ordinal);
     }
 
     // ----------------------------------------------------------------- track
@@ -455,6 +455,24 @@ public class PlayerUtilityCommandTests
         Assert.Contains("You surrender to", text, StringComparison.Ordinal);
         Assert.DoesNotContain("cowardly act", text, StringComparison.Ordinal);
         Assert.Equal(100, f.Actor.Vitals.Hit);
+    }
+
+    [Fact]
+    public void Surrender_AnnouncesTheSurrendererToTheMobile()
+    {
+        Fixture f = Setup();
+        Character guard = CommandFixtures.CreateMobile(f.World, "guard", "the guard", f.Here);
+        Fight fight = new(f.World, f.Sink, new ScriptedRandom(19));
+
+        guard.Vitals.MaxHit = 100;
+        guard.Vitals.Hit = 100;
+        f.Actor.Vitals.MaxHit = 100;
+        f.Actor.Vitals.Hit = 100;
+        fight.SetFighting(f.Actor, guard);
+
+        f.Run("surrender");
+
+        Assert.Contains("Actor surrenders to you!", f.Sink.TextFor(guard), StringComparison.Ordinal);
     }
 
     // ----------------------------------------------------------------- second
