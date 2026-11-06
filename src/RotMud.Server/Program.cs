@@ -316,6 +316,7 @@ static MudWorld BuildWorld(
         AreasDirectory = Resolve(options.AreasDirectory, root),
         AreasListPath = Resolve(options.AreasListPath, root),
         LicensingHelpPath = Resolve(options.LicensingHelpPath, root),
+        ExtraHelpPath = string.IsNullOrEmpty(options.ExtraHelpPath) ? null : Resolve(options.ExtraHelpPath, root),
         BoardsDirectory = Resolve(options.BoardsDirectory, root),
     };
 

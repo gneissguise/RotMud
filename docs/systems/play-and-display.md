@@ -139,3 +139,5 @@ band, which shares a line with the alignment number from level ten.
 - [ANSI and prompt](../reference/ansi-and-prompt.md): the tokens behind the colour section.
 - [Communication](communication.md): the channel loop that honours `forget`.
 - [Staff tools](../operations/staff-tools.md): the pager and the log that carry these lines.
+- [The game help manual](../game/README.md): the text `help` pages out, which is what the pager
+  in this file is usually carrying.

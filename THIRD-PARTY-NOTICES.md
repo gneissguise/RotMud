@@ -39,10 +39,12 @@ with a distribution that omits the reference tree.
 | Do not name the game ROM or Rivers of Mud | ROM | The game is named RotMud and describes itself as a port of RoT 1.4. |
 | Game must stay reachable from the internet | RoT | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. |
 | Notify the DikuMud creators and the ROM author before opening the game | Diku, ROM | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. Cannot be automated. |
+| Help text from the reference tree that the boot never loaded | RoT | `content/game-help.are` copies four records: three clan pages from `ROT1_4Src/area/helpclan.are` and the surrender page from `ROT1_4Src/doc/surrender.hlp`. The wording is unmodified; the only change is the tilde and section terminators those two files are missing. |
 
 The C# port adds no restriction of its own. Do not stub out `credits`, do not
 edit the `diku`, `merc`, `rom`, or `rot` help entries, and do not trim the
-banner credits even when rebranding the game.
+banner credits even when rebranding the game. The `story` help entry in
+`content/game-help.are` is the port's own text, not upstream material.
 
 ## DikuMud license (`license.doc`)
 

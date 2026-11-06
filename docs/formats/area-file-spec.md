@@ -351,7 +351,9 @@ and `hpcnt`, and a minimum amount for `bribe`.
 ### `#HELPS`
 
 `#HELPS` records are `<level> <keyword~> <text~>`. The section ends when the
-keyword string begins with `$`; the text is not read for that record.
+keyword string begins with `$`; the text is not read for that record. The 352
+records the shipped files produce are reproduced, page by page, in
+[the game help manual](../game/README.md).
 
 ### `#SHOPS`
 

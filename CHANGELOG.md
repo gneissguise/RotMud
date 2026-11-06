@@ -16,6 +16,17 @@ date and nothing moves.
 
 ### Added
 
+- The entire in-game help is readable as Markdown under `docs/game`, sorted by audience: player
+  verbs, the four spell pages, character creation, the rules, the licences, and the staff tooling.
+  352 records become 28 topic pages plus a keyword index, generated from the same files the boot
+  reads by `tools/generate_help_docs.py`, and `HelpManualTests` asserts that every record appears
+  once and that its wording survives the round trip. Colour codes are stripped and tabs expanded,
+  both disclosed on the pages.
+- Five help topics that used to answer `No help on that word.` now answer: `story`, `surrender`,
+  and the `Predators`, `Darkness`, and `Justice` clan pages. They live in `content/game-help.are`
+  because the upstream files that hold them cannot be loaded as they sit (one has no section
+  terminator, the other is missing a tilde), and `RotMud:ExtraHelpPath` appends them after the
+  corpus so they can never shadow a topic the corpus already owns.
 - Immortals can `remort <class>` to change class in place without losing level or experience.
   The new class's base and default groups are added with `SkillGrants.Add`, so existing skills
   keep their percentages and the character ends up with the union of both classes. The class
@@ -5096,3 +5107,26 @@ character the cursor has already advanced past, so `_pos - 1` is that character 
 path as well, and the new lexer case pins the behaviour instead of a fix that was never needed.
 SCR-02 keeps its trade, recorded on the audit page: one compilation per MobProg record is what
 per-program failure attribution costs.
+
+2026-11-05: [Implemented] - Phase 10, the game help manual, plus the five help records the server
+never loaded. `tools/generate_help_docs.py` parses `area.lst` and every `#HELPS` section with the
+`AreaLoader` rules, then `content/licensing.are`, then `content/game-help.are`, and writes 28
+topic pages under `docs/game` plus a keyword index and a page map that refuses to run unless every
+record is claimed exactly once. The renderer strips ROT brace colour tokens, expands tabs to eight
+columns, drops the leading-period guard the way `do_help` does, and escapes the leading characters
+Markdown would read as structure; `--check` exits non-zero when a page on disk has drifted.
+`HelpManualTests` loads the same data through `AreaCorpusLoader` and `AreaLoader` and asserts that
+every record appears exactly once (keyed on level plus keyword tokens, which is what separates the
+two `steal` records and the two `rot` ones), that each body keeps the source word sequence once
+the transforms are undone, that each entry cites a real help file, and that the index has one row
+per record. Two upstream files could not be loaded as they sit and neither may be edited:
+`doc/surrender.hlp` has no `$` help terminator, and `helpclan.are`'s third record is missing the
+tilde after `-1 Justice Just ice`, so `LoadHelps` would take the body as the keyword and the next
+`#` as a level. `content/game-help.are` therefore carries `surrender`, those three clan pages, and
+a new `story` page (`summary` has always advertised that topic and no record existed), and
+`RotMud:ExtraHelpPath` appends it after the corpus in `WorldBoot.Run`, so an extra keyword can
+never shadow a corpus one. `story`, `surrender`, `predators`, `darkness`, and `justice` now answer
+instead of reporting that no help exists. The baseline moves from 347 help entries to 352, the
+boot gains a line when the extra file loads, and the manual is wired into the docs index, the
+documentation rules (generated pages are edited in the script, not the page), the test inventory,
+the area file specification, and the third-party notices. Nine new tests, suite 4156.

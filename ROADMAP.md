@@ -1159,6 +1159,71 @@ existing test coverage. These milestones are the fix order; the audit page is th
   the pushback path too, and `ReadWordSpan_ResumesAtTheCharacterItPushedBack` pins the behaviour
   rather than a fix that was never needed.
 
+## Phase 10: Game Help Manual
+
+[STATUS: COMPLETE]
+
+The in-game help is content rather than code: 352 records spread across four corpus files, the
+licence overlay, and one port-owned file. This phase makes all of it readable as Markdown under
+`docs/game`, proves mechanically that nothing was lost or reworded, and closes the five records the
+server never loaded.
+
+Two files could not simply be pointed at. `ROT1_4Src/doc/surrender.hlp` holds one well-formed
+record but no `$` help terminator, and `ROT1_4Src/area/helpclan.are`'s third record is missing the
+tilde after `-1 Justice Just ice`, so `LoadHelps` would swallow the body into the keyword and then
+read the `#` of the next section as a level. `ROT1_4Src/` is read-only, so the five records live in
+a port-owned copy instead, appended after the corpus so they can never shadow a corpus topic.
+
+- [x] **10.1** The extra help file and the loader path. Files: `content/game-help.are` (new),
+  `src/RotMud.Server/Configuration/ServerOptions.cs`, `Boot/WorldBoot.cs` (`WorldBootOptions`,
+  `ReadExtraHelp`, the append order), `Program.cs` (`BuildWorld`), `appsettings.json`,
+  `tests/RotMud.Tests/ExtraHelpTests.cs` (new). Namespace: `RotMud.Server.Configuration`,
+  `RotMud.Server.Boot`. `RotMud:ExtraHelpPath` defaults to `content/game-help.are`; an empty value
+  disables it and a missing file warns and boots. The file holds `story` (port-authored: `summary`
+  has always advertised the topic and no record exists), `surrender` (copied from
+  `doc/surrender.hlp`, terminators added), and the three clan pages from `helpclan.are` with the
+  Justice tilde restored. The boot line is `Boot phase 1 read 5 extra help entries from ...`, and
+  the world count moves from 347 to 352. Verify: `ExtraHelpTests` (5 cases) plus a live boot.
+  Depends: 2.55, 6.1.
+
+- [x] **10.2** The generator and the 28 topic pages. Files: `tools/generate_help_docs.py` (new),
+  `docs/game/**` (29 files). Namespace: n/a. The script parses `area.lst` and every `#HELPS`
+  section with the `AreaLoader` rules (level line, tilde keyword, tilde text, `$` terminator, and
+  the one record whose keyword list wraps at `help.are:1635`), then the licence overlay, then the
+  extra file, and asserts that its page map claims every record exactly once. Rendering strips ROT
+  brace colour tokens, expands tabs to eight columns, drops the leading-period guard the way
+  `do_help` does, and escapes the leading characters Markdown would read as structure. `--check`
+  exits non-zero when a page on disk differs. Verify: `--check` clean twice in a row.
+  Depends: 10.1.
+
+- [x] **10.3** The fidelity test. Files: `tests/RotMud.Tests/HelpManualTests.cs` (new).
+  Namespace: `RotMud.Tests`. Loads the help data the way `WorldBoot` does and asserts that every
+  record appears exactly once (keyed on level plus keyword tokens, which is what separates the two
+  `steal` records and the two `rot` ones), that every reproduced body keeps the source word
+  sequence once the colour strip and the escapes are undone, that every entry cites a real help
+  file, and that the keyword index has one row per record and links to pages that exist. Verify:
+  4 cases green, and they failed correctly on all three faults they were written to catch (a
+  stripped `{0`, a mis-pathed related link, an unclaimed record).
+  Depends: 10.2.
+
+- [x] **10.4** The hand-written pages and the wiring. Files: `docs/game/README.md`,
+  `docs/game/appendix/sources.md`, `docs/README.md`, `docs/development/documentation.md`,
+  `docs/development/test-inventory.md`, `docs/reference/commands.md`,
+  `docs/formats/area-file-spec.md`, `docs/systems/play-and-display.md`. Namespace: n/a.
+  `README.md` carries the trust bands (166 at -1, 138 at 0, 1 at 101, 47 at 102 to 110), the
+  lookup rules, and the two disclosed transforms; `sources.md` records which file each record comes
+  from, the repaired terminator, the shadowed duplicates, and what stays unreachable. The index
+  gains a `## Game manual` section with all 31 pages, a reading path, and a source-map row.
+  Verify: `DocumentationTests` (226 cases) green.
+  Depends: 10.2.
+
+- [x] **10.5** The baseline and the record. Files: `docs/quickstart.md`, `THIRD-PARTY-NOTICES.md`,
+  `ROADMAP.md`, `CHANGELOG.md`. Namespace: n/a. The quickstart boot transcript now shows the extra
+  help line and 352 entries; the notices table gains a row for the four upstream records the port
+  copies; the older 347 figures in `CHANGELOG.md` stay as written, because history is not rewritten.
+  Verify: full suite at 4156, and a live boot.
+  Depends: 10.1, 10.4.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -1169,6 +1234,7 @@ existing test coverage. These milestones are the fix order; the audit page is th
 - Phase 6 depends on Phase 2 (character graph to serialize); independent of Phases 3-5 and 7-8.
 - Phase 7 depends on Phase 2 (EnqueueAction) and Phase 4 (eval command).
 - Phase 8 depends on Phase 3 (WebSocket) and Phase 4 (ANSI output); independent of Phases 5-7.
+- Phase 10 depends on Phase 2 (the help corpus and `HelpCommand`) and Phase 6 (the boot). It adds no gameplay behaviour beyond five help topics that were previously unreachable.
 
 Parallel opportunities: Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) vs IO-side (1.1, 1.5); Phase 6 crypto/serialization parallel to Phases 3-5; Phase 8 front-end parallel to Phases 5-7.
 

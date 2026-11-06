@@ -671,6 +671,28 @@ prompt is the only thing on the line. The settings rows add cases to `Preference
 exchange to the sink and being silent for a mobile) and to `StaffRecordCommandTests` (`wedpost` in
 both directions, the syntax line, an absent name, and that the flag is not persisted).
 
+## The game help manual
+
+`HelpManualTests` is the gate on `docs/game`, and it is the one class in the
+suite whose subject is a set of Markdown files. It loads the help data the way
+`WorldBoot` does, corpus in listing order then the licence overlay then
+`content/game-help.are`, and then reads every `###` section out of the manual.
+Four cases: every record appears exactly once (pinned by level plus keyword
+list, which is what separates the two `steal` records and the two `rot`
+records), every reproduced body keeps the source's word sequence after the
+colour-strip and escape transforms are undone, every entry cites a real help
+file, and the keyword index has one row per record and links to pages that
+exist. It catches the failure the generator cannot catch itself, which is a page
+edited by hand after it was generated.
+
+`ExtraHelpTests` covers the five records the corpus does not list. It asserts
+the shipped file parses to five topics at the right levels, that the `justice`
+record kept its keyword line and its body (the upstream copy is missing the
+tilde, so a regression here reads the next section header as a number), that a
+boot appends the five so `help story`, `help surrender`, `help justice`,
+`help predators`, and `help darkness` all answer, that a corpus keyword still
+beats an extra one, and that a missing extra file boots anyway.
+
 ## Related
 
 - [Testing](testing.md): how to run the suite, the layer table, the determinism

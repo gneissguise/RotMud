@@ -21,6 +21,12 @@ public sealed class WorldBootOptions
     /// <summary>Path of the licence help file that supplies the merc, rom, and rot entries.</summary>
     public required string LicensingHelpPath { get; init; }
 
+    /// <summary>
+    /// Path of the help file carrying entries the corpus does not list, or null to skip it. It is
+    /// optional so a test that only cares about the corpus does not have to name a file.
+    /// </summary>
+    public string? ExtraHelpPath { get; init; }
+
     /// <summary>Directory legacy board and roster files are imported from, once.</summary>
     public required string BoardsDirectory { get; init; }
 }
@@ -99,7 +105,16 @@ public static class WorldBoot
         // Phase one: the immutable corpus and everything that ships beside it.
         IReadOnlyList<AreaFile> corpus = ReadCorpus(options, loggers);
         IReadOnlyList<HelpData> licensing = ReadLicensing(options.LicensingHelpPath, loggers);
+        IReadOnlyList<HelpData> extra = ReadExtraHelp(options.ExtraHelpPath, loggers);
         SongBook songs = ReadSongs(options.AreasDirectory, loggers);
+
+        if (extra.Count > 0)
+        {
+            log.LogInformation(
+                "Boot phase 1 read {Helps} extra help entries from {Path}.",
+                extra.Count,
+                options.ExtraHelpPath);
+        }
 
         log.LogInformation(
             "Boot phase 1 read {Areas} area files, {Helps} licence help entries, and {Songs} songs from {Path}.",
@@ -125,7 +140,15 @@ public static class WorldBoot
         world.BootTime = TimeProvider.System.GetLocalNow();
         world.Songs = songs;
 
+        // Help lookup is first match wins over this list, so the order is the priority order: the
+        // corpus owns every topic it defines, the licence file is required regardless, and the
+        // extra file is last so it can only fill gaps.
         foreach (HelpData help in licensing)
+        {
+            world.AddHelp(help);
+        }
+
+        foreach (HelpData help in extra)
         {
             world.AddHelp(help);
         }
@@ -201,6 +224,29 @@ public static class WorldBoot
         {
             loggers.CreateLogger("RotMud.IO.Area").LogWarning(
                 "Licence help file {Path} is missing; the merc, rom, and rot help entries required by the licence will not be available.",
+                path);
+
+            return [];
+        }
+
+        return AreaLoader.Load(path).Helps;
+    }
+
+    /// <summary>Reads the help entries the corpus does not list.</summary>
+    /// <param name="path">Path of the extra help file, or null.</param>
+    /// <param name="loggers">Logger factory.</param>
+    /// <returns>The help entries, empty when no file is configured or it is missing.</returns>
+    private static IReadOnlyList<HelpData> ReadExtraHelp(string? path, ILoggerFactory loggers)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return [];
+        }
+
+        if (!File.Exists(path))
+        {
+            loggers.CreateLogger("RotMud.IO.Area").LogWarning(
+                "Extra help file {Path} is missing; the story and surrender topics and the three clan pages will answer 'No help on that word.'",
                 path);
 
             return [];

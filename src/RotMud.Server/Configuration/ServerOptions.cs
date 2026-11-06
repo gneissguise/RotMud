@@ -23,6 +23,18 @@ public sealed class ServerOptions
     public string LicensingHelpPath { get; set; } = "content/licensing.are";
 
     /// <summary>
+    /// Path of the help file that carries entries the corpus does not list. Read once, in boot
+    /// phase one, and appended after the corpus and the licence file, so it can never shadow a
+    /// help topic the corpus already owns. Relative paths resolve against the repository root.
+    /// </summary>
+    /// <remarks>
+    /// The shipped file holds the <c>story</c> and <c>surrender</c> topics and the three clan
+    /// pages from <c>ROT1_4Src/area/helpclan.are</c>, which is not listed in <c>area.lst</c>.
+    /// An empty value disables the load.
+    /// </remarks>
+    public string ExtraHelpPath { get; set; } = "content/game-help.are";
+
+    /// <summary>
     /// Origins allowed to open <c>/ws</c>, bound from <c>RotMud:Web:AllowedOrigins</c>.
     /// An empty list allows same-origin only. Behind a TLS proxy, list the public
     /// origin explicitly.

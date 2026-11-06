@@ -293,3 +293,5 @@ keyword in the list starts with that word. Do not test the reverse.
 
 - [ANSI and prompt](ansi-and-prompt.md)
 - [Engine mechanics](../systems/engine-mechanics.md)
+- [The game help manual](../game/README.md): the text behind the `help` and `?`
+  rows, reproduced by keyword.

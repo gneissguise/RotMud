@@ -31,6 +31,7 @@ phase is implemented.
 | Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
 | Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md) |
+| Read the game's own help | [Game help manual](game/README.md), [keyword index](game/appendix/topic-index.md) |
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
@@ -101,6 +102,74 @@ fight, a shop, and a live C# session.
 - [ANSI and prompt](reference/ansi-and-prompt.md): brace tokens, SGR mappings,
   channel overrides, and prompt expansion.
 
+## Game manual
+
+The text the server prints for `help`, sorted by audience. Every page is
+reproduced from the loaded help data by `tools/generate_help_docs.py`, and
+`HelpManualTests` asserts that all 352 records appear once, word for word.
+
+- [The game help manual](game/README.md): what the pages are, the trust bands,
+  how `help` resolves a topic, and how to regenerate the set.
+- [Session and account](game/player/session.md): password, title, description,
+  quit, delete, reroll, AFK, and deaf.
+- [Preferences](game/player/preferences.md): prompt, colour, brief, autos,
+  aliases, and the flag setting.
+- [Information and status](game/player/information.md): score, who, where,
+  time, tick, affects, the map, and the story page.
+- [Communication](game/player/communication.md): say, tell, reply, the channels,
+  emotes, boards, and reports.
+- [Movement and position](game/player/movement.md): walking, exits, rest,
+  follow, order, recall, and gates.
+- [Objects and equipment](game/player/objects.md): get, drop, wear, containers,
+  food, and the four item-casting verbs.
+- [Combat](game/player/combat.md): damage, death, consider, flee, steal, and
+  surrender.
+- [Money and shops](game/player/economy.md): the three coin tiers, the shop
+  verbs, donate, split, and the healer.
+- [Progression and training](game/player/progression.md): experience, practice,
+  train, quest, gain, outfit, restring, and the skill list.
+- [Clans](game/player/clans.md): the clan and member verbs plus the twelve clan
+  pages that ship with the source.
+- [Spells: protection and detection](game/player/spells-buffs.md): the spells
+  that add a flag or a modifier.
+- [Spells: healing and creation](game/player/spells-healing.md): the cure
+  ladder, the food and water spells, and remove curse.
+- [Spells: harm](game/player/spells-damage.md): the damage spells, the
+  conditions a caster can inflict, and the five breath weapons.
+- [Spells: movement and utility](game/player/spells-utility.md): `cast` itself,
+  the travel spells, and the permanent enchantments.
+- [Races](game/creation/races.md): the nineteen playable races and the race
+  rules page.
+- [Classes](game/creation/classes.md): the fourteen classes and the basic
+  skills every character starts with.
+- [Skill groups](game/creation/groups.md): the eighteen groups and the creation
+  menu.
+- [Combat skills](game/creation/skills-combat.md): the weapon and defence
+  skills, including the four extra attacks.
+- [Spell skills](game/creation/skills-magic.md): the class skills that behave
+  like spells without being in a spell group.
+- [General skills](game/creation/skills-utility.md): the skills that read,
+  repair, steal, hide, or make a character learn faster.
+- [Player rules](game/policy/player-rules.md): the rules, the clan rules, and
+  the player-killing policy.
+- [Staff rules](game/policy/staff-rules.md): the commandments, the duty ladder,
+  wiznet, and wizhelp.
+- [Login notices](game/policy/notices.md): the two message-of-the-day pages and
+  the greeting block.
+- [Licences and credits](game/legal/credits.md): the DikuMud, Merc, ROM, and RoT
+  notices, reproduced word for word.
+- [Staff channels](game/staff/channels.md): echo, smote, and immtalk.
+- [Staff moderation](game/staff/moderation.md): the punishment ladder, the
+  silence flags, body switching, and snooping.
+- [Staff world control](game/staff/world.md): travel, load, set, string, clone,
+  the dumps, and the two verbs that stop the process.
+- [OLC help](game/staff/olc.md): the editors, the dice fields, and the
+  per-item-type value vocabulary.
+- [Keyword index](game/appendix/topic-index.md): every keyword in lookup order,
+  with the page that reproduces it.
+- [Help sources](game/appendix/sources.md): which file each record comes from,
+  what the generator changed, and what is still unreachable.
+
 ## Scripting
 
 - [MobProgs and the Roslyn pipeline](scripting/mobprogs-and-roslyn.md): legacy
@@ -167,6 +236,7 @@ fight, a shop, and a live C# session.
 | `db.c`, `db2.c` | [Area file specification](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md) |
 | `comm.c` | [Topology](architecture/overview.md), [ANSI and prompt](reference/ansi-and-prompt.md), [WebSocket protocol](protocol/websocket.md) |
 | `interp.c` | [Command dispatch](reference/commands.md) |
+| `help.are`, `group.are`, `rot.are`, `olc.hlp` | [Game help manual](game/README.md), [help sources](game/appendix/sources.md) |
 | `fight.c`, `update.c` | [Combat](systems/combat.md), [vitals and position](systems/vitals-and-position.md), [engine mechanics](systems/engine-mechanics.md) |
 | `mob_prog.c`, `tables.c` | [MobProgs](scripting/mobprogs-and-roslyn.md) |
 | `olc.c`, `olc_act.c`, `olc_save.c` | [OLC editors](scripting/olc.md) |
