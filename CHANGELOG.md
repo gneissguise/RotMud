@@ -1332,6 +1332,12 @@ notice, or tagged by anyone below their level.
   their raw sum, affects, weight, cost, and source area. Both tables now share
   `tools/area_items.py`, so the record reader, the clan rewrite, and the affect
   names live in one place instead of in each generator.
+- `docs/items/consumables.csv`, every item the consume verbs accept: the 278
+  food, drink, fountain, potion, pill, and scroll prototypes in the booted
+  corpus, with a type-specific stats column, affects, weight, cost, and source
+  area. `tools/generate_consumable_table.py` writes it and its `--check` mode
+  catches drift; spell names resolve through `AreaLookups.Skills` and drink
+  liquids through the liquid table, the way the loader does.
 
 ### Changed
 
@@ -5168,3 +5174,17 @@ mismatches on vnum, the four armor classes, level, weight, cost, wear vector, an
 rendered affects. That comparison caught one name table error: resistance and
 vulnerability print blunt, piercing, and slashing, not bash, pierce, and slash,
 so the shared table now matches `FlagNames.Resistance`.
+
+2026-11-06: [Implemented] - `docs/items/consumables.csv` and
+`tools/generate_consumable_table.py`. The sheet covers the 278 prototypes across
+the six item types the consume verbs accept: food, drink, fountain, potion, pill,
+and scroll. The stats column is type specific: fullness and nourishment for food,
+capacity and remaining units plus liquid for drink and fountains, and cast level
+plus spells for potion, pill, and scroll. Verified against `AreaCorpusLoader`:
+278 rows, zero mismatches on item type, the rendered values, level, weight, cost,
+and affects. Two parser corrections came out of that comparison: `read_word` now
+strips quotes the way `fread_word` does, because liquid and spell tokens are
+quoted, and `flag_value` now mirrors `fread_flag` exactly, including the leading
+minus and the `|` chain, which is what makes letter-coded food poison flags and
+the negative `some black powder` values read correctly. The weapon and armor
+sheets stayed byte-identical.

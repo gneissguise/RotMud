@@ -57,6 +57,12 @@ ITEM_TYPES = [
     ("pit", 37),
 ]
 
+ITEM_SCROLL = 2
+ITEM_POTION = 10
+ITEM_DRINK_CON = 17
+ITEM_FOOD = 19
+ITEM_FOUNTAIN = 25
+ITEM_PILL = 26
 ITEM_WEAPON = 5
 ITEM_ARMOR = 9
 ITEM_CLOTHING = 11
@@ -175,6 +181,47 @@ FLAG_LABELS = {
     "S": "shield",
 }
 
+# AreaLookups.Liquids, indexed by the number in a drink's value[2].
+LIQUIDS = [
+    "water",
+    "beer",
+    "red wine",
+    "ale",
+    "dark ale",
+    "whisky",
+    "lemonade",
+    "firebreather",
+    "local specialty",
+    "slime mold juice",
+    "milk",
+    "tea",
+    "coffee",
+    "blood",
+    "salt water",
+    "coke",
+    "root beer",
+    "elvish wine",
+    "white wine",
+    "champagne",
+    "mead",
+    "rose wine",
+    "benedictine wine",
+    "vodka",
+    "cranberry juice",
+    "orange juice",
+    "absinthe",
+    "brandy",
+    "aquavit",
+    "schnapps",
+    "icewine",
+    "amontillado",
+    "sherry",
+    "framboise",
+    "rum",
+    "cordial",
+    "dr pepper",
+]
+
 # WearFlags bits with the slot words the wear messages use. Bit order, so a
 # multi-slot piece reads the way wear_bit_name lists it. "body" is
 # ITEM_WEAR_BODY (the torso slot) and "about" is ITEM_WEAR_ABOUT, which a cape
@@ -257,7 +304,7 @@ class Cursor:
         return letter
 
     def read_word(self):
-        """fread_word: a quoted token is one word, quotes included."""
+        """fread_word: a quoted token is one word with its quotes stripped."""
         self.skip_whitespace()
         if self.pos >= len(self.text):
             return ""
@@ -265,9 +312,11 @@ class Cursor:
         if quote in "'\"":
             end = self.text.find(quote, self.pos + 1)
             if end < 0:
-                end = len(self.text) - 1
-            word = self.text[self.pos:end + 1]
-            self.pos = min(end + 1, len(self.text))
+                raise ValueError(
+                    f"quoted word is missing its closing {quote} at offset {self.pos}"
+                )
+            word = self.text[self.pos + 1:end]
+            self.pos = end + 1
             return word
         start = self.pos
         while self.pos < len(self.text) and not self.text[self.pos].isspace():
@@ -303,19 +352,89 @@ def number(token):
         return 0
 
 
+def liquid_name(index):
+    """The liquid word a drink names, or random when value[2] is out of range."""
+    if 0 <= index < len(LIQUIDS):
+        return LIQUIDS[index]
+    return "random liquid"
+
+
+def lookup_liquid(word):
+    """AreaLookups.LookupLiquid: prefix match over the liquid table, -1 when unknown."""
+    word = word.lower()
+    if not word:
+        return -1
+    for index, name in enumerate(LIQUIDS):
+        if name[0] == word[0] and name.startswith(word):
+            return index
+    return -1
+
+
+_SKILL_NAMES = None
+
+
+def skill_names():
+    """Canonical names from AreaLookups.Skills, the table LookupSkill reads."""
+    global _SKILL_NAMES
+
+    if _SKILL_NAMES is None:
+        path = ROOT / "src" / "RotMud.IO" / "Area" / "AreaLookups.cs"
+        text = path.read_text(encoding="utf-8")
+        block = re.search(r"SkillEntry\[\] Skills\s*=\s*\[(.*?)\];", text, re.S)
+
+        if not block:
+            raise SystemExit(f"{path.name} has no Skills table.")
+
+        _SKILL_NAMES = re.findall(r'new\("([^"]+)",\s*\d+\)', block.group(1))
+
+    return _SKILL_NAMES
+
+
+def lookup_skill(word):
+    """Resolves a potion's spell word the way AreaLookups.LookupSkill does."""
+    word = word.lower()
+    if not word:
+        return None
+    for name in skill_names():
+        if name[0] == word[0] and name.startswith(word):
+            return name
+    return None
+
+
 def flag_value(token):
-    """fread_flag for the letter and decimal forms the corpus uses."""
-    value = 0
-    for part in token.split("|"):
-        if part.isdigit():
-            value |= int(part)
-            continue
-        for character in part:
+    """fread_flag: letters and digits add, '|' chains, and a leading '-' negates."""
+
+    def parse(position):
+        negative = False
+
+        if position < len(token) and token[position] == "-":
+            negative = True
+            position += 1
+
+        value = 0
+
+        while position < len(token) and token[position].isalpha():
+            character = token[position]
             if "A" <= character <= "Z":
-                value |= 1 << (ord(character) - ord("A"))
+                value += 1 << (ord(character) - ord("A"))
             elif "a" <= character <= "z":
-                value |= 1 << (26 + ord(character) - ord("a"))
-    return value
+                value += 1 << (26 + ord(character) - ord("a"))
+            position += 1
+
+        while position < len(token) and token[position].isdigit():
+            value = (value * 10) + int(token[position])
+            position += 1
+
+        if position < len(token) and token[position] == "|":
+            nested, position = parse(position + 1)
+            value += nested
+
+        if negative:
+            value = -value
+
+        return value, position
+
+    return parse(0)[0]
 
 
 def flag_names(mask, table):

@@ -110,6 +110,10 @@ fight, a shop, and a live C# session.
 - [Armor catalogue](items/armor.csv): every armor prototype in the booted
   corpus, with its equip slot, the four armor classes, affects, weight, and
   cost. Regenerate with `tools/generate_armor_table.py`.
+- [Consumables catalogue](items/consumables.csv): food, drink, fountains,
+  potions, pills, and scrolls in the booted corpus, with the type-specific
+  values, affects, weight, and cost. Regenerate with
+  `tools/generate_consumable_table.py`.
 
 ## Game manual
 

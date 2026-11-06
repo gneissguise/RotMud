@@ -1,0 +1,279 @@
+vnum,name,type,level,stats,affects,weight,value,area
+13,the heart of %s,food,0,"fullness 16, nourishment 16",none,20,0,limbo.are
+14,the arm of %s,food,0,"fullness 20, nourishment 20",none,50,0,limbo.are
+15,the leg of %s,food,0,"fullness 20, nourishment 20",none,50,0,limbo.are
+16,the guts of %s,food,0,"fullness 5, nourishment 5, poisoned",none,20,0,limbo.are
+17,the brains of %s,food,0,"fullness 10, nourishment 10",none,20,0,limbo.are
+18,a pool of blood,fountain,0,1/1 units of blood,none,0,0,limbo.are
+20,a Magic Mushroom,food,0,"fullness 8, nourishment 8",none,10,0,limbo.are
+22,a magical spring,fountain,0,100000/100000 units of water,none,0,0,limbo.are
+50,a shimmering white pill,pill,0,level 110: quest pill,none,1,0,limbo.are
+100,a bunch of smurfberries,pill,0,level 8: change sex,none,20,180,smurf.are
+105,a pink potion,potion,0,"level 6: armor, cure blindness",none,20,160,smurf.are
+108,a smurf well,fountain,0,50/50 units of water,none,0,0,smurf.are
+300,a small dusk of timian herbs,food,0,"fullness 1, nourishment 1",none,10,10,plains.are
+301,a small dusk of black gyvel,food,0,"fullness 1, nourishment 1",none,10,10,plains.are
+302,a small dusk of poison ivy,food,0,"fullness 1, nourishment 1, poisoned",none,10,0,plains.are
+303,a dark red jar,drink,0,2/2 units of blood,none,20,20,plains.are
+309,a rabbit roast,food,0,"fullness 24, nourishment 24",none,50,0,plains.are
+310,a strange template,scroll,25,"level 15: sleep, blindness, fireball",none,10,1870,plains.are
+311,a clear potion,potion,0,"level 20: detect evil, detect invis, detect magic",none,20,300,plains.are
+312,a scroll titled 'jhyfrdow',scroll,3,level 18: protection evil,none,10,640,plains.are
+602,a side of beef,food,0,"fullness 24, nourishment 24",none,100,50,ofcol2.are
+603,a side of pork,food,0,"fullness 23, nourishment 23",none,100,42,ofcol2.are
+604,a side of horse,food,0,"fullness 30, nourishment 30",none,120,21,ofcol2.are
+605,a defeathered chicken,food,0,"fullness 16, nourishment 16",none,50,10,ofcol2.are
+609,a head of cabbage,food,0,"fullness 12, nourishment 12",none,20,2,ofcol2.are
+610,a head of lettuce,food,0,"fullness 12, nourishment 12",none,20,2,ofcol2.are
+611,a bottle of milk,drink,0,20/20 units of milk,none,50,3,ofcol2.are
+612,an apple,food,0,"fullness 8, nourishment 8",none,10,1,ofcol2.are
+613,an ear of corn,food,0,"fullness 8, nourishment 8",none,10,3,ofcol2.are
+648,a shot of whiskey,drink,0,2/2 units of whisky,none,10,12,ofcol2.are
+649,a quart of ale,drink,0,32/32 units of ale,none,20,10,ofcol2.are
+650,a quart of port brew,drink,0,32/32 units of dark ale,none,20,18,ofcol2.are
+909,ambrosia,potion,21,"level 30: dispel evil, heal",none,10,1130,olympus.are
+914,a bunch of grapes,food,0,"fullness 24, nourishment 24",none,10,100,olympus.are
+918,an apple,pill,0,level 24: cure light,none,10,340,olympus.are
+919,a pear,pill,11,level 24: cure poison,none,10,530,olympus.are
+920,a orange,pill,0,level 24: armor,none,10,340,olympus.are
+921,a kiwi,pill,11,level 24: cure poison,none,10,530,olympus.are
+926,nectar,potion,23,"level 12: sanctuary, giant strength, armor",none,10,810,olympus.are
+1103,a pipeweed bread,food,0,"fullness 30, nourishment 24",none,10,15,shire.are
+1110,an egg,food,0,"fullness 12, nourishment 12",none,10,2,shire.are
+1202,a small blue pill,pill,1,level 50: restore mana,none,10,100,immort.are
+1304,a slice of pizza,food,0,"fullness 15, nourishment 15",none,10,10,hitower.are
+1305,a large chunk of meat,food,0,"fullness 24, nourishment 24, poisoned",none,20,24,hitower.are
+1306,a finger sandwich,food,0,"fullness 20, nourishment 20",none,20,18,hitower.are
+1351,a herbal brew,drink,0,"6/6 units of tea, poisoned",none,10,12,hitower.are
+1352,a waybread,food,0,"fullness 25, nourishment 32",none,10,50,hitower.are
+1359,a scroll,scroll,21,"level 21: blindness, curse, sleep",none,50,1570,hitower.are
+1360,a bound scroll,scroll,47,"level 16: armor, teleport, protection evil",armor class -6,30,3000,hitower.are
+1362,an old scroll,scroll,0,level 10: create food,none,20,400,hitower.are
+1363,a scroll written on blue paper,scroll,15,level 35: enchant weapon,none,50,1530,hitower.are
+1366,a blue potion,potion,21,"level 24: harm, harm, harm",none,20,2100,hitower.are
+1367,a bright red potion,potion,9,level 15: cure critical,none,20,390,hitower.are
+1368,a green potion,potion,9,"level 20: blindness, teleport, cure blindness",none,20,470,hitower.are
+1369,an effervescent potion,potion,0,"level 16: detect evil, detect invis, detect magic",none,20,260,hitower.are
+1370,a milky white potion,potion,33,level 14: word of recall,none,20,1350,hitower.are
+1403,a bottle of Absolut vodka,drink,0,25/25 units of vodka,none,250,100,hitower.are
+1404,a bottle of cranberry juice,drink,0,25/25 units of cranberry juice,none,250,100,hitower.are
+1506,a bloody potion,potion,13,"level 15: cure blindness, cure critical, giant strength",none,220,480,gnome.are
+1512,some peanuts,food,0,"fullness 16, nourishment 16",none,90,0,gnome.are
+1513,some grain,food,0,"fullness 15, nourishment 15",none,80,0,gnome.are
+1522,a banana,food,0,"fullness 6, nourishment 6",none,50,0,gnome.are
+1523,a potion of life healing,potion,11,"level 32: cure poison, bless",none,10,630,gnome.are
+1621,a dark red potion,potion,9,"level 9: cure blindness, cure critical",none,10,320,wyvern.are
+1652,a barrel of ale,drink,0,2/150 units of ale,none,80,10,wyvern.are
+2008,a flask of holy water,potion,21,"level 25: bless, sanctuary",none,20,880,catacomb.are
+2015,a misty potion,potion,23,"level 10: pass door, faerie fire",none,10,920,catacomb.are
+2251,a cyan potion,potion,17,"level 30: blindness, harm",none,10,1060,draconia.are
+2252,a magenta potion,potion,13,"level 30: cure critical, protection evil",none,10,600,draconia.are
+2270,a runed scroll,scroll,23,"level 30: armor, protection evil, shield",none,10,1960,draconia.are
+2322,a manual of healing arts,scroll,0,"level 30: cure light, cure light, cure light",none,50,800,mahntor.are
+2384,a misty potion,potion,21,level 20: heal,none,30,800,mahntor.are
+3000,a barrel of beer,drink,0,300/300 units of beer,none,160,75,midgaard.are
+3001,a bottle of beer,drink,0,16/16 units of beer,none,10,5,midgaard.are
+3002,a bottle of ale,drink,0,16/16 units of ale,none,20,6,midgaard.are
+3003,a bottle of firebreather,drink,0,12/12 units of firebreather,none,10,25,midgaard.are
+3004,a bottle of local specialty,drink,0,12/12 units of local specialty,none,10,11,midgaard.are
+3006,A Clan Stone,food,0,"fullness 45, nourishment 45",none,20,0,midgaard.are
+3009,a big pot pie,food,0,"fullness 20, nourishment 40",none,20,22,midgaard.are
+3011,a bread,food,0,"fullness 18, nourishment 12",none,10,9,midgaard.are
+3012,a cinnamon roll,food,0,"fullness 4, nourishment 8",none,10,16,midgaard.are
+3013,a batch of Sara's cookies,food,0,"fullness 8, nourishment 10",none,10,11,midgaard.are
+3014,a blueberry danish,food,0,"fullness 8, nourishment 6",none,10,5,midgaard.are
+3039,a scroll of cancellation,scroll,17,level 15: cancellation,none,10,1190,midgaard.are
+3040,a scroll of identify,scroll,13,level 12: identify,none,10,890,midgaard.are
+3041,a yellow potion of see invisible,potion,0,level 12: detect invis,none,10,220,midgaard.are
+3042,a scroll of recall,scroll,33,level 20: word of recall,none,20,2900,midgaard.are
+3080,a potion of healing,potion,21,level 20: heal,none,10,800,midgaard.are
+3081,a potion of sanctuary,potion,21,level 20: sanctuary,none,10,800,midgaard.are
+3082,a potion of divine protection,potion,31,"level 35: sanctuary, stone skin, armor",none,10,1800,midgaard.are
+3083,a potion of cure light wounds,potion,0,level 5: cure light,none,10,150,midgaard.are
+3084,a potion of cure serious wounds,potion,1,level 10: cure serious,none,10,220,midgaard.are
+3085,a potion of cure critical wounds,potion,9,level 15: cure critical,none,10,390,midgaard.are
+3086,a bottle of antidote,potion,15,"level 14: cure poison, cure light, cure disease",none,10,550,midgaard.are
+3087,a potion of cure blindness,potion,0,level 13: cure blindness,none,10,230,midgaard.are
+3088,a vial of holy water,potion,19,"level 20: bless, protection evil, remove curse",none,10,720,midgaard.are
+3089,a potion of armor,potion,0,level 10: armor,none,10,200,midgaard.are
+3090,a potion of negation,potion,17,level 35: cancellation,none,10,830,midgaard.are
+3091,a potion of flying,potion,5,level 9: fly,none,10,250,midgaard.are
+3092,a potion of true sight,potion,7,"level 10: detect invis, detect magic, detect hidden",none,10,290,midgaard.are
+3100,a cup of tea,drink,0,6/6 units of tea,none,10,8,midgaard.are
+3101,a cup of coffee,drink,0,6/6 units of coffee,none,10,6,midgaard.are
+3102,a cup of water,drink,0,10/10 units of water,none,10,1,midgaard.are
+3135,a fountain,fountain,0,0/0 units of water,none,0,0,midgaard.are
+3138,a buffalo water skin,drink,0,64/64 units of water,none,40,24,midgaard.are
+3150,a cup of cinnamon coffee,drink,0,6/6 units of coffee,none,10,12,midgaard.are
+3151,a bowl of chicken noodle soup,food,0,"fullness 4, nourishment 8",none,20,10,midgaard.are
+3152,a bowl of beef stew,food,0,"fullness 25, nourishment 25",none,30,14,midgaard.are
+3153,a biscuit,food,0,"fullness 4, nourishment 3",none,10,5,midgaard.are
+3154,a bottle of George Killian's Irish Red,drink,0,16/16 units of beer,none,20,20,midgaard.are
+3238,a buffalo water skin,drink,0,64/64 units of water,none,40,3,midgaard.are
+3240,a scroll of identify,scroll,13,level 12: identify,none,10,890,midgaard.are
+3241,a yellow potion of see invisible,potion,0,level 12: detect invis,none,10,220,midgaard.are
+3242,a scroll of recall,scroll,33,level 20: word of recall,none,20,2900,midgaard.are
+3280,a potion of healing,potion,21,level 20: heal,none,10,800,midgaard.are
+3281,a potion of sanctuary,potion,21,level 20: sanctuary,none,10,800,midgaard.are
+3282,a potion of divine protection,potion,31,"level 35: sanctuary, stone skin, armor",none,10,1800,midgaard.are
+3283,a potion of cure light wounds,potion,0,level 5: cure light,none,10,150,midgaard.are
+3284,a potion of cure serious wounds,potion,1,level 10: cure serious,none,10,220,midgaard.are
+3285,a potion of cure critical wounds,potion,9,level 15: cure critical,none,10,390,midgaard.are
+3286,a bottle of antidote,potion,15,"level 14: cure poison, cure light, cure disease",none,10,550,midgaard.are
+3287,a potion of cure blindness,potion,0,level 13: cure blindness,none,10,230,midgaard.are
+3288,a vial of holy water,potion,19,"level 20: bless, protection evil, remove curse",none,10,720,midgaard.are
+3289,a potion of armor,potion,0,level 10: armor,none,10,200,midgaard.are
+3290,a potion of negation,potion,17,level 35: cancellation,none,10,830,midgaard.are
+3291,a potion of flying,potion,5,level 9: fly,none,10,250,midgaard.are
+3292,a potion of true sight,potion,7,"level 10: detect invis, detect magic, detect hidden",none,10,290,midgaard.are
+3381,a bottle of blood,drink,0,12/12 units of blood,none,10,25,midgaard.are
+3382,a glass of red wine,drink,0,4/4 units of red wine,none,10,15,midgaard.are
+3384,a rainbow potion of,potion,0,level 0: none,none,10,10,midgaard.are
+3385,a scorched scroll of,scroll,0,level 0: none,none,10,10,midgaard.are
+3417,a wineflask,drink,0,30/30 units of red wine,none,10,400,chapel.are
+3422,a piece of slime,food,0,"fullness 15, nourishment 15",none,10,0,chapel.are
+3424,a tightly rolled scroll,scroll,15,"level 15: colour spray, create food, magic missile",none,50,1070,chapel.are
+3601,a brandy bottle,drink,0,32/32 units of whisky,none,20,100,grave.are
+3602,a brandy bottle,drink,0,0/32 units of whisky,none,20,100,grave.are
+4050,a purple potion,potion,21,"level 13: cure blindness, sanctuary",none,10,720,moria.are
+4052,a mushroom,food,0,"fullness 2, nourishment 2, poisoned",none,10,0,moria.are
+4102,"a scroll which reads ""ysafg""",scroll,13,level 10: identify,none,10,840,moria.are
+4103,a green slime mold,food,0,"fullness 24, nourishment 24",none,10,0,moria.are
+4104,a green slime mold,food,0,"fullness 24, nourishment 24, poisoned",none,10,0,moria.are
+4150,a black potion,potion,9,level 9: cure critical,none,10,320,moria.are
+5006,a small cactus cup,drink,0,5/5 units of water,none,60,5,eastern.are
+5019,a pink potion,potion,25,"level 25: heal, remove curse",none,60,1220,eastern.are
+5022,an encrypted scroll,scroll,21,"level 22: cure blindness, remove curse, cure poison",none,70,1730,eastern.are
+5210,a black potion,potion,21,"level 16: blindness, sanctuary, giant strength",none,50,880,thalos.are
+5211,an orange potion,potion,7,level 20: detect hidden,none,100,400,thalos.are
+5215,a tattered scroll,scroll,15,level 24: enchant weapon,none,150,1280,thalos.are
+5216,a bound scroll,scroll,0,"level 15: detect evil, detect invis, detect magic",none,150,500,thalos.are
+5219,a chunk of venison,food,0,"fullness 24, nourishment 24",none,200,0,thalos.are
+5220,a large cracked fountain,fountain,0,10/10 units of water,none,0,0,thalos.are
+5228,a rotten arm,food,0,"fullness 50, nourishment 50, poisoned",none,200,0,thalos.are
+5304,a scroll of enchantment,scroll,15,level 30: enchant weapon,none,150,1420,mirror.are
+5305,a bound scroll,scroll,0,"level 30: detect evil, detect invis, detect magic",none,150,800,mirror.are
+5306,a large beautiful fountain,fountain,0,10/10 units of water,none,0,0,mirror.are
+5312,a green potion,potion,49,level 20: gas breath,none,50,3000,mirror.are
+5313,some bluish herbs,pill,1,level 15: bless,none,10,270,mirror.are
+5314,some purplish herbs,pill,0,level 15: change sex,none,10,250,mirror.are
+5315,some grayish herbs,pill,9,"level 5: giant strength, poison",none,10,360,mirror.are
+5316,some orangish herbs,pill,0,level 5: cure light,none,10,150,mirror.are
+6010,some blackberries,food,0,"fullness 3, nourishment 3",none,10,0,haon.are
+6011,a mushroom,food,0,"fullness 6, nourishment 6",none,10,0,haon.are
+6013,the barrel,drink,0,256/256 units of water,none,200,20,haon.are
+6106,a toadstool,food,0,"fullness 12, nourishment 12",none,50,0,haon.are
+6107,a toadstool,food,0,"fullness 12, nourishment 12, poisoned",none,50,0,haon.are
+6110,a yellow potion,potion,7,level 15: giant strength,none,20,350,haon.are
+6309,a blue potion,potion,19,"level 15: cure poison, cure critical, cure critical",none,20,700,arachnos.are
+6519,a box of birth control pills,pill,0,level 20: change sex,none,10,300,dwarven.are
+6644,a juicy steak,food,0,"fullness 25, nourishment 25",none,20,0,daycare.are
+6645,a rotten steak,food,0,"fullness 4, nourishment 4, poisoned",none,20,0,daycare.are
+6646,an amber potion,potion,0,"level 5: cure light, armor",none,10,150,daycare.are
+7204,an neon blue potion,potion,33,"level 14: cure critical, invisibility, word of recall",none,40,1490,sewer.are
+7701,a violet scroll,scroll,21,"level 15: armor, bless, shield",none,10,1510,astral.are
+7702,a black etched tablet,scroll,23,"level 30: summon, charm person",none,50,2100,astral.are
+7703,a scroll with githyanki writings on it,scroll,13,"level 24: lightning bolt, lightning bolt",none,10,1240,astral.are
+7720,a violet potion,potion,3,"level 18: invisibility, protection evil, detect evil",none,20,320,astral.are
+7721,a vial of murky fluid,potion,19,"level 15: blindness, shield",none,10,760,astral.are
+7722,a silvery-colored potion,potion,1,"level 20: detect invis, detect magic, detect poison",none,20,320,astral.are
+7723,a tasty-looking chocolate mint,pill,21,"level 35: refresh, heal",none,0,990,astral.are
+7808,a potion,potion,0,"level 10: armor, invisibility",none,10,200,valley.are
+7809,a potion,potion,15,level 10: energy drain,none,10,580,valley.are
+7810,a potion,potion,7,"level 10: detect hidden, detect magic",none,10,290,valley.are
+7811,a potion,potion,11,"level 50: dispel magic, dispel magic, dispel magic",none,10,1380,valley.are
+7812,a potion,potion,3,"level 10: refresh, protection evil",none,10,240,valley.are
+7813,a potion,potion,1,level 10: sleep,none,10,250,valley.are
+7814,a potion,potion,1,level 10: bless,none,10,220,valley.are
+7815,a potion,potion,9,level 10: cure critical,none,10,330,valley.are
+7816,a potion,potion,11,level 14: farsight,none,10,420,valley.are
+7817,a scroll,scroll,9,level 10: cure critical,none,10,660,valley.are
+7818,a scroll,scroll,15,level 16: enchant armor,none,10,1090,valley.are
+7819,a scroll,scroll,0,level 10: detect evil,none,10,400,valley.are
+7820,a scroll,scroll,0,level 10: create water,none,10,400,valley.are
+7821,a scroll,scroll,0,level 10: magic missile,none,10,400,valley.are
+7822,a scroll,scroll,0,level 10: chill touch,none,10,400,valley.are
+7823,a scroll,scroll,21,level 10: heal,none,10,1360,valley.are
+8002,a stooky gland,pill,25,"level 20: cure poison, heal",none,10,1000,mega1.are
+8307,a murky green potion,potion,9,level 43: cure critical,none,10,690,marsh.are
+8705,a bottle of embalming fluid,potion,5,level 5: poison,none,50,270,pyramid.are
+8706,a jar of formaldehyde,potion,0,level 10: cure light,none,60,200,pyramid.are
+8715,a book of riddles,scroll,19,"level 21: identify, know alignment, faerie fog",none,150,1540,pyramid.are
+8721,a small elixir,potion,31,"level 30: giant strength, stone skin, sanctuary",none,20,1820,pyramid.are
+8903,some black powder,food,0,"fullness -2, nourishment -2",none,10,0,grove.are
+8904,some small yellow kernels,food,0,"fullness 1, nourishment 1",none,10,0,grove.are
+8913,some bluish herbs,pill,1,level 15: bless,none,10,270,grove.are
+8914,some purplish herbs,pill,0,level 15: change sex,none,10,250,grove.are
+8915,some blackish herbs,pill,0,level 5: blindness,none,10,178,grove.are
+8916,some grayish herbs,pill,9,"level 5: giant strength, poison",none,10,360,grove.are
+8917,some reddish herbs,pill,0,level 15: detect magic,none,10,250,grove.are
+8918,some orangish herbs,pill,0,level 5: cure light,none,10,150,grove.are
+8919,some pinkish herbs,pill,11,"level 5: cure poison, poison",none,10,430,grove.are
+9104,magenta potion,potion,5,"level 8: armor, cure light, poison",none,20,320,dylan.are
+9105,an ancient illustrated parchment,scroll,23,"level 5: blindness, curse, poison",none,50,1330,dylan.are
+9223,an energy scroll,scroll,9,"level 19: cure critical, refresh",none,10,860,canyon.are
+9224,a water jug,drink,0,150/150 units of water,none,20,200,canyon.are
+9225,magic dust,pill,0,level 20: detect invis,none,10,300,canyon.are
+9231,anti-cyclops elixir,potion,0,level 15: invisibility,none,10,250,canyon.are
+9540,a hunk of cheese,food,0,"fullness 5, nourishment 5",none,10,4,newthalos.are
+9541,a bread,food,0,"fullness 5, nourishment 3",none,10,6,newthalos.are
+9542,some dry rations,food,0,"fullness 15, nourishment 20",none,20,24,newthalos.are
+9543,some iron rations,food,0,"fullness 18, nourishment 30",none,10,50,newthalos.are
+9545,some nuts,food,0,"fullness 1, nourishment 1",none,10,3,newthalos.are
+9556,an egg,food,0,"fullness 2, nourishment 2",none,10,4,newthalos.are
+9557,a carrot,food,0,"fullness 3, nourishment 3",none,10,6,newthalos.are
+9558,a tomato,food,0,"fullness 2, nourishment 2",none,10,12,newthalos.are
+9559,a fig,food,0,"fullness 2, nourishment 1",none,10,3,newthalos.are
+9560,some dates,food,0,"fullness 2, nourishment 2",none,10,6,newthalos.are
+9561,a leg of lamb,food,0,"fullness 10, nourishment 12",none,20,10,newthalos.are
+9562,a side of beef,food,0,"fullness 15, nourishment 15",none,50,20,newthalos.are
+9563,a whole chicken,food,0,"fullness 12, nourishment 12",none,30,12,newthalos.are
+9564,a salted herring,food,0,"fullness 8, nourishment 8",none,10,8,newthalos.are
+9565,a mussel,food,0,"fullness 4, nourishment 4",none,10,4,newthalos.are
+9567,a glass of blue oasis,drink,0,2/2 units of whisky,none,10,10,newthalos.are
+9568,a glass of wine,drink,0,6/6 units of red wine,none,10,13,newthalos.are
+9569,a bottle of grog,drink,0,16/16 units of ale,none,10,8,newthalos.are
+9570,a glowing blue vial,potion,1,level 12: sleep,none,10,270,newthalos.are
+9571,a deep-green potion,potion,23,"level 10: stone skin, blindness",none,10,950,newthalos.are
+9572,a crystal clear potion,potion,0,level 10: detect invis,none,10,200,newthalos.are
+9573,an off white potion,potion,21,level 21: haste,none,10,820,newthalos.are
+9574,a dark blue potion,potion,0,"level 10: detect evil, refresh",none,10,200,newthalos.are
+9575,a flaming scorpion,drink,0,16/16 units of beer,none,10,6,newthalos.are
+9576,a barrel of beer,drink,0,150/150 units of beer,none,80,120,newthalos.are
+9577,a shot,drink,0,2/2 units of whisky,none,10,12,newthalos.are
+9578,a scroll of recall,scroll,33,level 12: word of recall,none,40,2700,newthalos.are
+9601,a fountain,fountain,0,100000/100000 units of water,none,0,0,newthalos.are
+10416,jar of blood,potion,21,"level 50: teleport, remove curse, refresh",none,10,1170,tohell.are
+10418,an icy bottle,potion,15,"level 47: create spring, faerie fog",none,10,970,tohell.are
+10421,some meat,food,0,"fullness 30, nourishment 30",none,20,20,tohell.are
+10422,the blueprint,food,0,"fullness 31, nourishment 31",none,10,100,tohell.are
+10430,a prenuptual agreement,scroll,21,"level 51: cure blindness, detect evil, shield",none,10,2400,tohell.are
+10443,an antacid pill,pill,27,"level 54: pass door, refresh",none,10,1520,tohell.are
+11619,a bubbling indigo potion,potion,70,"level 80: change sex, heal, bless",none,10,1000,divsouls.are
+11627,a scroll of enlightenment,scroll,60,"level 70: colour spray, curse, charm person, poison",intelligence -5; constitution -4,10,550,divsouls.are
+11645,a pellet of rabbit food,pill,45,level 55: haste,none,10,500,divsouls.are
+11700,a blue marble fountain,fountain,0,1000/1000 units of water,none,0,0,drakyri.are
+11703,the lapis statue,fountain,0,1000/1000 units of milk,none,0,0,drakyri.are
+11736,a deep indigo pill,pill,55,"level 65: sanctuary, bless",none,10,850,drakyri.are
+11798,an energy pill,pill,55,level 65: haste,none,10,500,drakyri.are
+11799,a warp pill,pill,55,"level 65: teleport, change sex",none,10,300,drakyri.are
+13018,Eri's edible undies,food,0,"fullness 5, nourishment 8",none,2,500,stonebow.are
+14503,an Elven potion,potion,1,"level 10: bless, cure critical, cure poison, heal",none,300,2000,dark.are
+14505,a keg of Dwarven Go Juice,drink,1,20/20 units of local specialty,none,30,90,dark.are
+14507,Dwarven Adventurer Bread,food,1,"fullness 48, nourishment 20",none,1,50,dark.are
+14509,a magical emergency wafer,potion,30,"level 15: teleport, teleport, teleport, teleport",none,1,1000,dark.are
+14513,a Water Urn,drink,1,15/15 units of water,none,1,30,dark.are
+14520,a Glowing Scroll,scroll,17,"level 20: earthquake, earthquake, earthquake, earthquake",none,300,5313,dark.are
+14526,a basket of fruit,food,15,"fullness 24, nourishment 12",none,50,200,dark.are
+14528,a stone well,fountain,0,100000/100000 units of water,none,0,0,dark.are
+16027,a jug of beer,drink,42,7/10 units of beer,none,4,10,pirate.are
+16040,a delicious apple,food,1,"fullness 6, nourishment 4",none,2,10,pirate.are
+16041,a rotten apple,food,1,"fullness 6, nourishment 4, poisoned",none,2,10,pirate.are
+16042,a water barrel,drink,1,30/30 units of water,none,20,100,pirate.are
+16043,a carton of milk,drink,1,10/10 units of milk,none,3,40,pirate.are
+16046,guano,pill,5,"level 5: stone skin, fly, refresh",none,1,500,pirate.are
+16047,a grey potion,potion,15,"level 26: stone skin, cause critical, shield",none,8,500,pirate.are
+16050,a fish,food,0,"fullness 24, nourishment 20",none,2,50,pirate.are
+19900,a Mystical Waterfall,fountain,104,99999/99999 units of icewine,none,60,0,fanatics.are
+19902,Parchment of Health,scroll,102,"level 102: mass healing, mass healing, mass healing, mass healing",none,1,0,fanatics.are
+19914,Treasure of Fanatics' Tower,potion,99,"level 110: energy drain, quest pill, lightning breath, lightning breath",none,5,0,fanatics.are
