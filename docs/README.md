@@ -107,6 +107,9 @@ fight, a shop, and a live C# session.
 - [Weapon catalogue](items/weapons.csv): every weapon in the booted corpus, one
   row per prototype, with vnum, class, level, dice, affects, weight, and cost.
   Regenerate with `tools/generate_weapon_table.py`.
+- [Armor catalogue](items/armor.csv): every armor prototype in the booted
+  corpus, with its equip slot, the four armor classes, affects, weight, and
+  cost. Regenerate with `tools/generate_armor_table.py`.
 
 ## Game manual
 

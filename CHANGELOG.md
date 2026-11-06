@@ -1327,6 +1327,11 @@ notice, or tagged by anyone below their level.
   writes the file and its `--check` mode catches drift; the record layout and the
   clan 1d1 rewrite follow `db2.c:load_objects`, and colour tokens are stripped
   from names so the sheet reads and sorts cleanly.
+- `docs/items/armor.csv`, the armor counterpart: the 514 armor prototypes in
+  the booted corpus, with vnum, name, equip slot, level, the four armor classes,
+  their raw sum, affects, weight, cost, and source area. Both tables now share
+  `tools/area_items.py`, so the record reader, the clan rewrite, and the affect
+  names live in one place instead of in each generator.
 
 ### Changed
 
@@ -5149,3 +5154,17 @@ weapon into 1d1 at level 1, and it renders `A` and `F` affects with the same nam
 `handler.c:bit_name` and `FlagNames` use. Verified against `AreaCorpusLoader`:
 320 rows, zero mismatches on vnum, weapon class, dice, attack, flags, level,
 weight, cost, and affects. `--check` exits 1 when the CSV drifts.
+
+2026-11-06: [Implemented] - `docs/items/armor.csv`,
+`tools/generate_armor_table.py`, and the shared reader `tools/area_items.py`. The
+armor sheet covers the 514 `ITEM_ARMOR` prototypes in the booted corpus, with the
+equip slot derived from the wear vector (take and no_sac excluded), the four
+armor classes in value[0..3], their raw sum, affects, weight, and cost. Clothing
+is not armor and is left out, and value[4] is omitted because the engine does not
+read it for armor. The shared reader replaces the duplicated lexer in the weapon
+generator; `--check` on the weapon sheet stayed byte-identical across the
+refactor. Verified against `AreaCorpusLoader` for armor: 514 rows, zero
+mismatches on vnum, the four armor classes, level, weight, cost, wear vector, and
+rendered affects. That comparison caught one name table error: resistance and
+vulnerability print blunt, piercing, and slashing, not bash, pierce, and slash,
+so the shared table now matches `FlagNames.Resistance`.

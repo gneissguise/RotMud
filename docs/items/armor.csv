@@ -1,0 +1,515 @@
+vnum,name,type,level,ac_pierce,ac_bash,ac_slash,ac_exotic,ac_sum,affects,weight,value,area
+102,a smurf hat,head,5,3,3,3,0,9,none,20,310,smurf.are
+616,a leather vest,body,0,1,2,2,0,5,none,100,270,ofcol2.are
+617,some leather sleeves,arms,0,1,2,2,0,5,none,50,136,ofcol2.are
+618,some leather leggings,legs,0,1,2,2,0,5,none,50,136,ofcol2.are
+619,some leather boots,feet,0,1,2,2,0,5,none,50,136,ofcol2.are
+621,brass plate,body,31,6,5,6,1,18,hp +10; saves -1,100,2400,ofcol2.are
+622,a brass helm,head,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+623,brass leggings,legs,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+624,brass boots,feet,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+625,brass gauntlets,hands,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+626,brass sleeves,arms,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+627,a brass shield,shield,31,6,5,6,2,19,hp +5; saves -1,100,1850,ofcol2.are
+628,a brass girth,waist,31,6,5,6,1,18,hp +5; saves -1,100,1280,ofcol2.are
+629,a brass bracer,wrist,23,4,5,6,1,16,hp +5; saves -1,100,1040,ofcol2.are
+631,silver plate,body,49,8,8,8,2,26,strength +1; mana +10,200,5000,ofcol2.are
+632,a silver helm,head,49,8,8,8,2,26,dexterity +1; mana +5,200,2900,ofcol2.are
+633,silver leggings,legs,49,8,8,8,2,26,intelligence +1; mana +5,200,2900,ofcol2.are
+634,silver boots,feet,49,8,8,8,2,26,wisdom +1; mana +5,200,2900,ofcol2.are
+635,silver gauntlets,hands,49,8,8,8,2,26,constitution +1; mana +5,200,2900,ofcol2.are
+636,silver sleeves,arms,49,8,8,8,2,26,hit roll +1; mana +5,200,2400,ofcol2.are
+637,the silver shield,shield,49,8,8,8,3,27,armor class -3; mana +5,200,4200,ofcol2.are
+638,the silver girth,waist,49,8,8,8,2,26,damage roll +1; mana +5,200,2400,ofcol2.are
+639,platinum plate,body,59,9,9,9,3,30,constitution +2; hp +15,500,9200,ofcol2.are
+640,the platinum helmet,head,59,9,9,9,3,30,wisdom +2; mana +10,300,6300,ofcol2.are
+641,platinum leggings,legs,59,9,9,9,3,30,dexterity +2; hp +10,400,6300,ofcol2.are
+642,platinum boots,feet,63,9,9,9,3,30,moves +25; hp +10,400,4100,ofcol2.are
+643,platinum gauntlets,hands,61,9,9,9,3,30,hit roll +2; hp +10,400,4300,ofcol2.are
+644,platinum sleeves,arms,59,9,9,9,3,30,strength +2; hp +10,400,6300,ofcol2.are
+645,the platinum spiked shield,shield,61,9,9,9,5,32,damage roll +2; hp +10,400,6000,ofcol2.are
+646,the platinum girth,waist,61,9,9,9,3,30,saves -2; hp +10,400,4000,ofcol2.are
+654,a golden dragonscale torso,body,47,7,7,7,3,24,hit roll +2; armor class -5,250,6200,ofcol2.are
+655,a golden dragonhelm,head,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+656,golden dragonscale leggings,legs,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+657,golden dragonscale boots,feet,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+658,golden dragonscale gauntlets,hands,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+659,golden dragonscale sleeves,arms,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+660,a golden dragonscale shield,shield,41,7,7,7,4,25,hit roll +1; armor class -3,100,3700,ofcol2.are
+661,a golden dragonscale girth,waist,41,7,7,7,3,24,hit roll +1; armor class -3,100,2800,ofcol2.are
+664,a golden robe,about,33,6,6,5,2,19,intelligence +2,100,3800,ofcol2.are
+900,the Aegis,body,69,10,10,10,6,36,strength +1,500,8400,olympus.are
+902,a Winged Helmet,head,69,10,10,10,5,35,dexterity +2,50,7300,olympus.are
+904,a pair of winged sandals,feet,49,8,8,8,4,28,affect flags: flying,50,2200,olympus.are
+908,flaming gauntlets,hands,53,7,7,7,4,25,hp +25,60,2900,olympus.are
+912,a brightly glowing shield,shield,59,9,9,9,6,33,wisdom +1,100,5300,olympus.are
+924,a blue robe,about,33,6,6,6,8,26,hp +15,100,1960,olympus.are
+925,a wide brimmed hat,head,9,4,4,4,3,15,none,50,580,olympus.are
+1104,a silvery cloak,about,29,6,6,6,2,20,saves -1,30,1320,shire.are
+1108,the thain girth,waist,33,5,5,5,0,15,wisdom +2,40,3600,shire.are
+1395,a spiked collar,neck,39,2,2,2,0,6,damage roll +2; armor class -2,90,1970,hitower.are
+1401,a tight fitting green dragon scale shirt,body,73,10,10,10,5,35,armor class -5; dexterity +3,90,17800,hitower.are
+1505,a studded shield,shield,9,4,4,4,1,13,none,160,750,gnome.are
+1507,a bloody cloak,neck,9,4,4,4,0,12,none,150,480,gnome.are
+1515,a pair of gnome boots,feet,13,4,4,4,0,12,moves +10,120,610,gnome.are
+1519,a stone shield,shield,31,4,4,4,2,14,strength +2,350,3700,gnome.are
+1520,heavy banded mail,body,29,6,6,6,0,18,none,300,2100,gnome.are
+1612,a black kite shield,shield,25,6,6,6,2,20,saves +1,60,1530,wyvern.are
+1614,a commander's helm,head,39,7,7,7,2,23,wisdom +1,40,2300,wyvern.are
+1615,a mithril bracer,wrist,23,4,6,6,2,18,strength +1,20,1540,wyvern.are
+1711,a fur cap,head,0,2,2,2,0,6,none,10,168,wyvern.are
+1712,a pair of travelling boots,feet,23,5,5,5,0,15,moves +10,20,880,wyvern.are
+2002,a suit of granite platemail,body,45,8,8,8,2,26,dexterity -1,550,3600,catacomb.are
+2009,a suit of chainmail,body,19,5,5,5,0,15,none,200,1450,catacomb.are
+2010,a white cape,neck,23,5,5,5,0,15,hit roll +1,30,1000,catacomb.are
+2011,the shield of defense,shield,25,6,6,6,4,22,damage roll -1; hit roll -2; hp +10; mana +10; armor class -2,150,1920,catacomb.are
+2012,a dragonscale shield,shield,43,7,7,7,4,25,saves -2,180,3500,catacomb.are
+2014,a shadow cloak,about,27,7,7,7,2,23,moves -30,10,210,catacomb.are
+2101,a Troll gang jacket,body,9,3,5,4,0,12,none,20,970,hood.are
+2102,an Ogre gang jacket,body,9,5,4,3,0,12,none,20,970,hood.are
+2104,a metal shield,shield,5,3,3,3,1,10,none,30,500,hood.are
+2107,spiked heeled boots,feet,9,3,3,3,0,9,dexterity -1; damage roll +1,40,260,hood.are
+2109,comfortable leather gloves,hands,13,4,3,4,0,11,strength +1,20,1010,hood.are
+2112,brass knuckles,hands,9,1,1,1,0,3,hit roll +1,10,300,hood.are
+2114,a studded Troll gang jacket,body,19,4,6,5,0,15,none,30,1470,hood.are
+2115,a studded Ogre gang jacket,body,19,6,5,4,0,15,none,30,1470,hood.are
+2117,a pair of black leather pants,legs,9,3,4,4,0,11,none,0,420,hood.are
+2203,a dragon skin bracelet,wrist,29,6,6,6,3,21,none,100,1170,draconia.are
+2204,a black silk belt,waist,33,6,6,6,2,20,constitution +2,250,3900,draconia.are
+2210,a white silk belt,waist,33,6,6,6,2,20,strength +2,250,3900,draconia.are
+2211,a platinum bracelet.,wrist,39,7,7,7,0,21,none,50,1450,draconia.are
+2221,a plain black robe,about,41,5,5,5,0,15,damage roll +2,30,2000,draconia.are
+2242,a crested shield,shield,49,8,8,8,3,27,constitution +1,200,3900,draconia.are
+2246,scale mail,body,49,8,8,8,0,24,none,200,3900,draconia.are
+2254,a pair of spiked gauntlets,hands,39,4,4,4,0,12,strength +1; damage roll +2,100,2500,draconia.are
+2271,a pair of dragon skin gloves,hands,33,6,6,6,3,21,dexterity +2,50,4000,draconia.are
+2275,a helm of dragon kind,head,69,10,10,10,5,35,hp +15,150,4100,draconia.are
+2276,a fur cloak,about,31,6,6,6,1,19,hp +10; strength +1,100,1910,draconia.are
+2280,a pair of dragon scale leggings,legs,39,7,7,7,3,24,none,150,1590,draconia.are
+2281,a set of dragon scale sleeves,arms,39,7,7,7,3,24,none,120,1590,draconia.are
+2300,a pair of minotaur combat gloves,hands,49,8,8,8,0,24,damage roll +1; hit roll +1,60,2600,mahntor.are
+2301,a suit of spiked garde armor,body,43,7,7,7,0,21,damage roll +2,80,4200,mahntor.are
+2302,a pair of black minotaur greaves,legs,59,9,9,9,0,27,none,90,2600,mahntor.are
+2303,a pair of black minotaur vambraces,arms,59,9,9,9,0,27,none,90,2600,mahntor.are
+2306,a black plate neckguard,neck,59,9,9,9,0,27,wisdom +1,100,3400,mahntor.are
+2307,a pair of spiked gauntlets,hands,39,3,3,3,0,9,damage roll +2,100,1570,mahntor.are
+2308,the shadow shield,shield,53,8,8,8,3,27,saves -2; armor class -2,150,4900,mahntor.are
+2310,a golden helm,head,39,7,7,7,2,23,intelligence +1; wisdom +1,150,3000,mahntor.are
+2311,a gilded gold breast plate,body,63,9,9,9,3,30,hp +25,180,6700,mahntor.are
+2312,a billowing white cape,neck,19,5,5,5,1,16,none,50,760,mahntor.are
+2313,a huge tower shield,shield,59,9,9,9,3,30,none,140,4100,mahntor.are
+2317,a minor globe of invulnerability,about,53,8,8,8,4,28,saves -2,10,3200,mahntor.are
+2320,a heavy woolen robe,about,49,8,8,8,0,24,none,100,1950,mahntor.are
+2327,boots of striding,feet,59,5,5,5,0,15,moves +30,50,2500,mahntor.are
+2328,an icy white cloak,about,49,8,8,8,2,26,none,50,2000,mahntor.are
+2336,a black leather hood,head,19,5,5,5,0,15,none,50,730,mahntor.are
+2337,a pair of black leather sleeves,arms,39,7,7,7,0,21,none,50,1450,mahntor.are
+2338,a pair of black leather pants,legs,39,7,7,7,0,21,none,50,1450,mahntor.are
+2340,a major globe of invulnerability,about,61,9,9,9,6,33,saves -2,10,4100,mahntor.are
+2341,a suit of black minotaur chainmail,body,59,9,9,9,2,29,constitution +1; strength +1,120,7000,mahntor.are
+2342,a spiked buckler,shield,69,10,10,10,3,33,damage roll +2,50,6600,mahntor.are
+2344,a horned minotaur helm,head,69,10,10,10,2,32,none,80,3400,mahntor.are
+2346,a suit of ethereal plate,body,53,8,8,8,4,28,saves -2,20,5500,mahntor.are
+2347,an ethereal helm,head,49,8,8,8,4,28,none,50,2200,mahntor.are
+2360,a pair of fur lined boots,feet,13,3,3,3,1,10,moves +10,50,470,mahntor.are
+2361,the white pelt of a yeti,about,29,6,6,6,1,19,none,90,1080,mahntor.are
+2363,a pair of steel vambraces,arms,29,6,6,6,0,18,none,0,1050,mahntor.are
+2364,a pair of steel greaves,legs,29,6,6,6,0,18,none,70,1050,mahntor.are
+2366,a steel breast plate,body,29,6,6,6,0,18,none,100,2100,mahntor.are
+2367,a steel helm,head,29,6,6,6,0,18,none,60,1050,mahntor.are
+2369,a blue steel helm,head,49,8,8,8,0,24,none,80,1950,mahntor.are
+2370,a pair of blue steel greaves,legs,49,8,8,8,0,24,none,80,1950,mahntor.are
+2371,a pair of blue steel vambraces,arms,49,8,8,8,0,24,none,80,1950,mahntor.are
+2373,a red steel helm,head,39,7,7,7,0,21,none,80,1450,mahntor.are
+2374,a pair of red steel greaves,legs,39,7,7,7,0,21,none,80,1450,mahntor.are
+2375,a pair of red steel vambraces,arms,39,7,7,7,0,21,none,80,1450,mahntor.are
+2377,a crimson steel helm,head,49,8,8,8,0,24,none,80,1950,mahntor.are
+2378,a pair of crimson steel greaves,legs,49,8,8,8,0,24,none,80,1950,mahntor.are
+2379,a pair of crimson steel vambraces,arms,49,8,8,8,0,24,none,80,1950,mahntor.are
+2388,a bearskin cloak,about,39,7,7,7,0,21,none,120,1450,mahntor.are
+2390,gauntlets of ogre power,hands,45,7,7,7,0,21,damage roll +2; strength +2,130,5800,mahntor.are
+2392,a thick fur cape,neck,29,6,6,6,0,18,none,50,1050,mahntor.are
+2393,a fur lined tunic,body,29,6,6,6,0,18,none,60,2100,mahntor.are
+2394,a golden visor,face,39,6,6,6,1,19,wisdom +1,150,3000,mahntor.are
+2395,a blue steel visor,face,49,7,7,7,0,21,none,80,1950,mahntor.are
+2396,a red steel visor,face,39,6,6,6,0,18,none,80,1450,mahntor.are
+2397,a crimson steel visor,face,49,7,7,7,0,21,none,80,1950,mahntor.are
+2802,the troll skin,about,23,5,5,5,0,15,strength +1,200,1380,trollden.are
+2804,a leather belt,waist,29,6,6,6,0,18,none,50,1050,trollden.are
+3045,a scale mail jacket,body,9,3,4,4,0,11,none,160,850,midgaard.are
+3046,a bronze breast plate,body,29,6,5,7,0,18,none,200,2100,midgaard.are
+3047,a special bronze breast plate,body,29,6,5,7,0,18,none,200,2100,midgaard.are
+3052,a leather bracer,wrist,0,0,2,2,0,4,none,10,112,midgaard.are
+3053,a leather belt,waist,0,1,2,2,0,5,none,10,136,midgaard.are
+3054,a leather girdle,waist,0,1,3,3,0,7,none,20,220,midgaard.are
+3060,a leather jerkin,body,0,1,2,2,0,5,none,50,270,midgaard.are
+3061,a leather cap,head,0,1,2,2,0,5,none,10,136,midgaard.are
+3062,a pair of leather pants,legs,0,1,2,2,0,5,none,50,136,midgaard.are
+3063,a pair of leather boots,feet,0,1,2,2,0,5,none,30,136,midgaard.are
+3064,a pair of leather gloves,hands,0,1,2,2,0,5,none,10,136,midgaard.are
+3065,a pair of leather sleeves,arms,0,1,2,2,0,5,none,30,136,midgaard.are
+3066,a hard leather jerkin,body,0,1,3,3,0,7,none,80,430,midgaard.are
+3067,a hard leather cap,head,0,1,3,3,0,7,none,20,220,midgaard.are
+3068,a pair of hard leather pants,legs,0,1,3,3,0,7,none,70,220,midgaard.are
+3069,a pair of hard leather boots,feet,0,1,3,3,0,7,none,40,220,midgaard.are
+3070,a pair of hard leather gloves,hands,0,1,3,3,0,7,none,10,220,midgaard.are
+3071,a pair of hard leather sleeves,arms,0,1,3,3,0,7,none,40,220,midgaard.are
+3072,a scale mail jerkin,body,9,3,4,4,0,11,none,140,850,midgaard.are
+3073,a scale mail coif,head,9,3,4,4,0,11,none,40,420,midgaard.are
+3074,a long scale mail skirt,legs,9,3,4,4,0,11,none,80,420,midgaard.are
+3075,a pair of reinforced boots,feet,9,3,4,4,0,11,none,40,420,midgaard.are
+3076,a pair of reinforced gloves,hands,9,3,4,4,0,11,none,20,420,midgaard.are
+3077,a pair of scale mail sleeves,arms,9,3,4,4,0,11,none,60,420,midgaard.are
+3097,a small metal shield,shield,9,4,4,4,1,13,none,30,750,midgaard.are
+3105,a bronze bracer,wrist,19,3,6,6,0,15,none,30,760,midgaard.are
+3106,an iron bracer,wrist,29,3,7,7,0,17,none,40,1020,midgaard.are
+3110,a chain mail shirt,body,19,5,4,5,0,14,none,180,1320,midgaard.are
+3111,a chain mail coif,head,19,5,4,5,0,14,none,50,660,midgaard.are
+3112,a long chain mail skirt,legs,19,5,4,5,0,14,none,100,660,midgaard.are
+3113,a pair of iron-bound boots,feet,19,5,4,5,0,14,none,60,660,midgaard.are
+3114,a pair of chain mail gauntlets,hands,19,5,4,5,0,14,none,40,660,midgaard.are
+3115,a pair of chain mail sleeves,arms,19,5,4,5,0,14,none,80,660,midgaard.are
+3116,a large metal shield,shield,19,5,5,5,2,17,none,100,1190,midgaard.are
+3117,a small wooden shield,shield,5,4,3,2,1,10,none,20,510,midgaard.are
+3353,a standard issue vest,body,9,4,4,3,1,12,none,50,900,midgaard.are
+3354,a standard issue shield,shield,9,4,4,4,2,14,none,30,810,midgaard.are
+3355,a standard issue cloak,neck,9,3,5,4,1,13,none,40,510,midgaard.are
+3356,a standard issue helmet,head,9,4,4,3,1,12,none,30,450,midgaard.are
+3357,a pair of standard issue leggings,legs,9,4,4,3,1,12,none,30,450,midgaard.are
+3358,a pair of standard issue boots,feet,9,4,4,3,1,12,none,30,450,midgaard.are
+3359,a pair of standard issue gloves,hands,9,4,4,3,1,12,none,30,450,midgaard.are
+3360,a pair of standard issue sleeves,arms,9,4,4,3,1,12,none,20,450,midgaard.are
+3361,a standard issue cape,about,5,3,4,3,1,11,none,20,380,midgaard.are
+3362,a standard issue belt,waist,9,4,4,3,1,12,none,20,450,midgaard.are
+3363,a standard issue bracer,wrist,5,2,4,4,1,11,none,10,390,midgaard.are
+3393,a pair of leather ankle cuffs,feet,1,1,2,2,0,5,none,30,240,midgaard.are
+3394,a leather wrist cuff,wrist,1,1,2,2,0,5,none,10,112,midgaard.are
+3395,a pair of fishnet stockings,legs,9,4,4,3,1,12,none,30,450,midgaard.are
+3396,a black lace teddy,body,9,4,4,3,1,12,none,30,450,midgaard.are
+3403,disgusting pinkish plasma webbing,body,19,5,5,5,4,19,none,100,1800,chapel.are
+3427,a dark black cape,about,0,5,5,5,0,15,armor class +10; hp +10,100,100,chapel.are
+3429,a worn and dented breast plate,body,29,6,6,6,0,18,none,500,2100,chapel.are
+3502,a black horned helmet,head,9,3,5,4,0,12,none,30,490,midennir.are
+3503,a stained travelling cloak,neck,5,2,3,4,0,9,none,40,310,midennir.are
+3504,an enchanted leather bracer,wrist,13,2,4,4,2,12,hit roll +1,10,690,midennir.are
+3703,a sub issue vest,body,0,1,1,1,0,3,none,50,144,school.are
+3704,a sub issue shield,shield,0,1,1,1,0,3,none,30,108,school.are
+3705,a sub issue cloak,neck,0,1,1,1,0,3,none,40,72,school.are
+3706,a sub issue helmet,head,0,1,1,1,0,3,none,30,72,school.are
+3707,a pair of sub issue leggings,legs,0,1,1,1,0,3,none,30,72,school.are
+3708,a pair of sub issue boots,feet,0,1,1,1,0,3,none,30,72,school.are
+3709,a pair of sub issue gloves,hands,0,1,1,1,0,3,none,10,72,school.are
+3710,a pair of sub issue sleeves,arms,0,1,1,1,0,3,none,20,72,school.are
+3711,a sub issue cape,about,0,1,1,1,0,3,none,20,72,school.are
+3712,a sub issue belt,waist,0,1,1,1,0,3,none,10,72,school.are
+3713,a sub issue bracer,wrist,0,0,1,1,0,2,none,10,48,school.are
+3838,A Ring of Piety,finger,30,9,9,9,5,32,hp +30; mana +30,5,3800,camelot.are
+3841,The Holy Grail,hold,30,5,5,5,5,20,damage roll +1; hit roll +2; age -2,10,11900,camelot.are
+3843,Belt of Chastity,waist,25,5,7,7,0,19,mana +15,10,7442,camelot.are
+3845,the Leggings of Expediency,legs,27,7,6,9,0,22,dexterity +1; moves +30,15,8500,camelot.are
+3847,The Cloak of Purity,neck,22,4,5,4,1,14,hp +5; mana +5; constitution +1; wisdom +1,15,12400,camelot.are
+3866,An Amulet of Dissipation,neck,32,5,5,5,20,35,save vs spell +5; mana +20,10,11536,camelot.are
+3871,The Plate of Justice,body,34,12,12,12,0,36,strength +2,40,13645,camelot.are
+3872,The Gloves of Veracity,hands,32,8,9,11,0,28,dexterity +1; hit roll +3,15,3900,camelot.are
+4006,some smelly furs,about,15,5,6,5,1,17,dexterity -1,100,510,moria.are
+4051,a metal helmet,head,9,4,4,3,2,13,saves -1,40,650,moria.are
+4101,swordsman's gloves,hands,13,1,3,3,1,8,damage roll +1; hit roll +1,10,730,moria.are
+5001,a glowing suit of banded mail,body,45,7,7,7,0,21,armor class -4; dexterity +2,0,7300,eastern.are
+5108,an iron bracer,wrist,29,4,7,7,2,20,none,30,1150,drow.are
+5109,a pair of gauntlets,hands,33,5,5,5,0,15,strength +2,20,3600,drow.are
+5111,a small helmet,head,31,4,4,4,0,12,intelligence +2,50,3300,drow.are
+5114,a small bright green hat,head,23,4,5,5,0,14,armor class -2,10,1180,drow.are
+5200,a mithril vest,body,51,8,8,8,2,26,strength +2; damage roll +1,300,7600,thalos.are
+5201,a mithril helm,head,53,8,8,8,2,26,hit roll +2,100,3400,thalos.are
+5202,a pair of mithril gauntlets,hands,49,8,8,8,2,26,damage roll +1; hit roll +1,100,2700,thalos.are
+5203,some mithril sleeves,arms,49,8,8,8,2,26,damage roll +1; hit roll +1,100,2700,thalos.are
+5204,a pair of mithril boots,feet,49,8,8,8,2,26,dexterity +1; hit roll +1,60,3100,thalos.are
+5205,a set of mithril leggings,legs,49,8,8,8,2,26,dexterity +1; hit roll +1,100,3100,thalos.are
+5206,a mithril girth,waist,51,8,8,8,2,26,constitution +2,60,5200,thalos.are
+5207,a battered iron breast plate,body,7,5,5,5,0,15,hit roll -6,450,9100,thalos.are
+5208,a sturdy iron shield,shield,47,7,7,7,3,24,saves -2; saves -2,50,4400,thalos.are
+5222,a black silk robe,about,9,1,1,1,5,8,mana +10,60,410,thalos.are
+5223,a dark green cloak,neck,39,7,7,7,2,23,hp +5,120,1600,thalos.are
+5300,a lamia collar,neck,5,3,3,3,0,9,none,50,310,mirror.are
+5301,a beautiful iron breast plate,body,39,7,7,7,0,21,hit roll +1,450,3200,mirror.are
+5319,an imperial chest plate,body,19,5,5,5,0,15,none,50,1450,mirror.are
+5320,an imperial shield,shield,19,5,5,5,2,17,none,50,1190,mirror.are
+5321,an imperial cloak,neck,19,5,5,5,0,15,none,50,730,mirror.are
+5322,an imperial helm,head,19,5,5,5,0,15,none,50,730,mirror.are
+5323,a pair of imperial plate leggings,legs,19,5,5,5,0,15,none,50,730,mirror.are
+5324,a pair of imperial plate boots,feet,19,5,5,5,0,15,none,50,730,mirror.are
+5325,a pair of imperial plate gloves,hands,19,5,5,5,0,15,none,50,730,mirror.are
+5326,a pair of imperial plate sleeves,arms,19,5,5,5,0,15,none,50,730,mirror.are
+5327,an imperial cape,about,19,5,5,5,0,15,none,50,730,mirror.are
+5328,an imperial belt,waist,19,5,5,5,0,15,none,50,730,mirror.are
+5329,an imperial metal bracer,wrist,9,3,5,5,0,13,none,50,550,mirror.are
+6001,a chequered shirt,body,5,3,3,3,0,9,none,20,610,haon.are
+6002,a pair of leather boots,feet,5,3,3,3,0,9,none,40,310,haon.are
+6111,a large round shield,shield,29,6,6,6,3,21,none,150,1760,haon.are
+6112,an iron crown,head,29,6,6,6,0,18,none,100,1050,haon.are
+6303,a pontiff's headdress,head,35,6,6,6,3,21,armor class -2; wisdom +2,50,4600,arachnos.are
+6304,a black knight's visor,face,33,6,6,6,2,20,constitution +2; strength +1,50,4600,arachnos.are
+6505,dwarven plate mail,body,39,7,7,7,0,21,none,40,2900,dwarven.are
+6510,a dwarven helmet,head,39,7,7,7,0,21,none,40,1450,dwarven.are
+6512,dwarven gloves,hands,25,5,5,5,0,15,dexterity +1; strength +1,20,2000,dwarven.are
+6621,a linen robe,about,13,1,2,1,1,5,mana +5; wisdom +1,50,780,daycare.are
+7203,a purple cloak,neck,29,6,6,6,0,18,saves -1,200,1250,sewer.are
+7206,a strange white skull,head,0,1,1,1,0,3,dexterity -4,300,10,sewer.are
+7209,a pair of muddy boots,feet,13,3,3,3,0,9,dexterity +1,200,900,sewer.are
+7217,a silvery breast plate,body,63,8,8,8,2,26,strength +3,400,12400,sewer.are
+7218,some silvery leg plates,legs,63,8,8,8,2,26,intelligence +3,200,10100,sewer.are
+7219,a pair of silvery gloves,hands,53,8,8,8,2,26,damage roll +1; hit roll +2,140,3700,sewer.are
+7220,a silvery helmet,head,63,9,9,9,2,29,wisdom +3,350,10600,sewer.are
+7221,the shield of the rose,shield,59,8,8,8,3,27,armor class -7,600,5800,sewer.are
+7222,a pair of silvery boots,feet,63,8,8,8,2,26,dexterity +3,400,10100,sewer.are
+7223,some silvery arm plates,arms,63,8,8,8,2,26,constitution +3,400,10100,sewer.are
+7224,a white cloak,about,61,9,9,9,2,29,saves -2,200,3700,sewer.are
+7304,a red dragon torso,body,57,9,9,9,4,31,damage roll +2; dexterity -1,300,6400,sewer.are
+7305,red dragonscale leggings,legs,57,9,9,9,4,31,damage roll +2; dexterity -1,170,3700,sewer.are
+7307,a red dragonhelm,head,57,9,9,9,4,31,wisdom +2; damage roll +2; dexterity -1,150,7000,sewer.are
+7308,the red dragon shield,shield,69,10,10,10,5,35,damage roll +2,100,6900,sewer.are
+7309,a pair of a red dragon's rear claws,feet,57,9,9,9,4,31,dexterity -1; damage roll +2,400,3700,sewer.are
+7310,red dragon arm guards,arms,57,9,9,9,4,31,dexterity -1; damage roll +2,400,3700,sewer.are
+7715,a splint mail vest,body,29,6,6,6,0,18,none,450,2100,astral.are
+7716,a splint mail skirt,legs,39,7,7,7,0,21,none,200,1450,astral.are
+7717,a pair of splint mail sleeves,arms,39,7,7,7,0,21,none,150,1450,astral.are
+7718,a pair of ornately designed gauntlets,hands,39,7,7,7,0,21,damage roll +1; hit roll +1; strength +1,50,2700,astral.are
+7719,a decaying vest made from cracked leather,body,61,9,9,9,2,29,saves -2; armor class -6,50,8500,astral.are
+7800,elven chainmail,body,9,4,4,4,2,14,none,30,1080,valley.are
+7801,elven boots,feet,13,3,3,3,0,9,moves +5,30,390,valley.are
+7803,a brown cloak,neck,13,3,3,3,0,9,dexterity +1,30,900,valley.are
+7913,a glinting silver breast plate,body,4,2,1,1,0,4,none,200,200,redferne.are
+7914,a glinting silver helmet,head,4,1,2,1,1,5,wisdom +1; intelligence +1,150,200,redferne.are
+8001,a set of knee pads,legs,9,4,4,4,0,12,none,30,480,mega1.are
+8302,a dark horned helmet,head,19,6,6,5,2,19,intelligence -3; damage roll +1,50,0,marsh.are
+8303,a suit of chainmail,body,39,5,8,7,0,20,none,200,2700,marsh.are
+8600,morris bells,legs,5,3,3,3,0,9,none,50,310,dream.are
+8601,a morris handkerchief,wrist,5,3,3,3,0,9,none,50,310,dream.are
+8602,a morris sash,waist,5,3,3,3,0,9,none,50,310,dream.are
+8701,sand-colored robes,about,9,4,4,4,0,12,none,50,480,pyramid.are
+8703,a dirty cloth turban,head,25,5,5,5,0,15,hp +5; dexterity +1,100,1470,pyramid.are
+8704,some cloth wrappings,body,19,5,5,5,0,15,none,150,1450,pyramid.are
+8722,a golden mask,face,65,8,8,8,3,27,saves -1; moves +30; hp +10; mana +25,100,5500,pyramid.are
+8727,a pair of sphinxian leggings,legs,63,9,9,9,2,29,moves +30; strength +2,200,7800,pyramid.are
+8911,a brown robe,body,31,6,6,6,0,18,mana +10,50,2300,grove.are
+9101,a pair of winged boots,feet,25,3,3,3,0,9,saves +1; dexterity +2; affect flags: flying,100,2800,dylan.are
+9102,A carved bronze bracer,wrist,19,3,6,6,2,17,none,200,820,dylan.are
+9202,a stoney breastplate,body,61,10,10,10,2,32,constitution +1; dexterity -2,700,5500,canyon.are
+9204,a flame red cape,neck,59,9,9,9,3,30,damage roll +1,30,3100,canyon.are
+9205,the wind boots,feet,51,8,8,8,2,26,dexterity +2,10,5200,canyon.are
+9206,a hurricane helmet,head,61,9,9,9,3,30,saves -2,40,3800,canyon.are
+9208,an electric shield,shield,55,9,9,9,4,31,constitution +1; strength -1,80,4500,canyon.are
+9209,an icy girth,waist,61,10,10,10,3,33,constitution -2,100,1540,canyon.are
+9210,a waterfall cloak,about,59,9,9,9,2,29,hit roll -2; mana +25,60,3000,canyon.are
+9213,a platinum arm band,wrist,51,9,9,9,2,29,wisdom -2; strength +1,40,1700,canyon.are
+9214,some platinum leg bands,legs,51,9,9,9,2,29,intelligence -2; dexterity +1,40,1700,canyon.are
+9302,the Titanic Arm plates of Hercules,arms,43,6,6,6,0,18,damage roll +2; strength +1,100,3100,galaxy.are
+9304,the Titanic Belt of Orion,waist,33,6,6,6,0,18,constitution +2,70,3800,galaxy.are
+9306,the Titanic Fleece of Aries,neck,39,7,7,7,0,21,armor class -2,90,2000,galaxy.are
+9307,the Titanic Hoof of Taurus,feet,39,3,3,3,0,9,damage roll +1; moves +20,100,1280,galaxy.are
+9308,the Titanic Mask of Gemini,face,31,2,2,2,0,6,dexterity +2; strength +1,70,3600,galaxy.are
+9309,the Titanic Shell of Cancer,body,39,7,7,7,3,24,armor class -2,150,3800,galaxy.are
+9310,the Titanic Skin of Leo,about,39,7,7,7,5,26,none,150,1740,galaxy.are
+9312,the Titanic Scale of Libra,shield,49,8,8,8,0,24,hp +5; armor class -3,150,3900,galaxy.are
+9313,the Titanic Scale of Libra,shield,0,1,1,1,0,3,hp -30; armor class +6,150,0,galaxy.are
+9317,the Titanic Horns of Capricorn,hands,43,4,4,4,0,12,damage roll +2; hit roll +2,60,3000,galaxy.are
+9319,the Titanic Tail of Pisces,legs,41,8,8,8,0,24,dexterity -2; armor class -2,100,950,galaxy.are
+9515,a suit of banded mail,body,39,7,7,7,0,21,none,250,2900,newthalos.are
+9516,a suit of brigandine,body,39,7,7,7,0,21,none,200,2900,newthalos.are
+9517,a suit of field plate,body,49,8,8,8,0,24,none,280,3900,newthalos.are
+9518,a suit of ringmail,body,0,3,3,3,0,9,mana -20,360,176,newthalos.are
+9519,a suit of splintmail,body,15,5,5,5,0,15,mana -10,450,1280,newthalos.are
+9520,a wooden shield,shield,0,2,2,2,0,6,none,10,250,newthalos.are
+9521,a splinted shield,shield,9,4,4,4,0,12,none,80,710,newthalos.are
+9522,a buckler,shield,0,1,1,1,0,3,none,60,108,newthalos.are
+9523,a leather jacket,body,0,1,1,1,0,3,none,60,144,newthalos.are
+9524,a pair of leather sleeves,arms,0,1,1,1,0,3,none,20,72,newthalos.are
+9525,a leather cap,head,0,1,1,1,0,3,none,20,72,newthalos.are
+9526,a pair of leather pants,legs,0,1,1,1,0,3,none,20,72,newthalos.are
+9527,a pair of leather gloves,hands,0,1,1,1,0,3,none,20,72,newthalos.are
+9528,a pair of padded leather boots,feet,0,1,1,1,0,3,none,20,72,newthalos.are
+9529,a studded leather jacket,body,0,2,2,2,0,6,none,100,340,newthalos.are
+9530,a pair of studded leather sleeves,arms,0,2,2,2,0,6,none,30,168,newthalos.are
+9531,a pair of studded leather pants,legs,0,2,2,2,0,6,none,30,168,newthalos.are
+9532,a pair of studded leather gloves,hands,0,2,2,2,0,6,none,30,168,newthalos.are
+9533,a leather shield,shield,0,2,2,2,0,6,none,30,250,newthalos.are
+9587,a horse shoe,neck hold,9,1,1,1,0,3,hit roll +1,20,300,newthalos.are
+9595,a tie-dye shirt,body,39,7,7,7,0,21,none,10,2900,newthalos.are
+9596,a pair of Bugle Boy jeans,legs,19,5,5,5,0,15,none,10,730,newthalos.are
+9597,a pair of Reebok Pumps,feet,13,1,1,1,0,3,dexterity +1; moves +10,10,770,newthalos.are
+10405,the angel's skull,head,89,12,12,12,12,48,none,40,6900,tohell.are
+10406,some rotting flesh,body,49,8,8,8,0,24,none,30,3900,tohell.are
+10409,a demonskin,body,69,10,10,10,5,35,wisdom +1; dexterity +1; strength +1,40,10000,tohell.are
+10411,some burning flesh,arms,69,10,10,10,0,30,none,50,3300,tohell.are
+10426,unholy robes,about,93,12,12,12,8,44,mana +75,40,18300,tohell.are
+10442,a black jumpsuit,body,89,12,12,12,8,44,hit roll +2,40,13700,tohell.are
+10446,a blond wig,head,85,12,12,12,0,36,damage roll +2; intelligence -1,20,6100,tohell.are
+10447,a yellow jumpsuit,body,89,6,6,6,12,30,saves -4; mana +30,30,13700,tohell.are
+11617,a tassled jester's hat,head,75,18,18,18,14,68,mana +60; hp +60; hit roll +4; damage roll +5,40,2500,divsouls.are
+11618,circlets of wonder,arms,75,18,18,18,14,68,intelligence +3; sex +1; mana +75; damage roll +5,20,3000,divsouls.are
+11620,a moonbeam,waist,85,20,20,20,16,76,wisdom +2; mana +115; hit roll +5; damage roll +4,0,4000,divsouls.are
+11621,innocent dreams,float,85,20,21,21,17,79,intelligence -2; mana +105; hp +85; hit roll +6; damage roll +4,0,3500,divsouls.are
+11622,a gleaming white cross,hold,85,20,20,21,17,78,wisdom +2; mana +90; hp +90; damage roll +5,30,1500,divsouls.are
+11623,a pair of white kid gloves,hands,85,20,19,20,17,76,dexterity +3; mana +115; hit roll +4; damage roll +5,30,3500,divsouls.are
+11624,Mark of Gabrian,head,80,19,19,18,15,71,constitution +3; mana +120; hit roll +5; damage roll +3,0,2000,divsouls.are
+11625,a white grey breast plate,body,65,16,16,16,12,60,strength +2; damage roll +4; hp +65,150,5500,divsouls.are
+11626,song of the nightingale,float,45,12,12,12,8,44,wisdom +2; mana +70; damage roll +3,0,2200,divsouls.are
+11629,glowing silvery hooves,feet,66,16,16,16,12,60,dexterity +3; intelligence +3; mana +80,50,5200,divsouls.are
+11631,a pair of rose tinted shades,face,55,14,14,15,14,57,wisdom -4; mana +50; affect flags: blind,20,1000,divsouls.are
+11632,a breastplate emblazoned with a white cross,body,60,15,15,15,11,56,strength +3; damage roll +4,350,5560,divsouls.are
+11633,white legplates,legs,64,16,16,16,12,60,constitution +2; hit roll +2; damage roll +2,150,4500,divsouls.are
+11637,A grass stained jumpsuit,body,70,17,17,17,13,64,dexterity +3; sex -1,70,450,divsouls.are
+11640,flowing white priest's robes,about,57,14,14,14,10,52,wisdom +3; constitution +3; mana +75,70,200,divsouls.are
+11641,blind devotion,body,60,15,15,15,11,56,dexterity -6; wisdom -8; mana +60,0,0,divsouls.are
+11643,a broken watch,waist,45,12,12,12,8,44,age +10; hp +70; damage roll +3,50,20,divsouls.are
+11644,a fluffy white tail,legs,45,12,13,12,8,45,dexterity +2; mana +60; damage roll +3,0,10,divsouls.are
+11646,a weeping angel,float,51,13,13,14,9,49,wisdom +3; mana +90; damage roll +4,10,0,divsouls.are
+11647,shattered dreams,float,80,19,19,19,15,72,mana +80; hp +100; damage roll +5,0,0,divsouls.are
+11648,ice mask,face,80,19,20,19,15,73,strength +4; mana +80; hp +80; damage roll +5,70,2450,divsouls.are
+11649,a hellhawk feather,hold,65,16,16,16,12,60,strength +3; hp +90; damage roll +4,10,5500,divsouls.are
+11650,a bloody cowl,face,64,14,15,15,11,55,strength -2; intelligence +4; mana +80; damage roll +5,50,100,divsouls.are
+11652,nightmare's breath,body,66,15,16,16,12,59,mana +100; hit roll +4; damage roll +5,10,100,divsouls.are
+11653,sacrificial robes,about,60,15,16,15,11,57,mana +100; hit roll +3; damage roll +5,50,2300,divsouls.are
+11655,gauntlets of the night,hands,60,14,15,15,11,55,hp +75; hit roll +4; damage roll +4,60,5400,divsouls.are
+11658,some furry gloves,wrist,45,12,12,13,8,45,mana +70; hp +60; damage roll +3,10,1200,divsouls.are
+11659,a blood spattered shield,shield,70,16,17,16,12,61,strength +2; hp +100; hit roll +4; damage roll +5,100,1050,divsouls.are
+11661,a tattered cloak,neck,70,16,16,16,12,60,strength +2; hp +90; hit roll +4; damage roll +5,50,10,divsouls.are
+11662,Mark of Daemias,head,80,18,18,17,18,71,strength +3; hp +120; hit roll +3; damage roll +5,0,9400,divsouls.are
+11664,a circle of tears,waist,85,19,19,19,15,72,dexterity +3; hp +115; hit roll -2; damage roll +6,50,7500,divsouls.are
+11665,ashes of the lost,float,85,19,19,19,15,72,mana +80; hp +90; hit roll +4; damage roll +6,10,100,divsouls.are
+11666,a broken bible,hold,85,19,19,19,15,72,mana +100; hp +70; hit roll +4; damage roll +5,50,10,divsouls.are
+11667,a bloodstained platter,shield,60,13,14,14,10,51,constitution +2; mana +80; damage roll +4,100,3200,divsouls.are
+11668,razor claws,hands,82,19,19,19,15,72,hp +110; hit roll +5; damage roll +5,50,4530,divsouls.are
+11669,Mark of Ykres,neck,82,19,19,19,15,72,dexterity +3; mana +80; hp +80; damage roll +5,0,8300,divsouls.are
+11670,bracelet of night,wrist,55,13,13,14,9,49,dexterity +4; hp +70; damage roll +4,20,3300,divsouls.are
+11673,mask of deception,face,80,18,18,18,14,68,dexterity +5; hp +90; hit roll +3; damage roll +5,30,4240,divsouls.are
+11677,a silhouette,about,87,20,20,20,16,76,dexterity +3; mana +70; hp +100; damage roll +6,0,0,divsouls.are
+11678,silence,legs,87,20,20,20,16,76,dexterity +4; mana +80; hp +110; damage roll +6,10,230,divsouls.are
+11679,shadowhawk talons,feet,80,18,18,18,14,68,strength +3; hp +90; hit roll +2; damage roll +5,80,8430,divsouls.are
+11680,bracers of energy,arms,76,18,18,18,14,68,dexterity +3; mana +100; damage roll +5; affect flags: haste,40,4300,divsouls.are
+11681,whirling disc,shield,81,18,18,19,14,69,mana +100; hit roll +5; damage roll +5,50,3230,divsouls.are
+11682,a brain cell,head,65,15,15,16,11,57,intelligence +4; mana +90,10,1,divsouls.are
+11683,a pink pair of pig wings,arms,59,14,14,14,10,52,dexterity +3; hit roll +4; damage roll +4,60,2250,divsouls.are
+11684,an effigy of Barney,hold,60,14,14,14,10,52,intelligence -2; hp +90; damage roll +4,50,0,divsouls.are
+11685,a white lab coat,about,65,15,15,16,11,57,intelligence +4; wisdom +4,40,3400,divsouls.are
+11686,a trendy suit,body,60,14,14,14,10,52,intelligence -3; wisdom -2; mana +50; hp +50,90,7777,divsouls.are
+11687,a shimmering circlet,finger,86,19,19,19,15,72,mana +100; hit roll +4; damage roll +6,10,7550,divsouls.are
+11688,bracelet of delusions,wrist,86,19,19,19,15,72,wisdom -5; mana +80; hit roll -9,30,1000,divsouls.are
+11690,energy mail,body,86,19,19,19,15,72,mana +90; hp +80; hit roll +5; damage roll +6,100,7650,divsouls.are
+11691,some red feather leggings,legs,77,17,18,17,13,65,hp +110; hit roll +4; damage roll +5,80,6500,divsouls.are
+11693,musical bracers,wrist,43,10,10,10,6,36,dexterity +3; mana +60; damage roll +3,20,2200,divsouls.are
+11695,shadowy handprints,hands,61,14,14,14,10,52,dexterity +3; mana +80; damage roll +4,0,0,divsouls.are
+11709,a mithril ((+*+)) torque,neck,97,22,22,22,18,84,intelligence +5; mana +125; hit roll +7; damage roll +7,30,10000,drakyri.are
+11710,a shimmering blue robe,about,97,22,22,22,18,84,intelligence +3; mana +130,50,10000,drakyri.are
+11712,an engraved ((+*+)) ring,finger,97,22,22,22,18,84,strength +3; mana +110; hp +90; hit roll +10,10,10000,drakyri.are
+11713,a ((+*+)) crest,hold,97,21,21,22,18,82,dexterity +1; intelligence +2; wisdom +1; mana +100; armor class -10,20,10000,drakyri.are
+11714,a ((+*+)) bracelet,wrist,95,21,22,22,18,83,mana +90; damage roll +6,20,9500,drakyri.are
+11715,a ((+*+)) chain belt,waist,92,21,20,20,17,78,constitution -2; mana +100; damage roll +6,50,9000,drakyri.are
+11716,a pair of ((+*+)) shoes,feet,90,20,20,21,17,78,dexterity +2; intelligence +2; mana +95; hp +30; hit roll -2,50,11100,drakyri.are
+11717,some ((+*+)) armbands,arms,92,21,20,21,16,78,wisdom +2; sex -1; mana +75; damage roll +5,50,11000,drakyri.are
+11718,a glittering ((+*+)) earring,face,90,20,20,20,16,76,strength +1; constitution -2; mana +100; hp +50; damage roll +6,10,12400,drakyri.are
+11719,a glowing ((+*+)) sphere,float,90,20,20,20,21,81,sex -1; age -5; mana +100; hit roll +5; damage roll +6,10,10000,drakyri.are
+11720,a ((+*+)) tunic,body,90,20,20,20,16,76,intelligence +3; mana +80; hp +60; saves -5,40,10000,drakyri.are
+11721,Owl eyes,face,95,21,22,21,17,81,wisdom +4; mana +100; hit roll +5; saves -5,10,9000,drakyri.are
+11723,a gleaming ((-*-)) circlet,head,95,21,21,21,17,80,intelligence +3; wisdom +3; hit roll +6; damage roll +7,20,10500,drakyri.are
+11724,a set of ((-*-)) chain armor,body,95,21,21,21,17,80,strength +3; dexterity +2; hp +110; damage roll +6,100,15000,drakyri.are
+11725,a white ((-*-)) belt,waist,95,21,21,21,17,80,wisdom +3; mana +50; hp +75; damage roll +6,30,10000,drakyri.are
+11726,a pair of ((-*-)) gauntlets,hands,93,21,21,21,17,80,wisdom -2; hp +105; hit roll +7; damage roll +6,50,10150,drakyri.are
+11727,a pair of ((-*-)) leggings,legs,92,22,21,21,17,81,strength +3; mana +80; hp +80; moves +60,50,12000,drakyri.are
+11728,a white ((-*-)) visor,face,88,20,20,20,16,76,dexterity +2; wisdom +3; hp +90; damage roll +6,30,9000,drakyri.are
+11729,a golden ((-*-)) bracer,wrist,93,21,21,21,17,80,constitution +3; mana +75; hp +75; damage roll +6,20,11000,drakyri.are
+11730,an embroidered ((-*-)) cape,about,89,20,20,21,16,77,intelligence +2; sex -1; mana +105; hp -20; hit roll +4; damage roll +6,40,11200,drakyri.are
+11732,an ornate mask,face,88,20,20,20,16,76,sex -1; level +2; age +6; hp +95; damage roll +5,20,11000,drakyri.are
+11733,some ((-*-)) sleeves,arms,89,20,20,20,16,76,dexterity +2; wisdom +3; hp +85; damage roll +6,40,10000,drakyri.are
+11735,a gleaming white shield,shield,91,21,21,21,17,80,strength +5; dexterity +5; damage roll +6,50,10000,drakyri.are
+11737,a jet black ->*<- helm,head,95,21,21,21,17,80,strength +3; hp +100; hit roll +6; damage roll +7,40,10000,drakyri.are
+11738,a pair of taloned gloves,hands,95,21,21,21,17,80,mana +85; hit roll +7; damage roll +9,30,10000,drakyri.are
+11739,a ->*<- breast plate,body,95,21,21,22,17,81,strength +2; dexterity +2; hp +90; damage roll +7,100,15000,drakyri.are
+11740,a dark ->*<- orb,float,93,21,21,21,17,80,intelligence +2; mana +60; hp +75; damage roll +6,0,10000,drakyri.are
+11741,some ->*<- legplates,legs,92,21,21,21,17,80,dexterity +2; constitution +2; hp +80; damage roll +6,50,10200,drakyri.are
+11742,a carved ->*<- ring,finger,89,20,20,20,16,76,intelligence +3; hp +85; hit roll +4; damage roll +6,10,10000,drakyri.are
+11743,a cloak of nightmares,about,89,21,20,20,16,77,dexterity +4; intelligence -2; constitution -3; age +15; mana +85; hp +60; damage roll +6,20,10000,drakyri.are
+11744,an ebony ->*<- bracer,wrist,92,21,21,21,17,80,intelligence +5; wisdom +5; constitution +5,20,12500,drakyri.are
+11747,a pair of ->*<- boots,feet,85,19,19,19,15,72,dexterity +4; mana +70; hp +75,30,11000,drakyri.are
+11749,some ->*<- sleeves,arms,88,20,20,20,16,76,strength +3; intelligence +3; hit roll +6; damage roll +6,30,10000,drakyri.are
+11750,a black runed collar,neck,85,19,19,19,15,72,strength +2; wisdom -1; constitution -2; mana +65; hp +70; hit roll -2; damage roll +6,30,5500,drakyri.are
+11751,demon's wings,arms,99,22,22,22,18,84,strength +4; constitution +4; sex +1; age +20; mana +95; hp +100; hit roll +6; damage roll +7,50,15000,drakyri.are
+11752,an onyx -=+)> earring,face,78,18,18,18,14,68,dexterity +4; mana +75; hp +80; damage roll +6,10,10000,drakyri.are
+11753,some dark -=+)> gloves,hands,78,18,19,18,14,69,strength +2; dexterity +2; hit roll +6; damage roll +6,30,10000,drakyri.are
+11756,a pair of -=+)> sleeves,arms,78,18,18,18,14,68,dexterity +3; intelligence +2; hit roll +5; damage roll +5,30,9900,drakyri.are
+11757,an engraved platinum ][+][ ring,finger,69,16,16,17,12,61,strength +1; dexterity +1; hp +70; damage roll +4,20,12000,drakyri.are
+11758,a dark -=+)> shroud,about,75,17,16,17,13,63,hp +70; hit roll +5; damage roll +5,10,10000,drakyri.are
+11759,a slim -=+)> bracer,wrist,73,17,18,17,13,65,dexterity +3; armor class -15; hit roll +5; damage roll +5,20,8000,drakyri.are
+11760,a shadowy -=+)> neckchain,neck,72,17,17,17,13,64,strength +1; mana +60; hp +60; damage roll +4,20,12000,drakyri.are
+11761,a pair of black -=+)> leggings,legs,77,18,18,18,14,68,dexterity +3; hp +85; hit roll +5; damage roll +5,40,10000,drakyri.are
+11762,silent -=+)> boots,feet,75,19,18,18,14,69,dexterity +4; hit roll +5; damage roll +5,20,8900,drakyri.are
+11763,a ring of the panther,finger,75,18,18,18,14,68,dexterity +3; mana +80; hit roll +5; damage roll +5,10,10000,drakyri.are
+11764,a black -=+)> belt,waist,75,18,19,18,14,69,strength +5; dexterity +5,40,7900,drakyri.are
+11765,a ring of the lynx,finger,75,18,18,18,14,68,strength +3; hp +80; hit roll +5; damage roll +5,10,10000,drakyri.are
+11766,night hawk talons,hands,73,17,17,17,13,64,strength +2; dexterity +2; damage roll +5,40,9000,drakyri.are
+11768,a set of ][+][ platemail,body,78,18,18,18,14,68,strength +4; hp +100; hit roll +6; damage roll +6,100,10000,drakyri.are
+11769,a bracer of power,wrist,78,19,18,18,14,69,strength +4; hp +75; damage roll +6,20,9900,drakyri.are
+11770,a ][+][ shield,shield,77,18,18,18,14,68,strength +2; constitution +3; damage roll +6,50,10000,drakyri.are
+11771,some grey ][+][ legplates,legs,75,18,18,18,14,68,strength +2; constitution +2; hp +75; damage roll +4,90,10000,drakyri.are
+11772,a ][+][ helm,head,71,17,17,17,13,64,constitution +2; hp +80; hit roll +4; damage roll +5,50,8000,drakyri.are
+11773,an engraved ][+][ crest,hold,68,16,16,16,12,60,strength +3; hp +65; damage roll +4,50,11000,drakyri.are
+11774,strong ][+][ armplates,arms,73,17,17,17,13,64,constitution +3; hp +50; hit roll +5; damage roll +5,50,10000,drakyri.are
+11776,a carven -(+)- signet ring,finger,78,18,18,18,14,68,intelligence +3; wisdom +3; mana +80; hp +80,10,10000,drakyri.are
+11777,a niobium -(+)- circlet,head,78,18,18,18,14,68,wisdom +4; mana +100; hit roll +5,20,21500,drakyri.are
+11778,a shimmering -(+)- sphere,float,77,18,18,18,14,68,intelligence +3; wisdom +3; mana +85; hp +50,0,15500,drakyri.are
+11779,an inlaid silver -(+)- bracelet,wrist,74,17,17,18,13,65,wisdom +2; constitution +2; mana +95,20,12200,drakyri.are
+11780,a beautiful -(+)- girth,waist,71,17,17,17,13,64,strength +2; mana +75; hp +50; hit roll +5,50,10000,drakyri.are
+11781,a pair of -(+)- sleeves,arms,69,16,16,16,12,60,constitution +3; hp +85; damage roll +3,50,9900,drakyri.are
+11782,some finely crafted -(+)- gloves,hands,73,17,17,17,13,64,dexterity +2; constitution +2; mana +75; hit roll +5,30,11250,drakyri.are
+11783,a filligree -(+)- necklace,neck,68,16,16,16,12,60,intelligence +4; wisdom +4; constitution +4,20,25500,drakyri.are
+11784,some tooled -(+)- boots,feet,68,16,16,16,12,60,constitution +3; mana +75; hit roll +5; damage roll +4,60,11200,drakyri.are
+11785,laerkai fury,float,99,22,22,22,18,84,intelligence +6; mana +250; damage roll +6,0,50000,drakyri.are
+11786,laerkai justice,shield,99,22,22,22,18,84,constitution +6; hp +110; armor class -25; saves -15,50,50000,drakyri.are
+11787,laerkai pain,hands,99,22,22,22,18,84,strength +4; hp +100; hit roll +10; damage roll +15,0,50000,drakyri.are
+11788,laerkai stealth,feet,99,22,22,22,18,84,dexterity +6; mana +100; hit roll +10; damage roll +10; affect flags: sneak,0,50000,drakyri.are
+11789,laerkai might,body,99,22,22,22,18,84,strength +6; hp +100; hit roll +10; damage roll +15,100,50000,drakyri.are
+11790,laerkai life,neck,99,22,22,22,18,84,constitution +6; hp +250; hit roll +8,0,50000,drakyri.are
+11791,laerkai power,wrist,99,22,22,22,18,84,strength +4; dexterity +4; mana +300; hp +300; hit roll +12; damage roll +16; affect flags: haste,0,55000,drakyri.are
+11794,drakyri arm guards,arms,62,15,15,15,11,56,strength +2; dexterity +2; damage roll +4,40,7500,drakyri.are
+11795,a drakyri girth,waist,62,15,15,15,11,56,intelligence +3; mana +70; damage roll +4,40,7500,drakyri.are
+11796,a drakyri wrist guard,wrist,62,15,15,15,11,56,constitution +2; hp +70; hit roll +4; damage roll +4,20,7500,drakyri.are
+14502,an Elven Necklace,neck,19,7,7,7,0,21,armor class -10,50,4700,dark.are
+14517,an Island Helmet,head,15,6,6,6,1,19,intelligence +2; wisdom +1,5,1500,dark.are
+14518,an Island Shield,shield,15,6,6,6,1,19,none,100,2000,dark.are
+14521,a Watcher's Black Cape,about,20,6,8,7,1,22,save vs spell +3; save vs breath +3; armor class -20,200,4600,dark.are
+14527,a straw hat,head,16,6,6,6,0,18,none,10,700,dark.are
+14536,a Goblin Loincloth,body,12,7,7,7,0,21,strength -1; intelligence -1; wisdom -1,20,2456,dark.are
+14538,an Dwarwen Shield,shield,17,6,6,6,1,19,constitution +4,190,4500,dark.are
+16005,the Pirate Captain's Hat,head,51,11,11,11,7,40,hit roll +3; damage roll +3; armor class -5,3,250,pirate.are
+16006,a pirate's ring,finger,44,9,9,9,5,32,damage roll +3; hit roll +2,2,250,pirate.are
+16007,a pearl ring,finger,43,9,9,9,5,32,hit roll +3; save vs spell -3,2,250,pirate.are
+16008,a seashell necklace,neck,48,10,10,10,6,36,mana +45; save vs spell -2,4,500,pirate.are
+16009,a raggedy shirt,body,32,7,7,7,3,24,dexterity +2; constitution +1,3,100,pirate.are
+16010,a shiny dragonscale vest,body,48,10,10,10,6,36,mana +50; save vs spell -5,7,500,pirate.are
+16011,a talkative parrot,head,42,9,9,9,5,32,hit roll +2; damage roll +2,5,600,pirate.are
+16012,a sailor's cap,head,32,7,7,7,3,24,hit roll +3; constitution +1,4,200,pirate.are
+16013,a pegleg,legs,42,9,9,9,5,32,damage roll +4; dexterity -1,5,100,pirate.are
+16014,a pair of baggy pants,legs,44,9,9,9,5,32,dexterity +1; mana +30,2,50,pirate.are
+16015,some fishing sandals,feet,44,9,9,9,5,32,dexterity +1; mana +25,2,100,pirate.are
+16016,captain Amos's Boots,feet,50,11,11,11,7,40,constitution +2; damage roll +4; moves +100,15,250,pirate.are
+16017,a pair of ringmail gloves,hands,48,10,10,10,6,36,strength +2; hit roll +4,20,450,pirate.are
+16018,captain Amos's gloves,hands,50,11,11,11,7,40,dexterity +3; hit roll +4,25,650,pirate.are
+16019,a polished wooden shield,shield,45,10,10,10,6,36,save vs breath -3; save vs spell -3; strength +2,18,250,pirate.are
+16020,a fishing net,about,43,9,9,9,5,32,armor class -5; intelligence -1; hit roll +2,4,0,pirate.are
+16021,a pearl bracelet,wrist,46,10,10,10,6,36,hit roll +2; damage roll +3,24,400,pirate.are
+16029,a spy-glass,head hold,48,10,10,10,6,36,wisdom +3; hp -30,4,500,pirate.are
+16030,an assassin's cloak,neck,50,11,11,11,7,40,dexterity +2; damage roll +4,5,1500,pirate.are
+16031,an assassin's shroud,about,50,11,11,11,7,40,hit roll +3; dexterity +1,4,1000,pirate.are
+16032,a pair of thieves boots,feet,51,11,11,11,7,40,damage roll +2; hp +30,5,1000,pirate.are
+16033,an assassin's ring,finger,51,11,11,11,7,40,hit roll +3; damage roll +4,2,800,pirate.are
+16100,mr. Myagi's Blackbelt,waist,52,11,11,11,7,40,hit roll +10; damage roll +10,3,0,pirate.are
+16102,a Headband,head,51,11,11,11,7,40,none,2,0,pirate.are
+16104,a Rubber Ducky,about,50,11,11,11,7,40,none,12,0,pirate.are
+19903,Platinum scales,about,103,500,500,500,500,2000,damage roll +100; affect flags: pass_door dark_vision; shield: prot_evil prot_good; resist: charm magic weapon,1,0,fanatics.are
+19904,Seal of the Dragon Archmage,neck,104,30,30,30,30,120,save vs breath -100; affect flags: flying; shield: prot_good; resist: charm magic weapon,1,0,fanatics.are
+19905,Thoth's Protection,shield,102,500,500,500,500,2000,hit roll +100; armor class -100; affect flags: detect_evil pass_door; shield: sanctuary prot_evil; resist: summon charm magic weapon blunt piercing slashing fire cold lightning acid poison negative holy energy mental disease drowning light,1,0,fanatics.are
+19917,Seal of the Platinum Dragon,neck,104,30,30,30,30,120,save vs breath -100; affect flags: flying; shield: prot_good; resist: charm magic weapon,1,0,fanatics.are
+19950,L.70 Magical Robe,about,70,15,15,15,15,60,damage roll +5; hit roll +3; intelligence +1; moves +100; mana +100; hp +100,0,0,fanatics.are
+19951,L.80 Magical Robe,about,80,18,18,18,18,72,damage roll +6; hit roll +4; moves +125; mana +125; hp +125; intelligence +2,0,0,fanatics.are
+19952,L.90 Magical Robe,about,90,22,22,22,22,88,damage roll +8; hit roll +6; moves +150; mana +150; hp +150; intelligence +3,0,0,fanatics.are
+19953,L.100 Magical Robe,about,100,25,25,25,25,100,damage roll +12; hit roll +10; moves +175; mana +175; hp +175; intelligence +4,0,0,fanatics.are
