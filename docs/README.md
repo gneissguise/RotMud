@@ -102,6 +102,12 @@ fight, a shop, and a live C# session.
 - [ANSI and prompt](reference/ansi-and-prompt.md): brace tokens, SGR mappings,
   channel overrides, and prompt expansion.
 
+## Data tables
+
+- [Weapon catalogue](items/weapons.csv): every weapon in the booted corpus, one
+  row per prototype, with vnum, class, level, dice, affects, weight, and cost.
+  Regenerate with `tools/generate_weapon_table.py`.
+
 ## Game manual
 
 The text the server prints for `help`, sorted by audience. Every page is

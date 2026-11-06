@@ -1320,6 +1320,13 @@ notice, or tagged by anyone below their level.
 - `ROADMAP.md` implementation plan and living changelog tracker.
 - Path-scoped Copilot instruction files under `.github/instructions/` for Core,
   IO, Commands, Scripting, Server, Tests, and docs.
+- `docs/items/weapons.csv`, the weapon catalogue the server actually boots: the
+  320 weapons defined by the 44 areas named in `ROT1_4Src/area/area.lst`, with
+  vnum, name, weapon class, level, dice, average damage, attack type, weapon
+  flags, affects, weight, cost, and source area. `tools/generate_weapon_table.py`
+  writes the file and its `--check` mode catches drift; the record layout and the
+  clan 1d1 rewrite follow `db2.c:load_objects`, and colour tokens are stripped
+  from names so the sheet reads and sorts cleanly.
 
 ### Changed
 
@@ -5130,3 +5137,15 @@ instead of reporting that no help exists. The baseline moves from 347 help entri
 boot gains a line when the extra file loads, and the manual is wired into the docs index, the
 documentation rules (generated pages are edited in the script, not the page), the test inventory,
 the area file specification, and the third-party notices. Nine new tests, suite 4156.
+
+2026-11-06: [Implemented] - `docs/items/weapons.csv` and its generator,
+`tools/generate_weapon_table.py`. The table covers the 320 weapons from the 44
+areas `ROT1_4Src/area/area.lst` names, which is the booted corpus; the clan areas
+and `chess1.are` are not listed there and never reach a running world, so they are
+out of scope. Columns are vnum, name, type, level, dice, average damage, attack,
+weapon flags, affects, weight, value, and area. The generator mirrors
+`AreaLoader.ReadObjectValues` and applies the `C` block rewrite that turns a clan
+weapon into 1d1 at level 1, and it renders `A` and `F` affects with the same names
+`handler.c:bit_name` and `FlagNames` use. Verified against `AreaCorpusLoader`:
+320 rows, zero mismatches on vnum, weapon class, dice, attack, flags, level,
+weight, cost, and affects. `--check` exits 1 when the CSV drifts.

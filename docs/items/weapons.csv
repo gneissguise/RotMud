@@ -1,0 +1,321 @@
+vnum,name,type,level,dice,avg_damage,attack,flags,affects,weight,value,area
+103,a small axe,axe,5,1d7,4,slash,none,none,20,370,smurf.are
+600,a hand axe,axe,7,1d8,4.5,chop,none,none,100,420,ofcol2.are
+601,a meat cleaver,dagger,15,2d5,6,chop,none,damage roll +1,50,530,ofcol2.are
+615,a pitchfork,staff,13,3d3,6,stab,none,none,100,122,ofcol2.are
+630,a claymore,sword,37,4d4,10,cleave,two-handed,damage roll +5; hit roll -2,160,3100,ofcol2.are
+647,holy Avenger,sword,63,4d6,14,slice,none,damage roll +6; hit roll +1,250,5700,ofcol2.are
+653,a ranseur,polearm,47,4d6,14,thrust,two-handed,damage roll -1; hit roll +3,200,1460,ofcol2.are
+662,the golden claw,exotic,41,2d10,11,claw,none,damage roll +2,100,2600,ofcol2.are
+666,a broom,exotic,1,2d3,4,beating,none,damage roll -3; hit roll +3,80,760,ofcol2.are
+668,the Golden Claw,exotic,77,6d5,18,claw,none,damage roll +4,200,7200,ofcol2.are
+669,the golden claw,exotic,55,3d8,13.5,claw,none,damage roll +3,150,4100,ofcol2.are
+901,the Thunder Bolt,mace,99,7d6,24.5,blast,shocking,hit roll +3; wisdom -1,240,5400,olympus.are
+903,the spear of Ares,staff,95,5d8,22.5,thrust,none,damage roll +2; hit roll +2,180,2000,olympus.are
+906,poseidon's Trident,staff,93,7d6,24.5,pierce,two-handed,wisdom +2,160,5700,olympus.are
+907,a silver bow,exotic,93,6d7,24,pierce,two-handed,damage roll +1; hit roll +1,150,10300,olympus.are
+913,a notched axe,axe,69,3d11,18,slice,none,none,120,3600,olympus.are
+923,the Sword of the Sun,sword,99,4d11,24,slash,none,damage roll +2,200,6800,olympus.are
+1101,sting,dagger,33,2d7,8,bite,none,dexterity +2,10,3500,shire.are
+1106,an elven spear,staff,31,2d8,9,thrust,none,hit roll +2,50,500,shire.are
+1107,a mithril axe,axe,33,2d8,9,chop,none,damage roll +2,120,1440,shire.are
+1109,a tiny dagger,dagger,1,1d6,3.5,pierce,none,none,30,230,shire.are
+1113,a bardiche,polearm,41,2d11,12,cleave,two-handed,hit roll +4,100,1810,shire.are
+1114,a flail,flail,9,2d4,5,smash,none,none,80,390,shire.are
+1115,a wooden bardiche,polearm,5,2d3,4,pound,two-handed,hit roll +4,100,980,shire.are
+1116,a shiriff's dagger,dagger,11,2d4,5,pierce,none,damage roll +1; hit roll +1,10,480,shire.are
+1117,the Thain's club,mace,23,2d7,8,pound,none,none,30,620,shire.are
+1314,a mithril hammer,mace,23,2d6,7,pound,none,strength +1; hit roll +2,190,1410,hitower.are
+1317,a long sword,sword,11,1d8,4.5,slash,none,damage roll +2; hit roll +1,80,720,hitower.are
+1318,a silver dagger,dagger,19,3d3,6,pierce,none,damage roll +2; hit roll +2,50,970,hitower.are
+1319,a curved scimitar,sword,25,2d7,8,slash,none,hp +3,100,990,hitower.are
+1320,a wooden staff,staff,0,1d4,2.5,crush,none,none,60,42,hitower.are
+1355,a meat cleaver,dagger,33,3d5,9,cleave,sharp,none,20,840,hitower.are
+1357,a silvery dagger,dagger,29,3d5,9,pierce,none,hit roll +1,10,910,hitower.are
+1376,a runed chisel,dagger,39,3d6,10.5,pierce,none,damage roll +2; dexterity +1,60,2100,hitower.are
+1381,a huge spiked club,mace,29,3d5,9,crush,none,none,290,750,hitower.are
+1385,an iron shod staff,staff,53,3d9,15,pound,two-handed,hit roll +3,70,1280,hitower.are
+1390,a sharp shard of obsidian,dagger,57,4d6,14,slice,none,damage roll +3,80,2500,hitower.are
+1394,an ivory hilted dagger,dagger,53,3d8,13.5,pierce,none,damage roll +2; hit roll +1,10,2100,hitower.are
+1400,the ebony kris,dagger,91,6d6,21,pierce,none,damage roll +5; dexterity +2,30,10700,hitower.are
+1502,a toy boomerang,exotic,9,2d4,5,pound,none,none,50,730,gnome.are
+1503,a gnarled staff,exotic,9,1d9,5,pound,none,none,150,730,gnome.are
+1504,a gnome sword,sword,13,3d3,6,slash,none,none,150,610,gnome.are
+1510,an electrum sword,sword,23,4d3,8,slash,none,none,200,930,gnome.are
+1521,a large club,mace,11,1d12,6.5,pound,two-handed,hit roll -1,220,460,gnome.are
+1524,a wooden club,mace,5,2d3,4,pound,none,hit roll -1,100,220,gnome.are
+1601,a rusty cleaver,dagger,1,1d6,3.5,chop,none,none,20,230,wyvern.are
+1602,the fine mace,mace,19,2d6,7,pound,none,hit roll +1,110,570,wyvern.are
+1603,a long elven dagger,dagger,15,2d5,6,pierce,none,hit roll +2,20,700,wyvern.are
+1604,a steel broad sword,sword,21,2d6,7,slash,none,damage roll +1; hit roll +1,120,910,wyvern.are
+1605,a steel broad sword,sword,29,2d7,8,slash,none,damage roll +2; hit roll +2,120,1510,wyvern.are
+1606,the rod of might,mace,27,2d7,8,blast,none,strength +1; hit roll +2,130,1550,wyvern.are
+1701,a short bow,exotic,9,2d4,5,pierce,none,none,50,730,wyvern.are
+1702,a long bow,staff,23,2d6,7,pound,none,hp +5,70,220,wyvern.are
+1704,an ancient long sword,sword,37,2d8,9,slash,none,damage roll +3; hit roll +3,100,2500,wyvern.are
+2004,the neutralizer,sword,31,3d5,9,slash,none,damage roll +1; hit roll +1,90,1280,catacomb.are
+2005,the sword Excalibur,sword,47,5d4,12.5,slash,none,strength +1; hit roll +3,150,3400,catacomb.are
+2016,a templar's sword,sword,19,2d6,7,slash,none,hit roll +1,60,830,catacomb.are
+2103,a hefty length of chain,whip,23,2d6,7,whip,none,armor class -2; hit roll +1,100,960,hood.are
+2106,a stiletto,dagger,17,5d2,7.5,pierce,none,hit roll +4; armor class +2,20,1090,hood.are
+2110,a patrol club,mace,17,1d10,5.5,pound,none,hit roll +3; moves +5,10,980,hood.are
+2113,a lead pipe,mace,21,2d6,7,pound,none,hit roll -1; damage roll +1,60,0,hood.are
+2118,a switchblade,dagger,17,1d12,6.5,stab,none,hit roll +2,5,760,hood.are
+2119,a broken bottle,dagger,21,2d7,8,slash,none,hit roll -2,10,0,hood.are
+2200,a jagged spear,staff,19,2d6,7,thrust,none,none,150,153,draconia.are
+2201,a silver dagger,dagger,43,3d6,10.5,pierce,none,saves -2,10,2000,draconia.are
+2202,a dragon's tooth knife,dagger,59,5d5,15,pierce,none,damage roll +2; dexterity +1,80,3200,draconia.are
+2222,an emerald sword,sword,55,4d6,14,slash,sharp,none,240,2300,draconia.are
+2223,a stone club,mace,35,3d6,10.5,crush,none,none,180,940,draconia.are
+2260,a golden scimitar,sword,31,3d5,9,slash,none,wisdom +1; intelligence +1,100,2500,draconia.are
+2285,a dragon tailed whip,whip,47,4d5,12,whip,none,damage roll +2; hit roll +2,140,1530,draconia.are
+2286,a copper hammer,mace,29,3d5,9,crush,none,none,120,750,draconia.are
+2287,a silver dagger,dagger,9,2d4,5,pierce,none,none,10,360,draconia.are
+2304,the rod of weaponry,exotic,55,2d12,13,blast,none,damage roll +3; hit roll +3,240,4700,mahntor.are
+2309,"a shortsword named ""Nightbringer""",sword,53,5d4,12.5,pierce,none,damage roll +3; hit roll +3,90,3500,mahntor.are
+2314,"a huge mace named ""Dawnbringer""",mace,55,4d6,14,blast,two-handed,damage roll +3; hit roll +3,240,3200,mahntor.are
+2318,a gnarled magius staff,staff,53,5d4,12.5,pound,two-handed,saves -2; damage roll +3; hit roll +3,100,2900,mahntor.are
+2323,a huge mithril mace,mace,51,5d4,12.5,crush,none,damage roll +2; hit roll +2,130,1960,mahntor.are
+2329,an ice staff,staff,55,7d3,14,pound,frost two-handed,mana +20; hit roll +2,130,1470,mahntor.are
+2334,a huge crossbow,exotic,53,3d9,15,pierce,two-handed,damage roll +1; hit roll +1,150,4300,mahntor.are
+2339,a wicked shortsword,sword,51,3d8,13.5,pierce,none,damage roll +1; hit roll +1,110,2300,mahntor.are
+2345,mahn-Tor's Great Axe,axe,61,5d5,15,slash,none,damage roll +2; hit roll +2,260,3400,mahntor.are
+2348,an ethereal blade,exotic,49,2d12,13,slash,none,damage roll +1; hit roll +1,30,3200,mahntor.are
+2362,a kopesh sword,sword,33,5d3,10,slash,none,none,130,1310,mahntor.are
+2365,a battle axe,axe,33,4d4,10,slash,none,none,180,1310,mahntor.are
+2368,a huge halberd,polearm,35,2d10,11,cleave,two-handed,damage roll +1; hit roll +1,180,690,mahntor.are
+2372,a two-handed sword,sword,43,6d3,12,slash,two-handed,damage roll +2; hit roll +2,180,2500,mahntor.are
+2376,a minotaur glaive,polearm,43,5d4,12.5,slash,two-handed,damage roll +1; hit roll +1,190,830,mahntor.are
+2380,a huge morningstar,mace,57,7d3,14,pound,none,damage roll +2; hit roll +2,200,2300,mahntor.are
+2381,some huge spiked brass knuckles,exotic,33,4d4,10,punch,none,none,90,1970,mahntor.are
+2383,a huge wooden maul,mace,55,5d5,15,blast,none,none,220,1700,mahntor.are
+2386,an ogre spear,staff,33,2d10,11,thrust,two-handed,none,80,320,mahntor.are
+2387,an ogre war club,mace,33,4d4,10,pound,none,none,100,880,mahntor.are
+2391,a massive club,mace,45,3d8,13.5,blast,two-handed,none,190,1520,mahntor.are
+2805,a cracked bone,mace,11,3d3,6,pound,none,hit roll -1; damage roll -1,30,350,trollden.are
+3005,Bob's scimitar,sword,83,4d10,22,cleave,vorpal two-handed,none,450,5600,midgaard.are
+3020,a dagger,dagger,0,1d4,2.5,stab,none,none,10,157,midgaard.are
+3021,a small sword,sword,0,1d5,3,slice,none,none,30,250,midgaard.are
+3022,a long sword,sword,13,2d5,6,slash,none,none,50,610,midgaard.are
+3023,a club,mace,5,1d7,4,pound,none,hit roll -1,30,220,midgaard.are
+3024,a mace,mace,11,2d4,5,pound,none,damage roll +1,100,390,midgaard.are
+3025,a hand axe,axe,1,1d6,3.5,chop,none,none,50,310,midgaard.are
+3026,a battle axe,axe,9,2d5,6,chop,two-handed,none,90,650,midgaard.are
+3027,a spear,staff,7,1d8,4.5,pierce,none,none,50,84,midgaard.are
+3028,a wooden staff,staff,17,1d8,4.5,pound,two-handed,armor class -2,40,580,midgaard.are
+3029,a flail,flail,1,1d7,4,pound,none,armor class +1,50,77,midgaard.are
+3124,a long sword,sword,51,2d12,13,slash,sharp,none,50,2000,midgaard.are
+3349,a glowing long sword,sword,57,4d6,14,slash,none,damage roll +2; hit roll +2,50,3100,midgaard.are
+3350,a standard issue sword,sword,31,3d5,9,slash,none,damage roll +1; hit roll +1,50,1280,midgaard.are
+3351,a standard issue dagger,dagger,15,2d5,6,pierce,none,damage roll +1; hit roll +1,20,590,midgaard.are
+3352,a standard issue mace,mace,13,2d4,5,pound,none,damage roll +2; hit roll +1,100,620,midgaard.are
+3379,Hassan's scimitar,sword,83,4d10,22,cleave,vorpal two-handed,none,450,5600,midgaard.are
+3389,a black leather whip,whip,35,4d5,12,whip,none,none,70,1800,midgaard.are
+3390,a horse tail whip,whip,40,4d6,14,whip,none,hit roll +2,70,1900,midgaard.are
+3391,a black riding crop,whip,30,4d4,10,whip,none,none,50,1600,midgaard.are
+3392,a black leather paddle,mace,10,1d8,4.5,pound,none,none,30,280,midgaard.are
+3402,a nightgaunt's tickler,whip,13,2d4,5,slime,none,damage roll +2; hit roll +1,80,540,chapel.are
+3414,a whisper thin rapier,sword,31,4d2,6,pierce,none,hit roll +1; dexterity +2,40,3500,chapel.are
+3421,a rusty curved scimitar,sword,5,2d3,4,slash,none,none,60,370,chapel.are
+3428,the pitch-black flaming longsword,sword,55,2d12,13,slash,flaming vampiric,hit roll +1,200,2200,chapel.are
+3500,a goblin's short sword,sword,9,2d4,5,stab,none,hit roll -1,40,460,midennir.are
+3501,a long spear,polearm,11,2d7,8,thrust,two-handed,armor class +2,80,100,midennir.are
+3505,a rune-covered knife,dagger,9,2d4,5,stab,none,hit roll +1,10,420,midennir.are
+3604,a shovel,mace,0,1d5,3,pound,none,none,80,169,grave.are
+3605,a rake,mace,0,1d4,2.5,claw,none,none,80,140,grave.are
+3613,a silver dagger,dagger,11,2d4,5,pierce,none,damage roll +1,10,430,grave.are
+3700,a sub issue mace,mace,1,1d6,3.5,pound,none,hit roll +1,60,250,school.are
+3701,a sub issue dagger,dagger,0,1d4,2.5,pierce,none,hit roll +1,10,210,school.are
+3702,a sub issue sword,sword,1,1d6,3.5,slash,none,hit roll +1,30,360,school.are
+3717,a sub issue spear,staff,1,1d6,3.5,thrust,none,hit roll +1,50,111,school.are
+3718,a sub issue staff,staff,1,1d5,3,pound,two-handed,damage roll +1; hit roll +2,40,290,school.are
+3719,a sub issue axe,axe,1,1d6,3.5,chop,none,hit roll +1,50,350,school.are
+3720,a sub issue flail,flail,1,1d5,3,crush,none,damage roll +1,50,310,school.are
+3721,a sub issue whip,whip,1,2d2,3,whip,none,hit roll +2,20,330,school.are
+3722,a sub issue glaive,polearm,1,1d7,4,slash,two-handed,damage roll +1,80,183,school.are
+3802,a Garden Hoe,dagger,15,5d2,7.5,pierce,none,damage roll +1; hit roll +1,10,875,camelot.are
+3805,a Royal Long Sword,sword,18,4d3,8,slash,none,hit roll +2,25,1995,camelot.are
+3807,a small dirk,dagger,12,2d6,7,thrust,none,none,7,159,camelot.are
+3810,a Royal Chef's spatula,exotic,17,2d7,8,slap,none,damage roll -1; hit roll +2,15,350,camelot.are
+3840,a Royal Broad Sword,sword,20,2d8,9,slash,none,damage roll +1; hit roll +1,25,2100,camelot.are
+3842,Lancelot's Lance,staff,24,2d9,10,thrust,none,damage roll +2; hit roll +1,30,7000,camelot.are
+3844,The Club of Virtue,mace,24,2d9,10,blast,none,save vs spell +5,35,8000,camelot.are
+3846,The Mace of Honor,mace,25,4d4,10,crush,none,damage roll +2,25,8300,camelot.are
+3848,Archbishop Turpin's Holy Mace,mace,27,7d2,10.5,pound,none,damage roll +2,30,8300,camelot.are
+3860,a Royal Bastard Sword,sword,29,2d10,11,slash,none,damage roll +2; hit roll +2; strength +1,30,3894,camelot.are
+3865,a glass stir rod,dagger,29,2d10,11,pierce,none,damage roll +1; hit roll +4,10,12600,camelot.are
+3870,excalibur,sword,32,2d11,12,cleave,none,constitution +1; damage roll +2; hit roll +2,30,14200,camelot.are
+4003,a rusty dagger,dagger,0,1d5,3,stab,none,hit roll -1,10,165,moria.are
+4004,a bullwhip,whip,5,1d7,4,whip,none,hit roll +1,30,240,moria.are
+4005,a huge club,mace,27,2d9,10,crush,two-handed,hit roll -2,250,780,moria.are
+4053,a thieves dirk,dagger,15,2d5,6,stab,none,damage roll +1; hit roll +1,20,590,moria.are
+4054,a war axe,axe,23,3d4,7.5,chop,none,damage roll +1,70,930,moria.are
+4055,a broad sword,sword,11,1d10,5.5,chop,none,none,80,550,moria.are
+4056,a two-headed flail,flail,5,1d7,4,smash,none,armor class +1; damage roll +2,70,290,moria.are
+4057,a heavy iron mace,mace,11,2d4,5,pound,none,damage roll +1,100,390,moria.are
+4058,a falchion,sword,9,2d4,5,chop,none,none,80,490,moria.are
+4059,a voulge,polearm,19,2d6,7,slash,two-handed,armor class -1,120,520,moria.are
+4100,the black demon blade,sword,21,3d4,7.5,cleave,vampiric two-handed,none,80,940,moria.are
+4105,an iron-shod staff,staff,19,2d5,6,pound,two-handed,armor class -2,60,630,moria.are
+4152,a light silver dagger,dagger,13,2d4,5,stab,none,armor class -1; hit roll +1,20,660,moria.are
+4153,a morning star,mace,17,2d6,7,smash,none,dexterity -1; damage roll +1,120,270,moria.are
+5000,a small mining pick,mace,9,1d9,5,pierce,none,none,30,320,eastern.are
+5002,the halberd,polearm,57,2d14,15,cleave,two-handed,damage roll +2; hit roll +2,160,1620,eastern.are
+5005,a large leg bone,mace,0,1d4,2.5,pound,none,none,50,140,eastern.are
+5016,"a long, curved sabre",sword,31,2d8,9,slash,none,hit roll +2,70,1410,eastern.are
+5017,a curved scimitar,sword,23,2d7,8,slash,none,hit roll +1,60,990,eastern.are
+5018,"a long, pointed cutlass",sword,23,2d7,8,slash,none,none,50,930,eastern.are
+5021,a strange energy bow,exotic,41,4d5,12,blast,none,none,200,2600,eastern.are
+5100,a commoner's longsword,sword,21,2d6,7,slash,none,damage roll +1; hit roll +1,20,910,drow.are
+5101,a noble's longsword,sword,29,2d7,8,slash,none,damage roll +2; hit roll +2,10,1510,drow.are
+5102,a snake headed whip,whip,21,2d6,7,whip,two-handed,damage roll +2; hit roll +2,10,920,drow.are
+5103,a snake headed whip,whip,29,2d7,8,whip,none,damage roll +2; hit roll +2,10,1020,drow.are
+5104,a snake headed whip,whip,47,4d5,12,whip,none,damage roll +2; hit roll +2,10,1530,drow.are
+5105,a black longsword,sword,41,3d6,10.5,slash,none,damage roll +2; hit roll +2,0,2100,drow.are
+5106,a snake headed whip,whip,27,3d6,10.5,whip,none,intelligence -1; strength -1,0,10,drow.are
+5107,a snake headed whip,whip,25,4d5,12,whip,none,intelligence -2; strength -2,0,0,drow.are
+5113,a spider shaped dagger,dagger,59,4d6,14,stab,none,damage roll +3; hit roll +3,20,3300,drow.are
+5221,a two-handed sword,sword,51,2d12,13,chop,two-handed,damage roll +3; hit roll +2,240,3300,thalos.are
+5252,a long slim dagger,dagger,15,2d5,6,pierce,none,damage roll +1; hit roll +1,10,590,thalos.are
+5317,an imperial sword,sword,27,3d4,7.5,slash,none,damage roll +2; hit roll +2,50,1420,mirror.are
+5318,an imperial mace,mace,29,2d7,8,pound,none,damage roll +2; hit roll +2,50,1180,mirror.are
+5332,a two-handed sword,sword,67,4d7,16,cleave,sharp two-handed,damage roll +3; hit roll +2,240,4400,mirror.are
+6000,a lumber axe,axe,15,2d6,7,chop,two-handed,none,100,820,haon.are
+6104,"a long, grey branch",mace,11,2d5,6,pound,none,hit roll -2,300,290,haon.are
+6155,the morning star,mace,29,2d8,9,crush,none,none,100,750,haon.are
+6504,a hammer,mace,33,4d4,10,pound,none,none,30,880,dwarven.are
+6508,dwarven club,mace,19,2d6,7,pound,none,none,10,510,dwarven.are
+6509,a two-handed dwarven axe,axe,33,2d7,8,cleave,two-handed,strength +2; hit roll +2,50,4100,dwarven.are
+6518,a mining pick,mace,5,2d3,4,pierce,none,none,10,240,dwarven.are
+6600,a toy axe,axe,0,1d5,3,chop,none,none,30,250,daycare.are
+6622,a broom,staff,7,2d3,4,pound,two-handed,hit roll -1; armor class -1,30,270,daycare.are
+6647,a toy gun,staff,7,2d3,4,stab,two-handed,armor class -1,20,300,daycare.are
+7200,the devil rod,exotic,29,3d4,7.5,pound,vampiric,strength +1; hit roll +2,60,2300,sewer.are
+7201,the large mace,mace,15,1d10,5.5,crush,none,damage roll +2,100,610,sewer.are
+7202,the small mace,mace,15,2d5,6,crush,none,damage roll +1,60,480,sewer.are
+7211,a short sword,sword,9,2d4,5,pierce,none,hit roll +1,40,540,sewer.are
+7216,a red dragon claw,exotic,61,2d15,16,claw,none,damage roll +5; armor class +2,190,5800,sewer.are
+7299,a short sword,sword,13,2d5,6,stab,none,none,40,610,sewer.are
+7700,a massive slate-grey sledgehammer,mace,75,4d8,18,crush,none,damage roll +6; hit roll -2; dexterity -1,550,5200,astral.are
+7706,a silvery knife,dagger,11,2d4,5,stab,none,damage roll +1; hit roll +1,30,480,astral.are
+7707,a silvery dagger,dagger,25,3d4,7.5,pierce,none,damage roll +1; hit roll +2,30,980,astral.are
+7708,an extremely sharp and thin sword,sword,31,4d3,8,slice,none,damage roll +3; hit roll +1; dexterity +1,30,2300,astral.are
+7709,a thin two-handed sword,sword,47,2d12,13,slash,two-handed,damage roll +2; hit roll +1,160,2600,astral.are
+7710,a silvery sword,sword,37,4d4,10,slash,two-handed,damage roll +2; dexterity +2,130,4600,astral.are
+7711,an iron barbed flail,flail,57,5d5,15,claw,none,hit roll +3,140,2800,astral.are
+7712,the unholy sword of the githyanki,sword,61,9d3,18,slash,two-handed,hit roll +4; wisdom -1; intelligence -1; strength +1,250,5100,astral.are
+7802,an elven longsword,sword,13,3d3,6,slash,none,hit roll +1,30,670,valley.are
+7807,a quarterstaff,staff,41,4d5,12,pound,two-handed,damage roll +2,50,670,valley.are
+7825,a quarterstaff,staff,27,3d5,9,pound,two-handed,damage roll +1,50,310,valley.are
+7912,"a white-hilted sword called ""GodSlayer""",sword,4,1d1,1,pierce,vampiric,strength -1; hit roll -2,70,2,redferne.are
+8006,a bashball bat,mace,27,3d5,9,pound,two-handed,damage roll +1,30,870,mega1.are
+8007,the vibroblade,dagger,35,3d5,9,slash,none,dexterity +1; constitution +1; damage roll +2; hit roll +2,20,2800,mega1.are
+8008,a Hoover vacuum cleaner,exotic,29,4d4,10,suction,two-handed,none,100,2100,mega1.are
+8009,a knife,dagger,9,2d4,5,slice,none,none,10,360,mega1.are
+8010,a wet noodle,whip,9,1d4,2.5,whip,none,intelligence +1,10,670,mega1.are
+8011,a Judge's club,mace,33,2d8,9,pound,none,damage roll +2,30,1050,mega1.are
+8014,a Judge's club,mace,51,2d12,13,pound,none,damage roll +2,30,1700,mega1.are
+8015,a shock club,mace,29,3d5,9,shock,none,none,30,750,mega1.are
+8016,a police stun stick,mace,45,2d11,12,pound,shocking,none,20,1160,mega1.are
+8301,a long spear,staff,21,1d12,6.5,stab,two-handed,dexterity +1; damage roll +3,100,1330,marsh.are
+8306,"a huge, wicked-looking scythe",polearm,37,4d4,10,slice,two-handed,damage roll +3; hit roll +3,160,1770,marsh.are
+8308,a rusty claymore,sword,55,4d7,16,cleave,two-handed,none,100,3000,marsh.are
+8700,an egyptian mace,mace,11,1d10,5.5,pound,none,none,100,370,pyramid.are
+8702,an obsidian dirk,dagger,29,2d8,9,pierce,none,hit roll +1,10,910,pyramid.are
+8708,a stone scimitar,axe,39,3d6,10.5,slash,none,damage roll +2; hit roll +1,180,1820,pyramid.are
+8716,a lion's paw,exotic,51,5d4,12.5,claw,none,damage roll +2; hit roll +2; constitution +1,200,4400,pyramid.are
+8910,a wooden staff,exotic,31,3d6,10.5,pound,two-handed,none,50,1500,grove.are
+9000,THE long sword,sword,77,5d6,17.5,slash,vorpal two-handed,damage roll +5; hit roll +5,400,8800,nirvana.are
+9203,a fiery dagger,dagger,57,5d4,12.5,pierce,flaming,damage roll +4,20,2800,canyon.are
+9207,a sparking lightning sword,sword,49,5d4,12.5,slash,poison,damage roll +2; hit roll -1,100,2200,canyon.are
+9220,a stone club,mace,25,2d8,9,pound,two-handed,damage roll +1; hit roll -2,160,730,canyon.are
+9226,a flame lance,staff,57,2d15,16,thrust,flaming,hit roll +2; hp -20,140,220,canyon.are
+9227,an icicle,dagger,55,7d3,14,pierce,frost,strength -1; damage roll +2,10,1630,canyon.are
+9228,the avalanche,exotic,47,1d25,13,blast,none,hit roll -1,160,3000,canyon.are
+9229,the morning star,flail,45,6d3,12,crush,none,armor class -3; saves -2,110,3300,canyon.are
+9230,the Shock Whip,whip,39,4d5,12,stab,none,strength -2; damage roll +3,100,64,canyon.are
+9301,a comet's tail,whip,19,2d6,7,whip,none,none,90,390,galaxy.are
+9314,the Sting of Scorpio,exotic,37,4d4,10,pierce,none,damage roll +1; hit roll +3,70,2700,galaxy.are
+9316,the Titanic Bow of Sagittarius,exotic,39,2d9,10,blast,none,damage roll +3; hit roll +1,200,2800,galaxy.are
+9323,the Great Dipper of the Skies,exotic,57,4d6,14,blast,none,damage roll +2; hit roll +2,200,4200,galaxy.are
+9503,a morningstar,flail,19,2d6,7,blast,none,none,50,620,newthalos.are
+9504,an awl-pike,staff,11,1d10,5.5,pierce,none,none,30,108,newthalos.are
+9505,a bardiche,polearm,15,2d6,7,cleave,two-handed,none,40,270,newthalos.are
+9506,a bec de corbine,polearm,3,1d8,4.5,pierce,two-handed,none,30,148,newthalos.are
+9507,a bill-guisarme,polearm,3,1d8,4.5,slash,two-handed,none,30,148,newthalos.are
+9508,a fauchard,polearm,3,1d8,4.5,slash,two-handed,none,30,148,newthalos.are
+9509,a glaive,polearm,7,1d10,5.5,chop,two-handed,none,30,192,newthalos.are
+9510,a guisarme,polearm,5,2d4,5,slash,two-handed,none,40,169,newthalos.are
+9511,a sickle,sword,0,1d4,2.5,slash,none,none,10,210,newthalos.are
+9512,a two-handed bastard sword,sword,25,3d5,9,cleave,two-handed,none,160,1190,newthalos.are
+9513,a scimitar,sword,9,1d9,5,slash,none,none,100,490,newthalos.are
+9514,a rapier,sword,21,3d4,7.5,slash,none,none,100,850,newthalos.are
+9583,a pair of sewing shears,dagger,9,2d4,5,chop,none,none,20,360,newthalos.are
+9584,a meat cleaver,dagger,0,1d5,3,cleave,none,none,50,190,newthalos.are
+9585,a fountain pen,dagger,21,3d4,7.5,stab,none,none,10,640,newthalos.are
+9586,a sledge hammer,mace,19,2d7,8,smash,two-handed,none,240,660,newthalos.are
+9589,a riding crop,whip,0,1d4,2.5,whip,none,none,10,105,newthalos.are
+9590,a chessboard,exotic,0,1d5,3,thwack,none,none,100,380,newthalos.are
+9592,something,exotic,13,2d5,6,drain,none,none,0,920,newthalos.are
+9598,the Daemon Claw,exotic,27,2d8,9,claw,none,hit roll -2,200,1520,newthalos.are
+9599,the wolverine claw,exotic,29,3d5,9,claw,none,none,200,1680,newthalos.are
+9600,the halberd,polearm,43,3d7,12,chop,two-handed,hit roll +2; damage roll +2,160,1240,newthalos.are
+10401,a wicked-looking trident,staff,89,4d10,22,stab,two-handed,damage roll +2; hit roll +2; dexterity +1,70,3100,tohell.are
+10402,a black leather whip,whip,69,5d6,17.5,whip,none,hit roll +2,70,2100,tohell.are
+10403,a hickey maker,mace,73,3d10,16.5,suction,none,hit roll +2; hp +20; mana +40,70,6300,tohell.are
+10404,"a black-hilted sword called ""Farslayer""",sword,99,9d4,22.5,pierce,two-handed,damage roll +5; hit roll +2; hp +50,70,15300,tohell.are
+10407,the Vorpal Blade,sword,65,3d10,16.5,slice,two-handed,damage roll +4,60,4800,tohell.are
+10408,a flaming claw,exotic,91,7d5,21,claw,flaming,damage roll +3; strength +1,40,9400,tohell.are
+10410,demon teeth,exotic,71,7d4,17.5,bite,none,hit roll +5,10,7600,tohell.are
+10413,a circular saw,axe,85,6d6,21,slice,none,hit roll +4; armor class -2,70,7300,tohell.are
+10415,a bloody black talon,dagger,91,4d10,22,claw,vampiric,mana +25,60,5400,tohell.are
+10417,hell hound teeth,dagger,85,6d6,21,bite,flaming,dexterity +2,20,7500,tohell.are
+10419,an ice spear,staff,95,6d7,24,pierce,frost two-handed,none,50,1330,tohell.are
+10420,a large meat hook,polearm,93,9d4,22.5,stab,frost two-handed,damage roll +2,30,2400,tohell.are
+10423,an electric eraser,mace,87,4d10,22,grep,none,damage roll +2; intelligence -1,10,3400,tohell.are
+10427,the sharp teeth of a lawyer,exotic,99,12d3,24,none,vampiric,intelligence +1; dexterity +1,20,11800,tohell.are
+10431,an ionic torque wrench,mace,97,5d8,22.5,pound,none,damage roll +4; hp +20,30,6500,tohell.are
+10441,a photon-displacement matrix,axe,89,15d2,22.5,blast,none,damage roll +2; hit roll +4; mana -20,70,6700,tohell.are
+10444,a manes' claws,dagger,63,1d30,15.5,claw,none,damage roll +3,40,2900,tohell.are
+10445,a welding torch,mace,93,5d8,22.5,flame,none,damage roll +2; armor class -5,70,6400,tohell.are
+10448,a cleaver,axe,89,7d5,21,cleave,none,damage roll +3; hit roll +2,60,6400,tohell.are
+11634,a diamond longsword,sword,63,7d5,21,cleave,none,hit roll +3; damage roll +4,370,5650,divsouls.are
+11636,a pair of pruning shears,exotic,70,2d22,23,stab,none,hit roll +3; damage roll +3,370,1000,divsouls.are
+11638,a sculptor's chisel,dagger,68,2d22,23,pierce,sharp,hit roll +3; damage roll +3,400,4500,divsouls.are
+11654,a deathblade,sword,65,3d14,22.5,drain,vampiric,hit roll +2; damage roll +2,420,4500,divsouls.are
+11656,a blood drenched dagger,dagger,65,3d14,22.5,pierce,sharp,hit roll +3; damage roll +4,380,2550,divsouls.are
+11660,fang of the vampire,dagger,70,2d22,23,pierce,vampiric sharp,hit roll +3; damage roll +4,440,4300,divsouls.are
+11672,a sliver of darkness,dagger,70,2d22,23,pierce,sharp,hit roll +3; damage roll +4,410,6230,divsouls.are
+11676,Shadow's Edge,dagger,87,5d10,27.5,pierce,vampiric sharp,hit roll +4; damage roll +5,420,6650,divsouls.are
+11692,a brilliant red tailfeather,staff,80,13d3,26,pierce,sharp shocking,hit roll +5; damage roll +5,380,3450,divsouls.are
+11734,a gleaming white sword,sword,90,5d11,30,cleave,none,hit roll +10; damage roll +15,200,10000,drakyri.are
+11748,a tempered throwing dagger,dagger,90,5d11,30,pierce,sharp poison,hit roll +20; damage roll +25,200,15000,drakyri.are
+11754,a sharpened stiletto,dagger,80,13d3,26,pierce,sharp poison,hit roll +20; damage roll +25,200,12500,drakyri.are
+11767,a hunter's arrow,exotic,70,2d22,23,pierce,vorpal,hit roll +15; damage roll +15,200,10000,drakyri.are
+11775,a finely balance adamantite longsword,sword,70,2d22,23,cleave,sharp,hit roll +15; damage roll +15,300,17800,drakyri.are
+11792,a honed shortsword 'Zedraikis',sword,99,6d12,39,pierce,flaming sharp poison,hit roll +40; damage roll +50,250,55000,drakyri.are
+11797,a drakyri dagger,dagger,62,6d6,21,pierce,none,dexterity +2; hit roll +5; damage roll +5,200,7500,drakyri.are
+14515,madboy's sword,sword,7,1d12,6.5,slash,none,intelligence -2; wisdom -8,50,500,dark.are
+14516,an Island Sword,sword,15,5d5,15,slash,none,none,150,1500,dark.are
+14519,an Island Mace,mace,17,5d5,15,pound,none,damage roll +5; hit roll +5,300,2620,dark.are
+14522,a Watcher's Thrusting Dagger,dagger,20,5d6,17.5,thrust,none,hit roll +3; mana +15,50,3100,dark.are
+14532,a toy bow,exotic,5,1d1,1,none,none,none,10,100,dark.are
+14535,a Goblin Spear,exotic,12,4d5,12,pierce,sharp,none,50,1700,dark.are
+14537,a Dwarwen Flail,flail,17,5d5,15,pound,sharp,none,250,3400,dark.are
+16022,a gold dagger,dagger,43,4d6,14,pierce,none,damage roll +5; hit roll +2,3,500,pirate.are
+16023,a pirate's dirk,dagger,48,5d5,15,pierce,none,hit roll +3; damage roll +6,4,200,pirate.are
+16024,a katana blade,sword,46,10d2,15,slash,none,hit roll +2; damage roll +6,5,150,pirate.are
+16044,a mop,polearm,32,2d10,11,pound,none,none,5,200,pirate.are
+16051,an assassin's dagger,dagger,52,8d3,16,pierce,none,damage roll +6; strength -2,5,1500,pirate.are
+16053,a katana blade,sword,50,2d15,16,slash,none,hit roll +2; damage roll +6,6,200,pirate.are
+16101,the Dagger of Impaling,exotic,50,2d15,16,pierce,none,hit roll +7; damage roll +7,5,0,pirate.are
+16105,excalibur,sword,8,2d4,5,slice,none,hit roll +6; damage roll +8,10,200000,pirate.are
+19901,Platinum Claws,exotic,104,555d555,154290,claw,frost vampiric sharp vorpal shocking poison,hit roll +500; armor class -100; affect flags: farsight flying pass_door dark_vision; shield: ice sanctuary prot_evil prot_good; resist: magic weapon,1,0,fanatics.are
+19906,L.70 Magical Force,exotic,70,10d14,75,drain,flaming frost vampiric shocking,hit roll +15; save vs breath -15; affect flags: detect_hidden farsight; resist: charm,2,0,fanatics.are
+19907,L.80 Magical Force,exotic,80,10d16,85,drain,flaming frost vampiric shocking,hit roll +15; save vs breath -15; affect flags: detect_hidden farsight; resist: charm,2,0,fanatics.are
+19908,L.90 Magical Force,exotic,90,10d18,95,drain,flaming frost vampiric shocking,hit roll +15; save vs breath -15; affect flags: detect_hidden farsight; resist: charm,2,0,fanatics.are
+19909,L.100 Magical Force,exotic,100,10d20,105,drain,flaming frost vampiric shocking,hit roll +15; save vs breath -15; affect flags: detect_hidden farsight; resist: charm,2,0,fanatics.are
+19910,L.70 Physical Power,sword,70,10d14,75,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
+19911,L.80 Physical Power,sword,80,10d16,85,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
+19912,L.90 Physical Power,sword,90,10d18,95,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
+19913,L.100 Physical Power,sword,100,10d20,105,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
