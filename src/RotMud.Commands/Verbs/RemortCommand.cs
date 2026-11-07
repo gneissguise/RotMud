@@ -7,7 +7,7 @@ using RotMud.Core.Progression;
 namespace RotMud.Commands.Verbs;
 
 /// <summary>
-/// Runs <c>remort</c>: change an immortal's class in place, keeping level and experience and
+/// Runs <c>remort</c>: change a character's class in place, keeping level and experience and
 /// adding the new class's skills.
 /// </summary>
 /// <remarks>
@@ -31,6 +31,12 @@ namespace RotMud.Commands.Verbs;
 /// were. The new class's prime attribute and level gates apply immediately because both are
 /// computed from <see cref="Character.Class"/>.
 /// </para>
+/// <para>
+/// A god or higher may name a mortal after the class, and the same change is applied to that
+/// character. The target must be online, below hero level, and not fighting. The remote form
+/// exists so staff can give a mortal another class's base and default groups without editing
+/// the class field by hand and leaving the skill table behind.
+/// </para>
 /// </remarks>
 public static class RemortCommand
 {
@@ -38,7 +44,7 @@ public static class RemortCommand
     private const int CreationWeaponSkill = 40;
 
     /// <summary>What a bare <c>remort</c> prints.</summary>
-    public const string Usage = "Syntax: remort <class>";
+    public const string Usage = "Syntax: remort <class> [character]";
 
     /// <summary>Refusal when the class name does not resolve.</summary>
     public const string UnknownClassLine = "That is not a valid class.";
@@ -46,9 +52,24 @@ public static class RemortCommand
     /// <summary>Refusal while a fight is in progress.</summary>
     public const string FightingLine = "You cannot remort while fighting.";
 
+    /// <summary>Refusal when a lower rank tries to remort somebody else.</summary>
+    public const string RemoteRefusalLine = "Only a god may remort another character.";
+
+    /// <summary>Refusal when the named character is not in the world.</summary>
+    public const string TheyArentHereLine = "They aren't here.";
+
+    /// <summary>Refusal when the named character is a mobile.</summary>
+    public const string NotOnNpcsLine = "Not on NPC's.";
+
+    /// <summary>Refusal when the named character is a hero or an immortal.</summary>
+    public const string NotMortalLine = "Only a mortal may be remorted by another.";
+
+    /// <summary>Refusal when the target is in a fight.</summary>
+    public const string TargetFightingLine = "They cannot remort while fighting.";
+
     /// <summary>Runs <c>remort</c>.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="argument">Class name or prefix.</param>
+    /// <param name="argument">Class name or prefix, then an optional character.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
         Character ch = context.Character;
@@ -58,7 +79,7 @@ public static class RemortCommand
             return;
         }
 
-        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
+        ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (word.IsEmpty)
         {
@@ -75,49 +96,121 @@ public static class RemortCommand
             return;
         }
 
-        if (newClass == ch.Class)
+        ReadOnlySpan<char> targetName = ArgumentReader.Word(rest, out _);
+        bool remote = !targetName.IsEmpty;
+        Character target = ch;
+
+        if (remote)
+        {
+            if (WorldSearch.FindCharacter(context, targetName) is not Character found)
+            {
+                SendToCharacter.WriteLine(context, TheyArentHereLine);
+                return;
+            }
+
+            if (ReferenceEquals(found, ch))
+            {
+                // Naming yourself is the self form, so the rank gate does not apply.
+                remote = false;
+            }
+            else
+            {
+                if (TrustResolver.Resolve(ch) < Levels.God)
+                {
+                    SendToCharacter.WriteLine(context, RemoteRefusalLine);
+                    return;
+                }
+
+                if (found.IsNpc)
+                {
+                    SendToCharacter.WriteLine(context, NotOnNpcsLine);
+                    return;
+                }
+
+                if (found.Level >= Levels.Hero)
+                {
+                    SendToCharacter.WriteLine(context, NotMortalLine);
+                    return;
+                }
+
+                target = found;
+            }
+        }
+
+        if (newClass == target.Class)
         {
             SendToCharacter.WriteLine(
                 context,
-                "You are already " + ClassTable.NameOf(ch.Class).ToString() + ".");
+                remote
+                    ? target.Name + " is already "
+                        + ClassTable.NameOf(target.Class).ToString() + "."
+                    : "You are already "
+                        + ClassTable.NameOf(ch.Class).ToString() + ".");
             return;
         }
 
-        if (ch.Fighting is not null)
+        if (target.Fighting is not null)
         {
-            SendToCharacter.WriteLine(context, FightingLine);
+            SendToCharacter.WriteLine(context, remote ? TargetFightingLine : FightingLine);
             return;
         }
 
-        int oldClass = ch.Class;
-        ch.Class = newClass;
+        int oldClass = target.Class;
+        ApplyRemort(target, newClass);
 
-        SkillGrants.Add(ch, ClassTable.BaseGroupOf(newClass));
-        SkillGrants.Add(ch, ClassTable.DefaultGroupOf(newClass));
-        GrantClassWeapon(ch, newClass);
+        string oldName = ClassTable.NameOf(oldClass).ToString();
+        string newName = ClassTable.NameOf(newClass).ToString();
 
-        SendToCharacter.WriteLine(
-            context,
-            "You remort from " + ClassTable.NameOf(oldClass).ToString()
-            + " to " + ClassTable.NameOf(newClass).ToString()
-            + ". Your level and experience are unchanged, and the "
-            + ClassTable.NameOf(newClass).ToString() + " skills are now yours.");
-        Act.Write(context, "$n is remade in a shimmer of silver light.", ActTarget.ToRoom);
+        if (remote)
+        {
+            SendToCharacter.WriteLine(
+                context,
+                "You remort " + target.Name + " from " + oldName + " to " + newName
+                + ". Their level and experience are unchanged, and the " + newName
+                + " skills are now theirs.");
+            SendToCharacter.WriteLine(
+                context,
+                target,
+                ch.Name + " remorts you from " + oldName + " to " + newName
+                + ". Your level and experience are unchanged, and the " + newName
+                + " skills are now yours.");
+            Act.Write(context, "$N is remade in a shimmer of silver light.", ActTarget.ToNotVictim, target);
+        }
+        else
+        {
+            SendToCharacter.WriteLine(
+                context,
+                "You remort from " + oldName + " to " + newName
+                + ". Your level and experience are unchanged, and the " + newName
+                + " skills are now yours.");
+            Act.Write(context, "$n is remade in a shimmer of silver light.", ActTarget.ToRoom);
+        }
 
-        context.Sink.SaveCharacter(ch);
+        context.Sink.SaveCharacter(target);
+    }
+
+    /// <summary>Changes the class and adds the new class's base and default groups.</summary>
+    /// <param name="target">Character being remorted.</param>
+    /// <param name="newClass">Class being entered.</param>
+    private static void ApplyRemort(Character target, int newClass)
+    {
+        target.Class = newClass;
+        SkillGrants.Add(target, ClassTable.BaseGroupOf(newClass));
+        SkillGrants.Add(target, ClassTable.DefaultGroupOf(newClass));
+        GrantClassWeapon(target, newClass);
     }
 
     /// <summary>Raises the new class's weapon skill to the creation value when it is lower.</summary>
-    /// <param name="ch">Character being remorted.</param>
+    /// <param name="character">Character being remorted.</param>
     /// <param name="classIndex">Class being entered.</param>
-    private static void GrantClassWeapon(Character ch, int classIndex)
+    private static void GrantClassWeapon(Character character, int classIndex)
     {
         ReadOnlySpan<char> weapon = ClassTable.WeaponSkillOf(classIndex);
         int skill = SkillTable.Lookup(weapon);
 
-        if (skill > 0 && ch.GetLearned(skill) < CreationWeaponSkill)
+        if (skill > 0 && character.GetLearned(skill) < CreationWeaponSkill)
         {
-            ch.SetLearned(skill, CreationWeaponSkill);
+            character.SetLearned(skill, CreationWeaponSkill);
         }
     }
 

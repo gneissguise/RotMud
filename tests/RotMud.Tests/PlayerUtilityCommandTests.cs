@@ -5,6 +5,7 @@ using RotMud.Core.Combat;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Core.Progression;
 
 namespace RotMud.Tests;
 
@@ -606,6 +607,100 @@ public class PlayerUtilityCommandTests
 
         Assert.Contains("You are already mage.", f.Run("remort mage"), StringComparison.Ordinal);
         Assert.Equal(0, f.Actor.Class);
+    }
+
+    [Fact]
+    public void Remort_AnotherMortal_ChangesTheirClassAndAddsTheNewGroups()
+    {
+        Fixture f = Setup(immortal: true);
+        f.Actor.Level = Levels.MaxLevel;
+        Character fuzz = f.Player("Fuzz");
+        fuzz.Class = 3;
+
+        string text = f.Run("remort thief fuzz");
+
+        Assert.Contains("You remort Fuzz from warrior to thief.", text, StringComparison.Ordinal);
+        Assert.Equal(2, fuzz.Class);
+        Assert.True(fuzz.KnowsGroup(GroupTable.Lookup("thief basics")));
+        Assert.True(fuzz.KnowsGroup(GroupTable.Lookup("thief default")));
+        Assert.True(fuzz.KnowsSkill(SkillTable.Lookup("backstab")));
+        Assert.Contains(fuzz, f.Sink.SavedCharacters);
+        Assert.Contains(
+            "Actor remorts you from warrior to thief.",
+            f.Sink.TextFor(fuzz),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remort_AnotherMortal_KeepsTheGroupsAndSkillsTheyAlreadyHad()
+    {
+        Fixture f = Setup(immortal: true);
+        f.Actor.Level = Levels.MaxLevel;
+        Character fuzz = f.Player("Fuzz");
+        fuzz.Class = 3;
+        SkillGrants.Add(fuzz, "warrior basics");
+        SkillGrants.Add(fuzz, "warrior default");
+
+        int bash = SkillTable.Lookup("bash");
+
+        fuzz.SetLearned(bash, 75);
+
+        f.Run("remort thief fuzz");
+
+        Assert.True(fuzz.KnowsGroup(GroupTable.Lookup("warrior basics")));
+        Assert.True(fuzz.KnowsGroup(GroupTable.Lookup("warrior default")));
+        Assert.Equal(75, fuzz.GetLearned(bash));
+    }
+
+    [Fact]
+    public void Remort_AnotherMortal_RefusesBelowGodTrust()
+    {
+        Fixture f = Setup(immortal: true);
+        Character fuzz = f.Player("Fuzz");
+        fuzz.Class = 3;
+
+        string text = f.Run("remort thief fuzz");
+
+        Assert.Contains("Only a god may remort another character.", text, StringComparison.Ordinal);
+        Assert.Equal(3, fuzz.Class);
+    }
+
+    [Fact]
+    public void Remort_AnotherMortal_RefusesAHero()
+    {
+        Fixture f = Setup(immortal: true);
+        f.Actor.Level = Levels.MaxLevel;
+        Character hero = f.Player("Hero");
+        hero.Level = Levels.Hero;
+
+        Assert.Contains(
+            "Only a mortal may be remorted by another.",
+            f.Run("remort thief hero"),
+            StringComparison.Ordinal);
+        Assert.Equal(0, hero.Class);
+    }
+
+    [Fact]
+    public void Remort_AnotherMortal_RefusesAnAbsentCharacter()
+    {
+        Fixture f = Setup(immortal: true);
+        f.Actor.Level = Levels.MaxLevel;
+
+        Assert.Contains(
+            "They aren't here.",
+            f.Run("remort thief nobody"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remort_NamingYourself_UsesTheSelfForm()
+    {
+        Fixture f = Setup(immortal: true);
+
+        string text = f.Run("remort thief actor");
+
+        Assert.Contains("You remort from mage to thief.", text, StringComparison.Ordinal);
+        Assert.Equal(2, f.Actor.Class);
     }
 
     // ---------------------------------------------------------------- envenom

@@ -1746,6 +1746,9 @@ escape prints.
   with the same faulty `act()` anchoring: `peek` and `surrender`.
 - `ROADMAP.md` Phase 11, the bug ledger, grew to eight entries after the object lookup sweep.
   11.4 to 11.8 are fixed and the phase is `[STATUS: COMPLETE]`.
+- `remort` takes an optional character: `remort <class> <character>`, gated at God
+  rank, applies the same additive class change to an online mortal, including that
+  class's base and default groups. The self form is unchanged.
 
 ### Fixed
 
@@ -5252,6 +5255,12 @@ slots with no group and a level of 102 or higher for every class (protection
 voodoo, quest pill, restore mana, general purpose, high explosive) are left out.
 Verified by dumping the same rows from `SkillTable`, `GroupTable`, and
 `ClassTable` in C# and diffing: 1,902 lines, zero differences.
+
+2026-11-06: [Modified] - `remort` gained the optional target form,
+`remort <class> <character>`. A god or higher can apply the additive class change
+to an online mortal, which adds the new class's base and default groups and
+leaves the old groups and percentages alone; the target must be below hero level
+and not fighting. Six new cases in `PlayerUtilityCommandTests`, suite 4174.
 
 2026-11-06: [Modified] - `ROADMAP.md` gained Phase 11, the bug ledger, and the
 plan now tracks defects found after a phase closed instead of reopening it.

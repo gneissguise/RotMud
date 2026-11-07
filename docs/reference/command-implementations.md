@@ -620,12 +620,14 @@ somewhere else.
   private-room gate, and then the same ladder and the same two echoes `corner`
   uses. `all` moves every visible character and needs `CREATOR`.
 - `RemortCommand` is `remort`, a port addition after `eval`: an immortal changes
-  their own class in place. The new class's base and default groups are added at
-  one percent per unknown member, so existing skills keep their percentages and the
-  character holds both classes' skills, and the class weapon is raised to forty
-  when it is lower. Level, experience, practices, training, statistics, vitals,
-  money, alignment, and carried objects are untouched. An unknown or unchanged
-  class and a fight are refused, and the change is saved at once.
+  their own class in place, or, at God rank or above, names a mortal after the
+  class to change that character instead. The new class's base and default groups
+  are added at one percent per unknown member, so existing skills keep their
+  percentages and the character holds both classes' skills, and the class weapon is
+  raised to forty when it is lower. Level, experience, practices, training,
+  statistics, vitals, money, alignment, and carried objects are untouched. An
+  unknown or unchanged class and a fight are refused, the remote form also refuses
+  a hero or an absent character, and the change is saved at once.
 - `UtilityCommands` is `rent`, `qui`, `surrender`, and `quest`. `rent` refuses
   because this engine saves and quits; `qui` refuses a half-typed quit and is
   shadowed by `quiet` in the table order, as it is in the source. `surrender`
