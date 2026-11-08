@@ -149,47 +149,47 @@ public static class WearCommand
             return;
         }
 
-        if (TryPair(context, character, item, flags, WearFlags.WearFinger, WearSlots.FingerLeft, WearSlots.FingerRight, "finger", "on", replace))
+        if (TryPair(context, character, item, flags, WearFlags.WearFinger, WearSlots.FingerLeft, WearSlots.FingerRight, "finger", "on", sided: true, replace))
         {
             return;
         }
 
-        if (TryPair(context, character, item, flags, WearFlags.WearNeck, WearSlots.NeckFirst, WearSlots.NeckSecond, "neck", "around", replace))
+        if (TryPair(context, character, item, flags, WearFlags.WearNeck, WearSlots.NeckFirst, WearSlots.NeckSecond, "neck", "around", sided: false, replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearBody, WearSlots.Body, "on your torso", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearBody, WearSlots.Body, "on", "torso", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearFace, WearSlots.Face, "on your face", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearFace, WearSlots.Face, "on", "face", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearHead, WearSlots.Head, "on your head", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearHead, WearSlots.Head, "on", "head", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearLegs, WearSlots.Legs, "on your legs", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearLegs, WearSlots.Legs, "on", "legs", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearFeet, WearSlots.Feet, "on your feet", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearFeet, WearSlots.Feet, "on", "feet", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearHands, WearSlots.Hands, "on your hands", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearHands, WearSlots.Hands, "on", "hands", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearArms, WearSlots.Arms, "on your arms", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearArms, WearSlots.Arms, "on", "arms", replace))
         {
             return;
         }
@@ -199,17 +199,17 @@ public static class WearCommand
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearAbout, WearSlots.About, "about your torso", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearAbout, WearSlots.About, "about", "torso", replace))
         {
             return;
         }
 
-        if (TrySingle(context, character, item, flags, WearFlags.WearWaist, WearSlots.Waist, "about your waist", replace))
+        if (TrySingle(context, character, item, flags, WearFlags.WearWaist, WearSlots.Waist, "about", "waist", replace))
         {
             return;
         }
 
-        if (TryPair(context, character, item, flags, WearFlags.WearWrist, WearSlots.WristLeft, WearSlots.WristRight, "wrist", "around", replace))
+        if (TryPair(context, character, item, flags, WearFlags.WearWrist, WearSlots.WristLeft, WearSlots.WristRight, "wrist", "around", sided: true, replace))
         {
             return;
         }
@@ -489,6 +489,7 @@ public static class WearCommand
         WearFlags flags,
         WearFlags required,
         int slot,
+        string preposition,
         string where,
         bool replace)
     {
@@ -503,8 +504,9 @@ public static class WearCommand
             return true;
         }
 
-        Act.Write(context, "$n wears $p " + where + ".", ActTarget.ToRoom, null, item);
-        Act.Write(context, "You wear $p " + where + ".", ActTarget.ToChar, null, item);
+        // The source writes two lines: $s on the room line and "your" on the actor's.
+        Act.Write(context, "$n wears $p " + preposition + " $s " + where + ".", ActTarget.ToRoom, null, item);
+        Act.Write(context, "You wear $p " + preposition + " your " + where + ".", ActTarget.ToChar, null, item);
         WearAndAnnounce(context, character, item, slot);
         return true;
     }
@@ -519,6 +521,7 @@ public static class WearCommand
         int secondSlot,
         string where,
         string preposition,
+        bool sided,
         bool replace)
     {
         if ((flags & required) == 0)
@@ -536,10 +539,12 @@ public static class WearCommand
         }
 
         int slot = character.GetEquipment(firstSlot) is null ? firstSlot : secondSlot;
-        string side = slot == firstSlot ? "left" : "right";
 
-        Act.Write(context, "$n wears $p " + preposition + " $s " + side + " " + where + ".", ActTarget.ToRoom, null, item);
-        Act.Write(context, "You wear $p " + preposition + " your " + side + " " + where + ".", ActTarget.ToChar, null, item);
+        // Fingers and wrists name the side; both neck slots share the source's around-neck line.
+        string side = sided ? (slot == firstSlot ? "left " : "right ") : string.Empty;
+
+        Act.Write(context, "$n wears $p " + preposition + " $s " + side + where + ".", ActTarget.ToRoom, null, item);
+        Act.Write(context, "You wear $p " + preposition + " your " + side + where + ".", ActTarget.ToChar, null, item);
         WearAndAnnounce(context, character, item, slot);
         return true;
     }

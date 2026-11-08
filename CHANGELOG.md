@@ -2193,6 +2193,12 @@ its line break, so the first object below it was printed on the same line.
   used to print the room instead.
 - `cast <spell> <own name>` reaches the caster, which is how a defensive spell can be aimed at
   yourself by name.
+- Wearing a piece is announced to the room in the third person, so a witness reads
+  `Torvold wears a helm on his head.` instead of `on your head.` The actor's own line still
+  says `You wear a helm on your head.`
+- Wearing a neck item no longer invents a side: the room reads `Torvold wears an amulet around
+  his neck.` and the wearer reads `You wear an amulet around your neck.` Fingers and wrists
+  keep their left and right, as the source does.
 
 ### Security
 
@@ -5343,3 +5349,12 @@ token, every `Act.Write` call for second-person text in a room line, a name
 token in a self line, and a pronoun bound to the wrong party. The remaining
 hits are verbatim `act_comm.c` pose lines and `special.c` speech lines, so they
 are recorded as parity rather than defects. No code changed.
+
+2026-11-08: [Implemented] - Fixed 11.9 and 11.10. `TrySingle` now takes a
+preposition and a slot noun and writes `$n wears $p on $s head.` to the room
+beside `You wear $p on your head.` to the actor, which covers the torso, face,
+head, legs, feet, hands, arms, about the torso, and the waist. `TryPair` gained
+a `sided` flag so the neck keeps the source's single `around $s neck.` line
+while fingers and wrists still name left and right. Two tests were added:
+`Wear_AnnouncesTheRoomLineInTheThirdPerson` and
+`Wear_ANeckItemNamesNoSide`. Suite green at 4176.

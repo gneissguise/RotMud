@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Three in Phase 11 (11.9 to 11.11). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | One in Phase 11 (11.11). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,8 +67,8 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped; the 2026-11-08 wear report left three
-open entries in it.
+closing ledger for defects found after a phase shipped; the 2026-11-08 wear report left one open
+entry in it, 11.11, which needs a parity decision.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1358,28 +1358,29 @@ not count faults, and 11.7 and 11.8 close them.
 rewritten from the port's old worn-item answers). The deliberate opt-in keeps the room scan's
 default skip, so a misaimed `kill` still cannot land on the speaker.
 
-- [ ] **11.9** The room message for wearing a piece says `your`. Files:
+- [x] **11.9** The room message for wearing a piece says `your`. Files:
   `src/RotMud.Commands/Verbs/WearCommand.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
   Namespace: `RotMud.Commands.Verbs`. Symptom: when Torvold wears a helm, the room reads
-  `Torvold wears a helm on your head.` Cause: `TrySingle` takes one phrase, `on your head`, and
-  writes it to both `ActTarget.ToRoom` and `ActTarget.ToChar`, so the second-person possessive
-  reaches the room. Ground truth: `act("$n wears $p on $s head.", ch, obj, NULL, TO_ROOM)`
+  `Torvold wears a helm on your head.` Cause: `TrySingle` took one phrase, `on your head`, and
+  wrote it to both `ActTarget.ToRoom` and `ActTarget.ToChar`, so the second-person possessive
+  reached the room. Ground truth: `act("$n wears $p on $s head.", ch, obj, NULL, TO_ROOM)`
   beside `act("You wear $p on your head.", ..., TO_CHAR)` (`act_obj.c:2211-2212`), and the
-  same split for the torso, face, legs, feet, hands, arms, the body, and the waist. Fix shape: pass
-  the preposition and the slot noun to `TrySingle` and build each line, as `TryPair` already
-  does. Verify: a witness sees `Torvold wears a helm on his head.` and the wearer sees
-  `You wear a helm on your head.` Depends: nothing.
+  same split for the torso, face, legs, feet, hands, arms, the body, and the waist. Fix:
+  `TrySingle` now takes the preposition and the slot noun and builds each line, the way
+  `TryPair` already did. Verify: `Wear_AnnouncesTheRoomLineInTheThirdPerson` checks both
+  audiences for the torso. Depends: nothing.
 
-- [ ] **11.10** The neck wear line names a side the source does not have. Files:
+- [x] **11.10** The neck wear line names a side the source does not have. Files:
   `src/RotMud.Commands/Verbs/WearCommand.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
   Namespace: `RotMud.Commands.Verbs`. Symptom: `Torvold wears an amulet around his left neck.`
   and `You wear an amulet around your left neck.` Ground truth: both neck slots use
   `act("$n wears $p around $s neck.", ..., TO_ROOM)` and
   `act("You wear $p around your neck.", ..., TO_CHAR)` (`act_obj.c:2168-2169`, `2176-2177`);
-  only the fingers and wrists carry left and right. Cause: `TryPair` always inserts the side,
-  which is right for the finger and wrist ladders and wrong for the neck. Fix shape: make the
-  side optional and pass false for the neck. Verify: a witness line and a self line for a neck
-  item, with the existing finger and wrist cases unchanged. Depends: nothing.
+  only the fingers and wrists carry left and right. Cause: `TryPair` always inserted the side,
+  which is right for the finger and wrist ladders and wrong for the neck. Fix: the side is now
+  optional and only the finger and wrist ladders ask for it. Verify: `Wear_ANeckItemNamesNoSide`
+  checks the witness line, the self line, and the absence of `left neck` and `right neck`.
+  Depends: nothing.
 
 - [ ] **11.11** Two spell lines use the caster's pronoun for the victim. Files:
   `src/RotMud.Commands/Spells/Spells.Utility.cs`. Namespace: `RotMud.Commands.Spells`.
@@ -1394,9 +1395,13 @@ default skip, so a misaimed `kill` still cannot land on the speaker.
 The 2026-11-08 sweep behind these entries read every `Act.Write` call and every
 `SendToCharacter` call for the same fault class: a second-person word reaching a room
 recipient, a third-person name reaching the actor, a pronoun token bound to the wrong party, or
-an unexpanded `$` token in a raw send. Only 11.9 and 11.10 are port faults; the pose table and
+an unexpanded `$` token in a raw send. Only 11.9 and 11.10 were port faults; the pose table and
 the `spec_proc` speech lines that say `your` are reproduced from `act_comm.c` and `special.c`, so
 they are left alone.
+
+11.9 and 11.10 changed together, and the full suite is green at 4176 (two new cases). The
+finger, wrist, wield, hold, float, shield, light, and remove lines were already split correctly
+and kept their wording.
 
 ## Cross-Phase Dependencies
 

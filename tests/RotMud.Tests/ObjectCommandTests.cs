@@ -597,6 +597,60 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void Wear_AnnouncesTheRoomLineInTheThirdPerson()
+    {
+        Fixture f = Setup();
+        Character watcher = CommandFixtures.CreatePlayer(f.World, "Watcher", f.Actor.InRoom!);
+        f.Actor.Sex = 1;
+
+        f.Run("wear vest");
+
+        Assert.Contains(
+            "Tester wears a leather vest on his torso.",
+            f.Sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("your torso", f.Sink.TextFor(watcher), StringComparison.Ordinal);
+        Assert.Contains(
+            "You wear a leather vest on your torso.",
+            f.Sink.TextFor(f.Actor),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Wear_ANeckItemNamesNoSide()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        Character watcher = CommandFixtures.CreatePlayer(f.World, "Watcher", f.Actor.InRoom!);
+        f.Actor.Sex = 1;
+
+        GameObject amulet = Spawn(
+            f.World,
+            Prototype(
+                3130,
+                "amulet gold",
+                "a gold amulet",
+                itemType: ItemTypes.Clothing,
+                wear: WearFlags.Take | WearFlags.WearNeck));
+
+        f.Actor.AddCarried(amulet);
+
+        f.Run("wear amulet");
+
+        Assert.Contains(
+            "Tester wears a gold amulet around his neck.",
+            f.Sink.TextFor(watcher),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "You wear a gold amulet around your neck.",
+            f.Sink.TextFor(f.Actor),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("left neck", f.Sink.TextFor(watcher), StringComparison.Ordinal);
+        Assert.DoesNotContain("right neck", f.Sink.TextFor(watcher), StringComparison.Ordinal);
+        Assert.DoesNotContain("left neck", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+        Assert.DoesNotContain("right neck", f.Sink.TextFor(f.Actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Wear_ReplacesWhatIsAlreadyInTheSlot()
     {
         Fixture f = Setup(withRoomSword: false);
