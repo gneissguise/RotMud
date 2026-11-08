@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.16, and milestone 0.9 remains optional |
+| Open milestones | Phase 11 holds two open rows, 11.17 and 11.18. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is empty again.
+closing ledger for defects found after a phase shipped, and it is open on 11.17 and 11.18.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1239,7 +1239,8 @@ the ledger; the sweep that followed found 11.2 and 11.3, which are the same faul
 verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
 closed 11.4 to 11.8. A third, the `wears ... on your head` line, closed 11.9 to 11.11. A fourth,
 the login announcement naming the upstream game, closed with 11.12. A fifth, `look in 2.pack`
-missing the second container, opened 11.15 and 11.16.
+missing the second container, opened 11.15 and 11.16. A sixth sweep, over every counted object
+argument, opened 11.17 and 11.18.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1522,6 +1523,58 @@ filtered container lookup now reads the same way `look` reads, over one sequence
 first half of the ledger's container story. `FindCarried`, `FindCarriedUnworn`, and `FindWorn`
 keep their own counts and their own worn filters, so the verbs that must skip equipped objects
 are untouched by either change.
+
+- [ ] **11.17** `find_location` ignores the count, so the second match of a name cannot be
+  reached by `goto`, `at`, or `transfer`. Files:
+  `src/RotMud.Commands/Verbs/ImmortalTravelCommands.cs`,
+  `tests/RotMud.Tests/StaffWorldCommandTests.cs`. Namespace: `RotMud.Commands.Verbs`. Symptom:
+  two portals in the room and `goto 2.portal` answers `No such location.`, and two guards with
+  the same keyword behave the same way, although `look 2.portal` and `look 2.guard` both resolve.
+  Cause: `FindLocation` (`ImmortalTravelCommands.cs:415`) reads a number for a room vnum with
+  `int.TryParse` and then matches the whole word against each character name and each object
+  keyword with `KeywordResolver.IsName`, which is keyword-starts-with-input (`handler.c:889`), so
+  `2.guard` matches nothing at all. Ground truth: `find_location` (`act_wiz.c:919-934`) calls
+  `get_char_world` (`handler.c:2196`) and `get_obj_world` (`handler.c:2420`), and both parse
+  `number_argument` first. Every caller inherits it: `do_goto` (`act_wiz.c:1287`), `do_at`
+  (`1220`), `do_transfer` (`999`), `do_violate` (`1355`), `do_rstat` (`1477`), `do_rset` (`5179`),
+  the room field of `set` and `flag` (`flags.c:260`, `578`), and the mob `mpgoto`
+  (`mob_cmds.c:684`), `mpat` (`722`), and `mptransfer` (`802`). Fix shape: `FindLocation` calls
+  `WorldSearch.FindCharacter` and `WorldSearch.FindObject`, which already parse the count, instead
+  of keeping its own two loops. Verify: `Goto_CountsTheSecondCharacter`, which a throwaway probe
+  confirmed fails today by leaving the speaker in the room they started in. Depends: 11.18, the
+  same sweep, because the fix picks a match out of the world list.
+
+- [ ] **11.18** A world-wide sweep counts in the opposite order to the source, so the nth match
+  names a different object. Files: `src/RotMud.Commands/Lookup/WorldSearch.cs`,
+  `src/RotMud.Core/Domain/MudWorld.cs`, `tests/RotMud.Tests/StaffWorldCommandTests.cs`.
+  Namespace: `RotMud.Commands.Lookup`. Symptom: with two swords anywhere in the world,
+  `set obj 2.sword` and `goto 2.sword` act on the sword that was created first, where the source
+  acts on the one created last; the same holds for `tell 2.<name>` and for the numbers `owhere`
+  prints. Cause: the source head-links both live lists, `mob->next = char_list` (`db.c:2228`) and
+  `obj->next = object_list` (`db.c:2459`), so a world sweep walks newest first. The port appends,
+  `_characters.Add` (`MudWorld.cs:686`) and `_gameObjects.Add` (`MudWorld.cs:722`), so the same
+  sweep walks oldest first. A room's contents and a character's inventory are head-linked in both
+  and are unaffected, which is why only the world lookups disagree. Ground truth: `get_obj_world`
+  and `get_char_world` count over `object_list` and `char_list` (`handler.c:2196`, `2420`), and
+  `do_owhere` numbers from `object_list` (`act_wiz.c:2372`). Fix shape: `WorldSearch.FindCharacter`
+  and `WorldSearch.FindObject` sweep in reverse, and the remark in `WorldSearch` that says a shared
+  name reaches the older character is corrected, since the source reaches the newer one. Verify: a
+  case creating two matching objects in two other rooms and asserting the second match is the newer
+  one. Depends: nothing; 11.17 adopts this fix rather than repeating it.
+
+The 2026-11-08 count sweep behind these entries walked every object argument in the command set and
+followed each one to the lookup that resolves it. Every `count.name` caller now reaches a lookup
+that parses it: `FindInList`, `FindCarried`, `FindCarriedUnworn`, `FindWorn`, `FindHere`,
+`RoomSearch.FindCharacter`, `WorldSearch.FindCharacter`, `WorldSearch.FindObject`,
+`Comm.FindWorld`, and `Shop.FindStock`. The commands that match a list by hand were checked against
+their C counterparts and are faithful, including the ones that deliberately take no count:
+`owhere` (`act_wiz.c:2374`), `locate object` (`magic.c:4004`), the `owhere`-style `List` filter, and
+`do_mpoint`'s whole-argument form. `n*object` exists once, in `buy`, matching `mult_argument`'s only
+caller (`act_obj.c:3478`), and the port's `MultArgument` splits at the first asterisk and defaults
+to one exactly as `interp.c:788` does. Two asymmetries are deliberate and stay: the room list in
+`look` counts an object's matching extra descriptions twice (`act_info.c:1401`, milestone 11.4),
+and `get_obj_world` restarts its count after the local hit (`handler.c:2420`), both of which the
+port reproduces.
 
 The sweep behind 11.15 and 11.16 walked every `get_obj_here` caller: `look in`,
 `get <item> <container>`, `put`, `open`, `close`, `lock`, `unlock`, `fill`, `pour`, `examine`,

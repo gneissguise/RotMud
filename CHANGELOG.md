@@ -5529,3 +5529,14 @@ into the room through a shared counter, so the order is `do_look`'s and the sequ
 The `get_obj_list` loop moved out of `FindInList` into `ScanList`, which takes the running count
 by reference, and `FindInList` keeps its own zeroed count for every existing caller. Both ledger
 entries are now closed and Phase 11 is empty again. Full suite green at 4197.
+
+2026-11-08: [Modified] - Recorded open milestones 11.17 and 11.18 in `ROADMAP.md` from a sweep of
+every counted object argument. The sweep followed each `count.name` call site to the lookup that
+resolves it and found the surface clean except in two places. `find_location` matches a whole word
+against each name with `is_name`, so `goto 2.portal`, `goto 2.guard`, `at`, `transfer`, and the mob
+equivalents cannot reach a second match, where `act_wiz.c:919` routes through `get_char_world` and
+`get_obj_world` and both parse `number_argument` (11.17). Separately, the source head-links
+`char_list` and `object_list` (`db.c:2228`, `2459`) while `MudWorld` appends, so a world-wide sweep
+numbers matches in reverse order and `set obj 2.sword` picks a different sword than the source
+would (11.18). `n*object` was confirmed to have the single caller `mult_argument` has, in `buy`.
+11.17 was reproduced with a throwaway case before logging. No code changed in this entry.
