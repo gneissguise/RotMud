@@ -617,7 +617,10 @@ somewhere else.
   immortal half: the same location search (a room vnum, then a visible character
   anywhere, then a visible object), a private-room refusal that counts the
   occupants, a look on arrival, and a fall back to the room `gset` recorded when no
-  argument is given. Its two echoes come from `poofout` and `poofin`, and a stored
+  argument is given. The search reads a `count.name` prefix, so `goto 2.guard` and
+  `transfer Fuzz 2.portal` reach the second match, which is what `get_char_world`
+  and `get_obj_world` give the source's `find_location`. Its two echoes come from
+  `poofout` and `poofin`, and a stored
   line prints verbatim because the source sends it through `$t`; that is why both
   verbs refuse a line that does not contain the speaker's own name. `transfer` and
   `teleport` are one row twice, since `interp.c` points both at `do_transfer`: a

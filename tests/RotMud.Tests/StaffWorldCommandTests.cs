@@ -672,6 +672,55 @@ public class StaffWorldCommandTests
     }
 
     [Fact]
+    public void FindLocation_CountsTheSecondCharacter()
+    {
+        Fixture f = Setup(level: 104);
+        CommandFixtures.CreatePlayer(f.World, "guard", f.Elsewhere, level: 1);
+        CommandFixtures.CreatePlayer(f.World, "guard", f.Solitary, level: 1);
+        CommandContext context = f.Context();
+
+        Room? first = ImmortalTravelCommands.FindLocation(context, "guard");
+        Room? second = ImmortalTravelCommands.FindLocation(context, "2.guard");
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotSame(first, second);
+        Assert.Contains(Occupants(second), person => person.Name == "guard");
+    }
+
+    [Fact]
+    public void FindLocation_CountsTheSecondObject()
+    {
+        Fixture f = Setup(level: 104);
+        f.World.AddObjectPrototype(new ObjectData
+        {
+            Vnum = 3630,
+            Name = "gate portal",
+            ShortDescription = "a shimmering gate",
+            Description = "",
+            ItemType = ItemTypes.Portal,
+            Value = new int[ObjectData.ValueCount],
+        });
+
+        foreach (Room room in (Room[])[f.Elsewhere, f.Solitary])
+        {
+            GameObject gate = GameObject.FromPrototype(f.World.GetObjectPrototype(3630)!);
+            f.World.AddGameObject(gate);
+            gate.MoveToRoom(room);
+        }
+
+        CommandContext context = f.Context();
+
+        Room? first = ImmortalTravelCommands.FindLocation(context, "gate");
+        Room? second = ImmortalTravelCommands.FindLocation(context, "2.gate");
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotSame(first, second);
+        Assert.Contains(Contents(second), item => item.Vnum == 3630);
+    }
+
+    [Fact]
     public void Goto_WithNoPointAsksWhere()
     {
         Fixture f = Setup(level: 102);

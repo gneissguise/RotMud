@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 11 holds two open rows, 11.17 and 11.18. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | Phase 11 holds one open row, 11.18. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is open on 11.17 and 11.18.
+closing ledger for defects found after a phase shipped, and it is open on 11.18.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1524,25 +1524,36 @@ first half of the ledger's container story. `FindCarried`, `FindCarriedUnworn`, 
 keep their own counts and their own worn filters, so the verbs that must skip equipped objects
 are untouched by either change.
 
-- [ ] **11.17** `find_location` ignores the count, so the second match of a name cannot be
+- [x] **11.17** `find_location` ignores the count, so the second match of a name cannot be
   reached by `goto`, `at`, or `transfer`. Files:
   `src/RotMud.Commands/Verbs/ImmortalTravelCommands.cs`,
   `tests/RotMud.Tests/StaffWorldCommandTests.cs`. Namespace: `RotMud.Commands.Verbs`. Symptom:
-  two portals in the room and `goto 2.portal` answers `No such location.`, and two guards with
-  the same keyword behave the same way, although `look 2.portal` and `look 2.guard` both resolve.
-  Cause: `FindLocation` (`ImmortalTravelCommands.cs:415`) reads a number for a room vnum with
-  `int.TryParse` and then matches the whole word against each character name and each object
+  two portals loose in the world and `goto 2.portal` answers `No such location.`, and two guards
+  with the same keyword behave the same way, although `look 2.portal` and `look 2.guard` both
+  resolve.
+  Cause: `FindLocation` (`ImmortalTravelCommands.cs:415`) read a number for a room vnum with
+  `int.TryParse` and then matched the whole word against each character name and each object
   keyword with `KeywordResolver.IsName`, which is keyword-starts-with-input (`handler.c:889`), so
-  `2.guard` matches nothing at all. Ground truth: `find_location` (`act_wiz.c:919-934`) calls
+  `2.guard` matched nothing at all. Ground truth: `find_location` (`act_wiz.c:919-934`) calls
   `get_char_world` (`handler.c:2196`) and `get_obj_world` (`handler.c:2420`), and both parse
-  `number_argument` first. Every caller inherits it: `do_goto` (`act_wiz.c:1287`), `do_at`
+  `number_argument` first. Every caller inherited it: `do_goto` (`act_wiz.c:1287`), `do_at`
   (`1220`), `do_transfer` (`999`), `do_violate` (`1355`), `do_rstat` (`1477`), `do_rset` (`5179`),
   the room field of `set` and `flag` (`flags.c:260`, `578`), and the mob `mpgoto`
-  (`mob_cmds.c:684`), `mpat` (`722`), and `mptransfer` (`802`). Fix shape: `FindLocation` calls
-  `WorldSearch.FindCharacter` and `WorldSearch.FindObject`, which already parse the count, instead
-  of keeping its own two loops. Verify: `Goto_CountsTheSecondCharacter`, which a throwaway probe
-  confirmed fails today by leaving the speaker in the room they started in. Depends: 11.18, the
-  same sweep, because the fix picks a match out of the world list.
+  (`mob_cmds.c:684`), `mpat` (`722`), and `mptransfer` (`802`). Fix: the two loops became one call
+  each to `WorldSearch.FindCharacter` and `WorldSearch.FindObject`, which already parse the count,
+  so the room-first step and the visibility gates the source has come along with them. A carried
+  object has no room, so a name that matches one first yields null instead of the next room it
+  could have found, which is what `obj->in_room` gives `find_location` too. Verify:
+  `FindLocation_CountsTheSecondCharacter` and `FindLocation_CountsTheSecondObject`, both written
+  so that the white-box ordering 11.18 covers cannot flip them: they assert the two counts reach
+  different rooms that each hold a match. Depends: nothing, since neither test depends on which of
+  the two matches comes first.
+
+11.17 changed on its own, and the full suite is green at 4199 (two new cases). The fix is smaller
+than the entry first planned: `FindLocation` already had the room-vnum branch, so the two hand
+written sweeps were replaced by the two lookups that port `get_char_world` and `get_obj_world`,
+and the entry's original dependency on 11.18 went with them. 11.18 still stands for the order the
+sweeps walk in.
 
 - [ ] **11.18** A world-wide sweep counts in the opposite order to the source, so the nth match
   names a different object. Files: `src/RotMud.Commands/Lookup/WorldSearch.cs`,

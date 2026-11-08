@@ -410,8 +410,16 @@ public static class ImmortalTravelCommands
     /// the world.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="word">Number, name, or keyword.</param>
+    /// <param name="word">Number, name, or keyword, optionally led by a count.</param>
     /// <returns>The room, or <see langword="null"/> when nothing matches.</returns>
+    /// <remarks>
+    /// The two sweeps delegate to <see cref="WorldSearch.FindCharacter"/> and
+    /// <see cref="WorldSearch.FindObject"/>, which are the <c>get_char_world</c> and
+    /// <c>get_obj_world</c> ports the source calls, so <c>2.guard</c> and <c>2.portal</c>
+    /// resolve to the second match as they do there. A carried object has no room, so a name
+    /// that matches one first yields null rather than the next room it could have found,
+    /// which is also what <c>obj-&gt;in_room</c> gives the source.
+    /// </remarks>
     public static Room? FindLocation(in CommandContext context, ReadOnlySpan<char> word)
     {
         if (word.IsEmpty)
@@ -424,33 +432,12 @@ public static class ImmortalTravelCommands
             return context.World.GetRoom(vnum);
         }
 
-        Character ch = context.Character;
-
-        foreach (Character candidate in context.World.Characters)
+        if (WorldSearch.FindCharacter(context, word) is Character victim)
         {
-            if (candidate.InRoom is null
-                || !KeywordResolver.IsName(word, candidate.Name)
-                || !Visibility.CanSee(ch, candidate, context.World))
-            {
-                continue;
-            }
-
-            return candidate.InRoom;
+            return victim.InRoom;
         }
 
-        foreach (GameObject item in context.World.GameObjects)
-        {
-            if (item.InRoom is null
-                || !KeywordResolver.IsName(word, item.Keywords)
-                || !Visibility.CanSeeObject(ch, item))
-            {
-                continue;
-            }
-
-            return item.InRoom;
-        }
-
-        return null;
+        return WorldSearch.FindObject(context, word)?.InRoom;
     }
 
     private static bool IsInWorld(MudWorld world, Character ch)

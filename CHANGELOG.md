@@ -1776,6 +1776,11 @@ escape prints.
 
 ### Fixed
 
+- `goto 2.guard`, `at 2.portal`, and `transfer Fuzz 2.portal` reach the second match of a name.
+  The location search matched the whole word, including its `count.` prefix, against each name and
+  keyword, so a counted form found nothing and answered `No such location.` The search now runs
+  the same character and object lookups the source's `find_location` calls, which read the count.
+  Every staff command and mob statement that takes a location inherits the fix.
 - `look in 2.pack` counts the inventory before the room and across a single sequence, so a
   numbered container resolves the same way for `look 2.pack` and `look in 2.pack`. With one pack
   carried and one on the floor, the container lookup used to see one match in each list and
@@ -5540,3 +5545,16 @@ equivalents cannot reach a second match, where `act_wiz.c:919` routes through `g
 numbers matches in reverse order and `set obj 2.sword` picks a different sword than the source
 would (11.18). `n*object` was confirmed to have the single caller `mult_argument` has, in `buy`.
 11.17 was reproduced with a throwaway case before logging. No code changed in this entry.
+
+2026-11-08: [Fixed] - Closed milestone 11.17. `ImmortalTravelCommands.FindLocation` matched the
+whole word against every character name and object keyword with `is_name`, so a `count.name`
+form selected nothing and `goto 2.guard`, `at 2.portal`, and `transfer Fuzz 2.portal` all answered
+`No such location.` The source routes `find_location` through `get_char_world` and
+`get_obj_world`, and both parse `number_argument` first, so the port's two hand-written sweeps
+became one call into `WorldSearch.FindCharacter` and one into `WorldSearch.FindObject`, which
+already parse it. That also brings the room-first step and the visibility gates in line with the
+source, and a carried object answers null rather than the next room, as `obj->in_room` does.
+Every caller inherits it: `goto`, `at`, `transfer` and `teleport`, `violate`, `rstat`, `rset`,
+the room field of `set` and `flag`, and the mob `mpgoto`, `mpat`, and `mptransfer`. Tested from
+the lookup with two guards and with two portals placed in different rooms, so the walk order
+11.18 covers cannot flip either case. Full suite green at 4199.
