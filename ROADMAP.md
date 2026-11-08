@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.11, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.12, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -1236,7 +1236,8 @@ the fix. Reopening a closed phase hides the fact that a shipped milestone regres
 entry lives here with its own verification. The `look` defect is the player report that opened
 the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
 verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
-closed 11.4 to 11.8. A third, the `wears ... on your head` line, closed 11.9 to 11.11.
+closed 11.4 to 11.8. A third, the `wears ... on your head` line, closed 11.9 to 11.11. A fourth,
+the login announcement naming the upstream game, closed with 11.12.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1405,6 +1406,28 @@ they are left alone.
 11.9 to 11.11 changed together, and the full suite is green at 4178 (four new cases). The
 finger, wrist, wield, hold, float, shield, light, and remove lines were already split correctly
 and kept their wording.
+
+- [x] **11.12** The login announcement and the staff wiznet line name the upstream game. Files:
+  `src/RotMud.Commands/Comm/Announce.cs`, `src/RotMud.Commands/Comm/WiznetLines.cs`,
+  `tests/RotMud.Tests/LicensingComplianceTests.cs`. Namespace: `RotMud.Commands.Comm`.
+  Symptom: a player logs in and the info channel reads `[INFO] Fuzz has entered RoD.`, and a
+  staff reader sees `Fuzz has entered RoD.` on wiznet. `RoD` is the upstream mud's own name,
+  not this one. Ground truth: the C literals are `do_announce(ch, "has entered RoD.")`
+  (`comm.c:2648`) and `wiznet("$N has entered RoD.", ...)` (`comm.c:2642`, `2650`), so the
+  port copied the name faithfully. Licensing: `.github/copilot-instructions.md` section 14 and
+  `THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of Mud, and this server calls
+  itself RotMud, so the literal could not stay. Fix: both constants now say
+  `has entered the realm.`, so the info channel reads `[INFO] Fuzz has entered the realm.` and
+  wiznet reads `Fuzz has entered the realm.` This is a deliberate deviation from `ROT1_4Src`,
+  recorded as an architectural decision in `CHANGELOG.md`. Verify:
+  `TheArrivalAnnouncementReachesEveryListenerWhoAllowsIt`,
+  `Arrival_ReachesReadersWhoAskedForEitherChannel`, and
+  `ShippedCommandTextDoesNotNameTheUpstreamGame`, which scans every public const string in
+  `RotMud.Commands` for `RoD`, `ROM`, and `Rivers of Mud`. Depends: nothing.
+
+11.12 changed on its own, and the full suite is green at 4179 (one new case). The scan covers
+command constants only; the required ROM attribution on the login banner and in the help corpus
+is outside it and stays.
 
 ## Cross-Phase Dependencies
 

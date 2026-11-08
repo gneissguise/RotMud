@@ -228,9 +228,9 @@ public sealed class WiznetLineTests
 
         // IS_SET is an overlap test, so the two bits together admit a reader who asked for
         // either one.
-        Assert.Contains("Arriver has entered RoD.", sink.TextFor(both), StringComparison.Ordinal);
-        Assert.Contains("Arriver has entered RoD.", sink.TextFor(loginsOnly), StringComparison.Ordinal);
-        Assert.Contains("Arriver has entered RoD.", sink.TextFor(sitesOnly), StringComparison.Ordinal);
+        Assert.Contains("Arriver has entered the realm.", sink.TextFor(both), StringComparison.Ordinal);
+        Assert.Contains("Arriver has entered the realm.", sink.TextFor(loginsOnly), StringComparison.Ordinal);
+        Assert.Contains("Arriver has entered the realm.", sink.TextFor(sitesOnly), StringComparison.Ordinal);
         Assert.Equal("", sink.TextFor(neither));
         Assert.Equal("", sink.TextFor(arriver));
     }

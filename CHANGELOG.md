@@ -1749,6 +1749,9 @@ escape prints.
 - `ROADMAP.md` Phase 11 reopened with three wear-message findings: the room line that says
   `on your head`, the neck line's invented side, and two pronoun faults inherited from the
   source. All three are now closed.
+- `ROADMAP.md` Phase 11 reopened for one entry: the login announcement and the staff wiznet line
+  still said `has entered RoD.`, which is the upstream mud's name and not this server's. It is
+  now closed with the neutral `has entered the realm.`
 - `remort` takes an optional character: `remort <class> <character>`, gated at God
   rank, applies the same additive class change to an online mortal, including that
   class's base and default groups. The self form is unchanged.
@@ -2202,6 +2205,11 @@ its line break, so the first object below it was printed on the same line.
 - `frenzy` and `change sex` now use the target's pronoun rather than the caster's, so a female
   target reads `she` and `her` whatever the caster's sex, and the stray `(?)` placeholder is
   gone. This is a deliberate text correction rather than a copy of `ROT1_4Src`.
+- The login announcement and the staff wiznet line now say `has entered the realm.`, so a player
+  reads `[INFO] Fuzz has entered the realm.` instead of the upstream mud's name. `RoD`, `ROM`,
+  and `Rivers of Mud` are refused in command text by
+  `ShippedCommandTextDoesNotNameTheUpstreamGame`; the required attribution on the login banner
+  and in the help corpus is unchanged.
 
 ### Security
 
@@ -5376,3 +5384,31 @@ a sentence about the victim, and the second also carries a literal `(?)`. The
 port corrects both, as recorded in 11.11 and at the call sites. Gameplay,
 flags, dice, save formats, and every other source contract still win over the
 port; this decision covers text only.
+
+2026-11-08: [Modified] - Phase 11 reopened for 11.12, reported when a login
+broadcast read `[INFO] Fuzz has entered RoD.` The info line comes from
+`Announce.ArrivalText` ("has entered RoD.") and the staff line from
+`WiznetLines.EnteredWorldFormat` ("$N has entered RoD."), both copied from
+`comm.c:2642`, `2648`, and `2650`. `RoD` is the upstream mud's name rather than
+this server's, and the licences recorded in `.github/copilot-instructions.md`
+section 14 and `THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of
+Mud, so the literal has to change. No code changed; the entry records the
+wording decision and the proposed licensing test.
+
+2026-11-08: [Implemented] - Fixed 11.12. `Announce.ArrivalText` and
+`WiznetLines.EnteredWorldFormat` now say "has entered the realm." instead of
+"has entered RoD.", so the info channel reads `[INFO] Fuzz has entered the
+realm.` and wiznet reads `Fuzz has entered the realm.` Two existing assertions
+were updated, and `ShippedCommandTextDoesNotNameTheUpstreamGame` scans every
+public const string in RotMud.Commands for `RoD`, `ROM`, and `Rivers of Mud`.
+The scan deliberately covers command text only: the ROM attribution the
+licence requires stays on the login banner and in the help corpus. Suite green
+at 4179.
+
+2026-11-08: [Architectural Decision] - Player-facing arrival text deviates from
+ROT1_4Src when the source literal names the upstream mud. `comm.c:2642`,
+`2648`, and `2650` say "has entered RoD."; the port says "has entered the
+realm." because `.github/copilot-instructions.md` section 14 and
+`THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of Mud. The
+replacement is neutral rather than "RotMud", so the line also fits a renamed
+deployment. Attribution text required by the licences is not affected.

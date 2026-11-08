@@ -30,8 +30,12 @@ namespace RotMud.Commands.Comm;
 /// </remarks>
 public static class WiznetLines
 {
-    /// <summary>Arrival literal, <c>comm.c:2642</c> and <c>:2650</c>.</summary>
-    public const string EnteredWorldFormat = "$N has entered RoD.";
+    /// <summary>
+    /// Arrival literal, <c>comm.c:2642</c> and <c>:2650</c>. The source says `has entered RoD.`,
+    /// which names the upstream mud; the port uses the neutral `the realm` instead, as recorded
+    /// in the 11.12 bug entry and the 2026-11-08 architectural decision.
+    /// </summary>
+    public const string EnteredWorldFormat = "$N has entered the realm.";
 
     /// <summary>Departure literal, <c>act_comm.c:2554</c> and <c>:2615</c>.</summary>
     public const string RejoinedFormat = "$N rejoins the real world.";

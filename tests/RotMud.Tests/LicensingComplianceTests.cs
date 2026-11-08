@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
@@ -122,6 +125,37 @@ public class LicensingComplianceTests
 
             Assert.DoesNotContain("No help on that word.", sink.Text, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void ShippedCommandTextDoesNotNameTheUpstreamGame()
+    {
+        // The arrival lines used to say "has entered RoD." and shipped it to every player and to
+        // wiznet. ROM attribution belongs on the login banner and in the help corpus, not in
+        // player-facing command text, so the command constants must stay clear of the old names.
+        Regex forbidden = new(@"\bRoD\b|\bROM\b|Rivers of Mud", RegexOptions.CultureInvariant);
+        List<string> offenders = [];
+        Assembly assembly = typeof(Announce).Assembly;
+
+        foreach (Type type in assembly.GetTypes())
+        {
+            foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (!field.IsLiteral
+                    || field.FieldType != typeof(string)
+                    || field.GetRawConstantValue() is not string text)
+                {
+                    continue;
+                }
+
+                if (forbidden.IsMatch(text))
+                {
+                    offenders.Add(type.Name + "." + field.Name + ": " + text);
+                }
+            }
+        }
+
+        Assert.Empty(offenders);
     }
 
     private static string CorpusAreaDirectory()

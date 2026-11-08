@@ -135,9 +135,9 @@ public class QuestChannelAndAliasTests
         Announce.EnteredWorld(new CommandContext(arriver, world, sink));
 
         // The sink receives the ROT brace tokens; PromptWriter resolves them per recipient.
-        Assert.Contains("Hero {Lhas entered RoD.", sink.TextFor(arriver));
-        Assert.Contains("Hero {Lhas entered RoD.", sink.TextFor(listener));
-        Assert.DoesNotContain("has entered RoD.", sink.TextFor(silenced), StringComparison.Ordinal);
+        Assert.Contains("Hero {Lhas entered the realm.", sink.TextFor(arriver));
+        Assert.Contains("Hero {Lhas entered the realm.", sink.TextFor(listener));
+        Assert.DoesNotContain("has entered the realm.", sink.TextFor(silenced), StringComparison.Ordinal);
     }
 
     [Fact]

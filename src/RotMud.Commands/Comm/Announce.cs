@@ -33,8 +33,12 @@ public static class Announce
     /// <summary>The line format, with <c>$n</c> for the speaker and <c>$t</c> for the text.</summary>
     public const string InfoFormat = "{D[{RINFO{D] {C$n {L$t{x";
 
-    /// <summary>What the arrival path says, the source's literal.</summary>
-    public const string ArrivalText = "has entered RoD.";
+    /// <summary>
+    /// What the arrival path says. The source's literal is `has entered RoD.`, which names the
+    /// upstream mud; the port uses the neutral `the realm` instead, as recorded in the 11.12
+    /// bug entry and the 2026-11-08 architectural decision.
+    /// </summary>
+    public const string ArrivalText = "has entered the realm.";
 
     /// <summary>Announces that a character just entered the world.</summary>
     /// <param name="context">Context of the arriving character, which is the speaker.</param>
