@@ -366,8 +366,7 @@ public static class MobStatements
             return;
         }
 
-        GameObject item = GameObject.FromPrototype(prototype);
-        item.Level = level;
+        GameObject item = GameObject.Create(prototype, level);
         context.World.AddGameObject(item);
 
         if ((forceWear || !toRoom) && item.IsTakeable)

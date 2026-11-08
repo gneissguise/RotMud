@@ -152,6 +152,69 @@ public class MobStatementTests
     }
 
     [Fact]
+    public void LoadObjectTakesTheLevelOnlyForAnOldFormatPrototype()
+    {
+        (MudWorld world, Room room, RecordingSink sink) = OneRoom();
+
+        world.AddObjectPrototype(new ObjectData
+        {
+            Vnum = 3104,
+            Name = "sword copied",
+            ShortDescription = "a copied sword",
+            Description = "A sword lies here.",
+            ItemType = ItemTypes.Weapon,
+            WearFlags = WearFlags.Take | WearFlags.Wield,
+            Level = 7,
+            NewFormat = true,
+            Value = new int[ObjectData.ValueCount],
+        });
+
+        world.AddObjectPrototype(new ObjectData
+        {
+            Vnum = 3105,
+            Name = "sword built",
+            ShortDescription = "a built sword",
+            Description = "A sword lies here.",
+            ItemType = ItemTypes.Weapon,
+            WearFlags = WearFlags.Take | WearFlags.Wield,
+            Level = 0,
+            NewFormat = false,
+            Value = new int[ObjectData.ValueCount],
+        });
+
+        Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", room);
+        mobile.Level = 60;
+        CommandContext context = new(mobile, world, sink);
+
+        // create_object keeps a new-format prototype's own level (db.c:2335-2338).
+        MobInterpreter.Execute(context, "oload 3104 40");
+
+        // oedit_create never sets new_format, so a builder-made object takes the level given.
+        MobInterpreter.Execute(context, "oload 3105 40");
+
+        GameObject? copied = null;
+        GameObject? built = null;
+
+        for (GameObject? item = mobile.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == 3104)
+            {
+                copied = item;
+            }
+
+            if (item.Vnum == 3105)
+            {
+                built = item;
+            }
+        }
+
+        Assert.NotNull(copied);
+        Assert.NotNull(built);
+        Assert.Equal(7, copied.Level);
+        Assert.Equal(40, built.Level);
+    }
+
+    [Fact]
     public void PurgeClearsTheRoomButSparesTheMobileItself()
     {
         (MudWorld world, Room room, RecordingSink sink) = OneRoom();

@@ -230,6 +230,41 @@ public sealed class GameObject
     public static GameObject FromPrototype(ObjectData prototype) => new(prototype);
 
     /// <summary>
+    /// Instances an object from its prototype at a requested level, the level half of
+    /// <c>create_object</c> (<c>db.c:2317</c>).
+    /// </summary>
+    /// <param name="prototype">Object prototype to copy.</param>
+    /// <param name="level">Level the caller asked for, which only an old-format record uses.</param>
+    /// <returns>The new instance.</returns>
+    /// <remarks>
+    /// <para>
+    /// <c>create_object</c> takes the level and uses it only when the prototype is old format:
+    /// <c>pObjIndex-&gt;new_format</c> keeps its own level and the argument is ignored
+    /// (<c>db.c:2335-2338</c>). Every record in a shipped area file is new format, so the only
+    /// old-format prototypes are the ones OLC creates, which is why a builder's
+    /// <c>load obj &lt;vnum&gt; &lt;level&gt;</c> lands where a copied record's would not.
+    /// </para>
+    /// <para>
+    /// The rest of that function's old-format branch stays unported: the fuzzy cost
+    /// (<c>db.c:2357-2361</c>) and the per-type value rolls for weapons, armor, scrolls,
+    /// wands, staves, potions, pills, money, and containers (<c>db.c:2388-2452</c>). An
+    /// OLC-created prototype is the only record that reaches them, and rolling its values at
+    /// load would overwrite what the builder typed.
+    /// </para>
+    /// </remarks>
+    public static GameObject Create(ObjectData prototype, int level)
+    {
+        GameObject item = new(prototype);
+
+        if (!prototype.NewFormat)
+        {
+            item.Level = Math.Max(0, level);
+        }
+
+        return item;
+    }
+
+    /// <summary>
     /// How many characters are occupying this object as furniture, the
     /// <c>count_users</c> port (<c>handler.c:104</c>).
     /// </summary>    /// <returns>The number of characters in the room whose <see cref="Character.On"/> is this object.</returns>

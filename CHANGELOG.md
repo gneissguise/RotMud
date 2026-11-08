@@ -1776,6 +1776,11 @@ escape prints.
 
 ### Fixed
 
+- `load obj <vnum> <level>` honours the level for a prototype a builder made, and keeps the
+  prototype's own level for a record from an area file, which is what `create_object` does
+  (`db.c:2335-2338`). A prototype made with `oedit create` is old format, so the level used to be
+  checked and dropped; the mob `oload` statement had the mirror fault and stamped the level on
+  new-format records. Both go through one factory method now.
 - `stat obj` printed the prototype's wear flags instead of the object's, so a builder who ran
   `flag obj <name> wear torso` saw the old vector and concluded the edit had failed. The source
   prints `obj->wear_flags` and `obj->extra_flags` (`act_wiz.c:1606`), both from the instance, and
@@ -5480,3 +5485,14 @@ and the room second. A numbered container therefore resolves to different object
 for `look 2.pack` and `look in 2.pack` whenever one match is worn (11.15) or one is on the floor
 (11.16). Both were reproduced with a focused case before logging, and the case asserted the
 faulty answer. No code changed in this entry.
+
+2026-11-08: [Implemented] - Closed milestone 11.14 by giving object creation one entry point,
+`GameObject.Create(prototype, level)`, which applies the requested level only when the prototype
+is old format, the way `create_object` does (`db.c:2335-2338`). The staff `load obj` path had been
+validating the level and dropping it while the mob `oload` statement stamped it on every record,
+so the two directions of the same rule were wrong in opposite ways. The staff fixture's prototypes
+are now new format, which is what an area file gives, with one old-format record standing in for
+an `oedit create` object. The old-format cost and value rolls in `create_object` stay unported and
+the new remark on `Create` records why. Full suite green at 4195, and the `load obj` pitfall in
+`docs/operations/item-authoring.md` and the note in `docs/operations/item-cookbook.md` now
+describe the format split.

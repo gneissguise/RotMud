@@ -578,6 +578,7 @@ public static class StaffWorldCommands
         ReadOnlySpan<char> vnumWord = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> levelWord = ArgumentReader.Word(rest, out _);
         int trust = TrustResolver.Resolve(ch);
+        int level = trust;
 
         if (!TryParseNumber(vnumWord, out int vnum))
         {
@@ -587,7 +588,7 @@ public static class StaffWorldCommands
 
         if (!levelWord.IsEmpty)
         {
-            if (!TryParseNumber(levelWord, out int level))
+            if (!TryParseNumber(levelWord, out level))
             {
                 SendToCharacter.WriteLine(context, "Syntax: oload <vnum> <level>.");
                 return;
@@ -612,9 +613,9 @@ public static class StaffWorldCommands
             return;
         }
 
-        // create_object honours the level argument only for the old format, and every
-        // prototype the port loads is in the new one, so the prototype's level wins.
-        GameObject item = GameObject.FromPrototype(prototype);
+        // create_object honours the level only for an old-format prototype, so a copied
+        // record keeps its own level and an OLC-created one takes the one asked for.
+        GameObject item = GameObject.Create(prototype, level);
         context.World.AddGameObject(item);
 
         if (item.IsTakeable)

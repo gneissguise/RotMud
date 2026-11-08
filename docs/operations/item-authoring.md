@@ -278,11 +278,14 @@ the corpus copy stays in service. The format rules a saved area must satisfy are
 - **`type` wipes the values.** Set the type first.
 - **`short` lower-cases and `long` upper-cases the first letter.** That is deliberate,
   so the pair reads correctly in a room listing.
-- **`load obj` ignores the level you type.** The argument is checked against your
-  trust and then dropped, so the prototype's own level wins: `load obj 14503` makes a
-  level 1 potion that Fuzz may drink, and `load obj 14503 70` makes the same potion.
-  A takeable object lands in your inventory and everything else lands in the room, and
-  there is no flag argument. [The item cookbook](item-cookbook.md) has the transcript.
+- **`load obj` honours the level you type only for a prototype you made.**
+  `create_object` applies the argument to an old-format record and keeps the
+  prototype's own level for a new-format one, which is every record in a shipped area
+  file. So `load obj 14503 70` still makes a level 1 potion, because that record is new
+  format, while `load obj <vnum> 70` on an `oedit create` prototype makes a level 70
+  object. A takeable object lands in your inventory and everything else lands in the
+  room, and there is no flag argument. [The item cookbook](item-cookbook.md) has the
+  transcript.
 - **Quaffing is gated on the object level, not the spell level.** The refusal is
   `This liquid is too powerful for you to drink.`
 - **A prototype edit does not reach copies already in play**, for everything an

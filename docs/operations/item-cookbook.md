@@ -189,10 +189,10 @@ the one row you added. Three notes on the sequence:
   100, and `condition` is the only row that writes the field, so setting it explicitly
   is how you know what the stored record says.
 - The new record reports `Format: old` in `stat obj`, which is faithful: `oedit_create`
-  never sets `new_format`. That has one visible consequence. The source's
-  `create_object` honours the level argument of `load obj` only for an old-format
-  record, and the port drops that argument for every record, so a level typed against
-  a prototype you created cannot take effect. Recorded as 11.14 in `ROADMAP.md`.
+  never sets `new_format`. That has one visible consequence, and it works in your favour.
+  The source's `create_object` honours the level argument of `load obj` only for an
+  old-format record, so a level typed against a prototype you created does take effect,
+  while a level typed against a shipped record does not. The port matches both halves.
 
 Finally, save. `asave <area vnum>` answers `Area saved.`, `asave area` saves the area
 you are editing and says nothing, and `asave changed` saves every area marked dirty.

@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 11 holds two open rows, 11.14 and 11.16. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | Phase 11 holds two open rows, 11.15 and 11.16. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is open on 11.14 and 11.16.
+closing ledger for defects found after a phase shipped, and it is open on 11.15 and 11.16.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1446,21 +1446,33 @@ is outside it and stays.
   `Stat_ObjectDumpsThePrototypeAndTheInstance` still passes because a fresh copy matches its
   prototype. Depends: nothing.
 
-- [ ] **11.14** `load obj <vnum> <level>` drops a level the source would honour. Files:
-  `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `tests/RotMud.Tests/StaffWorldCommandTests.cs`.
-  Namespace: `RotMud.Commands.Verbs`. Symptom: a prototype made with `oedit create` reports
-  `Format: old` (the source's `oedit_create` never sets `new_format`), so the source's
-  `create_object` would use the level typed after the vnum; the port validates the number and
-  then discards it, so the object keeps the prototype's level of 0. Ground truth:
-  `create_object` sets `obj->level = UMAX(0, level)` when `!pObjIndex->new_format` and the
-  prototype level otherwise (`db.c`), and `do_oload` passes `get_trust(ch)` or the typed value
-  (`act_wiz.c`). The port's staff `load` assumes every prototype is new format, which the test
-  `Load_ObjAcceptsALevelItThenIgnores` pins. Scope when fixed: apply the level only when the
-  prototype is old format, matching both `create_object` and the mobprog `oload` path, and give
-  the two callers one helper instead of two implementations. Found while writing
-  `docs/operations/item-cookbook.md`, which documents the current behaviour and points here.
-  Verify: a new case loading an `oedit create` prototype with a level, plus the existing
-  new-format case. Depends: nothing.
+- [x] **11.14** `load obj <vnum> <level>` drops a level the source would honour. Files:
+  `src/RotMud.Core/Domain/GameObject.cs`, `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`,
+  `src/RotMud.Commands/MobCmds/MobStatements.cs`, `tests/RotMud.Tests/StaffWorldCommandTests.cs`,
+  `tests/RotMud.Tests/MobStatementTests.cs`. Namespace: `RotMud.Core.Domain`. Symptom: a prototype
+  made with `oedit create` reports `Format: old` (the source's `oedit_create` never sets
+  `new_format`), so the source's `create_object` would use the level typed after the vnum; the
+  port validated the number and then discarded it, so the object kept the prototype's level of 0.
+  Ground truth: `create_object` sets `obj->level = UMAX(0, level)` when `!pObjIndex->new_format`
+  and the prototype level otherwise (`db.c:2335-2338`), and `do_oload` passes `get_trust(ch)` or
+  the typed value (`act_wiz.c:3093-3108`, `3121`). The port assumed every prototype was new
+  format, which the test `Load_ObjAcceptsALevelItThenIgnores` pinned. Fix:
+  `GameObject.Create(prototype, level)` is now the one place that decides, and it applies the
+  level only when the prototype is old format. Both callers use it: the staff `load obj` path and
+  the mob `oload` statement, which had the opposite fault and stamped the level on a new-format
+  prototype where `create_object` keeps the prototype's own. The rest of the old-format branch,
+  the fuzzy cost and the per-type value rolls (`db.c:2357-2361`, `2388-2452`), stays unported,
+  and the remark on `Create` says why: rolling an OLC-created prototype's values at load would
+  overwrite what the builder typed. Verify: `Load_ObjIgnoresTheLevelForACopiedPrototype`,
+  `Load_ObjHonoursTheLevelForABuilderMadePrototype`, and
+  `LoadObjectTakesTheLevelOnlyForAnOldFormatPrototype`. The staff fixture's prototypes are now
+  marked new format, which is what an area file gives, and one old-format record stands in for
+  an `oedit create` object. Depends: nothing.
+
+11.14 changed on its own, and the full suite is green at 4195 (two new cases). The two documents
+that described the dropped level, the `load obj` pitfall in `docs/operations/item-authoring.md`
+and the note in `docs/operations/item-cookbook.md`, now describe the format split instead. The
+mob `oload` statement had the mirror fault, so the helper closes both directions in one place.
 
 - [ ] **11.15** `look in 2.pack` misses a container the player is wearing. Files:
   `src/RotMud.Commands/Lookup/ObjectSearch.cs`, `src/RotMud.Commands/Verbs/LookCommand.cs`,

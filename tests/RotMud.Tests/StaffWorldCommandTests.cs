@@ -31,6 +31,7 @@ public class StaffWorldCommandTests
     private const int ExitVnum = 3622;
     private const int PouchVnum = 3623;
     private const int GemVnum = 3624;
+    private const int BuiltSwordVnum = 3625;
 
     // ------------------------------------------------------------------ load
 
@@ -90,16 +91,29 @@ public class StaffWorldCommandTests
     }
 
     [Fact]
-    public void Load_ObjAcceptsALevelItThenIgnores()
+    public void Load_ObjIgnoresTheLevelForACopiedPrototype()
     {
-        // create_object honours the level only for the old format, and every prototype the
-        // port loads is new format, so the prototype's own level wins.
+        // create_object keeps a new-format prototype's own level (db.c:2335-2338), which is
+        // what every record in a shipped area file is.
         Fixture f = Setup(level: 104);
 
         f.Run("load obj 3620 42");
 
         GameObject sword = Assert.Single(Carried(f.Actor), item => item.Vnum == SwordVnum);
         Assert.Equal(0, sword.Level);
+    }
+
+    [Fact]
+    public void Load_ObjHonoursTheLevelForABuilderMadePrototype()
+    {
+        // oedit_create never sets new_format (olc_act.c:3160-3207), so a builder-made object
+        // takes the level typed after the vnum.
+        Fixture f = Setup(level: 104);
+
+        f.Run("load obj 3625 42");
+
+        GameObject sword = Assert.Single(Carried(f.Actor), item => item.Vnum == BuiltSwordVnum);
+        Assert.Equal(42, sword.Level);
     }
 
     [Fact]
@@ -804,7 +818,8 @@ public class StaffWorldCommandTests
         string shortDescription,
         bool take = true,
         int level = 0,
-        int itemType = 0) =>
+        int itemType = 0,
+        bool newFormat = true) =>
         new()
         {
             Vnum = vnum,
@@ -813,6 +828,7 @@ public class StaffWorldCommandTests
             Description = "",
             ItemType = itemType,
             Level = level,
+            NewFormat = newFormat,
             WearFlags = take ? WearFlags.Take : WearFlags.None,
         };
 
@@ -856,6 +872,7 @@ public class StaffWorldCommandTests
                 Item(SwordVnum, "sword long", "a long sword"),
                 Item(BoulderVnum, "boulder rock", "a boulder", take: false),
                 Item(ExitVnum, "gate", "a gate", take: false, itemType: ItemTypes.Exit),
+                Item(BuiltSwordVnum, "sword built", "a built sword", newFormat: false),
                 Item(ObjectVnums.Voodoo, "doll voodoo %s", "a voodoo doll of %s"),
                 Item(NewbieEquipment.SurvivalPackVnum, "pack survival", "a survival pack"),
             ],
