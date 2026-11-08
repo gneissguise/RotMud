@@ -879,6 +879,24 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void LookIn_TheSecondOfTwoCarriedContainers()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        // obj_to_char links at the head, so the added pack is the first match and the setup
+        // pack is the second.
+        f.Actor.AddCarried(Spawn(f.World, f.World.GetObjectPrototype(3102)!));
+
+        f.Run("look in 2.pack");
+
+        string text = f.Sink.TextFor(f.Actor);
+
+        Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("You do not see that here.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LookIn_AClosedOrNonContainer_Refuses()
     {
         Fixture f = Setup(withRoomSword: false);

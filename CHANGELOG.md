@@ -5471,3 +5471,12 @@ object lands in the inventory. Fixed in `item-authoring.md`. The second is a rea
 code gap rather than a doc error, recorded as open milestone 11.14: an `oedit
 create` prototype is old format, and the source's `create_object` would honour the
 level typed after the vnum where the port discards it.
+
+2026-11-08: [Modified] - Recorded open milestones 11.15 and 11.16 in `ROADMAP.md` for a count
+fault reported against `look in 2.pack` with two packs carried. `ObjectSearch.FindHere` follows
+`get_obj_here`, which counts the unworn inventory and the worn inventory as two separate lists
+and scans the room before the inventory, while `do_look` counts the whole inventory as one list
+and the room second. A numbered container therefore resolves to different objects, or to none,
+for `look 2.pack` and `look in 2.pack` whenever one match is worn (11.15) or one is on the floor
+(11.16). Both were reproduced with a focused case before logging, and the case asserted the
+faulty answer. No code changed in this entry.
