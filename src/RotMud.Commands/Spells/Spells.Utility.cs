@@ -547,9 +547,12 @@ public static partial class Spells
             }
             else
             {
+                // The source writes "$e", the caster's pronoun, in a sentence about $N, and
+                // the port corrects it to "$E". This is a deliberate text deviation from
+                // ROT1_4Src; see the 2026-11-08 architectural decision in CHANGELOG.md.
                 Act.Write(
                     context.For(caster),
-                    "$N doesn't look like $e wants to fight anymore.",
+                    "$N doesn't look like $E wants to fight anymore.",
                     ActTarget.ToChar,
                     victim);
             }
@@ -638,7 +641,10 @@ public static partial class Spells
             }
             else
             {
-                Act.Write(context.For(caster), "$N has already had $s(?) sex changed.", ActTarget.ToChar, victim);
+                // The source writes "$s(?)", the caster's possessive plus a placeholder.
+                // The port uses the victim's possessive and drops the placeholder; see the
+                // 2026-11-08 architectural decision in CHANGELOG.md.
+                Act.Write(context.For(caster), "$N has already had $S sex changed.", ActTarget.ToChar, victim);
             }
 
             return;

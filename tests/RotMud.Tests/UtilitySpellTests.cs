@@ -346,6 +346,61 @@ public class UtilitySpellTests
     }
 
     [Fact]
+    public void Frenzy_ACalmVictimIsDescribedWithTheVictimsPronoun()
+    {
+        (_, Character caster, Character victim, RecordingSink sink, SpellContext context) =
+            SetupWithSink(roll: Lands);
+
+        caster.Sex = 1;
+        victim.Sex = 2;
+
+        AffectEngine.Add(victim, new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = SpellSlots.Calm,
+            Level = 20,
+            Duration = 5,
+            Location = ApplyLocations.HitRoll,
+            Modifier = -5,
+            BitVector = (ulong)AffectedBy.Calm,
+        });
+
+        Spells.Find(SpellSlots.Frenzy)!(context, SpellSlots.Frenzy, 24, caster, victim, null);
+
+        // The source writes "$e" here, which is the caster's pronoun; the port uses the
+        // victim's. A male caster and a female victim make the difference visible.
+        Assert.Contains(
+            "the victim doesn't look like she wants to fight anymore.",
+            sink.TextFor(caster));
+    }
+
+    [Fact]
+    public void ChangeSex_ASecondCastingDescribesTheVictimWithTheVictimsPronoun()
+    {
+        (_, Character caster, Character victim, RecordingSink sink, SpellContext context) =
+            SetupWithSink(roll: Lands);
+
+        caster.Sex = 1;
+        victim.Sex = 2;
+
+        AffectEngine.Add(victim, new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = SpellSlots.ChangeSex,
+            Level = 20,
+            Duration = 5,
+            Location = ApplyLocations.None,
+            Modifier = 0,
+            BitVector = 0,
+        });
+
+        Spells.Find(SpellSlots.ChangeSex)!(context, SpellSlots.ChangeSex, 20, caster, victim, null);
+
+        // The source writes "$s(?)"; the port uses the victim's possessive and no placeholder.
+        Assert.Contains("the victim has already had her sex changed.", sink.TextFor(caster));
+    }
+
+    [Fact]
     public void ChangeSex_IsSavedAgainst()
     {
         (_, Character caster, Character victim, SpellContext context) = Setup(roll: Saves);

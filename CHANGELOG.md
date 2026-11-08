@@ -1748,7 +1748,7 @@ escape prints.
   11.4 to 11.8 are fixed and the phase is `[STATUS: COMPLETE]`.
 - `ROADMAP.md` Phase 11 reopened with three wear-message findings: the room line that says
   `on your head`, the neck line's invented side, and two pronoun faults inherited from the
-  source.
+  source. All three are now closed.
 - `remort` takes an optional character: `remort <class> <character>`, gated at God
   rank, applies the same additive class change to an online mortal, including that
   class's base and default groups. The self form is unchanged.
@@ -2199,6 +2199,9 @@ its line break, so the first object below it was printed on the same line.
 - Wearing a neck item no longer invents a side: the room reads `Torvold wears an amulet around
   his neck.` and the wearer reads `You wear an amulet around your neck.` Fingers and wrists
   keep their left and right, as the source does.
+- `frenzy` and `change sex` now use the target's pronoun rather than the caster's, so a female
+  target reads `she` and `her` whatever the caster's sex, and the stray `(?)` placeholder is
+  gone. This is a deliberate text correction rather than a copy of `ROT1_4Src`.
 
 ### Security
 
@@ -5358,3 +5361,18 @@ a `sided` flag so the neck keeps the source's single `around $s neck.` line
 while fingers and wrists still name left and right. Two tests were added:
 `Wear_AnnouncesTheRoomLineInTheThirdPerson` and
 `Wear_ANeckItemNamesNoSide`. Suite green at 4176.
+
+2026-11-08: [Implemented] - Fixed 11.11. `spell_frenzy` and
+`spell_change_sex` now expand the target's pronoun instead of the caster's:
+`$e` became `$E` and `$s(?)` became `$S`, so a male caster facing a female
+target reads "the victim doesn't look like she wants to fight anymore" and
+"the victim has already had her sex changed." Two tests pin both lines with a
+male caster and a female victim. Suite green at 4178.
+
+2026-11-08: [Architectural Decision] - Player-facing spell text may deviate
+from ROT1_4Src where the source string is a mechanical error that names the
+wrong party. `magic.c:3172` and `magic.c:1518` both use the caster's pronoun in
+a sentence about the victim, and the second also carries a literal `(?)`. The
+port corrects both, as recorded in 11.11 and at the call sites. Gameplay,
+flags, dice, save formats, and every other source contract still win over the
+port; this decision covers text only.

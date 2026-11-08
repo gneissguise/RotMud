@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | One in Phase 11 (11.11). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.11, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,8 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped; the 2026-11-08 wear report left one open
-entry in it, 11.11, which needs a parity decision.
+closing ledger for defects found after a phase shipped, and it is empty again.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1230,14 +1229,14 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
 entry lives here with its own verification. The `look` defect is the player report that opened
 the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
 verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
-closed 11.4 to 11.8. A third, the `wears ... on your head` line, opened 11.9 to 11.11.
+closed 11.4 to 11.8. A third, the `wears ... on your head` line, closed 11.9 to 11.11.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1382,24 +1381,28 @@ default skip, so a misaimed `kill` still cannot land on the speaker.
   checks the witness line, the self line, and the absence of `left neck` and `right neck`.
   Depends: nothing.
 
-- [ ] **11.11** Two spell lines use the caster's pronoun for the victim. Files:
-  `src/RotMud.Commands/Spells/Spells.Utility.cs`. Namespace: `RotMud.Commands.Spells`.
-  Symptom: `frenzy` answers `$N doesn't look like $e wants to fight anymore.`, so a male caster
-  facing a female target reads `she` as `he`; `change sex` answers
-  `$N has already had $s(?) sex changed.` with the caster's possessive and a literal `(?)`.
-  Ground truth: both strings are verbatim from `magic.c:3172` and `magic.c:1518`, so this is a
-  source fault the port reproduces rather than a port divergence. Fix shape: decide whether to
-  keep parity or correct them to `$E` and `$S` and drop the `(?)`. Verify: a spell test with a
-  caster and a victim of different sexes. Depends: nothing.
+- [x] **11.11** Two spell lines use the caster's pronoun for the victim. Files:
+  `src/RotMud.Commands/Spells/Spells.Utility.cs`, `tests/RotMud.Tests/UtilitySpellTests.cs`.
+  Namespace: `RotMud.Commands.Spells`. Symptom: `frenzy` answered
+  `$N doesn't look like $e wants to fight anymore.`, so a male caster facing a female target
+  read `she` as `he`; `change sex` answered `$N has already had $s(?) sex changed.` with the
+  caster's possessive and a literal `(?)`. Ground truth: both strings are verbatim from
+  `magic.c:3172` and `magic.c:1518`, so this is a source fault rather than a port divergence.
+  Fix: `$e` and `$s` became `$E` and `$S`, and the placeholder is gone. This is a deliberate
+  text deviation from `ROT1_4Src`, recorded as an architectural decision in `CHANGELOG.md`;
+  it changes no gameplay and only makes the sentence name the right character. Verify:
+  `Frenzy_ACalmVictimIsDescribedWithTheVictimsPronoun` and
+  `ChangeSex_ASecondCastingDescribesTheVictimWithTheVictimsPronoun`. Depends: nothing.
 
 The 2026-11-08 sweep behind these entries read every `Act.Write` call and every
 `SendToCharacter` call for the same fault class: a second-person word reaching a room
 recipient, a third-person name reaching the actor, a pronoun token bound to the wrong party, or
-an unexpanded `$` token in a raw send. Only 11.9 and 11.10 were port faults; the pose table and
+an unexpanded `$` token in a raw send. 11.9 and 11.10 were port faults; 11.11 is a source fault
+left in place with `[Architectural Decision]` as the deliberate exception. The pose table and
 the `spec_proc` speech lines that say `your` are reproduced from `act_comm.c` and `special.c`, so
 they are left alone.
 
-11.9 and 11.10 changed together, and the full suite is green at 4176 (two new cases). The
+11.9 to 11.11 changed together, and the full suite is green at 4178 (four new cases). The
 finger, wrist, wield, hold, float, shield, light, and remove lines were already split correctly
 and kept their wording.
 
