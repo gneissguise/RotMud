@@ -363,6 +363,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
 - [x] **0.13** File logging beside the console. Files: `src/RotMud.Server/Logging/FileLogOptions.cs` (new), `FileLogWriter.cs` (new), `FileLogger.cs` (new), `FileLoggerProvider.cs` (new), `src/RotMud.Server/Program.cs`, `appsettings.json`, `tests/RotMud.Tests/FileLoggerTests.cs` (new), `tests/RotMud.Tests/RotMudServerFactory.cs`, `.gitignore`, `docs/operations/runbook.md`. Namespace: `RotMud.Server.Logging`. A second `ILoggerProvider` appends to `Logging:File:Path` (`logs/rotmud.log` under the content root) from one background writer behind a bounded drop-oldest queue, so the pulse loop never touches the disk. `Logging:File:Level` is applied as a provider-specific `LoggerFilterRule`, which makes it a floor for the file alone rather than a global cap, and `Logging:File:Enabled` turns the sink off; the in-memory probe hosts set that so a test run writes nothing. Verify: xUnit `FileLoggerTests` (level floor, exception body, directory creation) plus a live run with `Logging__LogLevel__Default=Warning` and `Logging__File__Level=Information`, where the console printed only the administrative warning while the file carried the Information boot lines and the shutdown line after SIGINT. Depends: 0.5.
 - [x] **0.14** The local run task launches Development. Files: `.vscode/tasks.json`, `CHANGELOG.md`. The `rotmud: run` task passes `--no-launch-profile` so it keeps the Kestrel default URL, which also meant `launchSettings.json` was skipped and the host fell back to Production; the development `admin` account was refused and `AllowAnyLogin` was off. The task now sets `ASPNETCORE_ENVIRONMENT=Development` in `options.env`, so it runs Development on http://localhost:5000. Verify: run the task and read `Hosting environment: Development` in its output. Depends: 3.4, 7.6.
 - [x] **0.15** Persistent logins in Development. Files: `src/RotMud.Server/appsettings.Development.json`, `docs/operations/runbook.md`, `CHANGELOG.md`. Development set `RotMud:AllowAnyLogin` to `true`, so a local login built a transient character that no save could write and a stored character could not be played locally. The setting is now `false` in every environment, and the runbook says how to opt back into the transient authenticator for transport testing. Verify: a Development run with no overrides answers a free name with `New character.` and writes the registration, and the probe hosts still set the flag explicitly. Depends: 6.3, 7.6.
+- [x] **0.16** Item authoring, editing, and flag guides for immortals. Files: `docs/operations/item-authoring.md` (new), `docs/operations/item-editing.md` (new), `docs/operations/item-flags.md` (new), `docs/operations/staff-tools.md`, `docs/README.md`, `CHANGELOG.md`. Namespace: n/a. The staff pages documented the editors and the audit trails but never the job an immortal actually does with them: making a weapon, an armor piece, or a consumable, changing one that already exists, giving it affects, and setting its flag vectors. Three operator guides split by topic. Authoring covers the prototype: the builder-security gate and the REPL bootstrap that clears it on a fresh install (all 57 booted areas are security 9 with a builders string of `None`), a weapon build, an armor dump, a potion build, the five value slots for every item type, and the `asave` forms beside the `[Source]` column. Editing covers one live copy: what an instance copies at creation and what it reads at use time, `addaffect` and `addapply` with the location and vector vocabularies, `delaffect` numbering, the whole `set obj` field set with its level ladder and four refusals, and `string obj`. Flags covers all three vectors through both routes: the extra, wear, and weapon word tables, the four operations, prefix matching, the unsettable bits, and the `torso` versus `body` and `two-handed` versus `twohands` traps. Verify: every quoted line comes from `ObjectEditor`, `ObjectValues`, `StaffSetCommands.OSet`, `StaffFlagCommands`, and `StaffInspectionCommands` and was captured through the OLC test harness rather than typed by hand; `DocumentationTests` checks the links. Depends: 0.10, 4.9, 5.7, 11.13.
 
 Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green after 0.5-0.7.
 
@@ -1229,7 +1230,7 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
@@ -1428,6 +1429,37 @@ and kept their wording.
 11.12 changed on its own, and the full suite is green at 4179 (one new case). The scan covers
 command constants only; the required ROM attribution on the login banner and in the help corpus
 is outside it and stays.
+
+- [x] **11.13** `stat obj` printed the prototype's wear flags, not the object's. Files:
+  `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`,
+  `tests/RotMud.Tests/StaffInspectionCommandTests.cs`. Namespace: `RotMud.Commands.Verbs`.
+  Symptom: `flag obj <name> wear torso` changed the object and the wear verb honoured it, but
+  `stat obj` still printed the old vector, so a builder saw no evidence the edit had landed.
+  Ground truth: `do_stat_object` prints `wear_bit_name(obj->wear_flags)` and
+  `extra_bit_name(obj->extra_flags)` (`act_wiz.c:1606`), both from the instance. The port read
+  `prototype.WearFlags` for the first and `item.ExtraFlags` for the second, so the two halves of
+  one dump disagreed about which record they described. Fix: the wear line reads
+  `item.WearFlags`. Nothing else in the dump changed, and the two agree for every object that
+  has not been through `flag obj`. Verify: `Stat_ObjectReportsTheInstanceWearBitsNotThePrototypes`
+  drops the wield bit from an instance and asserts the dump follows, and the existing
+  `Stat_ObjectDumpsThePrototypeAndTheInstance` still passes because a fresh copy matches its
+  prototype. Depends: nothing.
+
+- [ ] **11.14** `load obj <vnum> <level>` drops a level the source would honour. Files:
+  `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `tests/RotMud.Tests/StaffWorldCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: a prototype made with `oedit create` reports
+  `Format: old` (the source's `oedit_create` never sets `new_format`), so the source's
+  `create_object` would use the level typed after the vnum; the port validates the number and
+  then discards it, so the object keeps the prototype's level of 0. Ground truth:
+  `create_object` sets `obj->level = UMAX(0, level)` when `!pObjIndex->new_format` and the
+  prototype level otherwise (`db.c`), and `do_oload` passes `get_trust(ch)` or the typed value
+  (`act_wiz.c`). The port's staff `load` assumes every prototype is new format, which the test
+  `Load_ObjAcceptsALevelItThenIgnores` pins. Scope when fixed: apply the level only when the
+  prototype is old format, matching both `create_object` and the mobprog `oload` path, and give
+  the two callers one helper instead of two implementations. Found while writing
+  `docs/operations/item-cookbook.md`, which documents the current behaviour and points here.
+  Verify: a new case loading an `oedit create` prototype with a level, plus the existing
+  new-format case. Depends: nothing.
 
 ## Cross-Phase Dependencies
 

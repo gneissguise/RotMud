@@ -69,6 +69,21 @@ public sealed class StaffInspectionCommandTests
     }
 
     [Fact]
+    public void Stat_ObjectReportsTheInstanceWearBitsNotThePrototypes()
+    {
+        Fixture f = new();
+        Character staff = f.Staff("Staffer");
+        GameObject sword = f.Sword();
+
+        sword.WearFlags &= ~WearFlags.Wield;
+
+        string output = f.Run(staff, "stat obj sword");
+
+        Assert.Contains("Wear bits: take", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Wear bits: take wield", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Stat_ObjectReportsAMissingWord()
     {
         Fixture f = new();

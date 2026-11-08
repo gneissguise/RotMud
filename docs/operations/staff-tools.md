@@ -198,6 +198,21 @@ guards the player file format the port does not have.
 `ML` gate, which is `MAX_LEVEL`, and neither `fwrite_char` nor `fread_char` mentions the flag, so the
 right lapses on the next login exactly as it does in the source.
 
+## Building items
+
+The verbs above move staff around and expose state. The verbs that make and change objects are a
+separate workflow with its own traps, because each one edits either a prototype or a single live
+instance and only one of the two is saved:
+
+- [Item authoring](item-authoring.md): `oedit` for a new prototype, `clone` and `load obj` to spawn
+  it, the item value slots, and the `asave` forms that store the result.
+- [Item editing](item-editing.md): affects and applies on an existing weapon or armor, the full
+  `set obj` field set with its level ladder, and `string obj` for one live copy.
+- [Item flags](item-flags.md): the extra, wear, and weapon vectors through `oedit` and
+  `flag obj`, with the word tables and the slot and spelling traps.
+- [Item cookbook](item-cookbook.md): the four common jobs as worked transcripts, finding an item,
+  cloning one, building a prototype from an old one, and retuning its stats.
+
 ## Related
 
 - [Security model](../architecture/security.md): the trust ladder these verbs gate on.

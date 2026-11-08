@@ -292,7 +292,7 @@ public static class StaffInspectionCommands
             + $"  Type: {ObjectNames.ItemType(prototype.ItemType)}  Resets: {ResetCount(context.World, item.Vnum)}");
         SendToCharacter.WriteLine(context, $"Short description: {item.ShortDescription}");
         SendToCharacter.WriteLine(context, $"Long description: {item.Description}");
-        SendToCharacter.WriteLine(context, $"Wear bits: {FlagNames.Wear(prototype.WearFlags)}");
+        SendToCharacter.WriteLine(context, $"Wear bits: {FlagNames.Wear(item.WearFlags)}");
         SendToCharacter.WriteLine(context, $"Extra bits: {FlagNames.Extra(item.ExtraFlags)}");
 
         int trueWeight = item.TrueWeight;

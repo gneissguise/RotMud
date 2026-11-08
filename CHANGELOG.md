@@ -16,6 +16,24 @@ date and nothing moves.
 
 ### Added
 
+- Immortals have authoring, editing, and flag guides for items. `docs/operations/item-authoring.md`
+  covers creating a weapon, an armor piece, or a consumable with `oedit`, the builder-security gate
+  that stops a fresh immortal before any of it (every booted area is security 9 with no builders,
+  and `set char security` cannot lift your own, so `eval Self.Security = 9;` is the bootstrap), the
+  item type value tables, the loading trap where `load obj` stamps the loader's trust on the
+  object, and the `asave` forms. `docs/operations/item-editing.md` covers `addaffect` and
+  `addapply` for affects on an existing weapon or armor, the full `set obj` field set with its
+  level-lowering ladder and four refusals, and `string obj`. `docs/operations/item-flags.md`
+  covers the three flag vectors through both routes, `oedit` for the prototype and `flag obj` for
+  one live copy, with the extra, wear, and weapon word tables, the four operations, the unsettable
+  bits, and the two traps that cost builders the most time: `torso` is the chest slot while `body`
+  is the cloak, and `two-handed` and `twohands` are one bit under two spellings.
+  `docs/operations/item-cookbook.md` turns the three into worked recipes with the transcripts
+  behind each step: finding an item with `vnum obj` and the catalogues, cloning one at each rank
+  of the `MayClone` ladder, building a prototype from an old one field by field, and retuning the
+  same four stats on a live copy and on the prototype. The guides separate the prototype from the
+  instance, which is what decides whether a change reaches a copy already in play, and every
+  transcript is captured from the handlers rather than typed by hand.
 - The entire in-game help is readable as Markdown under `docs/game`, sorted by audience: player
   verbs, the four spell pages, character creation, the rules, the licences, and the staff tooling.
   352 records become 28 topic pages plus a keyword index, generated from the same files the boot
@@ -1758,6 +1776,11 @@ escape prints.
 
 ### Fixed
 
+- `stat obj` printed the prototype's wear flags instead of the object's, so a builder who ran
+  `flag obj <name> wear torso` saw the old vector and concluded the edit had failed. The source
+  prints `obj->wear_flags` and `obj->extra_flags` (`act_wiz.c:1606`), both from the instance, and
+  the port already read the instance for the extra bits. The two halves of the dump agree now.
+  Pinned by `Stat_ObjectReportsTheInstanceWearBitsNotThePrototypes`.
 - A ban added by staff is published atomically, so two callers cannot lose each other's record.
 - A host ban ignores the case of the remote address without copying and lowercasing it per
   connection.
@@ -5412,3 +5435,39 @@ realm." because `.github/copilot-instructions.md` section 14 and
 `THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of Mud. The
 replacement is neutral rather than "RotMud", so the line also fits a renamed
 deployment. Attribution text required by the licences is not affected.
+
+2026-11-08: [Implemented] - Added two operator guides for immortals working on
+items, `docs/operations/item-authoring.md` and `docs/operations/item-editing.md`,
+split by record. The staff pages covered the editors and the audit trail but
+never the job: nothing said how a prototype differs from an instance, why a
+fresh implementor is refused on every vnum, which of the five value slots a
+weapon, an armor piece, or a potion reads, or that `set obj` cannot add an
+affect. Authoring carries the weapon, armor, and potion transcripts, the value
+vocabulary per item type, and the `asave` forms. Editing carries `addaffect` and
+`addapply` with the location and vector tables, `delaffect` numbering, the full
+`set obj` field set with the level ladder and its four refusals, and `string obj`
+and `flag obj`. Every transcript was captured through the OLC test harness.
+Recorded as milestone 0.16 in `ROADMAP.md` and linked from the documentation
+index and the staff-tools page.
+
+2026-11-08: [Implemented] - Fixed 11.13 and added `docs/operations/item-flags.md`.
+`stat obj` read `prototype.WearFlags` for its wear line and `item.ExtraFlags` for
+the line below it, so the two halves of one dump described different records and a
+`flag obj ... wear` edit was invisible. `do_stat_object` reads `obj->wear_flags`
+(`act_wiz.c:1606`), so the dump now follows the instance. Found while writing the
+flag guide, which needed a way for a reader to confirm an edit. The guide covers
+the extra, wear, and weapon vectors through both routes, the four operations, the
+unsettable bits, and the slot and spelling traps, with transcripts captured through
+the OLC harness.
+
+2026-11-08: [Implemented] - Added `docs/operations/item-cookbook.md`, four worked
+recipes captured against the shipped corpus: finding an item with `vnum obj` and
+the CSVs, cloning one (and the `MayClone` rank ladder), building a prototype from
+an old one, and retuning the same four stats on a live copy and on the prototype.
+Writing it corrected two claims the guides had wrong. `load obj` does not stamp
+the loader's trust on the object and has no `R` or `W` flag: the level argument is
+validated and then dropped, so the prototype's level always wins, and a takeable
+object lands in the inventory. Fixed in `item-authoring.md`. The second is a real
+code gap rather than a doc error, recorded as open milestone 11.14: an `oedit
+create` prototype is old format, and the source's `create_object` would honour the
+level typed after the vnum where the port discards it.

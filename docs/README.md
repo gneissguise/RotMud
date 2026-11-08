@@ -30,7 +30,7 @@ phase is implemented.
 | Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
 | Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
-| Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md) |
+| Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md), [item authoring](operations/item-authoring.md), [item editing](operations/item-editing.md), [item flags](operations/item-flags.md), [item cookbook](operations/item-cookbook.md) |
 | Read the game's own help | [Game help manual](game/README.md), [keyword index](game/appendix/topic-index.md) |
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
@@ -224,6 +224,18 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 - [Staff tools](operations/staff-tools.md): the command dumps, staff travel, the
   connection directory, wiznet, logging and snooping, switching bodies, the
   stat dumps, the pager, and the password exchange.
+- [Item authoring](operations/item-authoring.md): building a weapon, an armor
+  piece, or a consumable with `oedit`, the builder-security gate, the value slots
+  per item type, and how `asave` stores the result.
+- [Item editing](operations/item-editing.md): giving an existing weapon or armor
+  its affects with `addaffect` and `addapply`, the full `set obj` field set, and
+  `string obj`.
+- [Item flags](operations/item-flags.md): the extra, wear, and weapon vectors on a
+  weapon or armor, the `oedit` route and the `flag obj` route, the word tables,
+  the four operations, and the slot and spelling traps.
+- [Item cookbook](operations/item-cookbook.md): worked recipes for finding an item,
+  cloning one, building a prototype from an old one, and retuning stats, with the
+  transcripts behind each step.
 - [Code audit](development/code-audit.md): the 2026-11-04 snapshot of server, core, IO,
   command, and scripting defects, the severity rubric, what was checked and found safe, and
   the remediation waves planned in `ROADMAP.md`.
