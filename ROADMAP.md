@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 11 holds two open rows, 11.15 and 11.16. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | Phase 11 holds one open row, 11.16. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is open on 11.15 and 11.16.
+closing ledger for defects found after a phase shipped, and it is open on 11.16.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1474,25 +1474,30 @@ that described the dropped level, the `load obj` pitfall in `docs/operations/ite
 and the note in `docs/operations/item-cookbook.md`, now describe the format split instead. The
 mob `oload` statement had the mirror fault, so the helper closes both directions in one place.
 
-- [ ] **11.15** `look in 2.pack` misses a container the player is wearing. Files:
-  `src/RotMud.Commands/Lookup/ObjectSearch.cs`, `src/RotMud.Commands/Verbs/LookCommand.cs`,
-  `tests/RotMud.Tests/ObjectCommandTests.cs`. Namespace: `RotMud.Commands.Lookup`. Symptom:
-  Fuzz carries two packs and wears one of them about the body. `look pack` shows the first,
-  `look 2.pack` shows the worn one, and `look in 2.pack` answers `You do not see that here.`
-  Cause: `FindHere` follows `get_obj_here` (`handler.c:2388`), which counts the unworn list
+- [x] **11.15** `look in 2.pack` misses a container the player is wearing. Files:
+  `src/RotMud.Commands/Lookup/ObjectSearch.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
+  Namespace: `RotMud.Commands.Lookup`. Symptom: Fuzz carries two packs and wears one of them
+  about the body. `look pack` shows the first, `look 2.pack` shows the worn one, and
+  `look in 2.pack` answers `You do not see that here.`
+  Cause: `FindHere` followed `get_obj_here` (`handler.c:2388`), which counts the unworn list
   (`get_obj_carry`, filter at `handler.c:2343`) and then the worn list (`get_obj_wear`, filter at
   `handler.c:2371`) as two separate sequences, so a count of 2 finds no second match in either
   half. `do_look`'s own object scan walks `ch->carrying` as one list (`act_info.c:1369`) without
-  reading `wear_loc` at all, so the look target and the container lookup disagree about what
+  reading `wear_loc` at all, so the look target and the container lookup disagreed about what
   `2.pack` names. Ground truth: `act_info.c:1314` calls `get_obj_here` and `act_info.c:1369`
   counts the whole inventory; the source carries the same inconsistency, so the fix is a
-  deliberate deviation. Fix shape: `FindHere` counts the whole carried list through
-  `FindInList(character, character.Carrying, argument)` instead of the unworn and worn pair, so
-  every `get_obj_here` caller resolves a count the way `look` does. That also makes a worn
-  backpack a legal target for `put`, `get`, `open`, `close`, `lock`, `unlock`, `fill`, `pour`,
-  `examine`, and the object spells, which is what a player expects of a container they can see.
-  Verify: two carried packs with one worn, asserting `look in 2.pack` lists the contents.
-  Depends: nothing.
+  deliberate deviation. Fix: `FindHere` scans the room contents, then the whole carried list
+  through `FindCarried`, so every `get_obj_here` caller resolves a count the way `look` does.
+  That also makes a worn backpack a legal target for `put`, `get`, `drink`, `fill`, `open`,
+  `close`, `lock`, `unlock`, `examine`, and the object spells, which is what a player expects of
+  a container they can see. The verbs that must skip equipped objects, `drop`, `wear`, `sell`,
+  `restring`, and the rest, already called `FindCarriedUnworn` directly and are untouched. The
+  remark on `FindHere` records the deviation and why. Verify:
+  `LookIn_FindsAContainerWornAboutTheBody`. Depends: nothing.
+
+11.15 changed on its own, and the full suite is green at 4196 (one new case). 11.16 is the same
+function's other half and stays open: the inventory is still scanned after the room, so a
+numbered reference to a container split between the two lists can still miss.
 
 - [ ] **11.16** `look in 2.pack` misses a container split between the floor and the inventory.
   Files: `src/RotMud.Commands/Lookup/ObjectSearch.cs`,

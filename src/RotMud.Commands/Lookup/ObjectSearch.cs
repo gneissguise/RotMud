@@ -160,19 +160,36 @@ public static class ObjectSearch
     }
 
     /// <summary>
-    /// Finds an object in the room, then unworn in the character's hands, then worn, the
-    /// <c>get_obj_here</c> order (<c>handler.c:2388</c>).
+    /// Finds an object in the room, then anywhere in the character's inventory, the
+    /// <c>get_obj_here</c> order (<c>handler.c:2388</c>) with one deliberate change.
     /// </summary>
     /// <param name="character">Character to search around.</param>
     /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null.</returns>
+    /// <remarks>
+    /// <para>
+    /// <c>get_obj_here</c> counts the unworn inventory (<c>get_obj_carry</c>, filter at
+    /// <c>handler.c:2343</c>) and then the worn inventory (<c>get_obj_wear</c>, filter at
+    /// <c>handler.c:2371</c>) as two separate sequences, so <c>2.pack</c> with one pack worn
+    /// matches neither half even though the player can see both. <c>do_look</c> counts
+    /// <c>ch-&gt;carrying</c> as one list whichever way <c>wear_loc</c> points
+    /// (<c>act_info.c:1369</c>), and a numbered reference is read against that list, so this
+    /// scan counts the inventory as one list too. Milestone 11.15 in <c>ROADMAP.md</c>.
+    /// </para>
+    /// <para>
+    /// The effect is that a worn backpack answers <c>look in</c>, <c>put</c>, <c>get</c>,
+    /// <c>drink</c>, <c>fill</c>, <c>open</c>, and <c>examine</c>, which is what a player
+    /// expects of a container they can see. The verbs that must skip equipped objects, such as
+    /// <c>drop</c>, <c>wear</c>, <c>sell</c>, and <c>restring</c>, call
+    /// <see cref="FindCarriedUnworn"/> directly and are unaffected.
+    /// </para>
+    /// </remarks>
     public static GameObject? FindHere(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);
 
         return FindInList(character, character.InRoom?.Contents, argument)
-            ?? FindCarriedUnworn(character, argument)
-            ?? FindWorn(character, argument);
+            ?? FindCarried(character, argument);
     }
 
     /// <summary>

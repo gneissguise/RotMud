@@ -1776,6 +1776,12 @@ escape prints.
 
 ### Fixed
 
+- `look in 2.pack` finds a container the character is wearing. The inventory scan counted the
+  unworn objects and the worn ones as two separate numbered sequences, the way `get_obj_here`
+  does, while `look 2.pack` counts the whole inventory as one; a count of two therefore matched
+  neither half. A worn backpack now answers `look in`, `put`, `get`, `drink`, `fill`, `open`,
+  `close`, `lock`, `unlock`, and `examine` like the container it is. Verbs that must skip
+  equipped objects still do.
 - `load obj <vnum> <level>` honours the level for a prototype a builder made, and keeps the
   prototype's own level for a record from an area file, which is what `create_object` does
   (`db.c:2335-2338`). A prototype made with `oedit create` is old format, so the level used to be
@@ -5496,3 +5502,15 @@ an `oedit create` object. The old-format cost and value rolls in `create_object`
 the new remark on `Create` records why. Full suite green at 4195, and the `load obj` pitfall in
 `docs/operations/item-authoring.md` and the note in `docs/operations/item-cookbook.md` now
 describe the format split.
+
+2026-11-08: [Fixed] - Closed milestone 11.15. `ObjectSearch.FindHere` counted the unworn
+inventory and the worn inventory as two separate numbered sequences, matching `get_obj_here`
+(`handler.c:2396`, `2399`), while `do_look` counts `ch->carrying` as one list
+(`act_info.c:1369`). A player carrying a spare pack and wearing one got `You do not see that
+here.` from `look in 2.pack` because neither half held a second match. The scan now reads the
+room contents and then the whole carried list, so every `get_obj_here` caller resolves a number
+the way `look` does, and a worn container answers `look in`, `put`, `get`, `drink`, `fill`,
+`open`, `close`, `lock`, `unlock`, and `examine`. That is a deliberate deviation from the source
+and the remark on `FindHere` says so. Verbs that must skip equipped objects were already routing
+through `FindCarriedUnworn` and did not change. 11.16 stays open, because the inventory is still
+scanned after the room. Full suite green at 4196.

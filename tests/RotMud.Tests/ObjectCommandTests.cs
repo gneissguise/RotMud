@@ -897,6 +897,26 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void LookIn_FindsAContainerWornAboutTheBody()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        f.Pack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+
+        // A backpack carries the about flag in the shipped areas, so a player who wears one
+        // and carries a spare is the case the count has to survive.
+        f.Pack.WearFlags |= WearFlags.WearAbout;
+        Assert.True(f.Actor.Wear(f.Pack, WearSlots.About));
+        f.Actor.AddCarried(Spawn(f.World, f.World.GetObjectPrototype(3102)!));
+
+        f.Run("look in 2.pack");
+
+        string text = f.Sink.TextFor(f.Actor);
+
+        Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("You do not see that here.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LookIn_AClosedOrNonContainer_Refuses()
     {
         Fixture f = Setup(withRoomSword: false);
