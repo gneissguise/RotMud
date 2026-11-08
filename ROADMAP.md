@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.8, and milestone 0.9 remains optional |
+| Open milestones | Three in Phase 11 (11.9 to 11.11). Phase 9 closed with 9.5, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,8 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is empty again.
+closing ledger for defects found after a phase shipped; the 2026-11-08 wear report left three
+open entries in it.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1229,14 +1230,14 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
 entry lives here with its own verification. The `look` defect is the player report that opened
 the ledger; the sweep that followed found 11.2 and 11.3, which are the same fault in two other
 verbs. A second player report, `look 2.map` in a full pack, opened the object lookup sweep that
-closed 11.4 to 11.8.
+closed 11.4 to 11.8. A third, the `wears ... on your head` line, opened 11.9 to 11.11.
 
 The shared fault is an `act()` message anchored on `context.For(victim)` while its first
 sentence is still written for the actor. `Act.Write` reads `$n` from `context.Character`, so
@@ -1328,9 +1329,9 @@ not count faults, and 11.7 and 11.8 close them.
   maps to `get_obj_list(ch, arg, carrying)`, which includes worn objects, while those verbs call
   `get_obj_carry` (`handler.c:2339`), which tests `wear_loc == WEAR_NONE` first. Fix: the callers
   now use `FindCarriedUnworn`, and the one that reads the whole inventory keeps `FindCarried`:
-  `do_envenom` (`act_obj.c:1451`). The `wear_loc !=
-  WEAR_NONE` refusals in `do_give` (`act_obj.c:1349`), `do_restring` (`act_obj.c:1944`), and
-  `TAR_OBJ_TRAN` (`magic.c:611`) stay in place and are now unreachable, as they are in C.
+  `do_envenom` (`act_obj.c:1451`). The `wear_loc != WEAR_NONE` refusals in `do_give`
+  (`act_obj.c:1349`), `do_restring` (`act_obj.c:1944`), and `TAR_OBJ_TRAN` (`magic.c:611`) stay
+  in place and are now unreachable, as they are in C.
   Verify: `Drop_OfAWornItem_Refuses`, `Wear_OfAnAlreadyWornItem_Refuses`,
   `Sell_RefusesAWornItem`, `Restring_RefusesAWornPiece`, and
   `Transport_AWornObject_IsNotCarried`. Depends: nothing.
@@ -1356,6 +1357,46 @@ not count faults, and 11.7 and 11.8 close them.
 11.7 and 11.8 changed together, and the full suite is green at 4168 (five new cases, four
 rewritten from the port's old worn-item answers). The deliberate opt-in keeps the room scan's
 default skip, so a misaimed `kill` still cannot land on the speaker.
+
+- [ ] **11.9** The room message for wearing a piece says `your`. Files:
+  `src/RotMud.Commands/Verbs/WearCommand.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: when Torvold wears a helm, the room reads
+  `Torvold wears a helm on your head.` Cause: `TrySingle` takes one phrase, `on your head`, and
+  writes it to both `ActTarget.ToRoom` and `ActTarget.ToChar`, so the second-person possessive
+  reaches the room. Ground truth: `act("$n wears $p on $s head.", ch, obj, NULL, TO_ROOM)`
+  beside `act("You wear $p on your head.", ..., TO_CHAR)` (`act_obj.c:2211-2212`), and the
+  same split for the torso, face, legs, feet, hands, arms, the body, and the waist. Fix shape: pass
+  the preposition and the slot noun to `TrySingle` and build each line, as `TryPair` already
+  does. Verify: a witness sees `Torvold wears a helm on his head.` and the wearer sees
+  `You wear a helm on your head.` Depends: nothing.
+
+- [ ] **11.10** The neck wear line names a side the source does not have. Files:
+  `src/RotMud.Commands/Verbs/WearCommand.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
+  Namespace: `RotMud.Commands.Verbs`. Symptom: `Torvold wears an amulet around his left neck.`
+  and `You wear an amulet around your left neck.` Ground truth: both neck slots use
+  `act("$n wears $p around $s neck.", ..., TO_ROOM)` and
+  `act("You wear $p around your neck.", ..., TO_CHAR)` (`act_obj.c:2168-2169`, `2176-2177`);
+  only the fingers and wrists carry left and right. Cause: `TryPair` always inserts the side,
+  which is right for the finger and wrist ladders and wrong for the neck. Fix shape: make the
+  side optional and pass false for the neck. Verify: a witness line and a self line for a neck
+  item, with the existing finger and wrist cases unchanged. Depends: nothing.
+
+- [ ] **11.11** Two spell lines use the caster's pronoun for the victim. Files:
+  `src/RotMud.Commands/Spells/Spells.Utility.cs`. Namespace: `RotMud.Commands.Spells`.
+  Symptom: `frenzy` answers `$N doesn't look like $e wants to fight anymore.`, so a male caster
+  facing a female target reads `she` as `he`; `change sex` answers
+  `$N has already had $s(?) sex changed.` with the caster's possessive and a literal `(?)`.
+  Ground truth: both strings are verbatim from `magic.c:3172` and `magic.c:1518`, so this is a
+  source fault the port reproduces rather than a port divergence. Fix shape: decide whether to
+  keep parity or correct them to `$E` and `$S` and drop the `(?)`. Verify: a spell test with a
+  caster and a victim of different sexes. Depends: nothing.
+
+The 2026-11-08 sweep behind these entries read every `Act.Write` call and every
+`SendToCharacter` call for the same fault class: a second-person word reaching a room
+recipient, a third-person name reaching the actor, a pronoun token bound to the wrong party, or
+an unexpanded `$` token in a raw send. Only 11.9 and 11.10 are port faults; the pose table and
+the `spec_proc` speech lines that say `your` are reproduced from `act_comm.c` and `special.c`, so
+they are left alone.
 
 ## Cross-Phase Dependencies
 

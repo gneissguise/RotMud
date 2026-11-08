@@ -1746,6 +1746,9 @@ escape prints.
   with the same faulty `act()` anchoring: `peek` and `surrender`.
 - `ROADMAP.md` Phase 11, the bug ledger, grew to eight entries after the object lookup sweep.
   11.4 to 11.8 are fixed and the phase is `[STATUS: COMPLETE]`.
+- `ROADMAP.md` Phase 11 reopened with three wear-message findings: the room line that says
+  `on your head`, the neck line's invented side, and two pronoun faults inherited from the
+  source.
 - `remort` takes an optional character: `remort <class> <character>`, gated at God
   rank, applies the same additive class change to an online mortal, including that
   class's base and default groups. The self form is unchanged.
@@ -5326,3 +5329,17 @@ the automatic peek skips the viewer as `act_info.c:589` does. Five tests were
 added and four rewritten where they had pinned the port's old answers: dropping
 a worn vest, transport of a worn gem, restring of a worn sword, and `look self`.
 Suite green at 4168.
+
+2026-11-08: [Modified] - Phase 11 reopened with three entries from the wear
+report. 11.9 records `Torvold wears a helm on your head.`: `TrySingle` builds
+its room and self lines from one `on your head` phrase, where `wear_obj` splits
+them into `$s` and `your` (`act_obj.c:2211`). 11.10 records the neck line's
+invented `left` and `right`, because `TryPair` always inserts a side and the
+source does that only for fingers and wrists (`act_obj.c:2168`). 11.11 records
+two verbatim source faults in `Spells.Utility.cs`, where `frenzy` and
+`change sex` use the caster's pronoun for the victim (`magic.c:3172`, `1518`).
+The sweep also checked every `SendToCharacter` call for an unexpanded `$`
+token, every `Act.Write` call for second-person text in a room line, a name
+token in a self line, and a pronoun bound to the wrong party. The remaining
+hits are verbatim `act_comm.c` pose lines and `special.c` speech lines, so they
+are recorded as parity rather than defects. No code changed.
