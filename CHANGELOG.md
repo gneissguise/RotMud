@@ -1776,6 +1776,11 @@ escape prints.
 
 ### Fixed
 
+- A counted name searches the world newest first, as the source does. `char_list` and `object_list`
+  are head-linked there (`db.c:2228`, `2459`), so `1.` is the most recent match, while the port
+  appended to its world lists and counted the oldest first; `set obj 2.sword`, `goto 2.sword`,
+  `tell 2.<name>`, and the numbers `owhere` prints all followed that order. The three world
+  lookups and `owhere` now walk their list from the end backwards.
 - `goto 2.guard`, `at 2.portal`, and `transfer Fuzz 2.portal` reach the second match of a name.
   The location search matched the whole word, including its `count.` prefix, against each name and
   keyword, so a counted form found nothing and answered `No such location.` The search now runs
@@ -5558,3 +5563,14 @@ Every caller inherits it: `goto`, `at`, `transfer` and `teleport`, `violate`, `r
 the room field of `set` and `flag`, and the mob `mpgoto`, `mpat`, and `mptransfer`. Tested from
 the lookup with two guards and with two portals placed in different rooms, so the walk order
 11.18 covers cannot flip either case. Full suite green at 4199.
+
+2026-11-08: [Fixed] - Closed milestone 11.18 and with it Phase 11. The source head-links
+`char_list` (`db.c:2228`) and `object_list` (`db.c:2459`), so a world-wide sweep counts the newest
+match as the first; `MudWorld` appends to its two world lists, so `WorldSearch.FindCharacter`,
+`WorldSearch.FindObject`, and `Comm.FindWorld` numbered the oldest match first and `set obj
+2.sword`, `goto 2.sword`, `tell 2.<name>`, and `owhere`'s printed numbers all read backwards. All
+four walk their list from the end now, the world lists themselves are untouched because other
+callers print or count rather than pick an nth match, and the two remarks that described the old
+order were rewritten against the lines they follow. Tested through the lookups with two matching
+objects and two matching characters placed in other rooms, so the order is pinned rather than
+implied. Full suite green at 4201.

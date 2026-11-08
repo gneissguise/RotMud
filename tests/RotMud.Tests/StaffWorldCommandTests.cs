@@ -1,5 +1,6 @@
 using System.Globalization;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Affects;
 using RotMud.Core.Domain;
@@ -669,6 +670,41 @@ public class StaffWorldCommandTests
         f.Run("goto");
 
         Assert.Same(f.Elsewhere, f.Actor.InRoom);
+    }
+
+    [Fact]
+    public void FindObject_CountsTheNewestMatchFirst()
+    {
+        Fixture f = Setup(level: 104);
+        f.World.AddObjectPrototype(Item(3631, "sword long", "a long sword"));
+
+        GameObject older = GameObject.FromPrototype(f.World.GetObjectPrototype(3631)!);
+        f.World.AddGameObject(older);
+        older.MoveToRoom(f.Elsewhere);
+
+        GameObject newer = GameObject.FromPrototype(f.World.GetObjectPrototype(3631)!);
+        f.World.AddGameObject(newer);
+        newer.MoveToRoom(f.Solitary);
+
+        CommandContext context = f.Context();
+
+        // object_list is head-linked in the source (db.c:2459), so the newest match is 1.sword.
+        Assert.Same(newer, WorldSearch.FindObject(context, "sword"));
+        Assert.Same(older, WorldSearch.FindObject(context, "2.sword"));
+    }
+
+    [Fact]
+    public void FindCharacter_CountsTheNewestMatchFirst()
+    {
+        Fixture f = Setup(level: 104);
+        Character older = CommandFixtures.CreatePlayer(f.World, "guard", f.Elsewhere, level: 1);
+        Character newer = CommandFixtures.CreatePlayer(f.World, "guard", f.Solitary, level: 1);
+
+        CommandContext context = f.Context();
+
+        // char_list is head-linked in the source (db.c:2228), so the newest match is 1.guard.
+        Assert.Same(newer, WorldSearch.FindCharacter(context, "guard"));
+        Assert.Same(older, WorldSearch.FindCharacter(context, "2.guard"));
     }
 
     [Fact]

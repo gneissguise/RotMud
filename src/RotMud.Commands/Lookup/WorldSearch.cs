@@ -15,6 +15,12 @@ namespace RotMud.Commands.Lookup;
 /// count is threaded through rather than returning the first hit.
 /// </para>
 /// <para>
+/// The sweep runs from the end of the world list backwards, because the source head-links
+/// <c>char_list</c> (<c>db.c:2228</c>) and <c>object_list</c> (<c>db.c:2459</c>) and so counts
+/// the newest match first, while <see cref="MudWorld.Characters"/> and
+/// <see cref="MudWorld.GameObjects"/> append. Milestone 11.18 in <c>ROADMAP.md</c>.
+/// </para>
+/// <para>
 /// Visibility applies: a staff command that reaches across the world still cannot name a
 /// character it could not see, which keeps <c>pecho</c> from becoming a way to probe for
 /// invisible players.
@@ -51,8 +57,12 @@ public static class WorldSearch
 
         int count = 0;
 
-        foreach (Character candidate in context.World.Characters)
+        // The source head-links char_list (db.c:2228), so the newest character is the first
+        // match; MudWorld appends, so the sweep runs backwards to number the same way.
+        for (int index = context.World.Characters.Count - 1; index >= 0; index--)
         {
+            Character candidate = context.World.Characters[index];
+
             if (ReferenceEquals(candidate, ch)
                 || candidate.InRoom is null
                 || !Visibility.CanSee(ch, candidate, context.World)
@@ -104,7 +114,8 @@ public static class WorldSearch
     }
 
     /// <summary>Finds an object in hand or in the room first, then anywhere in the world.</summary>
-    /// <param name="context">Command context, supplying the searcher and the world.</param>    /// <param name="argument">Keyword list, optionally prefixed with <c>count.</c>.</param>
+    /// <param name="context">Command context, supplying the searcher and the world.</param>
+    /// <param name="argument">Keyword list, optionally prefixed with <c>count.</c>.</param>
     /// <returns>The matching object, or <see langword="null"/> when absent.</returns>
     public static GameObject? FindObject(in CommandContext context, ReadOnlySpan<char> argument)
     {
@@ -124,8 +135,11 @@ public static class WorldSearch
 
         int count = 0;
 
-        foreach (GameObject item in context.World.GameObjects)
+        // object_list is head-linked too (db.c:2459), which is why the sweep runs backwards.
+        for (int index = context.World.GameObjects.Count - 1; index >= 0; index--)
         {
+            GameObject item = context.World.GameObjects[index];
+
             if (!Visibility.CanSeeObject(ch, item) || !KeywordResolver.IsName(name, item.Keywords))
             {
                 continue;

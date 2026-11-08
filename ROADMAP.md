@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 11 holds one open row, 11.18. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is open on 11.18.
+closing ledger for defects found after a phase shipped, and it is empty again.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1230,7 +1230,7 @@ a port-owned copy instead, appended after the corpus so they can never shadow a 
 
 ## Phase 11: Bug Ledger
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 A defect ledger for faults reported by players or found by a later sweep, and for the shape of
 the fix. Reopening a closed phase hides the fact that a shipped milestone regressed, so each
@@ -1555,23 +1555,32 @@ written sweeps were replaced by the two lookups that port `get_char_world` and `
 and the entry's original dependency on 11.18 went with them. 11.18 still stands for the order the
 sweeps walk in.
 
-- [ ] **11.18** A world-wide sweep counts in the opposite order to the source, so the nth match
+- [x] **11.18** A world-wide sweep counts in the opposite order to the source, so the nth match
   names a different object. Files: `src/RotMud.Commands/Lookup/WorldSearch.cs`,
-  `src/RotMud.Core/Domain/MudWorld.cs`, `tests/RotMud.Tests/StaffWorldCommandTests.cs`.
-  Namespace: `RotMud.Commands.Lookup`. Symptom: with two swords anywhere in the world,
-  `set obj 2.sword` and `goto 2.sword` act on the sword that was created first, where the source
-  acts on the one created last; the same holds for `tell 2.<name>` and for the numbers `owhere`
-  prints. Cause: the source head-links both live lists, `mob->next = char_list` (`db.c:2228`) and
-  `obj->next = object_list` (`db.c:2459`), so a world sweep walks newest first. The port appends,
-  `_characters.Add` (`MudWorld.cs:686`) and `_gameObjects.Add` (`MudWorld.cs:722`), so the same
-  sweep walks oldest first. A room's contents and a character's inventory are head-linked in both
-  and are unaffected, which is why only the world lookups disagree. Ground truth: `get_obj_world`
-  and `get_char_world` count over `object_list` and `char_list` (`handler.c:2196`, `2420`), and
-  `do_owhere` numbers from `object_list` (`act_wiz.c:2372`). Fix shape: `WorldSearch.FindCharacter`
-  and `WorldSearch.FindObject` sweep in reverse, and the remark in `WorldSearch` that says a shared
-  name reaches the older character is corrected, since the source reaches the newer one. Verify: a
-  case creating two matching objects in two other rooms and asserting the second match is the newer
-  one. Depends: nothing; 11.17 adopts this fix rather than repeating it.
+  `src/RotMud.Commands/Comm/Comm.cs`, `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`,
+  `tests/RotMud.Tests/StaffWorldCommandTests.cs`. Namespace: `RotMud.Commands.Lookup`. Symptom:
+  with two swords anywhere in the world, `set obj 2.sword` and `goto 2.sword` acted on the sword
+  that was created first, where the source acts on the one created last; the same held for
+  `tell 2.<name>` and for the numbers `owhere` printed. Cause: the source head-links both live
+  lists, `mob->next = char_list` (`db.c:2228`) and `obj->next = object_list` (`db.c:2459`), so a
+  world sweep walks newest first. The port appends, `_characters.Add` (`MudWorld.cs:686`) and
+  `_gameObjects.Add` (`MudWorld.cs:722`), so the same sweep walked oldest first. A room's contents
+  and a character's inventory are head-linked in both and are unaffected, which is why only the
+  world lookups disagreed. Ground truth: `get_obj_world` and `get_char_world` count over
+  `object_list` and `char_list` (`handler.c:2196`, `2420`), and `do_owhere` numbers from
+  `object_list` (`act_wiz.c:2372`). Fix: `WorldSearch.FindCharacter`, `WorldSearch.FindObject`, and
+  `Comm.FindWorld` walk their list from its end backwards, and `owhere` numbers its lines in the
+  same order, so the newest match is always the first. The two remarks that described the old
+  order, the one on `WorldSearch` and the one claiming a shared name reaches the older character,
+  now say the opposite and cite the lines they follow. The world lists themselves are untouched,
+  because other callers walk them to print or count rather than to pick an nth match. Verify:
+  `FindObject_CountsTheNewestMatchFirst` and `FindCharacter_CountsTheNewestMatchFirst`, each
+  creating two matches in two other rooms and asserting which one each count selects. Depends:
+  nothing; 11.17 adopts this fix rather than repeating it.
+
+11.17 and 11.18 changed together, and the full suite is green at 4201 (four new cases). The count
+sweep the two entries came from is closed with them, and every counted lookup in the port now
+numbers the way the source numbers.
 
 The 2026-11-08 count sweep behind these entries walked every object argument in the command set and
 followed each one to the lookup that resolves it. Every `count.name` caller now reaches a lookup

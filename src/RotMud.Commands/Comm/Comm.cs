@@ -124,8 +124,10 @@ public static class Comm
     /// <param name="argument">Keyword list, optionally led by a number.</param>
     /// <returns>The character, or null when nothing matches.</returns>
     /// <remarks>
-    /// A character in the same room wins outright. Beyond that the world list is scanned in
-    /// order, which is why a tell to a name two players share reaches the older character.
+    /// A character in the same room wins outright. Beyond that the world list is scanned from
+    /// its end backwards, because the source head-links <c>char_list</c> (<c>db.c:2228</c>) and
+    /// so reaches the newest character first, which is why a tell to a name two players share
+    /// reaches the newer one here as it does there. Milestone 11.18 in <c>ROADMAP.md</c>.
     /// </remarks>
     public static Character? FindWorld(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
     {
@@ -139,8 +141,10 @@ public static class Comm
         int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
         int count = 0;
 
-        foreach (Character other in context.World.Characters)
+        for (int index = context.World.Characters.Count - 1; index >= 0; index--)
         {
+            Character other = context.World.Characters[index];
+
             if (other.InRoom is null
                 || !Visibility.CanSee(ch, other, context.World)
                 || !KeywordResolver.IsName(name, other.Name))
