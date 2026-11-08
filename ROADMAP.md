@@ -52,7 +52,7 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 11 holds one open row, 11.16. Phase 9 closed with 9.5, and milestone 0.9 remains optional |
+| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.16, and milestone 0.9 remains optional |
 
 Three commands check that rather than trust it:
 
@@ -67,7 +67,7 @@ so a row inserted in the wrong place fails before it can change an abbreviation.
 
 What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
 editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is open on 11.16.
+closing ledger for defects found after a phase shipped, and it is empty again.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1499,20 +1499,29 @@ mob `oload` statement had the mirror fault, so the helper closes both directions
 function's other half and stays open: the inventory is still scanned after the room, so a
 numbered reference to a container split between the two lists can still miss.
 
-- [ ] **11.16** `look in 2.pack` misses a container split between the floor and the inventory.
+- [x] **11.16** `look in 2.pack` misses a container split between the floor and the inventory.
   Files: `src/RotMud.Commands/Lookup/ObjectSearch.cs`,
-  `src/RotMud.Commands/Verbs/LookCommand.cs`, `tests/RotMud.Tests/ObjectCommandTests.cs`.
-  Namespace: `RotMud.Commands.Lookup`. Symptom: one pack on the floor and one carried, where
-  `look 2.pack` shows the floor pack and `look in 2.pack` answers `You do not see that here.`
-  Cause: `FindHere` scans the room contents first (`handler.c:2392`) and the inventory second,
-  while `do_look` scans the inventory first (`act_info.c:1369`) and the room second
-  (`act_info.c:1401`). 11.15's merged inventory is still a second list, so a count of 2 has one
-  match in each. Ground truth: both paths parse the same `count.name` argument, so a numbered
-  reference has to resolve against one sequence. Fix shape: `FindHere` scans the carried list,
-  worn or not, then the room contents, which is `do_look` order; the remark records the
-  deviation from `get_obj_here`'s room-first order. Verify: one carried and one floor pack,
-  asserting `look in 2.pack` shows the floor pack's contents. Depends: 11.15, the same function;
-  both change together.
+  `tests/RotMud.Tests/ObjectCommandTests.cs`. Namespace: `RotMud.Commands.Lookup`. Symptom: one
+  pack on the floor and one carried, where `look 2.pack` shows the floor pack and
+  `look in 2.pack` answers `You do not see that here.` Cause: `FindHere` scanned the room
+  contents first (`handler.c:2392`) and then the inventory, while `do_look` scans the inventory
+  first (`act_info.c:1369`) and the room second (`act_info.c:1401`). Reordering alone is not
+  enough: the two scans also counted separately, so a count of 2 had one match in each and never
+  reached it. Ground truth: both paths parse the same `count.name` argument, so a numbered
+  reference has to resolve against one sequence. Fix: `FindHere` parses the count once and walks
+  the inventory and then the room through a shared counter, which is `do_look` order and one
+  sequence. The loop moved out of `FindInList` into `ScanList`, which takes the running count by
+  reference, so the two walks do not restart the numbering. The remark records the deviation
+  from `get_obj_here`'s room-first order. Verify: `LookIn_CountsTheInventoryBeforeTheFloor`
+  carries one pack and puts another, with bread inside, on the floor, then asserts the carried
+  pack answers the bare `look in pack` with `Nothing.` and `look in 2.pack` reaches the floor
+  pack. Depends: 11.15, the same function.
+
+11.15 and 11.16 changed together, and the full suite is green at 4197 (two new cases). The
+filtered container lookup now reads the same way `look` reads, over one sequence, which is the
+first half of the ledger's container story. `FindCarried`, `FindCarriedUnworn`, and `FindWorn`
+keep their own counts and their own worn filters, so the verbs that must skip equipped objects
+are untouched by either change.
 
 The sweep behind 11.15 and 11.16 walked every `get_obj_here` caller: `look in`,
 `get <item> <container>`, `put`, `open`, `close`, `lock`, `unlock`, `fill`, `pour`, `examine`,

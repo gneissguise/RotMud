@@ -917,6 +917,28 @@ public class ObjectCommandTests
     }
 
     [Fact]
+    public void LookIn_CountsTheInventoryBeforeTheFloor()
+    {
+        Fixture f = Setup(withRoomSword: false);
+        Room room = f.Actor.InRoom!;
+
+        // do_look reads the inventory before the room, so the carried pack is the first match
+        // and the floor pack the second, which is what these two lines assert.
+        GameObject floorPack = Spawn(f.World, f.World.GetObjectPrototype(3102)!);
+        floorPack.AddContent(Spawn(f.World, f.World.GetObjectPrototype(3103)!));
+        floorPack.MoveToRoom(room);
+
+        f.Run("look in pack");
+        f.Run("look in 2.pack");
+
+        string text = f.Sink.TextFor(f.Actor);
+
+        Assert.Contains("Nothing.", text, StringComparison.Ordinal);
+        Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("You do not see that here.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LookIn_AClosedOrNonContainer_Refuses()
     {
         Fixture f = Setup(withRoomSword: false);

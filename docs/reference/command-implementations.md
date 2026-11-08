@@ -73,12 +73,14 @@ somewhere else.
 
 - `look in <container>` lists the contents through the same helper `inventory`
   uses, refusing a closed lid and anything that is not a container. The container is
-  found in the room first and then anywhere in the inventory, worn or not, which is
-  the one deliberate difference from the source's `get_obj_here`: it counts the
-  unworn objects and the worn ones separately, so a player wearing one backpack and
-  carrying a spare could not look inside the second. Extra descriptions, the `chain`
-  portal case, equipment lists and peek in `show_char_to_char_1`, and the status
-  affixes in `show_char_to_char_0` are all implemented.
+  found by counting the inventory and then the room, worn objects included, which is
+  the order `look` itself counts in and two deliberate differences from the source's
+  `get_obj_here`: it counts the unworn objects and the worn ones separately, and it
+  scans the room before the inventory. Between them a player wearing one backpack and
+  carrying a spare, or standing on one, could not look inside the second. Extra
+  descriptions, the `chain` portal case, equipment lists and peek in
+  `show_char_to_char_1`, and the status affixes in `show_char_to_char_0` are all
+  implemented.
 - Objects are named in sentences through `Act`'s `$p` and `$P` tokens, which read
   the short description and fall back to `something` when the recipient cannot see
   the object.

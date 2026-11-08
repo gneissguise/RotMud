@@ -42,6 +42,29 @@ public static class ObjectSearch
 
         int count = 0;
 
+        return ScanList(viewer, list, name, number, ref count);
+    }
+
+    /// <summary>
+    /// One <c>get_obj_list</c> walk over a list, resuming the running count the caller owns.
+    /// </summary>
+    /// <param name="viewer">Character doing the looking.</param>
+    /// <param name="list">Head of the list to walk.</param>
+    /// <param name="name">Keyword list, already stripped of its <c>count.</c> prefix.</param>
+    /// <param name="number">Occurrence the caller wants.</param>
+    /// <param name="count">Matches seen so far, which a caller scanning two lists carries.</param>
+    /// <returns>The matching object, or null when this list does not hold it.</returns>
+    /// <remarks>
+    /// The running count is what lets <see cref="FindHere"/> treat the inventory and the room as
+    /// one sequence, so the split into a separate walk does not reset the numbering.
+    /// </remarks>
+    private static GameObject? ScanList(
+        Character viewer,
+        GameObject? list,
+        ReadOnlySpan<char> name,
+        int number,
+        ref int count)
+    {
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
             if (item.ItemType == ItemTypes.Exit && KeywordResolver.IsName(name, item.Keywords))
@@ -160,36 +183,53 @@ public static class ObjectSearch
     }
 
     /// <summary>
-    /// Finds an object in the room, then anywhere in the character's inventory, the
-    /// <c>get_obj_here</c> order (<c>handler.c:2388</c>) with one deliberate change.
+    /// Finds an object in the character's inventory, then in the room, the order
+    /// <c>do_look</c> scans rather than the <c>get_obj_here</c> order.
     /// </summary>
     /// <param name="character">Character to search around.</param>
     /// <param name="argument">Keyword list, optionally prefixed by <c>count.</c>.</param>
     /// <returns>The matching object, or null.</returns>
     /// <remarks>
     /// <para>
-    /// <c>get_obj_here</c> counts the unworn inventory (<c>get_obj_carry</c>, filter at
-    /// <c>handler.c:2343</c>) and then the worn inventory (<c>get_obj_wear</c>, filter at
-    /// <c>handler.c:2371</c>) as two separate sequences, so <c>2.pack</c> with one pack worn
-    /// matches neither half even though the player can see both. <c>do_look</c> counts
-    /// <c>ch-&gt;carrying</c> as one list whichever way <c>wear_loc</c> points
-    /// (<c>act_info.c:1369</c>), and a numbered reference is read against that list, so this
-    /// scan counts the inventory as one list too. Milestone 11.15 in <c>ROADMAP.md</c>.
+    /// Two deviations from <c>get_obj_here</c> (<c>handler.c:2388</c>), both so that a numbered
+    /// reference resolves the way <c>do_look</c> resolves it, and both recorded in
+    /// <c>ROADMAP.md</c>. First, the inventory is one sequence: <c>get_obj_here</c> counts the
+    /// unworn objects (<c>get_obj_carry</c>, filter at <c>handler.c:2343</c>) and then the worn
+    /// ones (<c>get_obj_wear</c>, filter at <c>handler.c:2371</c>) separately, so <c>2.pack</c>
+    /// with one pack worn matched neither half, while <c>do_look</c> counts
+    /// <c>ch-&gt;carrying</c> whichever way <c>wear_loc</c> points (<c>act_info.c:1369</c>).
+    /// That is milestone 11.15.
     /// </para>
     /// <para>
-    /// The effect is that a worn backpack answers <c>look in</c>, <c>put</c>, <c>get</c>,
-    /// <c>drink</c>, <c>fill</c>, <c>open</c>, and <c>examine</c>, which is what a player
-    /// expects of a container they can see. The verbs that must skip equipped objects, such as
-    /// <c>drop</c>, <c>wear</c>, <c>sell</c>, and <c>restring</c>, call
-    /// <see cref="FindCarriedUnworn"/> directly and are unaffected.
+    /// Second, the count runs from the inventory into the room, in that order:
+    /// <c>get_obj_here</c> scans the room first (<c>handler.c:2392</c>) and <c>do_look</c> scans
+    /// it last (<c>act_info.c:1401</c>), so with one matching object in each place the two
+    /// commands selected different objects, and a count of two found nothing at all. That is
+    /// milestone 11.16, and it is why the walks share a count through <see cref="ScanList"/>.
+    /// </para>
+    /// <para>
+    /// The effect of the first is that a worn backpack answers <c>look in</c>, <c>put</c>,
+    /// <c>get</c>, <c>drink</c>, <c>fill</c>, <c>open</c>, <c>examine</c>, and the object
+    /// spells, which is what a player expects of a container they can see. Verbs that must skip
+    /// equipped objects, such as <c>drop</c>, <c>wear</c>, <c>sell</c>, and <c>restring</c>,
+    /// call <see cref="FindCarriedUnworn"/> directly and are unaffected by either change.
     /// </para>
     /// </remarks>
     public static GameObject? FindHere(Character character, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        return FindInList(character, character.InRoom?.Contents, argument)
-            ?? FindCarried(character, argument);
+        int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
+
+        if (name.IsEmpty)
+        {
+            return null;
+        }
+
+        int count = 0;
+
+        return ScanList(character, character.Carrying, name, number, ref count)
+            ?? ScanList(character, character.InRoom?.Contents, name, number, ref count);
     }
 
     /// <summary>

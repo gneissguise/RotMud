@@ -1776,6 +1776,11 @@ escape prints.
 
 ### Fixed
 
+- `look in 2.pack` counts the inventory before the room and across a single sequence, so a
+  numbered container resolves the same way for `look 2.pack` and `look in 2.pack`. With one pack
+  carried and one on the floor, the container lookup used to see one match in each list and
+  answer `You do not see that here.` The count now runs from the inventory into the room, which
+  is the order `look` counts in.
 - `look in 2.pack` finds a container the character is wearing. The inventory scan counted the
   unworn objects and the worn ones as two separate numbered sequences, the way `get_obj_here`
   does, while `look 2.pack` counts the whole inventory as one; a count of two therefore matched
@@ -5514,3 +5519,13 @@ the way `look` does, and a worn container answers `look in`, `put`, `get`, `drin
 and the remark on `FindHere` says so. Verbs that must skip equipped objects were already routing
 through `FindCarriedUnworn` and did not change. 11.16 stays open, because the inventory is still
 scanned after the room. Full suite green at 4196.
+
+2026-11-08: [Fixed] - Closed milestone 11.16, the second half of the container count story.
+`FindHere` scanned the room first, `get_obj_here`'s order (`handler.c:2392`), while `do_look`
+scans the inventory first and the room last (`act_info.c:1369`, `1401`); worse, the two scans
+parsed the count separately, so a pack carried and a pack on the floor left one match in each
+and `look in 2.pack` found neither. The count is now parsed once and walked from the inventory
+into the room through a shared counter, so the order is `do_look`'s and the sequence is one.
+The `get_obj_list` loop moved out of `FindInList` into `ScanList`, which takes the running count
+by reference, and `FindInList` keeps its own zeroed count for every existing caller. Both ledger
+entries are now closed and Phase 11 is empty again. Full suite green at 4197.
