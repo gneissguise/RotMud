@@ -148,6 +148,97 @@ rating comes from `v0` to `v3`, one per damage class, while an `ac` apply is a f
 adjustment any item type can carry. The four classes are separate, so `v0 -2` with
 `v3 +1` on one piece is a legitimate trade.
 
+### Spell states, and why sanctuary is different
+
+Most spell states are `affected_by` bits, so one `addapply` line puts them on an item:
+
+```
+> oedit 7802
+> addapply affects none 0 haste
+Apply added.
+> show
+Number Modifier Affects
+------ -------- -------
+[   0] 0        none
+[   1] 1        hitroll
+```
+
+The dump cannot say which bit row `[0]` carries, so `stat obj` is the check. It prints
+one line for the apply and one for the bit:
+
+```
+> stat obj longsword
+Affects none by 0, level 13.
+Adds haste affect.
+Affects hit roll by 1, level 13.
+```
+
+Sanctuary is not in that table. ROT moved sanctuary, protection evil, protection good,
+invisibility, and the three elemental shields into `shielded_by`, and the affect table
+carries none of them, so the editor refuses the word:
+
+```
+> addapply affects none 0 sanctuary
+Invalid bitvector type.
+Valid bitvector types are:
+help affect gives a list of flags.
+```
+
+There is no `shields` apply type either. `addapply shields none 0 sanctuary` answers
+`Invalid apply type.`, and `flag obj` has no shield field, so no object editor writes
+the shield vector. That is the source's own gap, not the port's, and the REPL is the
+route:
+
+```
+eval { var p = World.GetObjectPrototype(7802)!; p.Affects.Add(new AffectData { Where = AffectWhere.Shields, Level = p.Level, Location = 0, Modifier = 0, BitVector = (ulong)ShieldFlags.Sanctuary }); }
+```
+
+Then `asave <vnum>`. The row behaves like any other item affect: it is applied when the
+piece is worn and cleared when it comes off, so a wearer of that sword reads as
+`Adds sanctuary shield.` under `stat obj` and has `SHD_SANCTUARY` set while it is in
+hand. It also round-trips through the area file, which carries it as an `F` block
+followed by `S 0 0 H`.
+
+The split, by word:
+
+| Effect | Vector | Route |
+| --- | --- | --- |
+| `haste`, `sneak`, `hide`, `flying`, `infrared`, `detect_invis`, `detect_magic`, `pass_door`, `regeneration`, `swim`, `calm`, `slow`, `curse`, `poison` | `affected_by` | `addapply affects none 0 <word>` |
+| `sanctuary`, `protect_evil`, `protect_good`, `invisible`, `ice`, `fire`, `shock` | `shielded_by` | REPL append, then `asave` |
+
+`invisible` is the surprise in the second row: it reads like a state the affect table
+should carry, but ROT keeps it in the shield vector here, so `addapply affects none 0
+invisible` is refused the same way sanctuary is.
+
+### One live copy instead of the prototype
+
+There is no `set obj` field for affects, so the closest equivalent is a REPL append to
+the object's own affect list. It behaves like `set obj` in every other way: it reaches
+that one object, it works at once, and it is gone at the next reset.
+
+```
+eval { var o = World.GameObjects.First(x => x.Vnum == 7802); AffectEngine.AddToObject(o, new Affect { Where = AffectWhere.Affects, Type = 0, Level = 0, Duration = -1, Location = 0, Modifier = 0, BitVector = (ulong)AffectedBy.Haste }); }
+```
+
+Two behaviours of that line are worth knowing, both verified against the shipped
+corpus. The bit is applied when the object is **worn**, so an object that is already
+being worn when you run it does not haste anybody until it is removed and worn again.
+And `Unwear` reverses it, because the removal loop walks the instance list as well as
+the prototype's.
+
+The only command that writes an object affect is `enchant weapon` or `enchant armor`,
+which adds hitroll or damroll to one item. It also sets `Enchanted` and copies the
+prototype's affects onto the instance, so after an enchantment a later `addapply` on
+the prototype no longer reaches that copy.
+
+The three routes side by side:
+
+| Route | Reaches | Lasts |
+| --- | --- | --- |
+| `oedit` then `addapply` | The prototype: every copy spawned afterwards, and every copy already in play at its next wear | Until a restart, or forever once `asave` runs |
+| `eval` on `Prototype.Affects` | The prototype, the same as the editor, for a row no editor row can write | Until a restart or an area reload |
+| `eval` on `GameObject.Affects` | One live object | Until the next reset |
+
 An affect added to the prototype reaches copies already in play, because the list is
 read when the piece is worn. A copy that has been enchanted is the exception:
 `GameObject.Enchanted` makes the instance list the whole truth and the prototype list

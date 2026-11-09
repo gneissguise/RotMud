@@ -20,10 +20,12 @@ date and nothing moves.
   covers creating a weapon, an armor piece, or a consumable with `oedit`, the builder-security gate
   that stops a fresh immortal before any of it (every booted area is security 9 with no builders,
   and `set char security` cannot lift your own, so `eval Self.Security = 9;` is the bootstrap), the
-  item type value tables, the loading trap where `load obj` stamps the loader's trust on the
-  object, and the `asave` forms. `docs/operations/item-editing.md` covers `addaffect` and
-  `addapply` for affects on an existing weapon or armor, the full `set obj` field set with its
-  level-lowering ladder and four refusals, and `string obj`. `docs/operations/item-flags.md`
+  item type value tables, what `load obj` really does with its level argument, and the `asave`
+  forms. `docs/operations/item-editing.md` covers `addaffect` and
+  `addapply` for affects on an existing weapon or armor, including the spell states that live in
+  `shielded_by` rather than `affected_by` and therefore need a REPL append, the full `set obj`
+  field set with its level-lowering ladder and four refusals, and `string obj`.
+  `docs/operations/item-flags.md`
   covers the three flag vectors through both routes, `oedit` for the prototype and `flag obj` for
   one live copy, with the extra, wear, and weapon word tables, the four operations, the unsettable
   bits, and the two traps that cost builders the most time: `torso` is the chest slot while `body`
@@ -5574,3 +5576,25 @@ callers print or count rather than pick an nth match, and the two remarks that d
 order were rewritten against the lines they follow. Tested through the lookups with two matching
 objects and two matching characters placed in other rooms, so the order is pinned rather than
 implied. Full suite green at 4201.
+
+2026-11-08: [Implemented] - Documented how a spell state reaches an item, and why
+sanctuary cannot use the obvious route. `addapply affects none 0 haste` works
+because haste is an `affected_by` bit, but sanctuary, protection evil and good,
+invisibility, and the three elemental shields were moved into `shielded_by` in ROT
+1.4 and the affect table carries none of them, so the editor answers `Invalid
+bitvector type.` There is no `shields` apply type and `flag obj` has no shield
+field either, which is the source's own gap. The documented route is one REPL
+append of an `AffectData` with `Where = AffectWhere.Shields` and then `asave`; the
+row applies at wear, clears at removal, prints as `Adds sanctuary shield.` under
+`stat obj`, and round-trips through the area writer as an `F` block followed by
+`S 0 0 H`. No code changed.
+
+2026-11-08: [Implemented] - Documented the live-copy route for an item affect, since
+`set obj` has no affect field and `flag obj` has no affect vector. A REPL append of an
+`Affect` to `GameObject.Affects` is the `set obj` equivalent: one object, immediate,
+lost at the next reset. Two behaviours were verified against the corpus first. The bit
+is applied at wear, so an object already being worn needs a remove and re-wear before
+the affect lands, and `Unwear` reverses it because the removal loop walks the instance
+list as well. Also recorded that `enchant weapon` and `enchant armor` are the only
+commands that write an object affect, that they only write hitroll or damroll, and
+that they set `Enchanted`, which stops later prototype affects reaching that copy.
