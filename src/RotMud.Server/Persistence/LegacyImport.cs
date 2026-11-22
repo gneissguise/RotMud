@@ -29,7 +29,7 @@ public static class LegacyImport
     /// <param name="log">Logger for the import line.</param>
     /// <returns>How many notes were imported, zero when there was nothing to do.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    public static int Boards(NoteBook book, SqliteDatabase database, string directory, ILogger log)
+    public static int Boards(NoteBook book, IDatabase database, string directory, ILogger log)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(database);
@@ -65,7 +65,7 @@ public static class LegacyImport
     /// <param name="log">Logger for the import line.</param>
     /// <returns>How many entries were imported, zero when there was nothing to do.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    public static int Wizards(WizList roster, SqliteDatabase database, string directory, ILogger log)
+    public static int Wizards(WizList roster, IDatabase database, string directory, ILogger log)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(database);

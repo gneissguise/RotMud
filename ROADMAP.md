@@ -1635,10 +1635,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: every Wave A milestone except 12.11 is closed (12.1 through 12.10,
-12.12, 12.13), along with 12.35, and the suite is at 4271. 12.14 is in progress: the random,
-clock, console, project-reference, and hot-path rules landed, and `TestLayoutTests` arrives with
-the split in 12.17. The remaining Wave A work is 12.11, the `IDatabase` seam.
+Progress on 2026-11-22: every Wave A milestone is closed except 12.14. Its architecture rules
+landed, and its `TestLayoutTests` half arrives with the split in 12.17. Milestone 12.35 is also
+closed, and the suite is at 4278. Wave A has no remaining production seam.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1783,7 +1782,7 @@ the answer to "what do we modify in `src/` for this to be testable".
   a cheap profile test hashes and verifies; the login suites use the cheap profile and the suite
   time falls; a production build refuses a profile below the floor. Depends: 12.1.
 
-- [ ] **12.11** Add the database seam. `SqliteDatabase` is sealed and concrete, and every store
+- [x] **12.11** Add the database seam. `SqliteDatabase` is sealed and concrete, and every store
   takes it directly, so a test can only use a real file. There is no way to simulate a busy
   database, a closed connection, a corrupt JSON row, or a failed commit, which is where the login
   and save failure paths live. Files: `src/RotMud.Server/Persistence/SqliteDatabase.cs`, new
@@ -1791,7 +1790,13 @@ the answer to "what do we modify in `src/` for this to be testable".
   `AreaStore.cs`, `BoardSaver.cs`, `Boot/WorldBoot.cs`. Namespace:
   `RotMud.Server.Persistence`. Verify: `FaultingDatabase` drives a busy open, a failed write, and a
   corrupt row through a repository and a worker, each answered as the production code promises;
-  `TempDatabase` keeps working through the interface. Depends: nothing.
+  `TempDatabase` keeps working through the interface. Done: `IDatabase` owns the path, `Open`, and
+  both `Initialize` overloads; `SqliteDatabase` is the only production implementation and the
+  stores, `WorldBoot`, and `HostBuilders` depend on the interface; `FaultingDatabase` wraps a real
+  handle and fails one call. Seven cases in `DatabaseSeamTests` cover delegation, a migration
+  fault, a busy open through the character repository, a cannot-open through the bans, an I/O
+  fault through the area store, a lock through the notes, and a corrupt character document.
+  Suite at 4278. Depends: nothing.
 
 - [x] **12.12** Add the pulse scheduling seam. `GameLoop.RunAsync` constructs a `PeriodicTimer` from
   `PulseConstants.PulseMilliseconds` and the shutdown drain polls with `Task.Delay`, so a heartbeat

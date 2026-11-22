@@ -29,7 +29,7 @@ namespace RotMud.Server.Persistence;
 public sealed class BanStore : IBanControl
 {
     private readonly Channel<BanList> _queue;
-    private readonly SqliteDatabase _database;
+    private readonly IDatabase _database;
 
     /// <summary>The published snapshot. Swapped with <see cref="Interlocked.CompareExchange{T}(ref T, T, T)"/>.</summary>
     private BanList _current = BanList.Empty;
@@ -37,7 +37,7 @@ public sealed class BanStore : IBanControl
     /// <summary>Creates the store.</summary>
     /// <param name="database">Database that owns the <c>bans</c> table.</param>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public BanStore(SqliteDatabase database)
+    public BanStore(IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 

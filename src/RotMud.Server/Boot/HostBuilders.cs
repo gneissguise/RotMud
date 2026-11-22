@@ -68,7 +68,7 @@ public static class HostBuilders
         IHostEnvironment environment,
         ILoggerFactory loggers,
         AreaStore areaStore,
-        SqliteDatabase database)
+        IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(environment);
@@ -146,7 +146,7 @@ public static class HostBuilders
     /// <param name="database">Database the list lives in.</param>
     /// <param name="loggers">Logger factory for the load line.</param>
     /// <returns>The loaded store.</returns>
-    public static BanStore BuildBans(SqliteDatabase database, ILoggerFactory loggers)
+    public static BanStore BuildBans(IDatabase database, ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(loggers);

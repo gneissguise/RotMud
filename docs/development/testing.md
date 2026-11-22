@@ -212,9 +212,10 @@ Implemented in the first pass, with the tests that pin them:
 | `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
 | Pulse timer factory | `PulseTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
+| `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
 
-The split into five projects, `RotMud.TestKit`, and the remaining Wave A seam
-(`IDatabase`) are still open. `MudWorld` is already a 42-line
+The split into five projects and `RotMud.TestKit` are still open. Wave A's
+production seams are in place. `MudWorld` is already a 42-line
 facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
 `WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
 `Character.Affects`, `Character.Equipment`, `Character.Progression`, and

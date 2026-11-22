@@ -27,7 +27,7 @@ namespace RotMud.Server.Persistence;
 /// <see cref="CharacterRepository"/>.
 /// </para>
 /// </remarks>
-public sealed class SqliteDatabase
+public sealed class SqliteDatabase : IDatabase
 {
     private readonly string _connectionString;
 

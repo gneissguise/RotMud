@@ -37,7 +37,7 @@ public static class SeedNotice
     /// <param name="database">Database to read.</param>
     /// <returns>Matching names, in name order, or empty when there is nothing to say.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public static IReadOnlyList<string> UntouchedStaff(SqliteDatabase database)
+    public static IReadOnlyList<string> UntouchedStaff(IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 

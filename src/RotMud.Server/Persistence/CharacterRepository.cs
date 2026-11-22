@@ -28,13 +28,13 @@ namespace RotMud.Server.Persistence;
 /// </remarks>
 public sealed class CharacterRepository
 {
-    private readonly SqliteDatabase _database;
+    private readonly IDatabase _database;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     /// <summary>Creates the repository.</summary>
     /// <param name="database">Database handle.</param>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public CharacterRepository(SqliteDatabase database)
+    public CharacterRepository(IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 

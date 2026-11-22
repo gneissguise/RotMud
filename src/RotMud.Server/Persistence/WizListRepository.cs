@@ -35,7 +35,7 @@ public static class WizListRepository
     /// <param name="database">Database holding the roster.</param>
     /// <returns>Number of entries read.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    public static int Load(WizList roster, SqliteDatabase database)
+    public static int Load(WizList roster, IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(database);
@@ -61,7 +61,7 @@ public static class WizListRepository
     /// <param name="entries">Roster to write, newest first.</param>
     /// <param name="database">Database holding the roster.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    public static void Save(IReadOnlyList<WizEntry> entries, SqliteDatabase database)
+    public static void Save(IReadOnlyList<WizEntry> entries, IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(database);
@@ -102,7 +102,7 @@ public static class WizListRepository
     /// <param name="database">Database holding the roster.</param>
     /// <returns>Number of rows in <c>wizlist</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public static int Count(SqliteDatabase database)
+    public static int Count(IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 

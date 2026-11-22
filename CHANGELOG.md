@@ -1374,6 +1374,9 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Persistence depends on `IDatabase` now. `SqliteDatabase` is the only production implementation;
+  `FaultingDatabase` wraps a real handle in a test so a busy open, a cannot-open, and a migration
+  fault reach the store failure paths without damaging a file.
 - The WebSocket transport is split into `IClientSocket` and `SessionConnectionLoop`. The endpoint
   now only checks the origin, applies the ban list, creates the session, and hands the socket to
   the loop; frame assembly, the limits, the control frames, both drain deadlines, and the close
@@ -5707,3 +5710,15 @@ cases in `SessionConnectionLoopTests` cover fragment reassembly, the byte and co
 invalid UTF-8 and NUL, the 254 character line error, an unknown protocol version, a pulse-loop
 close code, a send that never drains, a close handshake that never answers, and the close codes; the
 real Kestrel and session-end probes stay green; the full suite is at 4271.
+
+2026-11-22: [Modified] - Closed milestone 12.11 by adding the database seam. `IDatabase` is the
+path, `Open`, and both `Initialize` overloads; `SqliteDatabase` implements it and remains the only
+production handle. `CharacterRepository`, `BanStore`, `AreaStore`, `BoardSaver`, `NoteRepository`,
+`WizListRepository`, `LegacyImport`, `SeedNotice`, `MigrationRunner`, `WorldBoot`, and
+`HostBuilders` take the interface, and the composition root registers the concrete handle plus an
+`IDatabase` alias so the operator paths can keep their concrete type. `FaultingDatabase` wraps a
+real handle and throws a chosen exception from `Open` or `Initialize`; a corrupt character document
+is seeded through the real handle because that is a data fault. Verify: seven cases in
+`DatabaseSeamTests` cover delegation, a migration fault, a busy open through the character
+repository, a cannot-open through the bans, an I/O fault through the area store, a lock through the
+notes, and a corrupt document through the character repository. Full suite green at 4278.

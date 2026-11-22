@@ -29,14 +29,14 @@ public sealed class AreaStore
     /// <summary>Key the startup listing is stored under in <c>world_documents</c>.</summary>
     public const string ListKey = "area.lst";
 
-    private readonly SqliteDatabase _database;
+    private readonly IDatabase _database;
     private readonly TimeProvider _clock;
 
     /// <summary>Creates the store.</summary>
     /// <param name="database">Database the area documents live in.</param>
     /// <param name="clock">Clock for the row stamp, or null for the system clock.</param>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public AreaStore(SqliteDatabase database, TimeProvider? clock = null)
+    public AreaStore(IDatabase database, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 

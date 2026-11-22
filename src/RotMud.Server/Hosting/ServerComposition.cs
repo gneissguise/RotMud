@@ -92,7 +92,7 @@ public static class ServerComposition
             environment,
             sp.GetRequiredService<ILoggerFactory>(),
             sp.GetRequiredService<AreaStore>(),
-            sp.GetRequiredService<SqliteDatabase>()));
+            sp.GetRequiredService<IDatabase>()));
         services.AddSingleton<LoginOptions>();
         services.AddSingleton(sp => HostBuilders.BuildDatabase(
             sp.GetRequiredService<ServerOptions>(),
@@ -103,11 +103,12 @@ public static class ServerComposition
         services.AddSingleton<CharacterDeleter>();
         services.AddSingleton<ServerMetrics>();
         services.AddSingleton<IServerControl, ServerControl>();
+        services.AddSingleton<IDatabase>(sp => sp.GetRequiredService<SqliteDatabase>());
         services.AddSingleton(sp => HostBuilders.BuildBans(
-            sp.GetRequiredService<SqliteDatabase>(),
+            sp.GetRequiredService<IDatabase>(),
             sp.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IBanControl>(sp => sp.GetRequiredService<BanStore>());
-        services.AddSingleton(sp => new BoardSaver(sp.GetRequiredService<SqliteDatabase>()));
+        services.AddSingleton(sp => new BoardSaver(sp.GetRequiredService<IDatabase>()));
 
         // asave writes a row, not a file. The corpus is read-only ground truth and a container has
         // one writable path, so an edited area is kept in area_documents and laid over the loaded

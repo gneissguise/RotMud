@@ -86,7 +86,7 @@ public static class WorldBoot
     public static WorldBootResult Run(
         WorldBootOptions options,
         AreaStore areas,
-        SqliteDatabase database,
+        IDatabase database,
         ILoggerFactory loggers)
     {
         ArgumentNullException.ThrowIfNull(options);

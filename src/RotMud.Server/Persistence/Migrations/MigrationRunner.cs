@@ -76,7 +76,7 @@ public static class MigrationRunner
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="MigrationException">The ledger and the scripts cannot agree.</exception>
     public static MigrationReport Apply(
-        SqliteDatabase database,
+        IDatabase database,
         MigrationCatalog migrations,
         ILogger? logger = null,
         TimeProvider? clock = null,
@@ -176,7 +176,7 @@ public static class MigrationRunner
     /// twice.
     /// </remarks>
     public static RollbackReport Downgrade(
-        SqliteDatabase database,
+        IDatabase database,
         MigrationCatalog migrations,
         int toVersion,
         bool force = false,

@@ -36,7 +36,7 @@ public static class NoteRepository
     /// <param name="database">Database holding the notes.</param>
     /// <returns>How many notes were loaded.</returns>
     /// <exception cref="ArgumentNullException">The book or database is null.</exception>
-    public static int Load(NoteBook book, SqliteDatabase database)
+    public static int Load(NoteBook book, IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(database);
@@ -81,7 +81,7 @@ public static class NoteRepository
     /// <param name="book">Book to snapshot and write.</param>
     /// <param name="database">Database holding the notes.</param>
     /// <exception cref="ArgumentNullException">The book or database is null.</exception>
-    public static void Save(NoteBook book, SqliteDatabase database)
+    public static void Save(NoteBook book, IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(book);
 
@@ -103,7 +103,7 @@ public static class NoteRepository
     /// <param name="boards">Notes per board, in kind order.</param>
     /// <param name="database">Database holding the notes.</param>
     /// <exception cref="ArgumentNullException">The boards or database is null.</exception>
-    public static void Save(IReadOnlyList<NoteEntry>[] boards, SqliteDatabase database)
+    public static void Save(IReadOnlyList<NoteEntry>[] boards, IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(boards);
         ArgumentNullException.ThrowIfNull(database);
@@ -167,7 +167,7 @@ public static class NoteRepository
     /// <param name="clock">Clock for the row stamp, or null for the system clock.</param>
     /// <exception cref="ArgumentNullException">The database or channel is null.</exception>
     public static void AppendReport(
-        SqliteDatabase database,
+        IDatabase database,
         string channel,
         string author,
         string text,
@@ -197,7 +197,7 @@ public static class NoteRepository
     /// <param name="database">Database holding the notes.</param>
     /// <returns>Number of rows in <c>notes</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public static int Count(SqliteDatabase database)
+    public static int Count(IDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 

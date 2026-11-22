@@ -717,7 +717,9 @@ first-consumer stop, and the OLC literal fallback. `SessionConnectionLoopTests`
 drives the transport over a scripted `IClientSocket`: fragment reassembly, the
 byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
 protocol, a pulse-loop close code, both drain deadlines, and the close
-handshake.
+handshake. `DatabaseSeamTests` covers the `IDatabase` seam: delegation by
+default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
+corrupt character document.
 
 ## Related
 
