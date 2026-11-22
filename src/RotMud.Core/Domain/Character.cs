@@ -1,7 +1,5 @@
-using RotMud.Core.Affects;
 using RotMud.Core.Domain.Notes;
 using RotMud.Core.Ansi;
-using RotMud.Core.Combat;
 using RotMud.Core.Dice;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
@@ -24,17 +22,16 @@ namespace RotMud.Core.Domain;
 /// <para>
 /// Only the pulse thread mutates a character. Nothing here is thread safe.
 /// </para>
+/// <para>
+/// The type is split into partials by responsibility: <c>Character.Vitals</c> holds the pools,
+/// attributes, ceilings, and conditions; <c>Character.Affects</c> the two vectors and the live
+/// affect list; <c>Character.Equipment</c> the carried list, wear and unwear, and the carry
+/// ladder; <c>Character.Progression</c> level, class, race, skills, groups, and quest points;
+/// <c>Character.Factory</c> mobile instancing. Every call site sees one type.
+/// </para>
 /// </remarks>
-public sealed class Character
+public sealed partial class Character
 {
-    private Vitals _vitals;
-    private int _level;
-    private int _class;
-    private int _race;
-
-    /// <summary>Attribute ceilings, rebuilt after a race, class, or level change.</summary>
-    private int[]? _statCeilings;
-
     /// <summary>Creates an empty character shell.</summary>
     /// <param name="id">Unique runtime identifier.</param>
     /// <param name="name">Keyword list used for target matching.</param>
@@ -60,17 +57,6 @@ public sealed class Character
     /// <summary>Description shown by <c>look &lt;character&gt;</c>.</summary>
     public string Description { get; set; } = "";
 
-    /// <summary>Current level.</summary>
-    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
-    public int Level
-    {
-        get => _level;
-        set
-        {
-            _level = value;
-            _statCeilings = null;
-        }
-    }
 
     /// <summary>Administrative trust level, separate from <see cref="Level"/>.</summary>
     public int Trust { get; set; }
@@ -84,30 +70,6 @@ public sealed class Character
     /// </summary>
     public int TrueSex { get; set; }
 
-    /// <summary>Class index, from 0 to <c>MAX_CLASS - 1</c>.</summary>
-    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
-    public int Class
-    {
-        get => _class;
-        set
-        {
-            _class = value;
-            _statCeilings = null;
-        }
-    }
-
-    /// <summary>Race index.</summary>
-    /// <remarks>Changing it invalidates the cached attribute ceilings.</remarks>
-    public int Race
-    {
-        get => _race;
-        set
-        {
-            _race = value;
-            _statCeilings = null;
-        }
-    }
-
     /// <summary>Position, from <c>POS_DEAD</c> (0) to <c>POS_STANDING</c> (8).</summary>
     public int Position { get; set; }
 
@@ -117,12 +79,6 @@ public sealed class Character
     /// <see cref="IsNpc"/>.
     /// </summary>
     public ActFlags Act { get; set; }
-
-    /// <summary>The <c>affected_by</c> vector.</summary>
-    public AffectedBy AffectedBy { get; set; }
-
-    /// <summary>The <c>shielded_by</c> vector, including sanctuary.</summary>
-    public ShieldFlags ShieldedBy { get; set; }
 
     /// <summary>Purse carried by the character.</summary>
     public Currency Currency { get; set; }
@@ -159,14 +115,6 @@ public sealed class Character
     /// </summary>
     public string Prompt { get; set; } = "";
 
-    /// <summary>
-    /// Creation point total, matching <c>pcdata-&gt;points</c>.
-    /// </summary>
-    /// <remarks>
-    /// The race's cost at creation, plus whatever a customized character adds. It
-    /// scales the experience cost of a level, so <c>exp_per_level</c> reads it.
-    /// </remarks>
-    public int CreationPoints { get; set; }
 
     /// <summary>
     /// The earned title, matching <c>pcdata-&gt;title</c>, with the leading space that
@@ -184,11 +132,6 @@ public sealed class Character
     /// </remarks>
     public string WhoDescription { get; set; } = "";
 
-    /// <summary>Unspent practices, matching <c>ch-&gt;practice</c>.</summary>
-    public int Practice { get; set; }
-
-    /// <summary>Unspent training sessions, matching <c>ch-&gt;train</c>.</summary>
-    public int Train { get; set; }
 
     /// <summary>
     /// Text appended after every prompt and prepended to every typed line, matching
@@ -290,8 +233,6 @@ public sealed class Character
     /// </remarks>
     public bool OnQuest { get; set; }
 
-    /// <summary>Experience points, matching <c>ch-&gt;exp</c>.</summary>
-    public long Experience { get; set; }
 
     /// <summary>Stored colour selection, where 0 leaves the terminal default.</summary>
     public byte Color { get; set; }
@@ -324,191 +265,6 @@ public sealed class Character
     /// </summary>
     public int GhostLevel { get; set; }
 
-    /// <summary>Hit, mana, move, and the stun counter.</summary>
-    /// <remarks>
-    /// Returned by reference so the pulse loop can adjust a vital without copying
-    /// the struct out and back, matching the way the C engine writes through
-    /// <c>ch-&gt;hit</c>.
-    /// </remarks>
-    public ref Vitals Vitals => ref _vitals;
-
-    /// <summary>Alignment, from -1000 (evil) to 1000 (good).</summary>
-    public int Alignment { get; set; }
-
-    /// <summary>
-    /// The <c>perm_stat</c> attributes: strength, intelligence, wisdom, dexterity,
-    /// constitution.
-    /// </summary>
-    /// <remarks>
-    /// Five values, indexed by <see cref="Stats"/>. A new character starts at
-    /// <see cref="Stats.Default"/> in every slot, matching <c>new_char</c>, and the
-    /// race table overwrites them at creation.
-    /// </remarks>
-    public int[] PermStats { get; set; } = CreateStats(Stats.Default);
-
-    /// <summary>The <c>mod_stat</c> deltas applied on top of <see cref="PermStats"/>.</summary>
-    public int[] ModStats { get; set; } = new int[Stats.Count];
-
-    /// <summary>
-    /// One attribute as the rest of the engine should read it, the
-    /// <c>get_curr_stat</c> port from <c>handler.c</c>.
-    /// </summary>
-    /// <param name="stat">Index from <see cref="Stats"/>.</param>
-    /// <returns>
-    /// The permanent value plus the delta, clamped between <see cref="Stats.Minimum"/> and
-    /// the character's ceiling.
-    /// </returns>
-    /// <remarks>
-    /// The ceiling is 25 for mobiles and immortals. A player is capped at the race
-    /// maximum plus four, plus two when the attribute is their class prime, plus one
-    /// for humans, and never above 25. The lower bound of 3 applies to everyone.
-    /// </remarks>
-    public int GetCurrentStat(int stat)
-    {
-        if ((uint)stat >= Stats.Count)
-        {
-            return Stats.Minimum;
-        }
-
-        // The ceiling depends only on race, class, level, and whether this is a mobile, and the
-        // combat maths reads it several times per swing, so it is built once and invalidated by
-        // those setters rather than recomputed on every hit roll.
-        int[] ceilings = _statCeilings ??= ComputeStatCeilings();
-
-        int permanent = PermStats.Length == Stats.Count ? PermStats[stat] : Stats.Default;
-        int modifier = ModStats.Length == Stats.Count ? ModStats[stat] : 0;
-
-        return Math.Clamp(permanent + modifier, Stats.Minimum, ceilings[stat]);
-    }
-
-    /// <summary>Builds the per-attribute ceilings described on <see cref="GetCurrentStat"/>.</summary>
-    /// <returns>One ceiling per entry in <see cref="Stats"/>.</returns>
-    private int[] ComputeStatCeilings()
-    {
-        int[] ceilings = new int[Stats.Count];
-
-        if (IsNpc || Level > Levels.Immortal)
-        {
-            Array.Fill(ceilings, Stats.Maximum);
-            return ceilings;
-        }
-
-        PlayerRace? race = RaceTable.At(Race);
-        int prime = ClassTable.PrimeAttribute(Class);
-        bool human = race is not null && race.Name == "human";
-
-        for (int stat = 0; stat < ceilings.Length; stat++)
-        {
-            int raceMaximum = race is null ? Stats.Default : race.MaxStats[stat];
-            int maximum = raceMaximum + 4;
-
-            if (prime == stat)
-            {
-                maximum += 2;
-            }
-
-            if (human)
-            {
-                maximum += 1;
-            }
-
-            ceilings[stat] = Math.Min(maximum, Stats.Maximum);
-        }
-
-        return ceilings;
-    }
-
-    /// <summary>
-    /// The <c>get_max_train</c> port from <c>handler.c:820</c>: the permanent score a
-    /// training session can raise an attribute to.
-    /// </summary>
-    /// <param name="stat">Attribute index.</param>
-    /// <returns>The ceiling, capped at <see cref="Stats.Maximum"/>.</returns>
-    /// <remarks>
-    /// This is the race maximum plus two for the class prime, or plus three for a human
-    /// priming that attribute. Unlike <see cref="GetCurrentStat"/> it adds no flat four,
-    /// because training raises the permanent score rather than the current one.
-    /// </remarks>
-    public int GetMaximumTrain(int stat)
-    {
-        if ((uint)stat >= Stats.Count)
-        {
-            return Stats.Minimum;
-        }
-
-        if (IsNpc || Level > Levels.Immortal)
-        {
-            return Stats.Maximum;
-        }
-
-        PlayerRace? race = RaceTable.At(Race);
-        int maximum = race is null ? Stats.Default : race.MaxStats[stat];
-
-        if (ClassTable.PrimeAttribute(Class) == stat)
-        {
-            maximum += race is not null && race.Name == "human" ? 3 : 2;
-        }
-
-        return Math.Min(maximum, Stats.Maximum);
-    }
-
-    /// <summary>
-    /// Learned percentage per skill slot, matching <c>pcdata-&gt;learned</c>.
-    /// </summary>
-    /// <remarks>
-    /// Stored densely, because skill checks index it directly. Mobiles never allocate
-    /// it: <see cref="GetLearned"/> answers zero for them, which is what
-    /// <c>get_skill</c> does for a mobile with no <c>pcdata</c>.
-    /// </remarks>
-    public int[] Learned { get; private set; } = [];
-
-    /// <summary>Learned percentage for a skill.</summary>
-    /// <param name="skill">Skill slot.</param>
-    /// <returns>The percentage, or 0 when the skill is unknown.</returns>
-    public int GetLearned(int skill) =>
-        (uint)skill < (uint)Learned.Length ? Learned[skill] : 0;
-
-    /// <summary>Records a learned percentage.</summary>
-    /// <param name="skill">Skill slot.</param>
-    /// <param name="value">New percentage.</param>
-    /// <returns>The stored value.</returns>
-    public int SetLearned(int skill, int value)
-    {
-        if ((uint)skill >= (uint)SkillTable.Count)
-        {
-            return 0;
-        }
-
-        EnsureLearnedCapacity();
-        Learned[skill] = value;
-        return value;
-    }
-
-    /// <summary>
-    /// Replaces every learned percentage at once, which is how a saved character is
-    /// hydrated.
-    /// </summary>
-    /// <param name="learned">Percentages in skill-slot order.</param>
-    /// <remarks>
-    /// A document written by a different skill table is truncated to the shorter of the
-    /// two lengths rather than refused, because a slot it no longer has has nothing to
-    /// say and a slot it predates is simply unknown.
-    /// </remarks>
-    public void LoadLearned(ReadOnlySpan<int> learned)
-    {
-        if (learned.IsEmpty)
-        {
-            return;
-        }
-
-        EnsureLearnedCapacity();
-        learned[..Math.Min(learned.Length, Learned.Length)].CopyTo(Learned);
-    }
-
-    /// <summary>Whether the character knows the skill well enough to practise it.</summary>
-    /// <param name="skill">Skill slot.</param>
-    /// <returns>Whether the learned percentage is above zero.</returns>
-    public bool KnowsSkill(int skill) => GetLearned(skill) > 0;
 
     /// <summary>
     /// Epoch stamp of the newest note this character has read, per board, matching
@@ -594,95 +350,6 @@ public sealed class Character
     /// </summary>
     public bool IsAwake => Position > Positions.Sleeping;
 
-    private void EnsureLearnedCapacity()
-    {
-        if (Learned.Length == SkillTable.Count)
-        {
-            return;
-        }
-
-        int[] grown = new int[SkillTable.Count];
-        Learned.CopyTo(grown, 0);
-        Learned = grown;
-    }
-
-    /// <summary>
-    /// Groups this character has been granted, matching <c>pcdata-&gt;group_known</c>.
-    /// </summary>
-    /// <remarks>
-    /// Kept beside the learned table rather than derived from it, because the source
-    /// distinguishes "knows every skill of a group" from "has been trained in the
-    /// group", and <c>gain</c> refuses a group the character already holds even when a
-    /// member skill is still at one percent.
-    /// </remarks>
-    public bool[] KnownGroups { get; private set; } = [];
-
-    /// <summary>Whether a group has been granted to this character.</summary>
-    /// <param name="group">Group index.</param>
-    /// <returns><see langword="false"/> when the group is unknown or unheld.</returns>
-    public bool KnowsGroup(int group) =>
-        (uint)group < (uint)KnownGroups.Length && KnownGroups[group];
-
-    /// <summary>Records a group as held.</summary>
-    /// <param name="group">Group index.</param>
-    /// <returns><see langword="true"/> when the flag was newly set.</returns>
-    public bool LearnGroup(int group)
-    {
-        if ((uint)group >= (uint)GroupTable.Count)
-        {
-            return false;
-        }
-
-        EnsureGroupCapacity();
-
-        if (KnownGroups[group])
-        {
-            return false;
-        }
-
-        KnownGroups[group] = true;
-        return true;
-    }
-
-    /// <summary>Clears a group the character holds.</summary>
-    /// <param name="group">Group index.</param>
-    /// <returns><see langword="true"/> when the flag was set and is now clear.</returns>
-    public bool ForgetGroup(int group)
-    {
-        if ((uint)group >= (uint)KnownGroups.Length || !KnownGroups[group])
-        {
-            return false;
-        }
-
-        KnownGroups[group] = false;
-        return true;
-    }
-
-    /// <summary>Replaces the held groups at once, which is how a saved character is hydrated.</summary>
-    /// <param name="known">Flags in group-slot order.</param>
-    public void LoadKnownGroups(ReadOnlySpan<bool> known)
-    {
-        if (known.IsEmpty)
-        {
-            return;
-        }
-
-        EnsureGroupCapacity();
-        known[..Math.Min(known.Length, KnownGroups.Length)].CopyTo(KnownGroups);
-    }
-
-    private void EnsureGroupCapacity()
-    {
-        if (KnownGroups.Length == GroupTable.Count)
-        {
-            return;
-        }
-
-        bool[] grown = new bool[GroupTable.Count];
-        KnownGroups.CopyTo(grown, 0);
-        KnownGroups = grown;
-    }
-
     /// <summary>Accuracy modifier applied to each attack roll.</summary>
     public int HitRoll { get; set; }
 
@@ -704,32 +371,6 @@ public sealed class Character
     /// </remarks>
     public int Clead { get; set; }
 
-    /// <summary>
-    /// Quest points, the source's <c>pcdata-&gt;qps</c>.
-    /// </summary>
-    /// <remarks>
-    /// The quest system that spends them is not ported yet, but the pill that grants one is, so
-    /// the counter is kept and saved rather than thrown away.
-    /// </remarks>
-    public int QuestPoints { get; set; }
-
-    /// <summary>The tier a rerolled character is rebuilt in, <c>load_char_reroll</c>'s value.</summary>
-    /// <remarks>
-    /// The source sets <c>pcdata-&gt;tier = 1</c> in two places, both part of reroll: the verb
-    /// itself and the blank loader <c>nanny</c> runs when it sees <c>PLR_REROLL</c>. Zero is
-    /// the ordinary case and offers the first half of the class table.
-    /// </remarks>
-    public const int RerollTier = 1;
-
-    /// <summary>
-    /// The class tier the character was created in, matching <c>pcdata-&gt;tier</c>.
-    /// </summary>
-    /// <remarks>
-    /// Only creation reads it: zero offers and accepts the first seven classes, and
-    /// <see cref="RerollTier"/> offers and accepts the second seven. It is saved, because the
-    /// source keeps it in the player document under the <c>Tier</c> key.
-    /// </remarks>
-    public int Tier { get; set; }
 
     /// <summary>
     /// Whether <c>delete</c> is waiting for a second word, matching
@@ -834,40 +475,11 @@ public sealed class Character
     /// </remarks>
     public long LastLevel { get; set; }
 
-    /// <summary>
-    /// The four <c>COND_*</c> counters, matching <c>pcdata-&gt;condition</c>. Order is
-    /// <see cref="Conditions.Drunk"/>, <see cref="Conditions.Full"/>,
-    /// <see cref="Conditions.Thirst"/>, and <see cref="Conditions.Hunger"/>.
-    /// </summary>
-    /// <remarks>
-    /// A condition climbs to <see cref="Conditions.Maximum"/> as a character eats and drinks
-    /// and falls towards zero on the tick, and zero is what makes the character hungry or
-    /// thirsty. A mobile has no conditions at all, so the tick skips the mobiles.
-    /// </remarks>
-    public int[] Conditions { get; set; } = Domain.Conditions.CreateDefault();
-
     /// <summary>Damage modifier applied to each successful hit.</summary>
     public int DamRoll { get; set; }
 
     /// <summary>Damage dice rolled for each successful hit.</summary>
     public DiceRoll Damage { get; set; }
-
-    /// <summary>
-    /// The live affect list, in the source's newest-first order.
-    /// </summary>
-    /// <remarks>
-    /// Every entry holds a duration that counts down and a modifier that is already folded
-    /// into <see cref="HitRoll"/>, <see cref="DamRoll"/>, <see cref="ArmorClass"/>, and
-    /// <see cref="ModStats"/>, so nothing else needs to scan this list to find them.
-    /// Mutated only through <c>RotMud.Core.Affects.AffectEngine</c>.
-    /// </remarks>
-    public List<Affect> Affects { get; } = [];
-
-    /// <summary>
-    /// Saving throw modifier, matching <c>char_data.saving_throw</c>. A lower value is better
-    /// and the sign is inverted, which is why bless stores a negative modifier.
-    /// </summary>
-    public int SavingThrow { get; set; }
 
     /// <summary>Attack type index, from the <c>AreaLookups</c> attack table.</summary>
     public int DamageType { get; set; }
@@ -952,11 +564,7 @@ public sealed class Character
     /// <summary>Room occupied before the last move, used by recall and teleport.</summary>
     public Room? WasInRoom { get; set; }
 
-    /// <summary>Head of the carried object list, linked through <see cref="GameObject.NextContent"/>.</summary>
-    public GameObject? Carrying { get; set; }
 
-    /// <summary>Furniture currently occupied.</summary>
-    public GameObject? On { get; set; }
 
     /// <summary>
     /// The character this mobile last remembered with <c>mob remember</c>, the source's
@@ -1009,529 +617,6 @@ public sealed class Character
         return false;
     }
 
-    /// <summary>
-    /// The object worn in one slot, the <c>get_eq_char</c> scan.
-    /// </summary>
-    /// <param name="slot">Slot from <see cref="WearSlots"/>.</param>
-    /// <returns>The equipped object, or null when the slot is empty.</returns>
-    public GameObject? GetEquipment(int slot)
-    {
-        if (!WearSlots.IsValid(slot))
-        {
-            return null;
-        }
-
-        for (GameObject? item = Carrying; item is not null; item = item.NextContent)
-        {
-            if (item.WearLoc == slot)
-            {
-                return item;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Whether a character may use an object at all, the <c>clan_can_use</c>,
-    /// <c>class_can_use</c>, and alignment tests at the top of <c>equip_char</c>.
-    /// </summary>
-    /// <param name="item">Object being considered.</param>
-    /// <returns><see langword="true"/> when the object may be worn.</returns>
-    /// <remarks>
-    /// <para>
-    /// An immortal passes everything, which is the source's <c>level &lt; LEVEL_IMMORTAL</c>
-    /// gate around the whole block. A mobile has no clan or class to compare, so only the
-    /// alignment flags apply to one.
-    /// </para>
-    /// <para>
-    /// A clan or class of zero on the object means "anybody", and is why the two tests are
-    /// written as plain equality rather than as a range check.
-    /// </para>
-    /// </remarks>
-    public bool CanUse(GameObject item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        if (Level >= Levels.Immortal)
-        {
-            return true;
-        }
-
-        ExtraFlags flags = item.ExtraFlags;
-        AlignmentBand alignment = CombatMath.AlignmentOf(this);
-
-        if (((flags & ExtraFlags.AntiEvil) != 0 && alignment == AlignmentBand.Evil)
-            || ((flags & ExtraFlags.AntiGood) != 0 && alignment == AlignmentBand.Good)
-            || ((flags & ExtraFlags.AntiNeutral) != 0 && alignment == AlignmentBand.Neutral))
-        {
-            return false;
-        }
-
-        return IsNpc
-            || ((item.Clan == 0 || Clan == item.Clan)
-                && (item.Prototype.Class == 0 || Class == item.Prototype.Class));
-    }
-
-    /// <summary>
-    /// Puts an object in a slot, the <c>equip_char</c> port from <c>handler.c:1696</c>.
-    /// </summary>
-    /// <param name="item">Object to wear; it must already be carried.</param>
-    /// <param name="slot">Slot from <see cref="WearSlots"/>.</param>
-    /// <returns>Whether the object was equipped.</returns>
-    /// <remarks>
-    /// <para>
-    /// Three things happen, in this order: the armour contribution of the piece is subtracted
-    /// from the four armour slots, the slot is taken, and every affect the object carries is
-    /// applied to the wearer. An enchanted object skips its prototype's list, because the
-    /// instance list is then the whole truth.
-    /// </para>
-    /// <para>
-    /// An object the wearer may not use is refused rather than equipped; the calling verb is
-    /// what says so and drops it, because the source's zap writes to the room.
-    /// </para>
-    /// <para>
-    /// An <c>ITEM_QUESTPOINT</c> object pays out here, before it is worn: the flag is cleared
-    /// and the point banked. The wearer and the room are told by the calling verb, for the same
-    /// reason the zap is.
-    /// </para>
-    /// </remarks>
-    public bool Wear(GameObject item, int slot)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        if (!CanUse(item))
-        {
-            return false;
-        }
-
-        if (!WearSlots.IsValid(slot)
-            || !ReferenceEquals(item.CarriedBy, this)
-            || GetEquipment(slot) is not null)
-        {
-            return false;
-        }
-
-        if ((item.ExtraFlags & ExtraFlags.QuestPoint) != 0 && !IsNpc)
-        {
-            item.ExtraFlags &= ~ExtraFlags.QuestPoint;
-            QuestPoints++;
-        }
-
-        for (int armorSlot = 0; armorSlot < ArmorClass.Length; armorSlot++)
-        {
-            ArmorClass[armorSlot] -= CombatMath.ApplyArmorBonus(Level, item, slot, armorSlot);
-        }
-
-        item.WearLoc = slot;
-
-        if (!item.Enchanted)
-        {
-            foreach (AffectData data in item.Prototype.Affects)
-            {
-                if (data.Location == ApplyLocations.SpellAffect)
-                {
-                    continue;
-                }
-
-                AffectEngine.Modify(this, AffectEngine.FromData(data), true);
-            }
-        }
-
-        foreach (Affect affect in item.Affects)
-        {
-            if (affect.Location == ApplyLocations.SpellAffect)
-            {
-                AffectEngine.Add(this, affect);
-            }
-            else
-            {
-                AffectEngine.Modify(this, affect, true);
-            }
-        }
-
-        if (item.ItemType == ItemTypes.Light && item.Value[2] != 0 && InRoom is not null)
-        {
-            InRoom.Light++;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Drops the wielded weapon when a strength change has left it too heavy, the check at the
-    /// end of <c>affect_modify</c> (<c>handler.c:1078</c>).
-    /// </summary>
-    /// <returns>The weapon that was dropped, or null when the character can still lift it.</returns>
-    /// <remarks>
-    /// <para>
-    /// The source runs this after every affect it applies, whatever the location, which is why a
-    /// plain strength change is enough to cost a warrior their weapon. The threshold is
-    /// <c>str_app[STR].wield * 10</c>, the same one <c>wear_obj</c> reads before a wield.
-    /// </para>
-    /// <para>
-    /// A mobile never drops anything and a character with empty hands has nothing to check. The
-    /// two lines the source writes need a sink, so the caller writes them and Core does not.
-    /// </para>
-    /// </remarks>
-    public GameObject? DropOverweightWeapon()
-    {
-        if (IsNpc)
-        {
-            return null;
-        }
-
-        GameObject? wield = GetEquipment(WearSlots.Wield);
-
-        if (wield is null
-            || wield.TotalWeight <= AttributeTables.WieldWeight(GetCurrentStat(Stats.Strength)) * 10)
-        {
-            return null;
-        }
-
-        Unwear(wield);
-        InRoom?.AddObject(wield);
-
-        return wield;
-    }
-
-    /// <summary>
-    /// Takes an object out of its slot, the <c>unequip_char</c> port from <c>handler.c:1765</c>.
-    /// </summary>
-    /// <param name="item">Object to remove.</param>
-    /// <returns>Whether the object was worn.</returns>
-    /// <remarks>
-    /// The undo is exact rather than approximate: the armour contribution goes back, every
-    /// affect the object laid on the wearer is removed, and the flag bits are re-checked
-    /// afterwards so a bit another affect still carries survives. A spell affect the object
-    /// created is removed by matching type, level, and location, which is how the source finds
-    /// the character affect it made on equip.
-    /// </remarks>
-    public bool Unwear(GameObject item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        if (item.WearLoc == WearSlots.None)
-        {
-            return false;
-        }
-
-        int slot = item.WearLoc;
-
-        for (int armorSlot = 0; armorSlot < ArmorClass.Length; armorSlot++)
-        {
-            ArmorClass[armorSlot] += CombatMath.ApplyArmorBonus(Level, item, slot, armorSlot);
-        }
-
-        item.WearLoc = WearSlots.None;
-
-        if (!item.Enchanted)
-        {
-            foreach (AffectData data in item.Prototype.Affects)
-            {
-                Affect affect = AffectEngine.FromData(data);
-
-                if (affect.Location == ApplyLocations.SpellAffect)
-                {
-                    StripSpellAffects(affect);
-                    continue;
-                }
-
-                AffectEngine.Modify(this, affect, false);
-                AffectEngine.Check(this, affect.Where, affect.BitVector);
-            }
-        }
-
-        foreach (Affect affect in item.Affects)
-        {
-            if (affect.Location == ApplyLocations.SpellAffect)
-            {
-                StripSpellAffects(affect);
-                continue;
-            }
-
-            AffectEngine.Modify(this, affect, false);
-            AffectEngine.Check(this, affect.Where, affect.BitVector);
-        }
-
-        if (item.ItemType == ItemTypes.Light
-            && item.Value[2] != 0
-            && InRoom is { } room
-            && room.Light > 0)
-        {
-            room.Light--;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Removes the character affects an equipped object created for a spell affect template.
-    /// </summary>
-    /// <param name="template">Prototype or instance affect carrying the spell's type and level.</param>
-    /// <remarks>
-    /// The source walks the character's affect list looking for the same type, level, and
-    /// <c>APPLY_SPELL_AFFECT</c> location, and removes each match. The list is collected first
-    /// because removal mutates it.
-    /// </remarks>
-    private void StripSpellAffects(Affect template)
-    {
-        List<Affect> matches = [];
-
-        foreach (Affect affect in Affects)
-        {
-            if (affect.Type == template.Type
-                && affect.Level == template.Level
-                && affect.Location == ApplyLocations.SpellAffect)
-            {
-                matches.Add(affect);
-            }
-        }
-
-        foreach (Affect match in matches)
-        {
-            AffectEngine.Remove(this, match);
-        }
-    }
-
-    /// <summary>Number of inventory slots the carried objects occupy, the <c>carry_number</c> total.</summary>
-    public int CarryNumber
-    {
-        get
-        {
-            int number = 0;
-
-            for (GameObject? item = Carrying; item is not null; item = item.NextContent)
-            {
-                number += item.TotalNumber;
-            }
-
-            return number;
-        }
-    }
-
-    /// <summary>Total carried weight, the <c>get_carry_weight</c> port.</summary>
-    public int CarryWeight
-    {
-        get
-        {
-            int weight = 0;
-
-            for (GameObject? item = Carrying; item is not null; item = item.NextContent)
-            {
-                weight += item.TotalWeight;
-            }
-
-            return weight;
-        }
-    }
-
-    /// <summary>
-    /// How many objects the character can carry, the <c>can_carry_n</c> port.
-    /// </summary>
-    /// <remarks>
-    /// Immortals are unlimited for practical purposes and a pet carries nothing, which are
-    /// the source's two exceptions. Otherwise it is
-    /// <c>MAX_WEAR + 2 * dex + level</c>.
-    /// </remarks>
-    public int CarryCapacityNumber
-    {
-        get
-        {
-            if (IsImmortal)
-            {
-                return 1000;
-            }
-
-            if (IsNpc && (Act & ActFlags.Pet) != 0)
-            {
-                return 0;
-            }
-
-            return WearSlots.Count + (2 * GetCurrentStat(Stats.Dexterity)) + Level;
-        }
-    }
-
-    /// <summary>
-    /// How much weight the character can carry, the <c>can_carry_w</c> port. Immortals and
-    /// pets follow the same exceptions as <see cref="CarryCapacityNumber"/>.
-    /// </summary>
-    public int CarryCapacityWeight
-    {
-        get
-        {
-            if (IsImmortal)
-            {
-                return 10_000_000;
-            }
-
-            if (IsNpc && (Act & ActFlags.Pet) != 0)
-            {
-                return 0;
-            }
-
-            return (AttributeTables.CarryCapacity(GetCurrentStat(Stats.Strength)) * 10) + (Level * 25);
-        }
-    }
-
-    /// <summary>
-    /// Which carry limit taking one more of an object would break, the pair of tests
-    /// <c>do_get</c> and its five copies each spelled out.
-    /// </summary>
-    /// <param name="item">Object being taken.</param>
-    /// <returns><see cref="CarryLimit.None"/> when the pickup fits.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
-    public CarryLimit CheckCarry(GameObject item) => CheckCarry(item, 1);
-
-    /// <summary>
-    /// Which carry limit taking <paramref name="count"/> of an object would break.
-    /// </summary>
-    /// <param name="item">Object being taken.</param>
-    /// <param name="count">How many of it, for a shop's quantity or a container's contents.</param>
-    /// <returns><see cref="CarryLimit.None"/> when the pickup fits.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
-    /// <remarks>
-    /// The count and the per-item figures multiply in <see cref="long"/>, because both are
-    /// unbounded integers and a wrapped product would pass the gate it is meant to stop. The
-    /// slot count is tested before the weight, as the source does.
-    /// </remarks>
-    public CarryLimit CheckCarry(GameObject item, long count)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        if (CarryNumber + (count * item.TotalNumber) > CarryCapacityNumber)
-        {
-            return CarryLimit.Count;
-        }
-
-        if (CarryWeight + (count * item.TotalWeight) > CarryCapacityWeight)
-        {
-            return CarryLimit.Weight;
-        }
-
-        return CarryLimit.None;
-    }
-
-    /// <summary>
-    /// Instances a mobile from its prototype, following the new-format branch of
-    /// <c>create_mobile</c> (<c>db.c:2033</c>). Hit and mana maxima are rolled
-    /// from the prototype dice and current values start full; movement stays at
-    /// the <c>new_char</c> default of 100 because mobiles carry no move dice.
-    /// </summary>
-    /// <param name="prototype">Mobile prototype to copy.</param>
-    /// <param name="id">Unique runtime identifier for the new instance.</param>
-    /// <param name="random">Generator used for the hit and mana rolls, seeded in tests.</param>
-    /// <returns>A character that is not yet placed in a room.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="prototype"/> is null.</exception>
-    public static Character FromPrototype(MobileData prototype, long id, Random? random = null)
-    {
-        ArgumentNullException.ThrowIfNull(prototype);
-        random ??= GameplayRandom.Shared;
-
-        short maxHit = RollVital(prototype.Hit, random);
-        short maxMana = RollVital(prototype.Mana, random);
-
-        Vitals vitals = Vitals.CreateDefault();
-        vitals.MaxHit = maxHit;
-        vitals.Hit = maxHit;
-        vitals.MaxMana = maxMana;
-        vitals.Mana = maxMana;
-
-        Character character = new(id, prototype.PlayerName)
-        {
-            Prototype = prototype,
-            ShortDescription = prototype.ShortDescription,
-            LongDescription = prototype.LongDescription,
-            Description = prototype.Description,
-            Level = prototype.Level,
-            Sex = prototype.Sex == 3 ? random.Next(1, 3) : prototype.Sex,
-            Race = prototype.Race,
-            Group = prototype.Group,
-            Position = prototype.StartPosition,
-            DefaultPosition = prototype.DefaultPosition,
-            Act = prototype.Act,
-            AffectedBy = prototype.AffectedBy,
-            ShieldedBy = prototype.ShieldedBy,
-            Alignment = prototype.Alignment,
-            HitRoll = prototype.HitRoll,
-            DamRoll = prototype.Damage.Bonus,
-            Damage = prototype.Damage,
-            DamageType = prototype.DamageType == 0 ? RollDamageType(random) : prototype.DamageType,
-            ArmorClass = (int[])prototype.ArmorClass.Clone(),
-            Offense = prototype.Offense,
-            Immunity = prototype.Immunity,
-            Resistance = prototype.Resistance,
-            Vulnerability = prototype.Vulnerability,
-            Form = prototype.Form,
-            Parts = prototype.Parts,
-            Size = prototype.Size,
-            Material = prototype.Material,
-            Currency = Currency.Zero,
-        };
-
-        character.Vitals = vitals;
-        return character;
-    }
-
-    /// <summary>Links a carried object, mirroring <c>obj_to_char</c>.</summary>
-    /// <param name="item">Detached object to carry.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
-    public void AddCarried(GameObject item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        // obj_to_char unlinks the object from a room or container first, so a pick-up does
-        // not leave it listed twice.
-        item.Detach();
-        item.NextContent = Carrying;
-        Carrying = item;
-        item.CarriedBy = this;
-    }
-
-    /// <summary>Unlinks a carried object, the <c>obj_from_char</c> port from <c>handler.c:1583</c>.</summary>
-    /// <param name="item">Object currently carried by this character.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
-    /// <remarks>
-    /// <c>obj_from_char</c> reaches <c>unequip_char</c> before it unlinks, so an object that
-    /// leaves the inventory leaves its slot too. Without that step a misaligned piece zapped to
-    /// the floor, or any other drop that skips the verb, keeps its <see cref="GameObject.WearLoc"/>
-    /// and still contributes its affects to the wearer; the next pick-up then looks already worn.
-    /// </remarks>
-    public void RemoveCarried(GameObject item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        if (!ReferenceEquals(item.CarriedBy, this))
-        {
-            return;
-        }
-
-        if (item.WearLoc != WearSlots.None)
-        {
-            Unwear(item);
-        }
-
-        if (ReferenceEquals(Carrying, item))
-        {
-            Carrying = item.NextContent;
-        }
-        else
-        {
-            GameObject? previous = Carrying;
-            while (previous is not null && !ReferenceEquals(previous.NextContent, item))
-            {
-                previous = previous.NextContent;
-            }
-
-            if (previous is not null)
-            {
-                previous.NextContent = item.NextContent;
-            }
-        }
-
-        item.NextContent = null;
-        item.CarriedBy = null;
-    }
 
     /// <summary>Moves the character into a room, mirroring <c>char_to_room</c>.</summary>
     /// <param name="room">Destination room.</param>
@@ -1582,33 +667,4 @@ public sealed class Character
         Vitals.Stun = 0;
     }
 
-    private static int[] CreateStats(int value)
-    {
-        int[] stats = new int[Stats.Count];
-
-        for (int index = 0; index < stats.Length; index++)
-        {
-            stats[index] = value;
-        }
-
-        return stats;
-    }
-
-    private static short RollVital(DiceRoll dice, Random random)
-    {
-        int rolled = dice.Roll(random);
-        return (short)Math.Clamp(rolled, Vitals.MinValue, Vitals.MaxValue);
-    }
-
-    /// <summary>
-    /// Picks the attack type used when a prototype declares none, from the
-    /// <c>number_range(1,3)</c> switch in <c>create_mobile</c>: slash, pound, or
-    /// pierce.
-    /// </summary>
-    private static int RollDamageType(Random random) => random.Next(1, 4) switch
-    {
-        1 => 3,
-        2 => 7,
-        _ => 11,
-    };
 }

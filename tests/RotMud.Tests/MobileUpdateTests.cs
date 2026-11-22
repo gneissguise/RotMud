@@ -56,7 +56,7 @@ public class MobileUpdateTests
         world.AddArea(area);
 
         Room room = world.GetRoom(3001)!;
-        Character mobile = Character.FromPrototype(world.GetMobilePrototype(3100)!, world.NewCharacterId());
+        Character mobile = Character.FromPrototype(world.GetMobilePrototype(3100)!, world.NewCharacterId(), new Random(2026));
         world.AddCharacter(mobile);
         room.AddCharacter(mobile);
 

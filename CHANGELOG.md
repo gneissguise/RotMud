@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `Character` is a facade over five partial collaborators now: `Character.Vitals` (pools,
+  attributes, ceilings, conditions), `Character.Affects` (the two vectors and the live affect
+  list), `Character.Equipment` (carried list, wear and unwear, carry ladder), `Character.Progression`
+  (level, class, race, skills, groups, quest points), and `Character.Factory` (mobile instancing).
+  `Character.FromPrototype` now requires its generator and rejects a null one.
 - `MudWorld` is a facade over five partial collaborators now: `WorldRegistry` (areas, rooms,
   characters, objects, help, socials), `WorldIndexes` (vnum lookups and live counts),
   `WorldState` (game clock, weather, mayor, songs, host clock, quest flags, boards), `WorldActions`
@@ -5654,3 +5659,17 @@ and the error reporter). Partials rather than composed objects, so every call si
 property assignment stays the same and the hot paths gain no indirection or allocation. Verify:
 `dotnet build` clean, full suite green at 4243, and the `MudWorldLookupBenchmarks` dry job reports
 1.2 to 4.7 ns per hit with no allocation.
+
+2026-11-22: [Modified] - Closed milestone 12.6 by splitting `Character` into five partial
+collaborators and making the gameplay generator explicit at the factory. `Character.cs` keeps the
+identity, social, combat, movement, and note state and is a 670-line facade; `Character.Vitals` holds
+the pools, permanent and modified attributes, the derived ceilings, conditions, and `CreateStats`;
+`Character.Affects` holds `affected_by`, `shielded_by`, `saving_throw`, and the live affect list;
+`Character.Equipment` holds the carried list, `GetEquipment`, `CanUse`, `Wear`, `Unwear`, the
+overweight-weapon drop, the four carry figures, `CheckCarry`, and the two carried-list links;
+`Character.Progression` holds level, class, race, experience, practices, the learned table, groups,
+quest points, and the reroll tier; `Character.Factory` holds `FromPrototype` and the attack-type
+fallback. All 155 member signatures are unchanged except `FromPrototype`, which takes a required
+`Random` and throws on a null one, so a caller that forgot a generator can no longer fall back to
+`Random.Shared`. Seven call sites gained a seeded generator, and `FromPrototype_RejectsANullGenerator`
+pins the guard. Full suite green at 4244.

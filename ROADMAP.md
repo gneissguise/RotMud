@@ -1635,10 +1635,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.5, 12.9, 12.10, 12.12, 12.13, and 12.35 are
-closed, and the suite is at 4243. 12.14 is in progress: the random, clock, console,
+Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.9, 12.10, 12.12, 12.13, and 12.35
+are closed, and the suite is at 4244. 12.14 is in progress: the random, clock, console,
 project-reference, and hot-path rules landed, and `TestLayoutTests` arrives with the split in
-12.17. The remaining Wave A work is 12.6, 12.7, 12.8, and 12.11.
+12.17. The remaining Wave A work is 12.7, 12.8, and 12.11.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1727,13 +1727,17 @@ the answer to "what do we modify in `src/` for this to be testable".
   is green at 4243, and the lookup benchmark smoke shows 1.2 to 4.7 ns per hit with no allocation.
   Depends: nothing.
 
-- [ ] **12.6** Split `Character` into partials by responsibility and require the generator in
+- [x] **12.6** Split `Character` into partials by responsibility and require the generator in
   `FromPrototype`. The type is 1614 lines covering vitals, affects, equipment, progression, titles,
   and creation. The split is organizational; the behaviour stays. Files:
   `src/RotMud.Core/Domain/Character.cs` plus `Character.Vitals.cs`, `Character.Affects.cs`,
   `Character.Equipment.cs`, `Character.Progression.cs`, `Character.Factory.cs`. Namespace:
   `RotMud.Core.Domain`. Verify: full suite green at the same count; the compiler refuses a
-  `FromPrototype` call without a generator. Depends: 12.2.
+  `FromPrototype` call without a generator. Done: `Character.cs` is a 670-line facade over
+  `Character.Vitals`, `Character.Affects`, `Character.Equipment`, `Character.Progression`, and
+  `Character.Factory`; the 155 member signatures are unchanged except `FromPrototype`, which now
+  requires its generator and rejects a null one (`FromPrototype_RejectsANullGenerator`). Suite at
+  4244. Depends: 12.2.
 
 - [ ] **12.7** Turn `DescriptorRouter` into an ordered stage chain. The router is one 300-line
   method that applies the pager, the password prompts, the OLC editors and string capture, the idle

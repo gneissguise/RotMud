@@ -38,7 +38,7 @@ public class MobileUpdateHandlerTests
         world.AddArea(area);
         CommandFixtures.Link(world.GetRoom(3001)!, Directions.North, world.GetRoom(3002)!);
 
-        Character mobile = Character.FromPrototype(world.GetMobilePrototype(3100)!, world.NewCharacterId());
+        Character mobile = Character.FromPrototype(world.GetMobilePrototype(3100)!, world.NewCharacterId(), new Random(2026));
         world.AddCharacter(mobile);
         world.GetRoom(3001)!.AddCharacter(mobile);
 

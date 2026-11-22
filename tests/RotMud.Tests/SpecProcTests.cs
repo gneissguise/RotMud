@@ -436,7 +436,7 @@ public class SpecProcTests
         RegisterPrototypes(world);
 
         Room room = world.GetRoom(RoomVnum)!;
-        Character mobile = Character.FromPrototype(world.GetMobilePrototype(GuardVnum)!, world.NewCharacterId());
+        Character mobile = Character.FromPrototype(world.GetMobilePrototype(GuardVnum)!, world.NewCharacterId(), new Random(2026));
 
         world.AddCharacter(mobile);
         room.AddCharacter(mobile);
@@ -477,7 +477,8 @@ public class SpecProcTests
     {
         Character mobile = Character.FromPrototype(
             harness.World.GetMobilePrototype(vnum)!,
-            harness.World.NewCharacterId());
+            harness.World.NewCharacterId(),
+            new Random(2026));
 
         harness.World.AddCharacter(mobile);
         harness.Room.AddCharacter(mobile);

@@ -301,7 +301,7 @@ public class ObjectCommandTests
     /// <summary>A mobile with a prototype, so the shop index can find it.</summary>
     private static Character Keeper(MudWorld world, Room room)
     {
-        Character keeper = Character.FromPrototype(world.GetMobilePrototype(3180)!, world.NewCharacterId());
+        Character keeper = Character.FromPrototype(world.GetMobilePrototype(3180)!, world.NewCharacterId(), new Random(2026));
 
         world.AddCharacter(keeper);
         room.AddCharacter(keeper);

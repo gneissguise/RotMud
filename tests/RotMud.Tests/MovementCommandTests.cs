@@ -107,7 +107,7 @@ public class MovementCommandTests
             DefaultPosition = Positions.Standing,
         };
 
-        Character merchant = Character.FromPrototype(prototype, world.NewCharacterId());
+        Character merchant = Character.FromPrototype(prototype, world.NewCharacterId(), new Random(2026));
 
         world.AddCharacter(merchant);
         from.AddCharacter(merchant);

@@ -377,7 +377,15 @@ public class EntityGraphTests
     [Fact]
     public void FromPrototype_RejectsNullPrototypes()
     {
-        Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(null!, 1));
+        Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(null!, 1, new Random(1)));
+    }
+
+    [Fact]
+    public void FromPrototype_RejectsANullGenerator()
+    {
+        MobileData prototype = MakeMobile(3004, 5);
+
+        Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(prototype, 1, null!));
     }
 
     [Fact]
