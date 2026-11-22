@@ -214,13 +214,15 @@ Implemented in the first pass, with the tests that pin them:
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 
 The split into five projects, `RotMud.TestKit`, and the remaining Wave A seams
-(the router stages, `IClientSocket`, and `IDatabase`) are still open. `MudWorld`
-is already a 42-line facade over `WorldRegistry`, `WorldIndexes`, `WorldState`,
-`WorldActions`, and `WorldDiagnostics`, and `Character` is a facade over
-`Character.Vitals`, `Character.Affects`, `Character.Equipment`,
-`Character.Progression`, and `Character.Factory`. `Character.FromPrototype` now
-requires its generator, so a test that forgets one fails to compile rather than
-rolling from `Random.Shared`.
+(`IClientSocket` and `IDatabase`) are still open. `MudWorld` is already a 42-line
+facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
+`WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
+`Character.Affects`, `Character.Equipment`, `Character.Progression`, and
+`Character.Factory`. `Character.FromPrototype` now requires its generator, so a
+test that forgets one fails to compile rather than rolling from `Random.Shared`.
+`DescriptorRouter` is a chain of six stages (`IdleWake`, `Pager`, `Password`,
+`Olc`, `Play`, `Login`) over a `CommandRoute` ref struct, and `IPager`,
+`IPasswordGate`, and `ILoginGate` keep each stage testable without a socket.
 
 Tooling, once Phase 12 lands:
 

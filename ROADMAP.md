@@ -1635,10 +1635,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.9, 12.10, 12.12, 12.13, and 12.35
-are closed, and the suite is at 4244. 12.14 is in progress: the random, clock, console,
-project-reference, and hot-path rules landed, and `TestLayoutTests` arrives with the split in
-12.17. The remaining Wave A work is 12.7, 12.8, and 12.11.
+Progress on 2026-11-22: 12.1 through 12.7, 12.9, 12.10, 12.12, 12.13, and 12.35 are closed, and
+the suite is at 4259. 12.14 is in progress: the random, clock, console, project-reference, and
+hot-path rules landed, and `TestLayoutTests` arrives with the split in 12.17. The remaining Wave A
+work is 12.8 and 12.11.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1739,14 +1739,18 @@ the answer to "what do we modify in `src/` for this to be testable".
   requires its generator and rejects a null one (`FromPrototype_RejectsANullGenerator`). Suite at
   4244. Depends: 12.2.
 
-- [ ] **12.7** Turn `DescriptorRouter` into an ordered stage chain. The router is one 300-line
+- [x] **12.7** Turn `DescriptorRouter` into an ordered stage chain. The router is one 300-line
   method that applies the pager, the password prompts, the OLC editors and string capture, the idle
   wake-up, and the command table, with an OLC bypass rule for alias substitution. A test of one
   branch has to stand up all of them. Files: `src/RotMud.Server/Net/DescriptorRouter.cs`, new
   `src/RotMud.Server/Net/Routing/ICommandRouterStage.cs`, `PagerStage.cs`, `PasswordStage.cs`,
   `OlcStage.cs`, `PlayStage.cs`, `IdleWakeStage.cs`. Namespace: `RotMud.Server.Net.Routing`.
   Verify: stage-order tests pin the current order and the OLC bypass; the transport probes stay
-  green. Depends: nothing.
+  green. Done: six stages (`IdleWakeStage`, `PagerStage`, `PasswordStage`, `OlcStage`,
+  `PlayStage`, `LoginStage`) over an allocation-free `CommandRoute` ref struct and narrow
+  `IPager`, `IPasswordGate`, and `ILoginGate` interfaces; 15 cases in `RoutingStageTests` pin each
+  branch, the order, the first-consumer stop, and the literal fallback. Suite at 4259.
+  Depends: nothing.
 
 - [ ] **12.8** Extract the client transport. `RotMudWebSocketEndpoint.HandleAsync` owns origin
   checks, bans, the registry, frame assembly, control frames, the send loop, the drain, and the

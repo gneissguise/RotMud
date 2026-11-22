@@ -5,6 +5,7 @@ using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 using RotMud.Server.Repl;
+using RotMud.Server.Net.Routing;
 using RotMud.Server.Security;
 
 namespace RotMud.Server.Net;
@@ -32,7 +33,7 @@ namespace RotMud.Server.Net;
 /// wrong password, so the flow does not leak whether a name exists.
 /// </para>
 /// </remarks>
-public sealed partial class LoginFlow
+public sealed partial class LoginFlow : ILoginGate
 {
     /// <summary>Longest accepted player name, from <c>check_parse_name</c>.</summary>
     public const int MaxNameLength = NameRules.MaximumLength;

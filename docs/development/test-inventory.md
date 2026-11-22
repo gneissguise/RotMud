@@ -711,7 +711,9 @@ defaults, checks path resolution, and executes the health handler. The seam test
 are `ClockInjectionTests` (area and report stamps), `OriginPolicyTests` (the
 upgrade decision), `Argon2OptionsTests` (the production floor and the cheap test
 profile), `PulseTimerTests` (a scripted pulse loop), and `AreaFileSourceTests`
-(a world booted from in-memory text).
+(a world booted from in-memory text). `RoutingStageTests` pins the six-stage
+command chain: the source order, each stage's consume and continue branches, the
+first-consumer stop, and the OLC literal fallback.
 
 ## Related
 

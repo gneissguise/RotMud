@@ -1374,6 +1374,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `DescriptorRouter` is an ordered chain of six stages now: idle wake, pager, password prompts,
+  OLC capture and editors, the command table, and login. `IPager`, `IPasswordGate`, and
+  `ILoginGate` keep each stage testable without a socket, and `CommandRoute` is a ref struct so
+  routing adds no allocation on the pulse path.
 - `Character` is a facade over five partial collaborators now: `Character.Vitals` (pools,
   attributes, ceilings, conditions), `Character.Affects` (the two vectors and the live affect
   list), `Character.Equipment` (carried list, wear and unwear, carry ladder), `Character.Progression`
@@ -5673,3 +5677,17 @@ fallback. All 155 member signatures are unchanged except `FromPrototype`, which 
 `Random` and throws on a null one, so a caller that forgot a generator can no longer fall back to
 `Random.Shared`. Seven call sites gained a seeded generator, and `FromPrototype_RejectsANullGenerator`
 pins the guard. Full suite green at 4244.
+
+2026-11-22: [Modified] - Closed milestone 12.7 by turning `DescriptorRouter` into an ordered stage
+chain. The old 145-line `Dispatch` branch became six stages in `RotMud.Server.Net.Routing`:
+`IdleWakeStage` (the `stop_idling` call, never consuming), `PagerStage`, `PasswordStage`,
+`OlcStage` (string capture, then the editor, then the literal fallback that skips alias
+substitution), `PlayStage`, and `LoginStage`. Each guards on the route's state, so a login line
+falls through the play stages and a play line never reaches login. The inputs travel in
+`CommandRoute`, a ref struct carrying the session, the line span, and the `CommandContext` only
+when a character is attached, so the chain adds no allocation. `IPager`, `IPasswordGate`, and
+`ILoginGate` are narrow interfaces implemented by `Pager`, `PasswordFlow`, and `LoginFlow`, and
+`DescriptorRouter.Stages` exposes the order. Verify: 15 cases in `RoutingStageTests` cover every
+stage branch, the standard order, the first-consumer stop, the context-only-when-playing rule, the
+unknown channel, and the literal fallback through a real room editor; the full suite is green at
+4259.

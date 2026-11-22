@@ -1,13 +1,11 @@
 using RotMud.Commands.Interp;
-using RotMud.Commands.Olc;
-using RotMud.Commands.World;
 using RotMud.Core.Domain;
+using RotMud.Server.Net.Routing;
 
 namespace RotMud.Server.Net;
 
 /// <summary>
-/// Routes one dispatched command to the login flow, the pager, the credential exchange, or
-/// the command executor, based on the descriptor's state.
+/// Routes one dispatched command through the ordered stage chain.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,36 +13,27 @@ namespace RotMud.Server.Net;
 /// the pulse thread, so it may touch characters and staging buffers.
 /// </para>
 /// <para>
-/// The three interceptors run in the order <c>read_from_buffer</c> applies them: a waiting
-/// page, then the masked password prompts, then the command table. The first two consume the
-/// line, which is why nothing typed reaches the interpreter while a page or a password prompt
-/// is outstanding.
+/// The stages run in the order <c>read_from_buffer</c> applies them: the idle wake-up, a waiting
+/// page, the masked password prompts, the OLC string capture and editors, the command table, and
+/// finally the login state machine. Each stage guards itself on the session state, so a play line
+/// never reaches the login stage and a login line falls through the play stages.
 /// </para>
 /// <para>
-/// An OLC string capture and an open OLC editor sit between the pager and the command table,
-/// which is the source's own order, so a description being typed never reaches a game command
-/// and a line an editor takes never reaches the command table. A line an editor does not
-/// recognise goes to the interpreter without alias substitution, because the C only calls
-/// <c>substitute_alias</c> on a line that no editor saw.
-/// </para>
-/// <para>
-/// A line from a player also wakes them before any of that. <c>read_from_buffer</c> calls
-/// <c>stop_idling</c> on every input line, page and password prompts included, which is what
-/// makes one keystroke enough to be brought back out of the void.
+/// An OLC line sits between the pager and the command table, which is the source's own order: a
+/// description being typed never reaches a game command and a line an editor takes never reaches
+/// the command table. A line an editor does not recognise goes to the interpreter without alias
+/// substitution, because the C only calls <c>substitute_alias</c> on a line that no editor saw.
 /// </para>
 /// </remarks>
 public sealed class DescriptorRouter
 {
     private readonly SessionRegistry _sessions;
-    private readonly LoginFlow _login;
-    private readonly Pager _pager;
-    private readonly PasswordFlow _passwords;
-    private readonly ICommandExecutor _executor;
     private readonly MudWorld _world;
     private readonly ICommandSink _sink;
     private readonly IAreaSaver? _areas;
+    private readonly ICommandRouterStage[] _stages;
 
-    /// <summary>Creates the router.</summary>
+    /// <summary>Creates the router with the standard stage order.</summary>
     /// <param name="sessions">Session lookup keyed by connection.</param>
     /// <param name="login">Login state machine.</param>
     /// <param name="pager">Listing pager.</param>
@@ -56,31 +45,54 @@ public sealed class DescriptorRouter
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public DescriptorRouter(
         SessionRegistry sessions,
-        LoginFlow login,
-        Pager pager,
-        PasswordFlow passwords,
+        ILoginGate login,
+        IPager pager,
+        IPasswordGate passwords,
         ICommandExecutor executor,
         MudWorld world,
         ICommandSink sink,
         IAreaSaver? areas = null)
+        : this(sessions, world, sink, areas, StandardStages(login, pager, passwords, executor))
+    {
+    }
+
+    /// <summary>Creates a router over an explicit stage order, which a test uses.</summary>
+    /// <param name="sessions">Session lookup keyed by connection.</param>
+    /// <param name="world">World the idle wake-up moves characters in.</param>
+    /// <param name="sink">Command output.</param>
+    /// <param name="areas">Area writer, or null when none is configured.</param>
+    /// <param name="stages">Stages in the order they run.</param>
+    /// <returns>The router.</returns>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    public static DescriptorRouter ForStages(
+        SessionRegistry sessions,
+        MudWorld world,
+        ICommandSink sink,
+        IAreaSaver? areas,
+        IEnumerable<ICommandRouterStage> stages) =>
+        new(sessions, world, sink, areas, stages);
+
+    private DescriptorRouter(
+        SessionRegistry sessions,
+        MudWorld world,
+        ICommandSink sink,
+        IAreaSaver? areas,
+        IEnumerable<ICommandRouterStage> stages)
     {
         ArgumentNullException.ThrowIfNull(sessions);
-        ArgumentNullException.ThrowIfNull(login);
-        ArgumentNullException.ThrowIfNull(pager);
-        ArgumentNullException.ThrowIfNull(passwords);
-        ArgumentNullException.ThrowIfNull(executor);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(stages);
 
         _sessions = sessions;
-        _login = login;
-        _pager = pager;
-        _passwords = passwords;
-        _executor = executor;
         _world = world;
         _sink = sink;
         _areas = areas;
+        _stages = [.. stages];
     }
+
+    /// <summary>Stages in the order the chain runs them.</summary>
+    public IReadOnlyList<ICommandRouterStage> Stages => _stages;
 
     /// <summary>Dispatches one command line.</summary>
     /// <param name="channel">Connection the line arrived on.</param>
@@ -95,51 +107,38 @@ public sealed class DescriptorRouter
         }
 
         session.CommandSinceLastOutput = true;
-        ReadOnlySpan<char> line = command.AsSpan();
 
-        if (session.State == ConnectionState.Playing)
+        CommandContext context = default;
+        bool hasContext = false;
+
+        if (session.State == ConnectionState.Playing && session.Character is Character character)
         {
-            if (session.Character is Character character)
-            {
-                CommandContext context = new(character, _world, _sink, editor: session.Olc, areas: _areas);
-                CharUpdate.StopIdling(context, character);
-
-                if (_pager.Step(session, line) || _passwords.Handle(session, line))
-                {
-                    session.PromptPending = true;
-                    return;
-                }
-
-                if (session.Olc.IsEditingText)
-                {
-                    StringEditorCommands.Add(session.Olc, context, line);
-                    session.PromptPending = true;
-                    return;
-                }
-
-                if (session.Olc.IsEditing)
-                {
-                    session.PromptPending = true;
-
-                    if (ModalInterpreters.Run(session.Olc, context, line) == OlcOutcome.Consumed)
-                    {
-                        return;
-                    }
-
-                    _executor.ExecuteLiteral(session, line);
-                    return;
-                }
-
-                _executor.Execute(session, line);
-                session.PromptPending = true;
-                return;
-            }
-
-            _executor.Execute(session, line);
-            session.PromptPending = true;
-            return;
+            context = new CommandContext(character, _world, _sink, editor: session.Olc, areas: _areas);
+            hasContext = true;
         }
 
-        _login.Handle(session, line);
+        CommandRoute route = new(session, command.AsSpan(), context, hasContext);
+
+        foreach (ICommandRouterStage stage in _stages)
+        {
+            if (stage.Step(in route) == RouterStep.Consumed)
+            {
+                return;
+            }
+        }
     }
+
+    private static ICommandRouterStage[] StandardStages(
+        ILoginGate login,
+        IPager pager,
+        IPasswordGate passwords,
+        ICommandExecutor executor) =>
+    [
+        new IdleWakeStage(),
+        new PagerStage(pager),
+        new PasswordStage(passwords),
+        new OlcStage(executor),
+        new PlayStage(executor),
+        new LoginStage(login),
+    ];
 }

@@ -4,6 +4,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
+using RotMud.Server.Net.Routing;
 
 namespace RotMud.Server.Net;
 
@@ -31,7 +32,7 @@ namespace RotMud.Server.Net;
 /// what the C does.
 /// </para>
 /// </remarks>
-public sealed class PasswordFlow
+public sealed class PasswordFlow : IPasswordGate
 {
     /// <summary>The <c>WAIT_STATE(ch, 40)</c> from <c>do_password</c>: forty quarter-second pulses.</summary>
     public const int WrongPasswordPulses = 40;

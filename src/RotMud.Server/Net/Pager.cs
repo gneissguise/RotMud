@@ -1,4 +1,5 @@
 using RotMud.Core.Domain;
+using RotMud.Server.Net.Routing;
 
 namespace RotMud.Server.Net;
 
@@ -26,7 +27,7 @@ namespace RotMud.Server.Net;
 /// writes breaks in pairs, so the two rules agree on every string the engine produces.
 /// </para>
 /// </remarks>
-public sealed class Pager
+public sealed class Pager : IPager
 {
     private readonly PromptWriter _writer;
 

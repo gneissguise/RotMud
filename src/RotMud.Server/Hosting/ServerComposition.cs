@@ -10,6 +10,7 @@ using RotMud.Server.Configuration;
 using RotMud.Server.Logging;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
+using RotMud.Server.Net.Routing;
 using RotMud.Server.Persistence;
 using RotMud.Server.Repl;
 using RotMud.Server.Security;
@@ -120,7 +121,9 @@ public static class ServerComposition
         services.AddSingleton<IPasswordHasher>(sp => new Argon2idPasswordHasher(sp.GetRequiredService<Argon2Options>()));
         services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
         services.AddSingleton<Pager>();
+        services.AddSingleton<IPager>(sp => sp.GetRequiredService<Pager>());
         services.AddSingleton<PasswordFlow>();
+        services.AddSingleton<IPasswordGate>(sp => sp.GetRequiredService<PasswordFlow>());
 
         // The loopback C# session. Each client logs in with an immortal account, gets its own
         // ScriptHost over the one world, and its Announce global reaches the staff channel through
@@ -173,6 +176,7 @@ public static class ServerComposition
             ? ActivatorUtilities.CreateInstance<DevelopmentAuthenticator>(sp)
             : ActivatorUtilities.CreateInstance<PersistentAuthenticator>(sp));
         services.AddSingleton<LoginFlow>();
+        services.AddSingleton<ILoginGate>(sp => sp.GetRequiredService<LoginFlow>());
         services.AddSingleton<Interpreter>();
         services.AddSingleton<ICommandSink, SessionCommandSink>();
         services.AddSingleton<ICharacterArchive, CharacterArchive>();
