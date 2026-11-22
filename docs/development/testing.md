@@ -213,8 +213,8 @@ Implemented in the first pass, with the tests that pin them:
 | Pulse timer factory | `PulseTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 
-The split into five projects, `RotMud.TestKit`, and the remaining Wave A seams
-(`IClientSocket` and `IDatabase`) are still open. `MudWorld` is already a 42-line
+The split into five projects, `RotMud.TestKit`, and the remaining Wave A seam
+(`IDatabase`) are still open. `MudWorld` is already a 42-line
 facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
 `WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
 `Character.Affects`, `Character.Equipment`, `Character.Progression`, and
@@ -222,7 +222,11 @@ facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
 test that forgets one fails to compile rather than rolling from `Random.Shared`.
 `DescriptorRouter` is a chain of six stages (`IdleWake`, `Pager`, `Password`,
 `Olc`, `Play`, `Login`) over a `CommandRoute` ref struct, and `IPager`,
-`IPasswordGate`, and `ILoginGate` keep each stage testable without a socket.
+`IPasswordGate`, and `ILoginGate` keep each stage testable without a socket. The
+WebSocket transport is split the same way: `IClientSocket` and
+`SessionConnectionLoop` carry frame assembly, the limits, both drain deadlines,
+and the close handshake, so `SessionConnectionLoopTests` drives them with a
+scripted socket.
 
 Tooling, once Phase 12 lands:
 

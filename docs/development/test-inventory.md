@@ -713,7 +713,11 @@ upgrade decision), `Argon2OptionsTests` (the production floor and the cheap test
 profile), `PulseTimerTests` (a scripted pulse loop), and `AreaFileSourceTests`
 (a world booted from in-memory text). `RoutingStageTests` pins the six-stage
 command chain: the source order, each stage's consume and continue branches, the
-first-consumer stop, and the OLC literal fallback.
+first-consumer stop, and the OLC literal fallback. `SessionConnectionLoopTests`
+drives the transport over a scripted `IClientSocket`: fragment reassembly, the
+byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
+protocol, a pulse-loop close code, both drain deadlines, and the close
+handshake.
 
 ## Related
 

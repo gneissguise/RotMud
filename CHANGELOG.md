@@ -1374,6 +1374,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The WebSocket transport is split into `IClientSocket` and `SessionConnectionLoop`. The endpoint
+  now only checks the origin, applies the ban list, creates the session, and hands the socket to
+  the loop; frame assembly, the limits, the control frames, both drain deadlines, and the close
+  handshake run against a scripted socket in tests.
 - `DescriptorRouter` is an ordered chain of six stages now: idle wake, pager, password prompts,
   OLC capture and editors, the command table, and login. `IPager`, `IPasswordGate`, and
   `ILoginGate` keep each stage testable without a socket, and `CommandRoute` is a ref struct so
@@ -5691,3 +5695,15 @@ when a character is attached, so the chain adds no allocation. `IPager`, `IPassw
 stage branch, the standard order, the first-consumer stop, the context-only-when-playing rule, the
 unknown channel, and the literal fallback through a real room editor; the full suite is green at
 4259.
+
+2026-11-22: [Modified] - Closed milestone 12.8 by extracting the client transport from
+`RotMudWebSocketEndpoint`. `IClientSocket` is the narrow socket seam (`State`, `ReceiveAsync`,
+`SendAsync`, `CloseOutputAsync`) and `WebSocketClientSocket` wraps the accepted `WebSocket`.
+`SessionConnectionLoop` now owns the receive loop, the send loop, frame routing, the line and frame
+limits, the control frames, the spam report, both drain deadlines, teardown, and the close
+handshake; `SessionConnectionTimeouts` makes the two deadlines injectable. The endpoint is a
+137-line origin, ban, and session setup that hands the socket to the loop. Verify: 12 fake-socket
+cases in `SessionConnectionLoopTests` cover fragment reassembly, the byte and control-frame limits,
+invalid UTF-8 and NUL, the 254 character line error, an unknown protocol version, a pulse-loop
+close code, a send that never drains, a close handshake that never answers, and the close codes; the
+real Kestrel and session-end probes stay green; the full suite is at 4271.

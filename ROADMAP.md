@@ -1635,10 +1635,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: 12.1 through 12.7, 12.9, 12.10, 12.12, 12.13, and 12.35 are closed, and
-the suite is at 4259. 12.14 is in progress: the random, clock, console, project-reference, and
-hot-path rules landed, and `TestLayoutTests` arrives with the split in 12.17. The remaining Wave A
-work is 12.8 and 12.11.
+Progress on 2026-11-22: every Wave A milestone except 12.11 is closed (12.1 through 12.10,
+12.12, 12.13), along with 12.35, and the suite is at 4271. 12.14 is in progress: the random,
+clock, console, project-reference, and hot-path rules landed, and `TestLayoutTests` arrives with
+the split in 12.17. The remaining Wave A work is 12.11, the `IDatabase` seam.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1752,14 +1752,20 @@ the answer to "what do we modify in `src/` for this to be testable".
   branch, the order, the first-consumer stop, and the literal fallback. Suite at 4259.
   Depends: nothing.
 
-- [ ] **12.8** Extract the client transport. `RotMudWebSocketEndpoint.HandleAsync` owns origin
+- [x] **12.8** Extract the client transport. `RotMudWebSocketEndpoint.HandleAsync` owns origin
   checks, bans, the registry, frame assembly, control frames, the send loop, the drain, and the
   close handshake, all over a concrete `WebSocket`. The 9.3 note and SRV-13 both name the missing
   fake socket. Files: `src/RotMud.Server/Net/RotMudWebSocketEndpoint.cs`, new
   `src/RotMud.Server/Net/IClientSocket.cs`, `Net/SessionConnectionLoop.cs`,
   `Net/WebSocketClientSocket.cs`. Namespace: `RotMud.Server.Net`. Verify: fake-socket cases for
   frame reassembly, the 254 character limit, invalid UTF-8, control JSON, both drain timeouts, and
-  the close handshake; the real Kestrel probes stay green. Depends: nothing.
+  the close handshake; the real Kestrel probes stay green. Done: `IClientSocket` and
+  `WebSocketClientSocket` wrap the accepted socket, `SessionConnectionLoop` owns both loops,
+  teardown, and injectable `SessionConnectionTimeouts`, and the endpoint is a 137-line
+  origin, ban, and session setup. Twelve fake-socket cases in `SessionConnectionLoopTests` cover
+  reassembly, the byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
+  protocol, a pulse-loop close code, both drain deadlines, and the close handshake; suite at 4271.
+  Depends: nothing.
 
 - [x] **12.9** Extract the origin decision. `IsOriginAllowed` is private static, so no test reaches
   the allowlist, the same-origin rule, or the rejection close code. Files: new
