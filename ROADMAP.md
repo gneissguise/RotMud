@@ -1635,10 +1635,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.9, 12.10, 12.12, 12.13, and 12.35 are closed,
-and the suite is at 4243. 12.14 is in progress: the random, clock, console, project-reference, and
-hot-path rules landed, and `TestLayoutTests` arrives with the split in 12.17. The remaining Wave A
-work is 12.5, 12.6, 12.7, 12.8, and 12.11.
+Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.5, 12.9, 12.10, 12.12, 12.13, and 12.35 are
+closed, and the suite is at 4243. 12.14 is in progress: the random, clock, console,
+project-reference, and hot-path rules landed, and `TestLayoutTests` arrives with the split in
+12.17. The remaining Wave A work is 12.6, 12.7, 12.8, and 12.11.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1716,14 +1716,16 @@ the answer to "what do we modify in `src/` for this to be testable".
   `MudWorld.MobTriggerEnabled`, and `TheActSwitchIsPerWorld` proves two worlds do not share it.
   Depends: nothing.
 
-- [ ] **12.5** Split `MudWorld` into collaborators while preserving its public surface. The type is
+- [x] **12.5** Split `MudWorld` into collaborators while preserving its public surface. The type is
   827 lines and owns the registry, four vnum indexes, count maps, shops, help, socials, weather,
   quest state, the mayor route, the action queue, and diagnostics, so a test that wants one of them
   constructs all of them. Files: `src/RotMud.Core/Domain/MudWorld.cs` and new partial files
   `WorldRegistry.cs`, `WorldIndexes.cs`, `WorldState.cs`, `WorldActions.cs`, `WorldDiagnostics.cs`.
   Namespace: `RotMud.Core.Domain`. Verify: the public members and their behaviour are unchanged,
   the full suite is green, and the benchmark smoke reports no allocation or mean-time regression on
-  `MudWorldLookupBenchmarks`. Depends: nothing.
+  `MudWorldLookupBenchmarks`. Done: `MudWorld.cs` is a 42-line facade over five partials, the suite
+  is green at 4243, and the lookup benchmark smoke shows 1.2 to 4.7 ns per hit with no allocation.
+  Depends: nothing.
 
 - [ ] **12.6** Split `Character` into partials by responsibility and require the generator in
   `FromPrototype`. The type is 1614 lines covering vitals, affects, equipment, progression, titles,

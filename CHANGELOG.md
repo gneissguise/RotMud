@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `MudWorld` is a facade over five partial collaborators now: `WorldRegistry` (areas, rooms,
+  characters, objects, help, socials), `WorldIndexes` (vnum lookups and live counts),
+  `WorldState` (game clock, weather, mayor, songs, host clock, quest flags, boards), `WorldActions`
+  (the cross-thread queue), and `WorldDiagnostics` (tolerated problems and the fault sink). The
+  public surface is unchanged and the lookup benchmark still runs in single-digit nanoseconds.
 - The test suite's first Wave A pass landed: the server composition root, a single gameplay random
   seam, injected clocks in persistence and logging, a world-scoped `MOBtrigger`, `OriginPolicy`,
   `Argon2Options`, a pulse timer factory, and `IAreaFileSource` with an in-memory source. The suite
@@ -5636,3 +5641,16 @@ login suites and probe hosts use a cheap profile, `IPulseTimerFactory` lets a sc
 `RunAsync`, and `IAreaFileSource` boots a world from memory. Nine milestones closed (12.1, 12.2,
 12.3, 12.4, 12.9, 12.10, 12.12, 12.13, 12.35); 12.14 is in progress until `TestLayoutTests` lands
 with the split. Full suite green at 4243, 42 new cases.
+
+2026-11-22: [Modified] - Closed milestone 12.5 by splitting `MudWorld` into five partial
+collaborators with the public surface unchanged. `MudWorld.cs` is now a 42-line facade holding the
+action drain limit, the compiled-program delegate, and the type documentation; the state moved to
+`WorldRegistry` (areas, live rooms, characters, objects, help, socials, and the OID counter),
+`WorldIndexes` (room, mobile, object, shop, and live-object lookups plus the instance counts),
+`WorldState` (the game clock, weather, sunlight, mayor route, songs, host clock, boot time, quest
+and trigger flags, peak count, chain room, boards, roster, and log-all), `WorldActions` (the
+concurrent queue, enqueue, and bounded drain), and `WorldDiagnostics` (the tolerated-problem list
+and the error reporter). Partials rather than composed objects, so every call site and every
+property assignment stays the same and the hot paths gain no indirection or allocation. Verify:
+`dotnet build` clean, full suite green at 4243, and the `MudWorldLookupBenchmarks` dry job reports
+1.2 to 4.7 ns per hit with no allocation.

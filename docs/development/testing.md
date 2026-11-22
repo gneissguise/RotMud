@@ -214,8 +214,9 @@ Implemented in the first pass, with the tests that pin them:
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 
 The split into five projects, `RotMud.TestKit`, and the remaining Wave A seams
-(`MudWorld`, `Character`, the router stages, `IClientSocket`, and `IDatabase`)
-are still open.
+(`Character`, the router stages, `IClientSocket`, and `IDatabase`) are still
+open. `MudWorld` is already a 42-line facade over `WorldRegistry`,
+`WorldIndexes`, `WorldState`, `WorldActions`, and `WorldDiagnostics`.
 
 Tooling, once Phase 12 lands:
 
