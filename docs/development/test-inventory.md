@@ -719,7 +719,11 @@ byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
 protocol, a pulse-loop close code, both drain deadlines, and the close
 handshake. `DatabaseSeamTests` covers the `IDatabase` seam: delegation by
 default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
-corrupt character document.
+corrupt character document. `TestLayoutTests` guards the test tree itself: no
+test attributes outside `tests/`, a test namespace on every file, one uniquely
+named `*Tests` class per file with tests, no test-to-test project references,
+every test project listed in `RotMud.slnx`, and every test project non-packable
+with the xUnit runner.
 
 ## Related
 

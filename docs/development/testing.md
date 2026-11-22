@@ -215,7 +215,9 @@ Implemented in the first pass, with the tests that pin them:
 | `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
 
 The split into five projects and `RotMud.TestKit` are still open. Wave A's
-production seams are in place. `MudWorld` is already a 42-line
+production seams are in place, and `ArchitectureTests` plus `TestLayoutTests`
+guard the source boundaries and the test tree; the layout rules are written to
+hold before and after the split. `MudWorld` is already a 42-line
 facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
 `WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
 `Character.Affects`, `Character.Equipment`, `Character.Progression`, and

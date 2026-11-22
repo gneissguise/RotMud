@@ -1635,9 +1635,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: every Wave A milestone is closed except 12.14. Its architecture rules
-landed, and its `TestLayoutTests` half arrives with the split in 12.17. Milestone 12.35 is also
-closed, and the suite is at 4278. Wave A has no remaining production seam.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), and 12.35 is also closed. The suite
+is at 4285. Wave B starts at 12.15 with `RotMud.TestKit`, the fixture corpus, and the five-project
+split.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1817,14 +1817,23 @@ the answer to "what do we modify in `src/` for this to be testable".
   carries the source and a clock; `AreaFileSourceTests` boots a world from memory. Depends:
   nothing.
 
-- [/] **12.14** Add architecture tests. The suite already has one source scanner,
+- [x] **12.14** Add architecture and layout tests. The suite already has one source scanner,
   `FileSystemWriteAuditTests`, and it proves the pattern. This milestone adds the rules the phase
-  depends on. Files: new `tests/RotMud.Tests/ArchitectureTests.cs` and `TestLayoutTests.cs`, which
-  move with the split in 12.17. Namespace: `RotMud.Tests`. Verify: the suite fails when `Random.Shared` appears outside
-  `GameplayRandom`, when `DateTime.Now` or `DateTimeOffset.Now` appears, when `Console` appears
-  outside host wiring, when a project reference forms a cycle, when LINQ, `Split`, `Substring`, or
-  `Regex` appears in a Core or IO hot path, and when `InternalsVisibleTo` names an unknown
-  assembly. Depends: 12.1, 12.2, 12.3.
+  depends on. Files: `tests/RotMud.Tests/ArchitectureTests.cs`,
+  `tests/RotMud.Tests/TestLayoutTests.cs`. Namespace: `RotMud.Tests`. Verify: the suite fails when
+  `Random.Shared` appears outside `GameplayRandom`, when `DateTime.Now` or `DateTimeOffset.Now`
+  appears, when `Console` appears outside host wiring, when a project reference forms a cycle, when
+  LINQ, `Split`, `Substring`, or `Regex` appears in a Core or IO hot path, and when
+  `InternalsVisibleTo` names an unknown assembly. The layout rules fail when a test attribute
+  appears outside `tests/`, when a test file names a namespace outside the test and kit prefixes,
+  when a file with tests has no matching `*Tests` class, when a test class name is declared twice,
+  when a test project references another test project or an executable harness, when a test
+  project is missing from `RotMud.slnx`, and when a test project is packable or lacks the xUnit
+  runner. Done: six architecture rules and seven layout rules. The layout rules are written to hold
+  before and after the five-project split, so 12.17 can depend on this milestone instead of waiting
+  for it, which would be a cycle. The split-specific checks (`Suite` and `Speed` traits, per-project
+  runner configuration, collections, and the TestKit-only fixture rule) stay in 12.17 and 12.18.
+  Suite at 4285. Depends: 12.1, 12.2, 12.3.
 
 ### Wave B: harness and projects
 

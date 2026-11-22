@@ -1374,6 +1374,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The test tree has layout rules now: no test attributes outside `tests/`, a test namespace on
+  every file, one uniquely named `*Tests` class per file with tests, no test-to-test project
+  references, every test project listed in `RotMud.slnx`, and every test project non-packable
+  with the xUnit runner.
 - Persistence depends on `IDatabase` now. `SqliteDatabase` is the only production implementation;
   `FaultingDatabase` wraps a real handle in a test so a busy open, a cannot-open, and a migration
   fault reach the store failure paths without damaging a file.
@@ -5722,3 +5726,15 @@ is seeded through the real handle because that is a data fault. Verify: seven ca
 `DatabaseSeamTests` cover delegation, a migration fault, a busy open through the character
 repository, a cannot-open through the bans, an I/O fault through the area store, a lock through the
 notes, and a corrupt document through the character repository. Full suite green at 4278.
+
+2026-11-22: [Implemented] - Closed milestone 12.14 with the layout half of the architecture suite.
+`ArchitectureTests` already held the source rules (one `Random.Shared` owner, no local wall clock,
+`Console` only in host wiring and the last-resort log, no project-reference cycle, no linking APIs
+in the Core and IO hot paths, and `InternalsVisibleTo` only for test assemblies). `TestLayoutTests`
+adds seven rules over `tests/`: no test attribute outside the tree, a namespace under the test or
+kit prefixes, a file with tests named for one of its classes and declaring a class ending in
+`Tests`, unique test class names, no test project referencing another test project or an executable
+harness, every test project listed in `RotMud.slnx`, and every test project non-packable with the
+xUnit runner. The rules hold before and after the five-project split, so 12.17 depends on this
+milestone rather than waiting for it. The split-specific checks (traits, runner configuration,
+collections, and the TestKit-only fixture rule) stay in 12.17 and 12.18. Full suite green at 4285.
