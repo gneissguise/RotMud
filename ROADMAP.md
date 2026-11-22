@@ -1635,9 +1635,8 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 is closed, and 12.35 is also
-closed. The suite is at 4285. Wave B continues with 12.16, the fixture corpus, and 12.17, the
-five-project split.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 and 12.16 are closed, and 12.35
+is also closed. The suite is at 4288. Wave B continues with 12.17, the five-project split.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1857,14 +1856,19 @@ the answer to "what do we modify in `src/` for this to be testable".
   `ReplFixtures`. `CommandFixtures` is a facade over the builders, and the `FakeClientSocket` that
   was nested in `SessionConnectionLoopTests` moved out. Suite at 4285. Depends: 12.2, 12.8, 12.11.
 
-- [ ] **12.16** Add the fixture corpus. Every boot and persistence test either loads the 62-file
+- [x] **12.16** Add the fixture corpus. Every boot and persistence test either loads the 62-file
   shipped corpus or builds a world by hand. Neither gives a small stable fixture for golden files.
   Files: `tests/fixtures/area/area.lst`, `tests/fixtures/area/test.are`,
   `tests/fixtures/area/help.are`, `tests/fixtures/licensing.are`,
   `tests/fixtures/migrations/0001_initial_schema/{up,down}.sql`,
-  `tests/fixtures/boards/notes.txt`. Namespace: n/a. Verify: the fixture corpus boots in under one
+  `tests/fixtures/boards/notes.not`. Namespace: n/a. Verify: the fixture corpus boots in under one
   second and yields known counts for rooms, mobiles, objects, resets, shops, and specials.
-  Depends: 12.13.
+  Depends: 12.13. Done: `FixtureCorpus` in `RotMud.TestKit` resolves the corpus and records the
+  counts (2 areas, 2 rooms, 2 mobiles, 3 objects, 5 stored resets, 1 shop, 1 special, 4 helps,
+  1 imported note), the two door resets are documented as exit edits rather than stored resets, and
+  `TempDatabase` gained a catalog overload so the fixture migration applies and reverts. Three
+  cases in `FixtureCorpusTests` cover the boot budget and counts, the licence help entries, and the
+  migration pair. Suite at 4288.
 
 - [ ] **12.17** Split the suite into five projects. The classifications need different fixtures,
   runner settings, and budgets, and a single project makes every run pay the slowest fixture. Move

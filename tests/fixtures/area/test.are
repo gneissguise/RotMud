@@ -1,0 +1,103 @@
+#AREADATA
+Name Fixture Corpus~
+Builders RotMud TestKit~
+Credits RotMud TestKit~
+Security 0
+VNUMs 9000 9099
+End
+
+#MOBILES
+#9000
+fixture guard~
+a fixture guard~
+A fixture guard stands here.~
+A guard used by the fixture corpus.~
+human~
+0 0 0 0 0
+5 0
+5d1+50 5d1+50 1d1+5 pound
+0 0 0 0
+0 0 0 0
+stand stand male 0
+0 0 medium 0
+#9001
+fixture keeper~
+the fixture keeper~
+The fixture keeper waits here.~
+A keeper used by the fixture corpus.~
+human~
+0 0 0 0 0
+10 0
+10d1+100 10d1+100 1d1+10 pound
+0 0 0 0
+0 0 0 0
+stand stand female 100
+0 0 medium 0
+#0
+
+#OBJECTS
+#9000
+fixture coin~
+a fixture coin~
+One fixture coin.~
+silver~
+money 0 A
+1 0 0 0 0
+0 1 1 P
+#9001
+fixture chest~
+a fixture chest~
+A fixture chest sits here.~
+wood~
+container 0 A
+10 0 0 0 0
+1 10 5 P
+#9002
+fixture gem~
+a fixture gem~
+A fixture gem glints here.~
+gem~
+treasure 0 A
+0 0 0 0 0
+1 1 10 P
+#0
+
+#ROOMS
+#9000
+The Fixture Square~
+A bare square used by the fixture corpus.~
+0 0 0
+D0
+A plain door leads north.~
+door~
+1 0 9001
+S
+#9001
+The Fixture Alcove~
+A narrow alcove used by the fixture corpus.~
+0 0 0
+D2
+A plain door leads south.~
+door~
+1 0 9000
+S
+#0
+
+#RESETS
+D 0 9000 0 1
+D 0 9001 2 1
+M 0 9000 1 9000 1
+M 0 9001 1 9000 1
+O 0 9000 1 9000
+O 0 9001 1 9000
+P 0 9002 1 9001 1
+S
+
+#SHOPS
+9001 0 0 0 0 0 100 100 0 23
+0
+
+#SPECIALS
+M 9001 spec_breath_any
+S
+#$

@@ -49,6 +49,7 @@ The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
 | Unit | Pure functions and structs | Dice parsing, flag parsing, currency, `is_name`, ANSI transform |
 | Parser | Area grammar per section | `#MOBILES`, `#OBJECTS`, `#ROOMS`, resets, doors, lookup tables |
 | Corpus | Every shipped `.are` file | Full `area.lst` load with counts and no exceptions |
+| Fixture | The checked-in `tests/fixtures` corpus | Known counts for rooms, mobiles, objects, resets, shops, specials, helps, and notes |
 | Domain | Cyclic graph, vitals, stun, world indexes | Safe traversal, GC of cycles, cap clamping, action queue bounds |
 | Integration | Loop, channels, boot assembly | `GameLoop.Step()`, `ConnectionChannel`, full corpus `WorldAssembler.Run` |
 | Probe | Live server behavior | `WebApplicationFactory<Program>` plus `WebSocketClient` over the real pipeline |
@@ -215,6 +216,22 @@ Implemented in the first pass, with the tests that pin them:
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 | `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
 | Shared builders, fakes, and temporary resources | `tests/RotMud.TestKit` |
+| Checked-in fixture corpus with known counts | `FixtureCorpusTests` |
+
+The fixture corpus is the small boot fixture under `tests/fixtures`. It is read
+from the repository rather than copied to the output directory, so the paths a
+test uses are the paths an operator resolves. `AreaDirectory` holds a two-room
+area with a door pair, two mobile prototypes, three objects, five stored resets,
+one shop, one special, and a help entry, and `area.lst` lists it with the help
+file. `licensing.are` supplies miniature `merc`, `rom`, and `rot` entries, which
+keeps the licence lookup testable without reproducing the shipped text.
+`boards/notes.not` is a legacy note file, and
+`migrations/0001_initial_schema` is a one-table pair for migration tests.
+`FixtureCorpus` in `RotMud.TestKit` exposes the paths, the boot options, a
+`Boot` helper, and the expected counts; `TempDatabase` takes a
+`MigrationCatalog` so the fixture pair can be applied and reverted. The two door
+resets edit room exits and are never stored in `RoomData.Resets`, which is why
+the stored reset count is five rather than seven.
 
 `tests/RotMud.TestKit` holds the shared builders, fakes, and temporary resources;
 the split into five projects is still open. Wave A's production seams are in

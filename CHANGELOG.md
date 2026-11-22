@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The checked-in fixture corpus lives in `tests/fixtures` now: a two-room area with a mobile pair,
+  three objects, resets, a shop, a special, and a help file, the three licence help entries in
+  miniature, a legacy note board file, and a one-table migration pair. `FixtureCorpus` in
+  `RotMud.TestKit` resolves it and records the expected counts, so a boot test asserts known
+  numbers instead of the 62-file shipped corpus or a hand-built world.
 - The suite's shared fixtures live in `tests/RotMud.TestKit` now: the world, area, character, and
   command builders, the recording sink and the server, ban, socket, clock, random, and database
   fakes, and the temporary database, directory, probe host, and REPL fixtures. `CommandFixtures`
@@ -5754,3 +5759,17 @@ changed. Builders: `TestWorldBuilder`, `TestAreaBuilder`, `TestCharacterBuilder`
 a facade over the builders and the runner. Verify: the kit builds with no test-project reference,
 `TestLayoutTests` accepts the new `RotMud.TestKit` namespace and its solution entry, and the full
 suite is green at 4285.
+
+2026-11-22: [Implemented] - Closed milestone 12.16 with a checked-in fixture corpus under
+`tests/fixtures`. The area is two rooms joined by a pair of doors, with two mobile prototypes, three
+objects, five stored resets, a shop, a special, and a help entry, and the corpus `area.lst` lists it
+with the help file. `tests/fixtures/licensing.are` carries miniature `merc`, `rom`, and `rot` entries
+so a boot test can prove the licence lookup without the shipped text, `tests/fixtures/boards/notes.not`
+is a legacy board file, and `tests/fixtures/migrations/0001_initial_schema` is a one-table pair for
+migration tests. `FixtureCorpus` in `RotMud.TestKit` resolves root, area, licence, board, and
+migration paths, hands back boot options, and records the expected counts; the two door resets are
+documented as exit edits that never reach `RoomData.Resets`, which is why the stored count is five.
+`TempDatabase` gained a catalog overload, and its seed cleanup skips the characters table when a
+fixture catalog does not carry one. Verify: `FixtureCorpusTests` boots the corpus under one second
+with the known counts, empty diagnostics, and one imported note; finds all three licence help
+entries below player level; and applies and reverts the fixture migration. Full suite green at 4288.

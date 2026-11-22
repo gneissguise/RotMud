@@ -1,0 +1,23 @@
+#HELPS
+
+-1 MERC FIXTURE~
+Fixture text standing in for the merc help entry. The real entry ships in
+content/licensing.are and is not reproduced in the fixture corpus.
+
+~
+
+-1 ROM FIXTURE~
+Fixture text standing in for the rom help entry. The real entry ships in
+content/licensing.are and is not reproduced in the fixture corpus.
+
+~
+
+-1 ROT FIXTURE~
+Fixture text standing in for the rot help entry. The real entry ships in
+content/licensing.are and is not reproduced in the fixture corpus.
+
+~
+
+0 $~
+
+#$

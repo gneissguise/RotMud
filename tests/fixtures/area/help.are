@@ -1,0 +1,12 @@
+#HELPS
+
+-1 FIXTURE CORPUS~
+The fixture corpus is a small area used by the RotMud test suite. It carries one
+room pair, two mobiles, three objects, resets, a shop, and a special so a boot
+test can assert known counts.
+
+~
+
+0 $~
+
+#$

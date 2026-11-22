@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using RotMud.Server.Persistence;
+using RotMud.Server.Persistence.Migrations;
 
 namespace RotMud.TestKit;
 
@@ -9,10 +10,19 @@ namespace RotMud.TestKit;
 public sealed class TempDatabase : IDisposable
 {
     public TempDatabase()
+        : this(MigrationCatalog.Shipped)
     {
+    }
+
+    /// <summary>Creates a throwaway database and applies the given migrations.</summary>
+    /// <param name="migrations">Versions to apply instead of the shipped set.</param>
+    public TempDatabase(MigrationCatalog migrations)
+    {
+        ArgumentNullException.ThrowIfNull(migrations);
+
         Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"rotmud-test-{Guid.NewGuid():N}.db");
         Database = new SqliteDatabase(Path);
-        Database.Initialize();
+        Database.Initialize(migrations);
 
         // A fresh install runs the shipped content snapshots, and those rows are not what a store
         // test measures: a case that counts characters counts its own. The ledger keeps every row,
@@ -35,6 +45,14 @@ public sealed class TempDatabase : IDisposable
     {
         using SqliteConnection connection = Database.Open();
         using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'characters';";
+
+        // A fixture catalog need not carry the engine's tables at all.
+        if (Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 0)
+        {
+            return;
+        }
+
         command.CommandText = "DELETE FROM characters;";
         command.ExecuteNonQuery();
     }

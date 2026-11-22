@@ -132,6 +132,10 @@ Kestrel logs once the app is listening.
 - `tests/RotMud.Tests`: xUnit test suite. Phase 12 splits it into
   `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and `.Performance`,
   all sharing `RotMud.TestKit`.
+- `tests/RotMud.TestKit`: shared builders, fakes, temporary resources, and the
+  `FixtureCorpus` helper that resolves `tests/fixtures`.
+- `tests/fixtures`: the checked-in fixture corpus: a small area, miniature
+  licence help entries, a legacy board file, and a one-table migration pair.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `content/`: engine-owned game data that is not part of the read-only reference
   tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`

@@ -705,9 +705,14 @@ beats an extra one, and that a missing extra file boots anyway.
 `TestAreaBuilder`, `TestCharacterBuilder`, and `TestCommandRunner`; the
 `RecordingSink`, `FakeServerControl`, `FakeBanControl`, `ScriptedRandom`,
 `FakeClientSocket`, `FakeTimeProvider`, `FakeAuthenticator`, `FaultingDatabase`,
-and `CapturingLogger` fakes; and `TempDatabase`, `TempDirectory`,
+and `CapturingLogger` fakes; and `TempDatabase`, `TempDirectory`, `FixtureCorpus`,
 `ProbeServerFactory`, and `ReplFixtures`. `CommandFixtures` is a one-page facade
 over the builders, so the command tests keep their existing calls.
+`FixtureCorpus` resolves the checked-in corpus under `tests/fixtures`, returns
+boot options, boots it, and records the expected counts (2 areas, 2 rooms, 2
+mobiles, 3 objects, 5 stored resets, 1 shop, 1 special, 4 helps, 1 imported
+note). `TempDatabase` takes an optional `MigrationCatalog`, so a fixture pair
+can be applied without the shipped schema.
 
 Phase 12 adds the classes that guard the harness itself. `ArchitectureTests` is the
 source scan: `Random.Shared` only in `GameplayRandom`, no local wall clock, no
@@ -727,11 +732,14 @@ byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
 protocol, a pulse-loop close code, both drain deadlines, and the close
 handshake. `DatabaseSeamTests` covers the `IDatabase` seam: delegation by
 default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
-corrupt character document. `TestLayoutTests` guards the test tree itself: no
-test attributes outside `tests/`, a test namespace on every file, one uniquely
-named `*Tests` class per file with tests, no test-to-test project references,
-every test project listed in `RotMud.slnx`, and every test project non-packable
-with the xUnit runner.
+corrupt character document. `FixtureCorpusTests` covers the checked-in corpus:
+the boot budget and the known counts with empty diagnostics and one imported
+note, the three licence help entries below player level, and the fixture
+migration pair applying and reverting. `TestLayoutTests` guards the test tree
+itself: no test attributes outside `tests/`, a test namespace on every file, one
+uniquely named `*Tests` class per file with tests, no test-to-test project
+references, every test project listed in `RotMud.slnx`, and every test project
+non-packable with the xUnit runner.
 
 ## Related
 
