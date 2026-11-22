@@ -1374,6 +1374,14 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The test suite's first Wave A pass landed: the server composition root, a single gameplay random
+  seam, injected clocks in persistence and logging, a world-scoped `MOBtrigger`, `OriginPolicy`,
+  `Argon2Options`, a pulse timer factory, and `IAreaFileSource` with an in-memory source. The suite
+  is at 4243, and `docs/development/testing.md` lists each seam with the test that pins it.
+- The test suite has a Phase 12 plan in `ROADMAP.md`: eight verification classifications, five
+  test projects sharing a `RotMud.TestKit`, production seams for determinism and fault injection,
+  and local tooling for coverage, mutation, property, fuzz, load, browser, and smoke runs. No
+  production or test code moved yet; the phase records the work, the order, and the commands.
 - The client remembers the last 500 commands instead of the last 50, so a long evening of play no
   longer pushes the start of it off the end of the Up-arrow list. Nothing else about recall
   changed: a duplicate is still stored, a masked line is still never stored, and the list is still
@@ -5598,3 +5606,33 @@ the affect lands, and `Unwear` reverses it because the removal loop walks the in
 list as well. Also recorded that `enchant weapon` and `enchant armor` are the only
 commands that write an object affect, that they only write hitroll or damroll, and
 that they set `Enchanted`, which stops later prototype affects reaching that copy.
+
+2026-11-22: [Architectural Decision] - Opened Phase 12, Test Architecture & Verification, in
+`ROADMAP.md`. The suite is green at 4201 tests in 204 classes and 54 seconds, but it is one project
+with one fixture style, so QA, performance gates, end to end, regression goldens, smoke, and
+security matrices have no home and no seam to drive. The phase is ordered in five waves. Wave A adds
+production seams without changing observable behaviour: the composition root, `GameplayRandom`, an
+injected `TimeProvider`, a world-scoped `MOBtrigger`, `MudWorld` and `Character` splits, router
+stages, `IClientSocket` with `SessionConnectionLoop`, `OriginPolicy`, `Argon2Options`, `IDatabase`,
+the pulse timer, `IAreaFileSource`, and the architecture tests that pin those rules. Wave B builds
+`RotMud.TestKit`, a fixture corpus, and the five project split. Wave C adds coverage, mutation,
+property, fuzz, performance gates, load, browser, security, and smoke tooling. Wave D repairs the
+existing suite, and Wave E adds tests by classification. CI stays out of scope: milestone 0.9
+remains optional and Phase 12 adds local scripts only. The plan also records the classification
+table, the file list per milestone, and the ten checks that close the phase. No production or test
+code changed in this entry. Full suite green at 4201.
+
+2026-11-22: [Implemented] - Started Phase 12 with nine Wave A seams and no player-visible change.
+`Program.cs` is an 88-line shell over `ServerComposition`, `ServerEndpoints`, `ContentPaths`, and
+`HostBuilders`, and `CompositionTests` validates the graph with `ValidateOnBuild` and runs the
+health handler. `GameplayRandom` owns the only `Random.Shared` reference, so `CommandContext`,
+`ProgContext`, `Character.FromPrototype`, `DiceRoll.Roll`, and `Visibility` fall back through one
+place, and `ArchitectureTests` fails the build if the reference returns. `AreaStore`, `BoardSaver`,
+`NoteRepository`, `FileLogger`, and the `WorldBoot` stamp take a `TimeProvider`, pinned by
+`ClockInjectionTests`. `MOBtrigger` moved from a `[ThreadStatic]` static to
+`MudWorld.MobTriggerEnabled`, so two worlds cannot collide. `OriginPolicy` replaces the endpoint's
+private predicate, `Argon2Options` puts the production floor behind `ValidateProduction` while the
+login suites and probe hosts use a cheap profile, `IPulseTimerFactory` lets a scripted timer drive
+`RunAsync`, and `IAreaFileSource` boots a world from memory. Nine milestones closed (12.1, 12.2,
+12.3, 12.4, 12.9, 12.10, 12.12, 12.13, 12.35); 12.14 is in progress until `TestLayoutTests` lands
+with the split. Full suite green at 4243, 42 new cases.

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using RotMud.Core.Domain;
 using RotMud.Server.Net;
 
@@ -47,6 +46,8 @@ public sealed class GameLoop
     private readonly Action<ConnectionChannel>? _flush;
     private readonly Action<string, Exception?>? _reportError;
     private readonly Action? _stepCompleted;
+    private readonly TimeProvider _clock;
+    private readonly IPulseTimerFactory _timers;
 
     /// <summary>How long the shutdown drain waits for a socket's teardown to be posted.</summary>
     private static readonly TimeSpan ShutdownDrainWindow = TimeSpan.FromSeconds(2);
@@ -67,6 +68,8 @@ public sealed class GameLoop
     /// Runs after every pulse, on the loop thread, with the world's counts. Wired to the metrics a
     /// request thread reads, so nothing outside the loop ever walks a live collection.
     /// </param>
+    /// <param name="clock">Clock for the drain window, or null for the system clock.</param>
+    /// <param name="timers">Timer factory, or null for one over <paramref name="clock"/>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
     public GameLoop(
         MudWorld world,
@@ -74,11 +77,15 @@ public sealed class GameLoop
         Action<ConnectionChannel, string>? dispatcher = null,
         Action<ConnectionChannel>? flush = null,
         Action<string, Exception?>? reportError = null,
-        Action? stepCompleted = null)
+        Action? stepCompleted = null,
+        TimeProvider? clock = null,
+        IPulseTimerFactory? timers = null)
     {
         ArgumentNullException.ThrowIfNull(world);
 
         _world = world;
+        _clock = clock ?? TimeProvider.System;
+        _timers = timers ?? new TimeProviderPulseTimerFactory(_clock);
         _dispatcher = dispatcher;
         _flush = flush;
         _reportError = reportError;
@@ -201,7 +208,7 @@ public sealed class GameLoop
     /// <returns>A task that completes when the loop stops.</returns>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(PulseConstants.PulseMilliseconds));
+        using IPulseTimer timer = _timers.Create(TimeSpan.FromMilliseconds(PulseConstants.PulseMilliseconds));
 
         try
         {
@@ -232,10 +239,10 @@ public sealed class GameLoop
     /// </remarks>
     private async Task DrainQueuedActionsOnShutdownAsync()
     {
-        Stopwatch clock = Stopwatch.StartNew();
+        long started = _clock.GetTimestamp();
         int quietRounds = 0;
 
-        while (clock.Elapsed < ShutdownDrainWindow && quietRounds < ShutdownQuietRounds)
+        while (_clock.GetElapsedTime(started) < ShutdownDrainWindow && quietRounds < ShutdownQuietRounds)
         {
             try
             {
@@ -249,7 +256,7 @@ public sealed class GameLoop
 
             if (quietRounds < ShutdownQuietRounds)
             {
-                await Task.Delay(ShutdownDrainPoll, CancellationToken.None).ConfigureAwait(false);
+                await Task.Delay(ShutdownDrainPoll, _clock, CancellationToken.None).ConfigureAwait(false);
             }
         }
     }

@@ -1,5 +1,6 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 
 namespace RotMud.Server.Loop;
@@ -28,7 +29,7 @@ public sealed class AggressionHandler : IPulseHandler
     /// <summary>Creates the handler.</summary>
     /// <param name="world">World whose mobiles are scanned.</param>
     /// <param name="sink">Output path used for every combat message.</param>
-    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="GameplayRandom.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public AggressionHandler(MudWorld world, ICommandSink sink, Random random)
     {

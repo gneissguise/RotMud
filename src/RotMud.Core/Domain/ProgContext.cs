@@ -1,6 +1,8 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/mob_prog.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using RotMud.Core.Dice;
+
 namespace RotMud.Core.Domain;
 
 /// <summary>
@@ -80,12 +82,12 @@ public sealed record ProgContext
     /// Gameplay generator, which is what <c>rand</c> and <c>number_percent</c> draw from.
     /// </summary>
     /// <remarks>
-    /// Defaults to <see cref="Random.Shared"/> because the checks are gameplay dice rather than
+    /// Defaults to <see cref="GameplayRandom.Shared"/> because the checks are gameplay dice rather than
     /// security material, and a test passes a seeded one so a program's branch is reproducible.
     /// Secrets never come from here: those go through
     /// <see cref="System.Security.Cryptography.RandomNumberGenerator"/>.
     /// </remarks>
-    public Random Generator { get; init; } = Random.Shared;
+    public Random Generator { get; init; } = GameplayRandom.Shared;
 
     /// <summary>
     /// The trigger's first object argument, the <c>arg1</c> of <c>program_flow</c> and the

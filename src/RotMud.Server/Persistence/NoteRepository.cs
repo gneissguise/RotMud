@@ -164,8 +164,14 @@ public static class NoteRepository
     /// <param name="channel">Channel name, for example <c>bugs</c>.</param>
     /// <param name="author">Name of the character filing it.</param>
     /// <param name="text">Report text.</param>
+    /// <param name="clock">Clock for the row stamp, or null for the system clock.</param>
     /// <exception cref="ArgumentNullException">The database or channel is null.</exception>
-    public static void AppendReport(SqliteDatabase database, string channel, string author, string text)
+    public static void AppendReport(
+        SqliteDatabase database,
+        string channel,
+        string author,
+        string text,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(channel);
@@ -180,7 +186,7 @@ public static class NoteRepository
         command.Parameters.AddWithValue("$channel", channel);
         command.Parameters.AddWithValue(
             "$stamp",
-            DateTimeOffset.UtcNow.ToString("u", System.Globalization.CultureInfo.InvariantCulture));
+            (clock ?? TimeProvider.System).GetUtcNow().ToString("u", System.Globalization.CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$author", author ?? "");
         command.Parameters.AddWithValue("$text", text ?? "");
 

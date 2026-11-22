@@ -119,7 +119,7 @@ public sealed partial class Fight
     /// <summary>Creates an engine bound to one world and one output path.</summary>
     /// <param name="world">Live world.</param>
     /// <param name="sink">Text sink for every message the engine sends.</param>
-    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="GameplayRandom.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public Fight(MudWorld world, ICommandSink sink, Random random)
     {

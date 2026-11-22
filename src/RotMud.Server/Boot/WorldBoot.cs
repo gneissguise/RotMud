@@ -29,6 +29,12 @@ public sealed class WorldBootOptions
 
     /// <summary>Directory legacy board and roster files are imported from, once.</summary>
     public required string BoardsDirectory { get; init; }
+
+    /// <summary>Where the corpus and the files beside it are read from.</summary>
+    public IAreaFileSource AreaFiles { get; init; } = FileSystemAreaFileSource.Instance;
+
+    /// <summary>Clock the boot stamp comes from.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 }
 
 /// <summary>What one boot produced, which the startup log and the tests both read.</summary>
@@ -104,9 +110,9 @@ public static class WorldBoot
 
         // Phase one: the immutable corpus and everything that ships beside it.
         IReadOnlyList<AreaFile> corpus = ReadCorpus(options, loggers);
-        IReadOnlyList<HelpData> licensing = ReadLicensing(options.LicensingHelpPath, loggers);
-        IReadOnlyList<HelpData> extra = ReadExtraHelp(options.ExtraHelpPath, loggers);
-        SongBook songs = ReadSongs(options.AreasDirectory, loggers);
+        IReadOnlyList<HelpData> licensing = ReadLicensing(options.LicensingHelpPath, options.AreaFiles, loggers);
+        IReadOnlyList<HelpData> extra = ReadExtraHelp(options.ExtraHelpPath, options.AreaFiles, loggers);
+        SongBook songs = ReadSongs(options.AreasDirectory, options.AreaFiles, loggers);
 
         if (extra.Count > 0)
         {
@@ -137,7 +143,7 @@ public static class WorldBoot
         }
 
         MudWorld world = WorldAssembler.Assemble(merged);
-        world.BootTime = TimeProvider.System.GetLocalNow();
+        world.BootTime = options.Clock.GetLocalNow();
         world.Songs = songs;
 
         // Help lookup is first match wins over this list, so the order is the priority order: the
@@ -195,15 +201,15 @@ public static class WorldBoot
     /// <exception cref="DirectoryNotFoundException">The corpus directory does not exist.</exception>
     private static IReadOnlyList<AreaFile> ReadCorpus(WorldBootOptions options, ILoggerFactory loggers)
     {
-        if (!Directory.Exists(options.AreasDirectory))
+        if (options.AreaFiles is FileSystemAreaFileSource && !Directory.Exists(options.AreasDirectory))
         {
             throw new DirectoryNotFoundException(
                 $"The area corpus at '{options.AreasDirectory}' does not exist. Bake it into the image, or set RotMud:AreasDirectory.");
         }
 
-        if (File.Exists(options.AreasListPath))
+        if (options.AreaFiles.Exists(options.AreasListPath))
         {
-            return AreaCorpusLoader.Load(options.AreasListPath, options.AreasDirectory);
+            return AreaCorpusLoader.Load(options.AreaFiles, options.AreasListPath, options.AreasDirectory);
         }
 
         loggers.CreateLogger("RotMud.IO.Area").LogWarning(
@@ -211,16 +217,19 @@ public static class WorldBoot
             options.AreasListPath,
             options.AreasDirectory);
 
-        return AreaCorpusLoader.LoadDirectory(options.AreasDirectory);
+        return AreaCorpusLoader.LoadDirectory(options.AreaFiles, options.AreasDirectory);
     }
 
     /// <summary>Reads the licence help entries, which every build has to ship.</summary>
     /// <param name="path">Path of the licensing help file.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The help entries, empty when the file is missing.</returns>
-    private static IReadOnlyList<HelpData> ReadLicensing(string path, ILoggerFactory loggers)
+    private static IReadOnlyList<HelpData> ReadLicensing(
+        string path,
+        IAreaFileSource source,
+        ILoggerFactory loggers)
     {
-        if (!File.Exists(path))
+        if (!source.Exists(path))
         {
             loggers.CreateLogger("RotMud.IO.Area").LogWarning(
                 "Licence help file {Path} is missing; the merc, rom, and rot help entries required by the licence will not be available.",
@@ -229,14 +238,17 @@ public static class WorldBoot
             return [];
         }
 
-        return AreaLoader.Load(path).Helps;
+        return AreaLoader.Load(source.ReadText(path), Path.GetFileName(path)).Helps;
     }
 
     /// <summary>Reads the help entries the corpus does not list.</summary>
     /// <param name="path">Path of the extra help file, or null.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The help entries, empty when no file is configured or it is missing.</returns>
-    private static IReadOnlyList<HelpData> ReadExtraHelp(string? path, ILoggerFactory loggers)
+    private static IReadOnlyList<HelpData> ReadExtraHelp(
+        string? path,
+        IAreaFileSource source,
+        ILoggerFactory loggers)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -252,18 +264,21 @@ public static class WorldBoot
             return [];
         }
 
-        return AreaLoader.Load(path).Helps;
+        return AreaLoader.Load(source.ReadText(path), Path.GetFileName(path)).Helps;
     }
 
     /// <summary>Reads the song file that sits beside the corpus.</summary>
     /// <param name="areaDirectory">Area corpus directory.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The songs, empty when the file is missing.</returns>
-    private static SongBook ReadSongs(string areaDirectory, ILoggerFactory loggers)
+    private static SongBook ReadSongs(
+        string areaDirectory,
+        IAreaFileSource source,
+        ILoggerFactory loggers)
     {
         string path = Path.Combine(areaDirectory, SongLimits.FileName);
 
-        if (!File.Exists(path))
+        if (!source.Exists(path))
         {
             loggers.CreateLogger("RotMud.IO.Area").LogWarning(
                 "Song file {Path} is missing; the jukebox and the loud channel will report that no songs are available.",
@@ -272,7 +287,7 @@ public static class WorldBoot
             return SongBook.Empty;
         }
 
-        return SongFile.Load(path);
+        return SongFile.Parse(source.ReadText(path));
     }
 
     /// <summary>

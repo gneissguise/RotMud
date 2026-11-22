@@ -191,7 +191,7 @@ public static class Visibility
     /// <param name="target">Character being looked at.</param>
     /// <param name="world">World supplying the outdoor light phase.</param>
     /// <param name="random">
-    /// Generator for the sneak roll; <see cref="Random.Shared"/> when the caller has none.
+    /// Generator for the sneak roll; <see cref="GameplayRandom.Shared"/> when the caller has none.
     /// </param>
     /// <returns><see langword="true"/> when the target is visible.</returns>
     /// <remarks>
@@ -252,7 +252,7 @@ public static class Visibility
             chance -= viewer.GetCurrentStat(Stats.Intelligence) * 2;
             chance -= viewer.Level - (target.Level * 3 / 2);
 
-            if (Roll.Percent(random ?? Random.Shared) < chance)
+            if (Roll.Percent(random ?? GameplayRandom.Shared) < chance)
             {
                 return false;
             }

@@ -22,7 +22,7 @@ public class MobStatementTests
         MobInterpreter.Execute(new CommandContext(mobile, world, sink), "asound The guard shouts.");
 
         Assert.Contains("The guard shouts.", sink.TextFor(bystander), StringComparison.Ordinal);
-        Assert.True(MobTriggerGuard.Enabled);
+        Assert.True(MobTriggerGuard.Enabled(world));
     }
 
     [Fact]

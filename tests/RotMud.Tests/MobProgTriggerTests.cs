@@ -16,26 +16,31 @@ namespace RotMud.Tests;
 public class MobProgTriggerTests
 {
     [Fact]
-    public void TheActSwitchIsPerThread()
+    public void TheActSwitchIsPerWorld()
     {
-        bool previous = MobTriggerGuard.Disable();
+        MudWorld first = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        MudWorld second = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3002));
+
+        bool previous = MobTriggerGuard.Disable(first);
 
         try
         {
             bool seenElsewhere = false;
-            Thread other = new(() => seenElsewhere = MobTriggerGuard.Enabled);
+            Thread other = new(() => seenElsewhere = MobTriggerGuard.Enabled(second));
             other.Start();
             other.Join();
 
-            // The engine runs every program on one thread, where a per-thread switch and the
-            // source's global are the same thing; a test driving a second world is not.
-            Assert.False(MobTriggerGuard.Enabled);
+            // Two worlds in one process do not share the switch, which is what lets the suite
+            // drive them in parallel.
+            Assert.False(MobTriggerGuard.Enabled(first));
             Assert.True(seenElsewhere);
         }
         finally
         {
-            MobTriggerGuard.Restore(previous);
+            MobTriggerGuard.Restore(first, previous);
         }
+
+        Assert.True(MobTriggerGuard.Enabled(first));
     }
 
     [Fact]
@@ -95,7 +100,7 @@ public class MobProgTriggerTests
     {
         Scene scene = Scene.Build("act", "bows", "mob echo The guard bows back.");
 
-        bool previous = MobTriggerGuard.Disable();
+        bool previous = MobTriggerGuard.Disable(scene.World);
         string text;
 
         try
@@ -104,11 +109,11 @@ public class MobProgTriggerTests
         }
         finally
         {
-            MobTriggerGuard.Restore(previous);
+            MobTriggerGuard.Restore(scene.World, previous);
         }
 
         Assert.DoesNotContain("The guard bows back.", text, StringComparison.Ordinal);
-        Assert.True(MobTriggerGuard.Enabled);
+        Assert.True(MobTriggerGuard.Enabled(scene.World));
     }
 
     [Fact]

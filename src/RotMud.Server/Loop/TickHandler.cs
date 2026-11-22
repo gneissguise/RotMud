@@ -1,6 +1,7 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.World;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -31,7 +32,7 @@ public sealed class TickHandler : IPulseHandler
     /// <summary>Creates the handler.</summary>
     /// <param name="world">World whose characters and objects are updated.</param>
     /// <param name="sink">Output path used for regeneration, wear-off, and decay lines.</param>
-    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="GameplayRandom.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public TickHandler(MudWorld world, ICommandSink sink, Random random)
     {

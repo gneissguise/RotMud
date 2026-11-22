@@ -472,7 +472,7 @@ public class MigrationRunnerTests
         // password is refused against it rather than being taken for a new name.
         PersistentAuthenticator authenticator = new(
             repository,
-            new Argon2idPasswordHasher(),
+            new Argon2idPasswordHasher(Argon2Options.CheapForTests),
             TimeProvider.System);
 
         LoginResult refused = await authenticator.AuthenticateAsync(

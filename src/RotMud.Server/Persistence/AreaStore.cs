@@ -30,15 +30,18 @@ public sealed class AreaStore
     public const string ListKey = "area.lst";
 
     private readonly SqliteDatabase _database;
+    private readonly TimeProvider _clock;
 
     /// <summary>Creates the store.</summary>
     /// <param name="database">Database the area documents live in.</param>
+    /// <param name="clock">Clock for the row stamp, or null for the system clock.</param>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public AreaStore(SqliteDatabase database)
+    public AreaStore(SqliteDatabase database, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
         _database = database;
+        _clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>Loads every stored area document, in area-number order.</summary>
@@ -129,6 +132,6 @@ public sealed class AreaStore
         command.ExecuteNonQuery();
     }
 
-    private static string Timestamp() =>
-        DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    private string Timestamp() =>
+        _clock.GetUtcNow().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 }

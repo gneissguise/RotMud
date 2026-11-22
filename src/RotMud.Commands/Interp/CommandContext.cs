@@ -1,4 +1,5 @@
 using RotMud.Commands.Olc;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Interp;
@@ -19,8 +20,8 @@ public readonly struct CommandContext
     /// <param name="world">Live world.</param>
     /// <param name="sink">Text sink.</param>
     /// <param name="random">
-    /// Gameplay generator, or null to use <see cref="Random.Shared"/>. Combat needs it, and
-    /// a test passes a seeded one so a swing is reproducible.
+    /// Gameplay generator, or null to use <see cref="GameplayRandom.Shared"/>. Combat needs it,
+    /// and a test passes a seeded one so a swing is reproducible.
     /// </param>
     /// <param name="connections">
     /// Live connection view, or null when the caller has no transport. Only the staff
@@ -71,7 +72,7 @@ public readonly struct CommandContext
         Character = character;
         World = world;
         Sink = sink;
-        Generator = random ?? System.Random.Shared;
+        Generator = random ?? GameplayRandom.Shared;
         Connections = connections;
         ServerControl = serverControl;
         Bans = bans;

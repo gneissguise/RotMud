@@ -56,6 +56,12 @@ Run the tests:
 dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
 ```
 
+Phase 12 splits that suite into projects per verification classification (unit,
+integration, end to end, security, and performance) and adds the local tooling
+for coverage, mutation, fuzzing, load, browser, and smoke runs. `ROADMAP.md`
+lists the target projects and scripts, and `docs/development/testing.md` records
+the target shape.
+
 Run the server:
 
 ```
@@ -123,7 +129,9 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Commands`: command table and interpreter.
 - `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL.
 - `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
-- `tests/RotMud.Tests`: xUnit test suite.
+- `tests/RotMud.Tests`: xUnit test suite. Phase 12 splits it into
+  `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and `.Performance`,
+  all sharing `RotMud.TestKit`.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `content/`: engine-owned game data that is not part of the read-only reference
   tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`

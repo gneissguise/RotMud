@@ -2,7 +2,9 @@
 
 **Status:** Reference. The suite covers ingestion, the engine, commands,
 persistence, transport, and the static site, and it is deterministic and
-wall-clock free. Checked against the port on 2026-11-04.
+wall-clock free. Checked against the port on 2026-11-04. The Phase 12 target
+layout and tooling are described in section 9, which is a plan rather than a
+description of the current tree.
 
 ## 1. Projects and packages
 
@@ -162,6 +164,75 @@ workflow. The workflow to add on push and pull request:
 
 Do not run benchmarks in CI. Runner variance makes them noise; run them on a
 quiet machine and commit the report artifact instead.
+
+## 9. Phase 12: test architecture (planned)
+
+`ROADMAP.md` Phase 12 reshapes the suite around eight verification
+classifications. This section records the target shape so a new test can be
+placed correctly before the projects exist. Nothing here is built yet; the
+current tree is still one project.
+
+| Classification | Owner project | What it proves | Primary tool |
+| --- | --- | --- | --- |
+| Unit | `tests/RotMud.Tests.Unit` | Pure functions, composition, routing stages, world collaborators, fake-timer scheduling | xUnit, FsCheck |
+| Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, OLC, health | xUnit, SQLite |
+| QA | `tests/RotMud.Tests.E2E` plus a checklist | The browser at `wwwroot` behaves for a person | Playwright |
+| Performance | `tests/RotMud.Tests.Performance`, `tests/RotMud.LoadTests` | Mean time, allocations, latency, and memory under load | BenchmarkDotNet, NBomber |
+| End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |
+| Regression | `tests/RotMud.Tests.Unit` golden cases | Stored bytes and game data do not drift | Golden files |
+| Smoke | `tools/smoke.sh`, `Suite=Smoke` cases | A built server boots, logs in, plays, and stops | Shell, WebSocket |
+| Security | `tests/RotMud.Tests.Security` | Password policy, authorization, transport, input, supply chain | xUnit, SharpFuzz |
+
+Shared builders, fakes, and temporary resources move into `tests/RotMud.TestKit`.
+A test project references the kit and the production projects it needs, never
+another test project.
+
+The seams Phase 12 adds, and the classification each one serves:
+
+- `GameplayRandom`, an injected `TimeProvider`, and the `GameLoop` timer seam
+  make unit and performance tests deterministic.
+- `IDatabase` with a faulting decorator makes integration failure paths
+  reachable without a damaged real file.
+- `IClientSocket` and `SessionConnectionLoop` make the protocol testable
+  without a socket, including the drain and close timeouts.
+- `Argon2Options` and `OriginPolicy` make the security policy assertable at the
+  floor and cheaply elsewhere.
+- `IAreaFileSource` and the fixture corpus make boot, fuzz, and golden tests
+  independent of `ROT1_4Src/`.
+
+Implemented in the first pass, with the tests that pin them:
+
+| Seam | Test |
+| --- | --- |
+| Composition root, option binding, path resolution, `/healthz` handler | `CompositionTests` |
+| `GameplayRandom` and the no-`Random.Shared` boundary | `ArchitectureTests` |
+| Injected clocks in the area store, reports, file log, and boot stamp | `ClockInjectionTests` |
+| World-scoped `MOBtrigger` | `MobProgTriggerTests` |
+| `OriginPolicy` | `OriginPolicyTests` |
+| `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
+| Pulse timer factory | `PulseTimerTests` |
+| `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
+
+The split into five projects, `RotMud.TestKit`, and the remaining Wave A seams
+(`MudWorld`, `Character`, the router stages, `IClientSocket`, and `IDatabase`)
+are still open.
+
+Tooling, once Phase 12 lands:
+
+| Tool | Purpose |
+| --- | --- |
+| `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-project floors |
+| `dotnet-stryker` | Mutation score for `RotMud.Core` and `RotMud.Commands` |
+| `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
+| `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON |
+| `BenchmarkDotNet` with committed baselines | Mean-time and allocation gates |
+| `NBomber` | Login, idle, command, combat, and world-scale load |
+| `Microsoft.Playwright` | Browser QA for `terminal.js` |
+| `dotnet list package --vulnerable` and `dotnet format --verify-no-changes` | Supply-chain and hygiene gate |
+
+Run each suite through its script once it exists: `tools/test-unit.sh`,
+`tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
+`tools/test-perf.sh`, `tools/test-all.sh`, and `tools/smoke.sh`.
 
 ## Related
 

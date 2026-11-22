@@ -80,7 +80,7 @@ public static class RotMudWebSocketEndpoint
 
         using WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
 
-        if (!IsOriginAllowed(context, options))
+        if (!OriginPolicy.IsAllowed(context.Request, options))
         {
             await CloseAsync(socket, WebSocketCloseCode.OriginRejected);
             return;
@@ -566,34 +566,5 @@ public static class RotMudWebSocketEndpoint
         catch (OperationCanceledException)
         {
         }
-    }
-
-    private static bool IsOriginAllowed(HttpContext context, ServerOptions options)
-    {
-        string? origin = context.Request.Headers.Origin;
-
-        // Non-browser clients (probes, CLI tools) send no Origin header at all.
-        if (string.IsNullOrEmpty(origin))
-        {
-            return true;
-        }
-
-        string[] allowed = options.AllowedOrigins;
-
-        if (allowed.Length == 0)
-        {
-            string expected = $"{context.Request.Scheme}://{context.Request.Host}";
-            return string.Equals(origin, expected, StringComparison.OrdinalIgnoreCase);
-        }
-
-        foreach (string candidate in allowed)
-        {
-            if (string.Equals(origin, candidate, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

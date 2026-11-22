@@ -11,7 +11,7 @@ public class PersistentAuthenticatorTests
     private static readonly DateTimeOffset Now = new(2026, 10, 25, 19, 0, 0, TimeSpan.Zero);
 
     private static PersistentAuthenticator CreateAuthenticator(TempDatabase database) =>
-        new(database.CreateRepository(), new Argon2idPasswordHasher(), TimeProvider.System);
+        new(database.CreateRepository(), new Argon2idPasswordHasher(Argon2Options.CheapForTests), TimeProvider.System);
 
     private static LoginRequest Request(string name, string password) =>
         new(name, password.ToCharArray());

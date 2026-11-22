@@ -65,7 +65,7 @@ public static class MobStatements
                 continue;
             }
 
-            bool previous = MobTriggerGuard.Disable();
+            bool previous = MobTriggerGuard.Disable(context.World);
 
             try
             {
@@ -73,7 +73,7 @@ public static class MobStatements
             }
             finally
             {
-                MobTriggerGuard.Restore(previous);
+                MobTriggerGuard.Restore(context.World, previous);
             }
         }
     }

@@ -189,6 +189,17 @@ public sealed class MudWorld
     public DateTimeOffset BootTime { get; set; } = DateTimeOffset.UnixEpoch;
 
     /// <summary>
+    /// Whether an <c>act</c> line may start a MobProg, the <c>MOBtrigger</c> global from
+    /// <c>mob_cmds.c</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>do_mpasound</c> clears it around its six echoes so an echo cannot fire the neighbouring
+    /// room's <c>act</c> trigger. It lives on the world rather than in a process static so two
+    /// worlds in one process do not share it; on the pulse thread the two behave the same way.
+    /// </remarks>
+    public bool MobTriggerEnabled { get; set; } = true;
+
+    /// <summary>
     /// Whether a global quest is running, the <c>global_quest</c> flag the <c>quest</c> command
     /// sets and clears.
     /// </summary>

@@ -1426,7 +1426,7 @@ public sealed class Character
     public static Character FromPrototype(MobileData prototype, long id, Random? random = null)
     {
         ArgumentNullException.ThrowIfNull(prototype);
-        random ??= Random.Shared;
+        random ??= GameplayRandom.Shared;
 
         short maxHit = RollVital(prototype.Hit, random);
         short maxMana = RollVital(prototype.Mana, random);

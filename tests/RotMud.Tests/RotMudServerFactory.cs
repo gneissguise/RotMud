@@ -2,8 +2,11 @@ using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RotMud.Server.Security;
 
 namespace RotMud.Tests;
 
@@ -68,6 +71,11 @@ public abstract class ProbeServerFactory : WebApplicationFactory<Program>
             ConfigureSettings(settings);
             configuration.AddInMemoryCollection(settings);
         });
+
+        // A probe that seeds a password only needs the round trip, not the 64 MiB production
+        // profile. The floor itself is asserted by Argon2OptionsTests and PasswordHasherTests.
+        builder.ConfigureTestServices(services =>
+            services.AddSingleton<IPasswordHasher>(new Argon2idPasswordHasher(Argon2Options.CheapForTests)));
     }
 
     /// <inheritdoc/>

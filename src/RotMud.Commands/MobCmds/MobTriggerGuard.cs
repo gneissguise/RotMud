@@ -1,6 +1,8 @@
 // Ported from RoT 1.4 (ROT1_4Src/src/mob_cmds.c, the MOBtrigger global).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using RotMud.Core.Domain;
+
 namespace RotMud.Commands.MobCmds;
 
 /// <summary>
@@ -14,38 +16,43 @@ namespace RotMud.Commands.MobCmds;
 /// <para>
 /// The C keeps this in a global that <c>do_mpasound</c> clears around its six echoes, because an
 /// echo into a neighbouring room would otherwise fire that room's <c>act</c> triggers and a
-/// program could bounce between two rooms for ever. The port holds the same switch here, and the
-/// <c>act</c> trigger in <c>RotMud.Commands.MobProg</c> reads it.
-/// </para>
-/// <para>
-/// It is a plain static because the source's is, and it carries the value per thread so a test
-/// can drive two worlds in parallel: the engine runs every program on one thread, where a
-/// per-thread value and a global are the same thing. Nothing may run between <c>Suppress</c> and
-/// its matching restore.
+/// program could bounce between two rooms for ever. The port keeps the same switch on the world
+/// rather than in a process static, so two worlds in one process do not share it. On the one pulse
+/// thread a world-scoped value and the source global behave the same way. Nothing may run between
+/// <see cref="Disable"/> and its matching <see cref="Restore"/>.
 /// </para>
 /// </remarks>
 public static class MobTriggerGuard
 {
-    [ThreadStatic]
-    private static bool? _enabled;
-
-    /// <summary>Whether an <c>act</c> line may fire a program.</summary>
-    public static bool Enabled
+    /// <summary>Whether an <c>act</c> line may fire a program in this world.</summary>
+    /// <param name="world">World the switch belongs to.</param>
+    /// <returns>The current value.</returns>
+    public static bool Enabled(MudWorld world)
     {
-        get => _enabled ?? true;
-        private set => _enabled = value;
+        ArgumentNullException.ThrowIfNull(world);
+
+        return world.MobTriggerEnabled;
     }
 
     /// <summary>Clears the switch, the <c>MOBtrigger = FALSE</c> assignment.</summary>
+    /// <param name="world">World the switch belongs to.</param>
     /// <returns>The value to hand back to <see cref="Restore"/>.</returns>
-    public static bool Disable()
+    public static bool Disable(MudWorld world)
     {
-        bool previous = Enabled;
-        Enabled = false;
+        ArgumentNullException.ThrowIfNull(world);
+
+        bool previous = world.MobTriggerEnabled;
+        world.MobTriggerEnabled = false;
         return previous;
     }
 
     /// <summary>Puts the switch back, the <c>MOBtrigger = TRUE</c> assignment.</summary>
+    /// <param name="world">World the switch belongs to.</param>
     /// <param name="previous">Value <see cref="Disable"/> returned.</param>
-    public static void Restore(bool previous) => Enabled = previous;
+    public static void Restore(MudWorld world, bool previous)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+
+        world.MobTriggerEnabled = previous;
+    }
 }

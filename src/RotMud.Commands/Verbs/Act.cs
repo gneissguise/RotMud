@@ -307,7 +307,7 @@ public static class Act
         {
             // A mobile has no descriptor, so the source's write_to_buffer branch is skipped and
             // the line goes to the act trigger instead, unless something has cleared the switch.
-            if (recipient.IsNpc && MobTriggerGuard.Enabled)
+            if (recipient.IsNpc && MobTriggerGuard.Enabled(context.World))
             {
                 Triggers.ActLine(context, recipient, actor, victim, obj, victimObject, buffer[..length]);
             }

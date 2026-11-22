@@ -8,16 +8,23 @@ internal sealed class FileLogger : ILogger
     private readonly string _category;
     private readonly LogLevel _minimumLevel;
     private readonly FileLogWriter _writer;
+    private readonly TimeProvider _clock;
 
     /// <summary>Creates the logger.</summary>
     /// <param name="category">Category the factory created it for.</param>
     /// <param name="minimumLevel">Floor for the sink.</param>
     /// <param name="writer">Writer that owns the file.</param>
-    public FileLogger(string category, LogLevel minimumLevel, FileLogWriter writer)
+    /// <param name="clock">Clock for the entry stamp, or null for the system clock.</param>
+    public FileLogger(
+        string category,
+        LogLevel minimumLevel,
+        FileLogWriter writer,
+        TimeProvider? clock = null)
     {
         _category = category;
         _minimumLevel = minimumLevel;
         _writer = writer;
+        _clock = clock ?? TimeProvider.System;
     }
 
     /// <inheritdoc/>
@@ -44,7 +51,7 @@ internal sealed class FileLogger : ILogger
         }
 
         _writer.Enqueue(new FileLogEntry(
-            DateTimeOffset.UtcNow,
+            _clock.GetUtcNow(),
             logLevel,
             _category,
             formatter(state, exception),

@@ -61,7 +61,7 @@ public class LoginTakeoverTests
                 World,
                 new FixedAuthenticator(result),
                 new RejectingRegistrar(),
-                new Argon2idPasswordHasher(),
+                new Argon2idPasswordHasher(Argon2Options.CheapForTests),
                 TimeProvider.System,
                 Writer,
                 new LoginOptions(),

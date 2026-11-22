@@ -1,0 +1,89 @@
+using RotMud.Server.Loop;
+using RotMud.Server.Net;
+using RotMud.Server.Persistence;
+
+namespace RotMud.Server.Hosting;
+
+/// <summary>The body <c>GET /healthz</c> answers.</summary>
+/// <param name="Status">Always <c>ok</c> when the handler ran.</param>
+/// <param name="Areas">Areas in the last loop snapshot.</param>
+/// <param name="Rooms">Rooms in the last loop snapshot.</param>
+/// <param name="Characters">Characters in play in the last loop snapshot.</param>
+/// <param name="Connections">Registered connections in the last loop snapshot.</param>
+/// <param name="StoredCharacters">Rows in the character store.</param>
+public sealed record HealthSnapshot(
+    string Status,
+    int Areas,
+    int Rooms,
+    int Characters,
+    int Connections,
+    int StoredCharacters)
+{
+    /// <summary>Builds a snapshot from the loop counts and a store count.</summary>
+    /// <param name="metrics">Counts published by the pulse loop.</param>
+    /// <param name="storedCharacters">Rows the character store counted.</param>
+    /// <returns>The response body.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="metrics"/> is null.</exception>
+    public static HealthSnapshot From(ServerMetrics metrics, int storedCharacters)
+    {
+        ArgumentNullException.ThrowIfNull(metrics);
+
+        return new HealthSnapshot(
+            "ok",
+            metrics.Areas,
+            metrics.Rooms,
+            metrics.Characters,
+            metrics.Connections,
+            storedCharacters);
+    }
+}
+
+/// <summary>
+/// The HTTP pipeline and the routes the host serves beside the WebSocket.
+/// </summary>
+/// <remarks>
+/// Extracted from the top-level program so the health route has a named handler and can be called
+/// from a test with a metrics snapshot and a temporary store.
+/// </remarks>
+public static class ServerEndpoints
+{
+    /// <summary>Adds the middleware and routes the server serves.</summary>
+    /// <param name="app">Built application.</param>
+    /// <returns>The same application, for chaining.</returns>
+    public static WebApplication MapRotMud(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebConstants.PingInterval });
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
+        app.MapRotMudWebSocket();
+        app.MapHealth();
+        return app;
+    }
+
+    /// <summary>Maps the health check.</summary>
+    /// <param name="endpoints">Endpoint builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    public static IEndpointRouteBuilder MapHealth(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+
+        endpoints.MapGet("/healthz", HealthAsync);
+        return endpoints;
+    }
+
+    /// <summary>Answers the health check.</summary>
+    /// <param name="metrics">Counts published by the pulse loop.</param>
+    /// <param name="characters">Character store.</param>
+    /// <returns>The JSON body.</returns>
+    public static async Task<IResult> HealthAsync(ServerMetrics metrics, CharacterRepository characters)
+    {
+        ArgumentNullException.ThrowIfNull(metrics);
+        ArgumentNullException.ThrowIfNull(characters);
+
+        // Read from the loop's own snapshot: the live lists belong to the pulse thread and a
+        // request thread must not walk them, even to count.
+        return Results.Json(HealthSnapshot.From(metrics, await characters.CountAsync()));
+    }
+}

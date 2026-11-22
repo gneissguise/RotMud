@@ -35,6 +35,7 @@ phase is implemented.
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
+| Verify a change | [Testing and benchmarking](development/testing.md), [test inventory](development/test-inventory.md), [documents](development/documentation.md) |
 | Write documentation | [Documentation style](development/documentation.md) |
 
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a

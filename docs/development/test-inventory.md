@@ -16,6 +16,12 @@ dotnet test tests/RotMud.Tests/RotMud.Tests.csproj \
 A class named in two places is deliberate: it gained cases when a later surface
 landed, and the row for that surface says which cases it added.
 
+Phase 12 rehomes this catalogue by verification classification. `ROADMAP.md`
+Phase 12 records the target projects (`RotMud.Tests.Unit`, `.Integration`,
+`.E2E`, `.Security`, `.Performance`) and the fixture kit. Until that split
+lands, every class named here still lives in `tests/RotMud.Tests`, and the
+filter command above is the way to run one.
+
 ## Commands, help, and licensing
 
 Name test classes after the unit under test, for example `AreaSpanLexerTests`,
@@ -692,6 +698,20 @@ tilde, so a regression here reads the next section header as a number), that a
 boot appends the five so `help story`, `help surrender`, `help justice`,
 `help predators`, and `help darkness` all answer, that a corpus keyword still
 beats an extra one, and that a missing extra file boots anyway.
+
+## Test architecture
+
+Phase 12 adds the classes that guard the harness itself. `ArchitectureTests` is the
+source scan: `Random.Shared` only in `GameplayRandom`, no local wall clock, no
+`Console` outside host wiring and the last-resort log line, no project-reference
+cycle, no LINQ or substring work in the Core and IO hot paths, and
+`InternalsVisibleTo` only for test assemblies. `CompositionTests` builds the
+service graph with `ValidateOnBuild` and `ValidateScopes`, pins the shipped option
+defaults, checks path resolution, and executes the health handler. The seam tests
+are `ClockInjectionTests` (area and report stamps), `OriginPolicyTests` (the
+upgrade decision), `Argon2OptionsTests` (the production floor and the cheap test
+profile), `PulseTimerTests` (a scripted pulse loop), and `AreaFileSourceTests`
+(a world booted from in-memory text).
 
 ## Related
 

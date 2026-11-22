@@ -1,6 +1,7 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.World;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Resets;
@@ -24,7 +25,7 @@ namespace RotMud.Server.Loop;
 /// </para>
 /// <para>
 /// Gameplay randomness is injected, like dice and level gains, so a test can drive the age
-/// ladder without hunting for a seed. Production registers <see cref="Random.Shared"/>.
+/// ladder without hunting for a seed. Production registers <see cref="GameplayRandom.Shared"/>.
 /// </para>
 /// <para>
 /// The first execution also runs the boot half of <c>randomize_entrances</c>, because
@@ -45,7 +46,7 @@ public sealed class AreaResetHandler : IPulseHandler
     /// <param name="world">World whose areas are updated.</param>
     /// <param name="sink">Text sink the reset announcements go through.</param>
     /// <param name="logger">Logger for the one-off population line.</param>
-    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="GameplayRandom.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public AreaResetHandler(MudWorld world, ICommandSink sink, ILogger<AreaResetHandler> logger, Random random)
     {

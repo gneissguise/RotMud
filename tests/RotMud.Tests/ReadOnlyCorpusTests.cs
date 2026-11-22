@@ -260,7 +260,7 @@ public class ReadOnlyCorpusTests
 
         Assert.True(await database.CreateRepository().CreateAsync(
             save,
-            new Argon2idPasswordHasher().Hash(Password)));
+            new Argon2idPasswordHasher(Argon2Options.CheapForTests).Hash(Password)));
     }
 
     private static int CountReports(SqliteDatabase database, string channel)

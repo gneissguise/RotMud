@@ -2,6 +2,7 @@ using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Specials;
 using RotMud.Commands.Verbs;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Mobiles;
 
@@ -38,7 +39,7 @@ public sealed class MobileUpdateHandler : IPulseHandler
     /// <summary>Creates the handler.</summary>
     /// <param name="world">World whose mobiles are updated.</param>
     /// <param name="sink">Output path used for the room echoes.</param>
-    /// <param name="random">Gameplay generator; production passes <see cref="Random.Shared"/>.</param>
+    /// <param name="random">Gameplay generator; production passes <see cref="GameplayRandom.Shared"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public MobileUpdateHandler(MudWorld world, ICommandSink sink, Random random)
     {

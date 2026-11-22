@@ -51,19 +51,19 @@ public interface IPasswordHasher
 public sealed class Argon2idPasswordHasher : IPasswordHasher
 {
     /// <summary>Bytes of salt written for a new hash.</summary>
-    public const int SaltLength = 16;
+    public const int SaltLength = Argon2Options.ProductionSaltLength;
 
     /// <summary>Bytes of derived key.</summary>
-    public const int HashLength = 32;
+    public const int HashLength = Argon2Options.ProductionHashLength;
 
     /// <summary>Memory cost in kibibytes.</summary>
-    public const int MemorySizeKibibytes = 64 * 1024;
+    public const int MemorySizeKibibytes = Argon2Options.ProductionMemoryKibibytes;
 
     /// <summary>Iteration count.</summary>
-    public const int Iterations = 3;
+    public const int Iterations = Argon2Options.ProductionIterations;
 
     /// <summary>Lane count.</summary>
-    public const int Parallelism = 2;
+    public const int Parallelism = Argon2Options.ProductionParallelism;
 
     /// <summary>Most hashing work that may run at once.</summary>
     /// <remarks>
@@ -74,17 +74,27 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
     public const int MaximumConcurrency = 2;
 
     /// <summary>Ceiling for the memory cost a stored hash may ask for, four times the configured one.</summary>
-    public const int MaximumMemoryKibibytes = 4 * MemorySizeKibibytes;
+    public const int MaximumMemoryKibibytes = Argon2Options.MaximumMemoryCeiling;
 
     /// <summary>Ceiling for the iteration count a stored hash may ask for.</summary>
-    public const int MaximumIterations = 100;
+    public const int MaximumIterations = Argon2Options.MaximumIterationsCeiling;
 
     /// <summary>Ceiling for the lane count a stored hash may ask for.</summary>
-    public const int MaximumParallelism = 16;
+    public const int MaximumParallelism = Argon2Options.MaximumParallelismCeiling;
 
     private const string Algorithm = "argon2id";
 
     private readonly SemaphoreSlim _gate = new(MaximumConcurrency, MaximumConcurrency);
+    private readonly Argon2Options _options;
+
+    /// <summary>Creates a hasher.</summary>
+    /// <param name="options">Parameters, or null for <see cref="Argon2Options.Production"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A parameter is not positive.</exception>
+    public Argon2idPasswordHasher(Argon2Options? options = null)
+    {
+        _options = options ?? Argon2Options.Production;
+        Argon2Options.Validate(_options);
+    }
 
     /// <inheritdoc/>
     /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
@@ -101,9 +111,9 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
 
         try
         {
-            byte[] salt = RandomNumberGenerator.GetBytes(SaltLength);
+            byte[] salt = RandomNumberGenerator.GetBytes(_options.SaltLength);
 
-            return Hash(password, salt, MemorySizeKibibytes, Iterations, Parallelism);
+            return Hash(password, salt, _options.MemoryKibibytes, _options.Iterations, _options.Parallelism);
         }
         finally
         {
@@ -141,7 +151,7 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
         }
     }
 
-    private static string Hash(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
+    private string Hash(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
     {
         byte[] derived = Derive(password, salt, memoryKibibytes, iterations, parallelism);
 
@@ -185,7 +195,7 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
         return text.Length;
     }
 
-    private static byte[] Derive(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
+    private byte[] Derive(ReadOnlySpan<char> password, byte[] salt, int memoryKibibytes, int iterations, int parallelism)
     {
         // Argon2 takes bytes, and the bytes are wiped as soon as the key is
         // derived, so the plaintext outlives the call in no form.
@@ -203,7 +213,7 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
                 DegreeOfParallelism = parallelism,
             };
 
-            return argon.GetBytes(HashLength);
+            return argon.GetBytes(_options.HashLength);
         }
         finally
         {
@@ -211,7 +221,7 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
         }
     }
 
-    private static bool TryParse(ReadOnlySpan<char> phcString, out PhcHash parsed)
+    private bool TryParse(ReadOnlySpan<char> phcString, out PhcHash parsed)
     {
         parsed = default;
 
@@ -249,15 +259,15 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
             || memory <= 0
             || iterations <= 0
             || parallelism <= 0
-            || memory > MaximumMemoryKibibytes
-            || iterations > MaximumIterations
-            || parallelism > MaximumParallelism)
+            || memory > _options.MaximumMemoryKibibytes
+            || iterations > _options.MaximumIterations
+            || parallelism > _options.MaximumParallelism)
         {
             return false;
         }
 
-        byte[] salt = new byte[SaltLength];
-        byte[] hash = new byte[HashLength];
+        byte[] salt = new byte[_options.SaltLength];
+        byte[] hash = new byte[_options.HashLength];
 
         if (!Convert.TryFromBase64Chars(saltText, salt, out int saltLength)
             || !Convert.TryFromBase64Chars(hashText, hash, out int hashLength))

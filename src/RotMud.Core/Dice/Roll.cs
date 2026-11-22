@@ -12,7 +12,7 @@ namespace RotMud.Core.Dice;
 /// <para>
 /// The C versions read a shared linear congruential generator. The port takes a
 /// <see cref="Random"/> so a test can seed it and the caller decides whether gameplay
-/// randomness (<see cref="Random.Shared"/>) or a local generator is right.
+/// randomness (<see cref="GameplayRandom.Shared"/>) or a local generator is right.
 /// </para>
 /// </remarks>
 public static class Roll

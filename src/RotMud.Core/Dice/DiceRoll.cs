@@ -16,7 +16,7 @@ namespace RotMud.Core.Dice;
 /// </para>
 /// <para>
 /// Instances are immutable and can be rolled repeatedly. Gameplay rolls use
-/// <see cref="Random.Shared"/>; the <see cref="Roll(Random)"/> overload exists
+/// <see cref="GameplayRandom.Shared"/>; the <see cref="Roll(Random)"/> overload exists
 /// so tests can supply a seeded generator.
 /// </para>
 /// </remarks>
@@ -64,8 +64,8 @@ public readonly record struct DiceRoll
     /// <summary>Largest possible result.</summary>
     public int Maximum => checked((int)ComputeMaximum(Count, Sides, Bonus));
 
-    /// <summary>Rolls the expression on <see cref="Random.Shared"/>.</summary>
-    public int Roll() => Roll(Random.Shared);
+    /// <summary>Rolls the expression on <see cref="GameplayRandom.Shared"/>.</summary>
+    public int Roll() => Roll(GameplayRandom.Shared);
 
     /// <summary>Rolls the expression using <paramref name="random"/>.</summary>
     /// <param name="random">Generator to draw from, typically seeded in tests.</param>

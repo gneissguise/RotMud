@@ -15,16 +15,25 @@ public static class AreaCorpusLoader
     /// <param name="areaListPath">Path to the list file.</param>
     /// <returns>File names in load order, without the terminator.</returns>
     /// <exception cref="FileNotFoundException">The list file does not exist.</exception>
-    public static IReadOnlyList<string> ReadAreaList(string areaListPath)
+    public static IReadOnlyList<string> ReadAreaList(string areaListPath) =>
+        ReadAreaList(FileSystemAreaFileSource.Instance, areaListPath);
+
+    /// <summary>Reads the file names listed in an <c>area.lst</c> through a source.</summary>
+    /// <param name="source">Where the list text comes from.</param>
+    /// <param name="areaListPath">Path to the list file.</param>
+    /// <returns>File names in load order, without the terminator.</returns>
+    /// <exception cref="FileNotFoundException">The list file does not exist.</exception>
+    public static IReadOnlyList<string> ReadAreaList(IAreaFileSource source, string areaListPath)
     {
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(areaListPath);
 
-        if (!File.Exists(areaListPath))
+        if (!source.Exists(areaListPath))
         {
             throw new FileNotFoundException("Area list not found.", areaListPath);
         }
 
-        return ParseAreaList(File.ReadAllText(areaListPath));
+        return ParseAreaList(source.ReadText(areaListPath));
     }
 
     /// <summary>Reads file names out of listing text, the stored-listing path.</summary>
@@ -73,8 +82,21 @@ public static class AreaCorpusLoader
     /// <param name="areaDirectory">Directory that contains the listed files.</param>
     /// <returns>Parsed areas in load order.</returns>
     /// <exception cref="ArgumentException">A file name or the directory is blank.</exception>
-    public static IReadOnlyList<AreaFile> Load(IReadOnlyList<string> files, string areaDirectory)
+    public static IReadOnlyList<AreaFile> Load(IReadOnlyList<string> files, string areaDirectory) =>
+        Load(FileSystemAreaFileSource.Instance, files, areaDirectory);
+
+    /// <summary>Loads the named areas through a source.</summary>
+    /// <param name="source">Where the text comes from.</param>
+    /// <param name="files">File names in load order.</param>
+    /// <param name="areaDirectory">Directory that contains the listed files.</param>
+    /// <returns>Parsed areas in load order.</returns>
+    /// <exception cref="ArgumentException">A file name or the directory is blank.</exception>
+    public static IReadOnlyList<AreaFile> Load(
+        IAreaFileSource source,
+        IReadOnlyList<string> files,
+        string areaDirectory)
     {
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(files);
         ArgumentException.ThrowIfNullOrWhiteSpace(areaDirectory);
 
@@ -82,7 +104,8 @@ public static class AreaCorpusLoader
 
         foreach (string file in files)
         {
-            areas.Add(AreaLoader.Load(Path.Combine(areaDirectory, file)));
+            string path = Path.Combine(areaDirectory, file);
+            areas.Add(AreaLoader.Load(source.ReadText(path), Path.GetFileName(path)));
         }
 
         return areas;
@@ -97,7 +120,23 @@ public static class AreaCorpusLoader
     {
         ArgumentNullException.ThrowIfNull(areaListPath);
 
-        return Load(ReadAreaList(areaListPath), areaDirectory);
+        return Load(FileSystemAreaFileSource.Instance, ReadAreaList(areaListPath), areaDirectory);
+    }
+
+    /// <summary>Loads every area listed by <paramref name="areaListPath"/> through a source.</summary>
+    /// <param name="source">Where the text comes from.</param>
+    /// <param name="areaListPath">Path to the list file.</param>
+    /// <param name="areaDirectory">Directory that contains the listed files.</param>
+    /// <returns>Parsed areas in load order.</returns>
+    /// <exception cref="FileNotFoundException">The list file does not exist.</exception>
+    public static IReadOnlyList<AreaFile> Load(
+        IAreaFileSource source,
+        string areaListPath,
+        string areaDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return Load(source, ReadAreaList(source, areaListPath), areaDirectory);
     }
 
     /// <summary>Loads every area listed by the <c>area.lst</c> inside a directory.</summary>
@@ -108,6 +147,19 @@ public static class AreaCorpusLoader
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(areaDirectory);
 
-        return Load(Path.Combine(areaDirectory, "area.lst"), areaDirectory);
+        return Load(FileSystemAreaFileSource.Instance, Path.Combine(areaDirectory, "area.lst"), areaDirectory);
+    }
+
+    /// <summary>Loads every area listed by the <c>area.lst</c> inside a directory through a source.</summary>
+    /// <param name="source">Where the text comes from.</param>
+    /// <param name="areaDirectory">Directory holding <c>area.lst</c> and the area files.</param>
+    /// <returns>Parsed areas in load order.</returns>
+    /// <exception cref="FileNotFoundException">The list file does not exist.</exception>
+    public static IReadOnlyList<AreaFile> LoadDirectory(IAreaFileSource source, string areaDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(areaDirectory);
+
+        return Load(source, Path.Combine(areaDirectory, "area.lst"), areaDirectory);
     }
 }

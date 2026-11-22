@@ -30,15 +30,18 @@ public sealed class BoardSaver
 
     private readonly Channel<BoardWork> _queue;
     private readonly SqliteDatabase _database;
+    private readonly TimeProvider _clock;
 
     /// <summary>Creates the saver.</summary>
     /// <param name="database">Database the boards, reports, and roster live in.</param>
+    /// <param name="clock">Clock for report stamps, or null for the system clock.</param>
     /// <exception cref="ArgumentNullException"><paramref name="database"/> is null.</exception>
-    public BoardSaver(SqliteDatabase database)
+    public BoardSaver(SqliteDatabase database, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
         _database = database;
+        _clock = clock ?? TimeProvider.System;
         _queue = Channel.CreateBounded<BoardWork>(new BoundedChannelOptions(QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
@@ -121,7 +124,7 @@ public sealed class BoardSaver
                 break;
 
             case AppendReport report:
-                NoteRepository.AppendReport(_database, report.Channel, report.Author, report.Text);
+                NoteRepository.AppendReport(_database, report.Channel, report.Author, report.Text, _clock);
                 break;
 
             case SaveWizList wizards:

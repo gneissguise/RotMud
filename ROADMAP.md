@@ -1,7 +1,7 @@
 # RotMud Implementation Plan
 
 **Target path:** `ROADMAP.md`
-**Repository:** `mud-rot-csharp` | **Solution:** `RotMud.slnx` | **Framework:** .NET 10 (satisfies the ".NET 8/9+" directive) | **Tests:** xUnit 2.9.3
+**Repository:** `mud-rot-csharp` | **Solution:** `RotMud.slnx` | **Framework:** .NET 10 (satisfies the ".NET 8/9+" directive) | **Tests:** xUnit 2.9.3, one project today; Phase 12 splits it into five suites
 **Ground truth:** `ROT1_4Src/src/` (C reference) + `.github/copilot-instructions.md`
 
 This file is the single source of truth for implementation progress: the milestones, their status,
@@ -36,14 +36,22 @@ Projects and dependencies:
 - `src/RotMud.Commands` -> Core: command table, interpreter, keyword resolution, verb handlers.
 - `src/RotMud.Scripting` -> Core, IO: MobProg transpiler/compiler, REPL host (Roslyn 5.9.0 already wired).
 - `src/RotMud.Server` -> Core, IO, Scripting, Commands (Web SDK): Kestrel/WebSocket, game loop, persistence, security, REPL listener, wwwroot.
-- `tests/RotMud.Tests` -> Core, IO, Scripting, Server (add Commands reference at Phase 4).
+- `tests/RotMud.Tests` -> Core, IO, Commands, Scripting, Server. Phase 12 splits it into five
+  projects: `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`,
+  `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance`, all sharing
+  `tests/RotMud.TestKit`. A test project references the kit and the production projects it needs,
+  never another test project.
+- `tests/RotMud.TestKit` -> Core, Commands, IO, Scripting, Server: builders, fakes, and temporary
+  resources. It is a library, not a test project, so it carries no runner or test SDK.
+- `tests/RotMud.LoadTests` -> Server, TestKit: NBomber scenarios and the load harness.
+- `tests/RotMud.Fuzz` -> IO, Commands, Security: the SharpFuzz entry points and their corpus.
 
 Hot-path rules (from copilot-instructions.md): zero allocation; `ReadOnlySpan<char>` and `stackalloc`; `System.Buffers.SearchValues<char>`; no `.Split()`, `Substring()`, `Regex`, or LINQ in dispatch/lexing/ticks; `ValueTask` on socket I/O; synchronous internal game logic; `Random.Shared` for gameplay dice only, `RandomNumberGenerator` for all security material.
 
 ## Remaining Work Ledger
 
-The port is complete through Phase 8. This is the current scoreboard, counted from the source on
-2026-11-04 rather than carried forward from a scan.
+The port is complete through Phase 11. This is the current scoreboard, counted from the source on
+2026-11-04 and updated for Phase 12 on 2026-11-22 rather than carried forward from a scan.
 
 | Surface | State |
 | --- | --- |
@@ -52,7 +60,9 @@ The port is complete through Phase 8. This is the current scoreboard, counted fr
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | None. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.1. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | One project holds 204 classes and 4201 tests. Phase 12 splits it into five suites plus `RotMud.TestKit` |
+| Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -65,9 +75,10 @@ dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --filter "FullyQualifiedName~
 `CommandTableOrderingTests` pins the 306 source names in order, then the two port rows after them,
 so a row inserted in the wrong place fails before it can change an abbreviation.
 
-What remains is one optional milestone. Every player-facing row is bound, and the MobProg code
-editor behind the tool family is where the rest of the remaining OLC code lives. Phase 11 is the
-closing ledger for defects found after a phase shipped, and it is empty again.
+What remains is Phase 12, the test architecture work, and one optional milestone. Every player-facing
+row is bound, and the MobProg code editor behind the tool family is where the rest of the remaining
+OLC code lives. Phase 11 is the closing ledger for defects found after a phase shipped, and it is
+empty again. Milestone 0.9 is the only Phase 0 item still open.
 
 Second correction (2026-11-04). `obj_from_char` (`handler.c:1583`) reaches `unequip_char` before
 it unlinks, and `Character.RemoveCarried` did not, so a piece detached without a verb
@@ -1603,8 +1614,449 @@ argument, so all of them inherit the split and the one fix in `FindHere` covers 
 Both defects were reproduced with a focused case before the entry was written, and the
 reproduction asserted the faulty answer, so neither is a guess from reading.
 
+## Phase 12: Test Architecture & Verification
+
+[STATUS: IN PROGRESS]
+
+The port is complete through Phase 11 and the suite is green, but it grew as one project with one
+fixture style. Phase 12 reshapes the production seams and the harness around eight verification
+classifications rather than adding coverage for its own sake: unit, integration, QA, performance,
+end to end, regression, smoke, and security.
+
+Baseline measured from the working tree on 2026-11-22:
+
+| Measure | Value |
+| --- | --- |
+| Test classes | 204 in 211 files, all under `tests/RotMud.Tests` |
+| Tests | 4201 (3267 `[Fact]` and 83 `[Theory]`) |
+| Test execution | 54 s, 86 s wall including restore and build |
+| Test projects | 1 |
+| CI workflows | 0. Milestone 0.9 remains optional and open |
+| Benchmark classes | 5, with no committed baseline and no gate |
+| Suite traits, fuzz, load, browser, mutation | None |
+
+Progress on 2026-11-22: 12.1, 12.2, 12.3, 12.4, 12.9, 12.10, 12.12, 12.13, and 12.35 are closed,
+and the suite is at 4243. 12.14 is in progress: the random, clock, console, project-reference, and
+hot-path rules landed, and `TestLayoutTests` arrives with the split in 12.17. The remaining Wave A
+work is 12.5, 12.6, 12.7, 12.8, and 12.11.
+
+Order of work. Wave A adds the production seams each classification needs and changes no observable
+game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
+the tools. Wave D repairs the existing suite. Wave E adds the new tests. A milestone that changes
+behaviour is a defect, not a follow-up.
+
+Rules this phase does not relax: `ROT1_4Src/` stays read-only; hot paths stay allocation-free;
+`Random.Shared` stays legal only for gameplay dice and only behind `GameplayRandom`; secrets keep
+`RandomNumberGenerator`; `LicensingComplianceTests`, the `credits` command, the banner, and the four
+licence help entries are not touched beyond a namespace move.
+
+### Opportunities in the existing code
+
+Each row names what blocks the classification today and the seam that unblocks it. These rows are
+the answer to "what do we modify in `src/` for this to be testable".
+
+| Classification | What blocks it today | Seam that unblocks it |
+| --- | --- | --- |
+| Unit | `Random.Shared` and wall-clock fallbacks in `CommandContext`, `ProgContext`, `Character.FromPrototype`, `DiceRoll.Roll`, and `Visibility`; concrete `LoginFlow`, `Pager`, `PasswordFlow`, and `SessionRegistry` inside `DescriptorRouter`; no injectable pulse timer | `GameplayRandom`, injected `TimeProvider`, router stages, `GameLoop` timer seam |
+| Integration | `SqliteDatabase` is a sealed concrete class with no fault seam; boot reads repository paths; all 13 persistence test classes build their own database file | `IDatabase` with a faulting decorator, `ContentPaths`, a shared store fixture, a fixture corpus |
+| QA | Only static-file probes. Nothing drives `terminal.js` | Playwright journeys plus a documented manual checklist |
+| Performance | Benchmarks exist but nothing gates them; no allocation budgets; no world-scale harness | Committed baseline JSON, allocation-budget tests, a scale harness, load scenarios |
+| End to end | `RotMudWebSocketEndpoint` is a static method over a real `WebSocket`; there is no fake socket, which is why the 9.3 and SRV-13 drain timeouts stay untested | `IClientSocket` and `SessionConnectionLoop`; a fake socket; pin `ReplOptions.Port = 0` |
+| Regression | No golden files; the bug ledger is prose; the shipped corpus is the only parity gate | Golden directories for save JSON, area output, prompt and ANSI bytes, command order, and help; a ledger to test map |
+| Smoke | None. The runbook is manual | `ServerComposition` boot path, extracted `/healthz`, and a scripted journey |
+| Security | Argon2 parameters are constants; the origin predicate is private; there is no authorization matrix or fuzz corpus | `Argon2Options`, `OriginPolicy`, matrix tests, fuzz corpus, dependency gate |
+
+### Wave A: production seams
+
+- [x] **12.1** Extract the composition root. `Program.cs` is a 398-line top-level program whose
+  static local functions bind options, build the file logger, the world, the database, and the ban
+  store, resolve the repository root, and map `/healthz`. None of it can be exercised without
+  starting a host, so DI validation, configuration binding, boot failures, and the health payload
+  have no unit test. Files: `src/RotMud.Server/Program.cs`, new
+  `src/RotMud.Server/Hosting/ServerComposition.cs`, `Hosting/ServerEndpoints.cs`,
+  `Configuration/ContentPaths.cs`, `Boot/HostBuilders.cs`. Namespace: `RotMud.Server.Hosting`,
+  `RotMud.Server.Configuration`, `RotMud.Server.Boot`. Verify: a unit test builds the service
+  collection with `ServiceProviderOptions.ValidateOnBuild` and `ValidateScopes`; a binding test
+  asserts the defaults match `appsettings.json`; a health test calls the handler with a fake
+  metrics snapshot and a temporary repository; the server still boots and answers `/healthz` and
+  `/ws`. Depends: nothing.
+
+- [x] **12.2** Introduce one gameplay random seam. `Random.Shared` is reachable from five default
+  arguments, so a test that forgets a generator silently becomes a lottery: `CommandContext` (null
+  argument), `ProgContext.Generator` (property initializer), `Character.FromPrototype` (null
+  argument), `DiceRoll.Roll()` (parameterless overload), and `Visibility` (null coalesce). Files:
+  new `src/RotMud.Core/Random/GameplayRandom.cs`, `src/RotMud.Commands/Interp/CommandContext.cs`,
+  `src/RotMud.Core/Domain/ProgContext.cs`, `src/RotMud.Core/Domain/Character.cs`,
+  `src/RotMud.Core/Dice/DiceRoll.cs`, `src/RotMud.Commands/Lookup/Visibility.cs`. Namespace:
+  `RotMud.Core.Random`, plus the existing namespaces. Verify: `GameplayRandom` is the only file in
+  `src/` that names `Random.Shared`, enforced by 12.14; every changed signature requires the
+  generator and every default routes through it; the full suite stays green. Done: the five
+  fallback sites name `GameplayRandom.Shared`, `Program.cs` registers it, and `ArchitectureTests`
+  enforces the boundary. Depends: nothing.
+
+- [x] **12.3** Inject `TimeProvider` where the wall clock is read directly. `MudWorld.Clock` exists
+  and `SessionHeartbeatHandler`, `LoginFlow`, and `CharacterSaver` already take it, but
+  `AreaStore`, `NoteRepository`, and `FileLogger` call `DateTimeOffset.UtcNow`, so their stamps
+  cannot be pinned. Files: `src/RotMud.Server/Persistence/AreaStore.cs`,
+  `Persistence/NoteRepository.cs`, `Logging/FileLogger.cs`, `Boot/WorldBoot.cs`, `Program.cs`.
+  Namespace: `RotMud.Server.Persistence`, `RotMud.Server.Logging`. Verify: a fake clock set to a
+  fixed instant produces byte-identical stored stamps for an area save and a note, and the log line
+  carries the same instant. Done: `AreaStore`, `NoteRepository`, `BoardSaver`, `FileLogger`, and
+  the `WorldBoot` stamp take a clock, and `ClockInjectionTests` pins both stored formats.
+  Depends: 12.1.
+
+- [x] **12.4** Move the `MOBtrigger` switch onto the world. `MobTriggerGuard` is a process-wide
+  `[ThreadStatic]` because the C global is one, and two worlds in one process share it. That is the
+  reason the suite cannot run two command worlds in parallel and the reason the 9.5 correction
+  exists. Files: `src/RotMud.Commands/MobCmds/MobTriggerGuard.cs`,
+  `src/RotMud.Core/Domain/MudWorld.cs`, `src/RotMud.Commands/MobProg/Triggers.cs`,
+  `MobCmds/MobStatements.cs`. Namespace: `RotMud.Commands.MobCmds`, `RotMud.Core.Domain`. Verify:
+  two worlds with opposite trigger settings run interleaved on two threads with no cross-talk, and
+  `mpasound` still suppresses its six echoes inside one world. Done: the switch is
+  `MudWorld.MobTriggerEnabled`, and `TheActSwitchIsPerWorld` proves two worlds do not share it.
+  Depends: nothing.
+
+- [ ] **12.5** Split `MudWorld` into collaborators while preserving its public surface. The type is
+  827 lines and owns the registry, four vnum indexes, count maps, shops, help, socials, weather,
+  quest state, the mayor route, the action queue, and diagnostics, so a test that wants one of them
+  constructs all of them. Files: `src/RotMud.Core/Domain/MudWorld.cs` and new partial files
+  `WorldRegistry.cs`, `WorldIndexes.cs`, `WorldState.cs`, `WorldActions.cs`, `WorldDiagnostics.cs`.
+  Namespace: `RotMud.Core.Domain`. Verify: the public members and their behaviour are unchanged,
+  the full suite is green, and the benchmark smoke reports no allocation or mean-time regression on
+  `MudWorldLookupBenchmarks`. Depends: nothing.
+
+- [ ] **12.6** Split `Character` into partials by responsibility and require the generator in
+  `FromPrototype`. The type is 1614 lines covering vitals, affects, equipment, progression, titles,
+  and creation. The split is organizational; the behaviour stays. Files:
+  `src/RotMud.Core/Domain/Character.cs` plus `Character.Vitals.cs`, `Character.Affects.cs`,
+  `Character.Equipment.cs`, `Character.Progression.cs`, `Character.Factory.cs`. Namespace:
+  `RotMud.Core.Domain`. Verify: full suite green at the same count; the compiler refuses a
+  `FromPrototype` call without a generator. Depends: 12.2.
+
+- [ ] **12.7** Turn `DescriptorRouter` into an ordered stage chain. The router is one 300-line
+  method that applies the pager, the password prompts, the OLC editors and string capture, the idle
+  wake-up, and the command table, with an OLC bypass rule for alias substitution. A test of one
+  branch has to stand up all of them. Files: `src/RotMud.Server/Net/DescriptorRouter.cs`, new
+  `src/RotMud.Server/Net/Routing/ICommandRouterStage.cs`, `PagerStage.cs`, `PasswordStage.cs`,
+  `OlcStage.cs`, `PlayStage.cs`, `IdleWakeStage.cs`. Namespace: `RotMud.Server.Net.Routing`.
+  Verify: stage-order tests pin the current order and the OLC bypass; the transport probes stay
+  green. Depends: nothing.
+
+- [ ] **12.8** Extract the client transport. `RotMudWebSocketEndpoint.HandleAsync` owns origin
+  checks, bans, the registry, frame assembly, control frames, the send loop, the drain, and the
+  close handshake, all over a concrete `WebSocket`. The 9.3 note and SRV-13 both name the missing
+  fake socket. Files: `src/RotMud.Server/Net/RotMudWebSocketEndpoint.cs`, new
+  `src/RotMud.Server/Net/IClientSocket.cs`, `Net/SessionConnectionLoop.cs`,
+  `Net/WebSocketClientSocket.cs`. Namespace: `RotMud.Server.Net`. Verify: fake-socket cases for
+  frame reassembly, the 254 character limit, invalid UTF-8, control JSON, both drain timeouts, and
+  the close handshake; the real Kestrel probes stay green. Depends: nothing.
+
+- [x] **12.9** Extract the origin decision. `IsOriginAllowed` is private static, so no test reaches
+  the allowlist, the same-origin rule, or the rejection close code. Files: new
+  `src/RotMud.Server/Net/OriginPolicy.cs`, `Net/RotMudWebSocketEndpoint.cs`. Namespace:
+  `RotMud.Server.Net`. Verify: a theory covers an empty allowlist, an exact origin, a scheme
+  mismatch, a port mismatch, a trailing slash, a null origin, and a rejected origin returning
+  `OriginRejected`. Done: `OriginPolicy` has a string overload for the table and a request overload
+  for the endpoint. Depends: 12.8.
+
+- [x] **12.10** Add `Argon2Options`. The hasher hardcodes 64 MiB, three iterations, two lanes, and a
+  16-byte salt, so every login test pays the production cost and no test can assert the floor
+  separately from the mechanism. Files: new `src/RotMud.Server/Security/Argon2Options.cs`,
+  `Security/Argon2idPasswordHasher.cs`, `Hosting/ServerComposition.cs`. Namespace:
+  `RotMud.Server.Security`. Verify: one test asserts the default options meet the documented floor;
+  a cheap profile test hashes and verifies; the login suites use the cheap profile and the suite
+  time falls; a production build refuses a profile below the floor. Depends: 12.1.
+
+- [ ] **12.11** Add the database seam. `SqliteDatabase` is sealed and concrete, and every store
+  takes it directly, so a test can only use a real file. There is no way to simulate a busy
+  database, a closed connection, a corrupt JSON row, or a failed commit, which is where the login
+  and save failure paths live. Files: `src/RotMud.Server/Persistence/SqliteDatabase.cs`, new
+  `Persistence/IDatabase.cs`, `CharacterRepository.cs`, `BanStore.cs`, `NoteRepository.cs`,
+  `AreaStore.cs`, `BoardSaver.cs`, `Boot/WorldBoot.cs`. Namespace:
+  `RotMud.Server.Persistence`. Verify: `FaultingDatabase` drives a busy open, a failed write, and a
+  corrupt row through a repository and a worker, each answered as the production code promises;
+  `TempDatabase` keeps working through the interface. Depends: nothing.
+
+- [x] **12.12** Add the pulse scheduling seam. `GameLoop.RunAsync` constructs a `PeriodicTimer` from
+  `PulseConstants.PulseMilliseconds` and the shutdown drain polls with `Task.Delay`, so a heartbeat
+  test runs the real loop for a full violence period. Files: `src/RotMud.Server/Loop/GameLoop.cs`,
+  `Loop/PulseLoopService.cs`, `Hosting/ServerComposition.cs`. Namespace: `RotMud.Server.Loop`.
+  Verify: a fake timer drives 240 pulses in milliseconds and produces the same tick order as the
+  real loop; the shutdown drain completes against a fake clock. Done: `IPulseTimer` and
+  `IPulseTimerFactory` carry the seam, and `PulseTimerTests` drives three ticks and a cancellation
+  without a wall-clock wait. Depends: 12.1.
+
+- [x] **12.13** Add an area file source seam. `AreaCorpusLoader` reads `area.lst` and every area
+  file through `File.ReadAllText`, so boot, corpus, and fuzz tests need the repository layout.
+  Files: `src/RotMud.IO/Area/AreaCorpusLoader.cs`, `Area/AreaFile.cs`, new
+  `src/RotMud.IO/Area/IAreaFileSource.cs`, `src/RotMud.Server/Boot/WorldBoot.cs`. Namespace:
+  `RotMud.IO.Area`. Verify: the same corpus loads from an in-memory dictionary and from disk with
+  identical record counts; a fuzz harness can feed arbitrary text without a temporary file. Done:
+  `IAreaFileSource`, `FileSystemAreaFileSource`, and `InMemoryAreaFileSource`; `WorldBootOptions`
+  carries the source and a clock; `AreaFileSourceTests` boots a world from memory. Depends:
+  nothing.
+
+- [/] **12.14** Add architecture tests. The suite already has one source scanner,
+  `FileSystemWriteAuditTests`, and it proves the pattern. This milestone adds the rules the phase
+  depends on. Files: new `tests/RotMud.Tests/ArchitectureTests.cs` and `TestLayoutTests.cs`, which
+  move with the split in 12.17. Namespace: `RotMud.Tests`. Verify: the suite fails when `Random.Shared` appears outside
+  `GameplayRandom`, when `DateTime.Now` or `DateTimeOffset.Now` appears, when `Console` appears
+  outside host wiring, when a project reference forms a cycle, when LINQ, `Split`, `Substring`, or
+  `Regex` appears in a Core or IO hot path, and when `InternalsVisibleTo` names an unknown
+  assembly. Depends: 12.1, 12.2, 12.3.
+
+### Wave B: harness and projects
+
+- [ ] **12.15** Create `tests/RotMud.TestKit`. Every fixture is currently local:
+  `CommandFixtures.cs` holds `RecordingSink`, `FakeServerControl`, and the world builders;
+  `ScriptedRandom`, `TempDatabase`, `TempDirectory`, `ReplFixtures`, and `RotMudServerFactory` sit
+  beside the tests that first needed them. Files: new
+  `tests/RotMud.TestKit/RotMud.TestKit.csproj`, `Builders/TestWorldBuilder.cs`,
+  `Builders/TestCharacterBuilder.cs`, `Builders/TestAreaBuilder.cs`, `Fakes/RecordingSink.cs`,
+  `Fakes/FakeServerControl.cs`, `Fakes/FakeBanControl.cs`, `Fakes/ScriptedRandom.cs`,
+  `Fakes/FakeClientSocket.cs`, `Fakes/FaultingDatabase.cs`, `Fakes/CapturingLogger.cs`,
+  `Infrastructure/TempDatabase.cs`, `Infrastructure/TempDirectory.cs`,
+  `Infrastructure/ProbeServerFactory.cs`. Namespace: `RotMud.TestKit`. Verify: the kit builds with
+  no reference to any test project; `CommandFixtures.Run` is a thin facade over the builders and
+  the existing command tests are unchanged. Depends: 12.2, 12.8, 12.11.
+
+- [ ] **12.16** Add the fixture corpus. Every boot and persistence test either loads the 62-file
+  shipped corpus or builds a world by hand. Neither gives a small stable fixture for golden files.
+  Files: `tests/fixtures/area/area.lst`, `tests/fixtures/area/test.are`,
+  `tests/fixtures/area/help.are`, `tests/fixtures/licensing.are`,
+  `tests/fixtures/migrations/0001_initial_schema/{up,down}.sql`,
+  `tests/fixtures/boards/notes.txt`. Namespace: n/a. Verify: the fixture corpus boots in under one
+  second and yields known counts for rooms, mobiles, objects, resets, shops, and specials.
+  Depends: 12.13.
+
+- [ ] **12.17** Split the suite into five projects. The classifications need different fixtures,
+  runner settings, and budgets, and a single project makes every run pay the slowest fixture. Move
+  the 204 classes into `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`,
+  `tests/RotMud.Tests.E2E`, `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance`,
+  then delete `tests/RotMud.Tests`. A committed classification manifest drives the move so each
+  batch lands with the same test count. Files: `tests/RotMud.Tests.*/*.csproj`, `RotMud.slnx`,
+  `Directory.Build.props`, `tests/classification.json`. Namespace: the five
+  `RotMud.Tests.<Suite>` namespaces. Verify: each project builds and runs; the sum of executed
+  tests is 4201 until Wave E adds cases; no test project references another test project.
+  Depends: 12.1 through 12.16.
+
+- [ ] **12.18** Add per-project runner configuration. Files:
+  `tests/RotMud.Tests.Unit/xunit.runner.json`, and the same file in the other four projects;
+  `tests/RotMud.Tests.Integration/Collections.cs`, `tests/RotMud.Tests.E2E/Collections.cs`;
+  `Directory.Build.props`. Namespace: each suite. Verify: `Suite` and `Speed` traits select the
+  intended classes; one collection owns each shared resource (SQLite, Kestrel, REPL port, and the
+  process-wide licence scan); a hung test fails at the configured timeout rather than blocking the
+  job. Depends: 12.17.
+
+- [ ] **12.19** Add local runner scripts and editor tasks. Files: `tools/test-unit.sh`,
+  `tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
+  `tools/test-perf.sh`, `tools/test-all.sh`, `.vscode/tasks.json`. Namespace: n/a. Verify: each
+  script runs its suite from a clean checkout and exits nonzero on failure; `test-all.sh` runs all
+  five in the documented order. CI is deliberately out of scope; milestone 0.9 remains optional.
+  Depends: 12.17.
+
+### Wave C: tools
+
+- [ ] **12.20** Add coverage reporting and floors. Files: `.config/dotnet-tools.json` with
+  `dotnet-reportgenerator-globaltool`, `tools/coverage.sh`, `tests/Directory.Build.props`.
+  Namespace: n/a. Verify: `tools/coverage.sh` writes Cobertura and HTML, the report lists all five
+  projects, and the script fails when a project falls below its documented floor. Depends: 12.17.
+
+- [ ] **12.21** Add mutation testing. Files: `.config/dotnet-tools.json` with `dotnet-stryker`,
+  `stryker-config.json` for `RotMud.Core` and `RotMud.Commands`, `tools/mutation.sh`,
+  `docs/development/testing.md`. Namespace: n/a. Verify: the mutation report is produced, the
+  scores are recorded as a baseline, and `tools/mutation.sh` fails below the floor. The run is
+  scheduled and never part of the fast loop. Depends: 12.17.
+
+- [ ] **12.22** Add property-based tests. Files: `tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`
+  with `FsCheck.Xunit`, new `Properties/FlagProperties.cs`, `DiceProperties.cs`,
+  `CurrencyProperties.cs`, `KeywordProperties.cs`, `AnsiProperties.cs`, `LexerProperties.cs`.
+  Namespace: `RotMud.Tests.Unit.Properties`. Verify: each property has a bounded generator, a
+  shrinking seed on failure, and a regression case for every counterexample found. Depends: 12.15,
+  12.17.
+
+- [ ] **12.23** Add fuzzing. Files: new `tests/RotMud.Fuzz/` console harness with `SharpFuzz`,
+  `tools/fuzz.sh`, `tests/RotMud.Tests.Security/Fuzz/Corpus/*`, and
+  `docs/development/testing.md`. Namespace: `RotMud.Fuzz`. Verify: `AreaLoader`, `AreaSpanLexer`,
+  `FlagParser`, `CommandInput`, and control-frame JSON accept arbitrary bytes without an unhandled
+  exception or unbounded allocation; every crashing input becomes a committed regression case. If
+  the libFuzzer toolchain does not support net10.0, the documented fallback is a seeded mutation
+  harness in `RotMud.Tests.Security` with the same corpus. Depends: 12.16, 12.17.
+
+- [ ] **12.24** Add performance gates. Files: `benchmarks/baselines/*.json`,
+  `tools/bench_compare.py`, `benchmarks/RotMud.Benchmarks/*` for the new benchmarks,
+  `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`. Namespace:
+  `RotMud.Benchmarks`, `RotMud.Tests.Performance`. Verify: a benchmark more than the documented
+  tolerance slower, or allocating more, than its baseline fails the perf job; the allocation
+  budgets fail on a regression in dispatch, lexing, prompt writing, or the ANSI transform.
+  Depends: 12.17.
+
+- [ ] **12.25** Add load testing. Files: new `tests/RotMud.LoadTests/RotMud.LoadTests.csproj`,
+  `Scenarios/LoginRamp.cs`, `Scenarios/IdleSessions.cs`, `Scenarios/CommandChurn.cs`,
+  `Scenarios/CombatChurn.cs`, `Scenarios/WorldScale.cs`, `Program.cs`, `tools/load.sh`.
+  Namespace: `RotMud.LoadTests`. Verify: each scenario reports throughput, p95, p99, and memory,
+  and fails above its documented ceiling; the world-scale run holds 62 areas, 1000 mobiles, and 200
+  simulated sessions without an allocation cliff. Depends: 12.17.
+
+- [ ] **12.26** Add browser end-to-end tests. Files: `tests/RotMud.Tests.E2E`
+  `Microsoft.Playwright` and `Microsoft.Playwright.Xunit` references,
+  `Browser/TerminalJourneyTests.cs`, `Browser/BrowserFixture.cs`, `tools/playwright-install.sh`.
+  Namespace: `RotMud.Tests.E2E.Browser`. Verify: page load, connect, masked login, prompt on the
+  active line, ANSI colour, pager advance and quit, resize, reconnect, and a mobile viewport all
+  pass against the real server. Depends: 12.17.
+
+- [ ] **12.27** Add security and hygiene gates. Files: `tools/security-check.sh` running
+  `dotnet list package --vulnerable --include-transitive`, `dotnet format --verify-no-changes`,
+  and `dotnet test --blame-hang --blame-hang-timeout 5m`; optional local `gitleaks` invocation.
+  Namespace: n/a. Verify: the script exits nonzero on a vulnerable package, a format change, or a
+  hung test. Depends: 12.17.
+
+- [ ] **12.28** Write the smoke script. Files: `tools/smoke.sh`. Namespace: n/a. Verify: it boots
+  the real server on an ephemeral port with a temporary database, polls `/healthz`, logs in over
+  WebSocket, runs `look`, `say`, and `score`, asserts the prompt has no trailing newline, sends
+  SIGTERM, and asserts a clean exit. It leaves no database, log, or port behind. Depends: 12.1.
+
+- [ ] **12.29** Document the diagnostic tools. Files: `docs/development/testing.md`. Namespace:
+  n/a. Verify: the page gives one worked `dotnet-counters` and one `dotnet-trace` session for a
+  failed load or performance gate, with the counters and the expected shape. Depends: nothing.
+
+### Wave D: existing tests to change or remove
+
+- [ ] **12.30** Deduplicate fixtures. Delete the local `RecordingSink`, `FakeServerControl`,
+  `ScriptedRandom`, `TempDatabase`, `TempDirectory`, `ReplFixtures`, and probe factory copies and
+  use `RotMud.TestKit`. Files: `tests/RotMud.Tests.Unit` and `tests/RotMud.Tests.Integration` (the
+  moved copies), `tests/RotMud.TestKit/*`. Namespace: each suite. Verify: no test file defines a
+  fixture type that the kit already owns; the suite count is unchanged. Depends: 12.15.
+
+- [ ] **12.31** Replace the remaining sleeps and polls. Seven sites wait on a loop: `LoginFlowTests`
+  lines 250 and 420, `LoginPersistenceTests` line 235, `ReplFixtures` line 117, `ReplLoginTests`
+  lines 351 and 390, and `SessionEndPersistenceTests` line 109. Files: those four classes plus the
+  moved `ReplFixtures`. Namespace: each suite. Verify: no `Task.Delay` or `Thread.Sleep` remains in
+  a test that waits for an outcome; each replacement signals through a `TaskCompletionSource` or the
+  fake clock, and the tests pass 100 consecutive runs. Depends: 12.12, 12.15.
+
+- [ ] **12.32** Reclassify probe tests. `WebSocketTransportTests` keeps the real-Kestrel journeys in
+  E2E and moves frame-level cases to Integration over `FakeClientSocket`. `StaticSiteTests` moves to
+  Integration and keeps only what Playwright does not duplicate. `AreaLoaderFullCorpusTests` moves
+  to Integration and is tagged slow. Files: the three classes and their new project homes.
+  Namespace: each suite. Verify: the Unit project touches no socket and no file; every probe has
+  exactly one home. Depends: 12.17.
+
+- [ ] **12.33** Split only the mixed-classification test classes. `ObjectCommandTests`,
+  `PlayerUtilityCommandTests`, `StaffWorldCommandTests`, `RoomEditorTests`, `ObjectEditorTests`, and
+  `LoginPersistenceTests` each mix pure command cases with probe or database cases. Move the probe
+  and database cases out. Files: those classes. Namespace: each suite. Verify: each resulting class
+  belongs to one suite and one fixture kind; no class is split for line count alone. Depends:
+  12.17.
+
+- [ ] **12.34** Retire assertions that pin the replaced seams. The `MOBtrigger` thread-static cases
+  in `MobProgTriggerTests` and `MobStatementTests` and any case that depends on `Random.Shared`
+  become world-scoped and generator-explicit cases. Files: the two classes and
+  `CommandFixtures.Run`. Namespace: each suite. Verify: the replacement cases fail if the old
+  process-wide behaviour returns. Depends: 12.2, 12.4.
+
+- [x] **12.35** Move setup hashing to the cheap profile. `LoginFlowTests`, `LoginPersistenceTests`,
+  `LoginTakeoverTests`, `PersistentAuthenticatorTests`, `MigrationRunnerTests`, and
+  `ReadOnlyCorpusTests` construct the real hasher only to seed a password. `PasswordHasherTests`
+  keeps the production floor. Files: those six classes. Namespace: each suite. Verify: the floor
+  test still uses the default options; the six classes use the cheap profile; the security suite
+  still proves the production configuration. Done: the six classes and the probe factory use the
+  cheap profile, while `Argon2OptionsTests` keeps the floor. Depends: 12.10.
+
+- [ ] **12.36** Refresh the inventory-style tests. `FileSystemWriteAuditTests` allowlist and scan
+  roots, `DocumentationTests` index and theory data, and `TestLayoutTests` must describe the new
+  layout. Files: those three classes. Namespace: each suite. Verify: a new source writer, a new
+  documentation page, or a new test project fails until the inventory is updated on purpose.
+  Depends: 12.17.
+
+- [ ] **12.37** Remove dead test support. Verify whether `RetiredSchemaScript` is still needed after
+  the migration fixture, fold it into the fixture if so, and remove helpers reachable only from a
+  moved class. Files: `tests/RotMud.Tests.Security/Migrations/RetiredSchemaScript.cs` and any
+  orphan. Namespace: each suite. Verify: the compiler finds no unused test helper and the migration
+  suite is unchanged. Depends: 12.17.
+
+### Wave E: new tests by classification
+
+- [ ] **12.38** Unit suite. Files: `tests/RotMud.Tests.Unit/CompositionTests.cs`,
+  `ConfigurationTests.cs`, `ContentPathTests.cs`, `Routing/StageOrderTests.cs`,
+  `Loop/FakeTimerTests.cs`, `World/RegistryTests.cs`, `World/IndexTests.cs`,
+  `World/StateTests.cs`, `World/ActionQueueTests.cs`, `PromptByteTests.cs`, plus the properties in
+  12.22. Namespace: `RotMud.Tests.Unit`. Verify: composition and DI validation, every path
+  resolution, the stage order and OLC bypass, a fake-timer violence and tick period, each world
+  collaborator, and exact prompt bytes. Depends: 12.17, 12.22.
+
+- [ ] **12.39** Integration suite. Files: `tests/RotMud.Tests.Integration/Boot/FixtureCorpusTests.cs`,
+  `Boot/ShippedCorpusTests.cs`, `Persistence/MigrationTests.cs`, `Persistence/FaultTests.cs`,
+  `Persistence/RepositoryRoundTripTests.cs`, `Persistence/WorkerDrainTests.cs`,
+  `Protocol/SessionConnectionLoopTests.cs`, `Protocol/CloseHandshakeTests.cs`,
+  `Olc/RoundTripTests.cs`, `Hosting/HealthEndpointTests.cs`, `Site/StaticSiteTests.cs`.
+  Namespace: `RotMud.Tests.Integration`. Verify: fixture and shipped boot, migrations up and down,
+  fault injection, repository and worker round trips, frame-level protocol over a fake socket, OLC
+  round trip, and the health payload. Depends: 12.11, 12.16, 12.17.
+
+- [ ] **12.40** QA and E2E suite. Files: the Playwright classes from 12.26,
+  `tests/RotMud.Tests.E2E/Journeys/CharacterCreationTests.cs`, `PlayAndSaveTests.cs`,
+  `ReplJourneyTests.cs`, and `docs/development/qa-checklist.md`. Namespace:
+  `RotMud.Tests.E2E`. Verify: the browser journeys pass, the creation journey walks every state and
+  survives a relog, the REPL journey uses an ephemeral port, and the manual checklist names what
+  automation cannot judge. Depends: 12.17, 12.26.
+
+- [ ] **12.41** Performance and load suite. Files: the new benchmarks from 12.24,
+  `tests/RotMud.Tests.Performance/WorldScaleTests.cs`, and the scenarios from 12.25. Namespace:
+  `RotMud.Tests.Performance`, `RotMud.LoadTests`. Verify: every measured hot path has a baseline
+  and an allocation budget, and every load scenario has a documented ceiling it enforces. Depends:
+  12.17, 12.24, 12.25.
+
+- [ ] **12.42** Regression suite. Files: `tests/golden/characters/*.json`,
+  `tests/golden/areas/*.are`, `tests/golden/prompts/*.txt`, `tests/golden/ansi/*.txt`,
+  `tests/golden/commands/command-table.txt`, `tests/golden/help/index.txt`,
+  `tests/RotMud.Tests.Unit/Golden/RegressionGoldenTests.cs`, and
+  `tests/RotMud.Tests.Unit/Golden/LedgerMapTests.cs`.
+  Namespace: `RotMud.Tests.Unit.Golden`. Verify: a deliberate formatting change fails the golden
+  case with a readable diff; every Phase 11 entry names its regression case, and a missing mapping
+  fails. Depends: 12.16, 12.17.
+
+- [ ] **12.43** Smoke suite. Files: the `Suite=Smoke` subset in `tests/RotMud.Tests.E2E` and the
+  release variant in `tools/smoke.sh`. Namespace: `RotMud.Tests.E2E.Smoke`. Verify: the subset runs
+  in under 60 seconds, and the release variant also applies the shipped migrations to a copy of a
+  database. Depends: 12.28.
+
+- [ ] **12.44** Security suite. Files: `tests/RotMud.Tests.Security/Password/PolicyTests.cs`,
+  `Password/PhcParsingTests.cs`, `Authorization/StaffMatrixTests.cs`,
+  `Transport/OriginPolicyTests.cs`, `Transport/LimitsTests.cs`,
+  `Input/InjectionTests.cs`, `Input/PathTraversalTests.cs`, `Logging/SecretLeakTests.cs`,
+  `SupplyChain/PackageAuditTests.cs`, and the fuzz corpus from 12.23. Namespace:
+  `RotMud.Tests.Security`. Verify: the policy floor and the cheap-profile refusal, the PHC ceilings,
+  every staff command at four rank bands, the origin table, payload limits, injection and traversal
+  attempts, no secret in logs, the vulnerable-package gate, and every fuzz regression.
+  Depends: 12.9, 12.10, 12.17, 12.23.
+
+- [ ] **12.45** Update the testing documentation and notices. Files:
+  `docs/development/testing.md` (the five projects, eight classifications, tools, and commands),
+  `docs/development/test-inventory.md` (the catalogue rehomed by classification),
+  `docs/development/qa-checklist.md`, `docs/README.md` (a "Verify a change" reading path),
+  `README.md` (the per-classification commands and the smoke script), `.github/instructions/tests.instructions.md`,
+  `THIRD-PARTY-NOTICES.md` (every new test-only package and tool licence), `.gitignore` (coverage,
+  Stryker, Playwright, and load artifacts), and `CHANGELOG.md`. Namespace: n/a. Verify:
+  `DocumentationTests` passes, every new tool appears in the notices, and every command in the
+  README runs. Depends: 12.38 through 12.44.
+
+- [ ] **12.46** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
+  RotMud.slnx` clean; `tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`,
+  `test-security.sh`, and `test-perf.sh` green; `tools/smoke.sh` green against a real boot;
+  `tools/coverage.sh` meets every floor; `tools/mutation.sh` meets the Core and Commands floor; the
+  benchmark comparer reports no regression beyond tolerance; `ROADMAP.md` and `CHANGELOG.md` are
+  current. Depends: 12.45.
+
+Phase 12 verification: the ten checks in 12.46 are the phase gate. A milestone is not closed until
+its own `Verify` line passes and the full suite plus the benchmark smoke still pass.
+
 ## Cross-Phase Dependencies
 
+- Phase 12 depends on every shipped phase, because it reshapes seams in Core, IO, Commands,
+  Scripting, and Server and moves the suite that covers them. Inside the phase, Wave B depends on
+  Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory
+  it uses. Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
 - Phase 11 has no dependencies. It records defects in work that already shipped.
 - Phase 1 depends on Phase 0.
 - Phase 2 depends on Phase 1 (records, flags, dice) for domain types.
