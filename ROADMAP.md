@@ -36,11 +36,11 @@ Projects and dependencies:
 - `src/RotMud.Commands` -> Core: command table, interpreter, keyword resolution, verb handlers.
 - `src/RotMud.Scripting` -> Core, IO: MobProg transpiler/compiler, REPL host (Roslyn 5.9.0 already wired).
 - `src/RotMud.Server` -> Core, IO, Scripting, Commands (Web SDK): Kestrel/WebSocket, game loop, persistence, security, REPL listener, wwwroot.
-- `tests/RotMud.Tests` -> Core, IO, Commands, Scripting, Server. Phase 12 splits it into five
-  projects: `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`,
-  `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance`, all sharing
-  `tests/RotMud.TestKit`. A test project references the kit and the production projects it needs,
-  never another test project.
+- `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`,
+  `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance` -> Core, IO, Commands,
+  Scripting, Server, and `tests/RotMud.TestKit`. The five suites split the old single project by
+  verification classification, and `tests/classification.json` records every file's project. A test
+  project references the kit and the production projects it needs, never another test project.
 - `tests/RotMud.TestKit` -> Core, Commands, IO, Scripting, Server: builders, fakes, and temporary
   resources. It is a library, not a test project, so it carries no runner or test SDK.
 - `tests/RotMud.LoadTests` -> Server, TestKit: NBomber scenarios and the load harness.
@@ -60,8 +60,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.1. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | One project holds 204 classes and 4201 tests. Phase 12 splits it into five suites plus `RotMud.TestKit` |
+| Open milestones | Phase 12 is open at 12.18. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4289 tests. Unit 3808, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -69,7 +69,7 @@ Three commands check that rather than trust it:
 ```bash
 grep -cE '^\s+new\("' src/RotMud.Commands/Interp/CommandTable.cs   # 308 entries
 grep -c 'null)' src/RotMud.Commands/Interp/CommandTable.cs         # 0 unbound handlers
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --filter "FullyQualifiedName~CommandTableOrderingTests"
+dotnet test RotMud.slnx --filter "FullyQualifiedName~CommandTableOrderingTests"
 ```
 
 `CommandTableOrderingTests` pins the 306 source names in order, then the two port rows after them,
@@ -1635,8 +1635,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 and 12.16 are closed, and 12.35
-is also closed. The suite is at 4288. Wave B continues with 12.17, the five-project split.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.17 are closed, and
+12.35 is also closed. The suite is at 4289 across five projects. Wave B continues with 12.18, the
+per-project runner configuration.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1870,7 +1871,7 @@ the answer to "what do we modify in `src/` for this to be testable".
   cases in `FixtureCorpusTests` cover the boot budget and counts, the licence help entries, and the
   migration pair. Suite at 4288.
 
-- [ ] **12.17** Split the suite into five projects. The classifications need different fixtures,
+- [x] **12.17** Split the suite into five projects. The classifications need different fixtures,
   runner settings, and budgets, and a single project makes every run pay the slowest fixture. Move
   the 204 classes into `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`,
   `tests/RotMud.Tests.E2E`, `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance`,
@@ -1879,7 +1880,15 @@ the answer to "what do we modify in `src/` for this to be testable".
   `Directory.Build.props`, `tests/classification.json`. Namespace: the five
   `RotMud.Tests.<Suite>` namespaces. Verify: each project builds and runs; the sum of executed
   tests is 4201 until Wave E adds cases; no test project references another test project.
-  Depends: 12.1 through 12.16.
+  Depends: 12.1 through 12.16. Done: the 218 files of the old project are classified (Unit 173,
+  Integration 27, E2E 5, Security 12, and the `CommandFixtures` facade in the kit), each project
+  has its own `.csproj`, all five are in `RotMud.slnx`, and `Directory.Build.props` treats the
+  `RotMud.Tests.*` prefix as test code. `RotMud.IO` grants internals to all five assemblies.
+  `tests/classification.json` is the manifest, and `TestLayoutTests` gained an eighth rule that
+  fails when a file and the manifest disagree. `tests/RotMud.Tests` is deleted. The suite ran 4288
+  before the split and 4289 after (the new layout rule); Unit 3808 in 7 s, Integration 265 in 3 s,
+  E2E 49 in 12 s, and Security 167 in 50 s. Performance builds and runs empty until 12.24. No test
+  project references another.
 
 - [ ] **12.18** Add per-project runner configuration. Files:
   `tests/RotMud.Tests.Unit/xunit.runner.json`, and the same file in the other four projects;

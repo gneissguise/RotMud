@@ -24,12 +24,12 @@
 		},
 		{
 			"label": "rotmud: test",
-			"detail": "Run the xUnit suite (builds the test project and its references).",
+			"detail": "Run all five xUnit suites (builds the test projects and their references).",
 			"type": "shell",
 			"command": "dotnet",
 			"args": [
 				"test",
-				"tests/RotMud.Tests/RotMud.Tests.csproj",
+				"RotMud.slnx",
 				"--nologo"
 			],
 			"options": {
@@ -45,12 +45,12 @@
 		},
 		{
 			"label": "rotmud: verify",
-			"detail": "Build the solution, then run the xUnit suite against that build.",
+			"detail": "Build the solution, then run all five xUnit suites against that build.",
 			"type": "shell",
 			"command": "dotnet",
 			"args": [
 				"test",
-				"tests/RotMud.Tests/RotMud.Tests.csproj",
+				"RotMud.slnx",
 				"--no-build",
 				"--nologo"
 			],

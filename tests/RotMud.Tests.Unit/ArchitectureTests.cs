@@ -1,0 +1,260 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace RotMud.Tests.Unit;
+
+/// <summary>
+/// The boundaries the test architecture depends on, checked against the source rather than trusted.
+/// </summary>
+/// <remarks>
+/// These are source scans in the style of <see cref="FileSystemWriteAuditTests"/>: a rule that lives
+/// only in a document is a rule that drifts. Comment lines are skipped, so prose about an API does
+/// not trip the scan.
+/// </remarks>
+public class ArchitectureTests
+{
+    private static readonly string Root = FindRepositoryRoot();
+
+    private static readonly Regex SharedRandom = new(@"\bRandom\.Shared\b", RegexOptions.CultureInvariant);
+
+    private static readonly Regex LocalWallClock = new(
+        @"\bDateTime(Offset)?\.Now\b",
+        RegexOptions.CultureInvariant);
+
+    [Fact]
+    public void SharedRandomAppearsOnlyInGameplayRandom()
+    {
+        const string Allowed = "src/RotMud.Core/Dice/GameplayRandom.cs";
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => SharedRandom.IsMatch(entry.Line))
+                .Select(entry => entry.Path)
+                .Where(path => !string.Equals(path, Allowed, StringComparison.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"Random.Shared belongs to {Allowed} only. Found it in: {string.Join(", ", hits)}.");
+    }
+
+    [Fact]
+    public void LocalWallClockIsNeverRead()
+    {
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => LocalWallClock.IsMatch(entry.Line))
+                .Select(entry => entry.Path)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"Read UTC through an injected TimeProvider instead. Local clock found in: {string.Join(", ", hits)}.");
+    }
+
+    [Fact]
+    public void ConsoleIsConfinedToTheHostAndTheLastResortLog()
+    {
+        string[] allowed =
+        [
+            "src/RotMud.Server/Logging/FileLogWriter.cs",
+            "src/RotMud.Server/Program.cs",
+        ];
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => entry.Line.Contains("Console.", StringComparison.Ordinal))
+                .Select(entry => entry.Path)
+                .Where(path => !allowed.Contains(path, StringComparer.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"Console is host wiring, not engine output. Found it in: {string.Join(", ", hits)}.");
+    }
+
+
+    [Fact]
+    public void CoreAndIoHotPathsContainNoLinkingApis()
+    {
+        Regex linking = new(
+            @"\.(Where|Select|SelectMany|ToList|ToArray|Any|FirstOrDefault|Split|Substring|Replace)\s*\(|\bRegex\.",
+            RegexOptions.CultureInvariant);
+
+        string[] hotRoots = ["src/RotMud.Core", "src/RotMud.IO"];
+
+        // The in-memory source is a test seam, not a parse path: it normalizes a path with
+        // Replace so a Windows-built and a Linux-built key match, and nothing calls it on a pulse.
+        string[] exempt = ["src/RotMud.IO/Area/IAreaFileSource.cs"];
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => hotRoots.Any(root => entry.Path.StartsWith(root + "/", StringComparison.Ordinal)))
+                .Where(entry => !exempt.Contains(entry.Path, StringComparer.Ordinal))
+                .Where(entry => linking.IsMatch(entry.Line))
+                .Select(entry => entry.Path)
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"Core and IO run on the hot path. Use spans instead of LINQ, Split, Substring, Replace, or Regex: {string.Join(", ", hits)}.");
+    }
+
+    [Fact]
+    public void ProjectReferencesFormNoCycle()
+    {
+        Dictionary<string, string[]> graph = ReadProjectReferences();
+        HashSet<string> visited = new(StringComparer.Ordinal);
+        HashSet<string> visiting = new(StringComparer.Ordinal);
+
+        foreach (string project in graph.Keys)
+        {
+            Visit(project, graph, visited, visiting);
+        }
+
+        static void Visit(
+            string project,
+            Dictionary<string, string[]> graph,
+            HashSet<string> visited,
+            HashSet<string> visiting)
+        {
+            if (visited.Contains(project))
+            {
+                return;
+            }
+
+            Assert.True(visiting.Add(project), $"Project reference cycle through {project}.");
+
+            if (graph.TryGetValue(project, out string[]? references))
+            {
+                foreach (string reference in references)
+                {
+                    Visit(reference, graph, visited, visiting);
+                }
+            }
+
+            visiting.Remove(project);
+            visited.Add(project);
+        }
+    }
+
+    [Fact]
+    public void InternalsVisibleToNamesOnlyTestAssemblies()
+    {
+        Regex declaration = new(@"InternalsVisibleTo\s*\(?\s*(?:Include\s*=\s*)?""([^""]+)""", RegexOptions.CultureInvariant);
+        string[] allowed = ["RotMud.Benchmarks", "RotMud.Fuzz", "RotMud.LoadTests"];
+
+        List<string> offenders = [];
+
+        foreach (string file in Directory.GetFiles(Path.Combine(Root, "src"), "*", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
+
+            if ((!relative.EndsWith(".cs", StringComparison.Ordinal)
+                    && !relative.EndsWith(".csproj", StringComparison.Ordinal))
+                || relative.Contains("/obj/", StringComparison.Ordinal)
+                || relative.Contains("/bin/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (Match match in declaration.Matches(File.ReadAllText(file)))
+            {
+                string name = match.Groups[1].Value;
+
+                if (!name.StartsWith("RotMud.Tests", StringComparison.Ordinal)
+                    && !allowed.Contains(name, StringComparer.Ordinal))
+                {
+                    offenders.Add($"{relative}: {name}");
+                }
+            }
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            $"Internals belong to the test assemblies only. Found: {string.Join(", ", offenders)}.");
+    }
+
+    private static Dictionary<string, string[]> ReadProjectReferences()
+    {
+        Dictionary<string, string[]> graph = new(StringComparer.Ordinal);
+        XNamespace msbuild = "http://schemas.microsoft.com/developer/msbuild/2003";
+
+        foreach (string file in Directory.GetFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories))
+        {
+            XDocument document = XDocument.Load(file);
+            string project = Path.GetFileNameWithoutExtension(file);
+
+            string[] references =
+            [
+                .. document.Descendants(msbuild + "ProjectReference")
+                    .Select(element => (string?)element.Attribute("Include"))
+                    .Where(include => !string.IsNullOrEmpty(include))
+                    .Select(include => Path.GetFileNameWithoutExtension(include!.Replace('\\', '/')))
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal),
+            ];
+
+            graph[project] = references;
+        }
+
+        return graph;
+    }
+
+    private static IEnumerable<(string Path, string Line)> ScanSource()
+    {
+        string source = Path.Combine(Root, "src");
+
+        foreach (string file in Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
+
+            if (relative.Contains("/obj/", StringComparison.Ordinal)
+                || relative.Contains("/bin/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (string line in File.ReadLines(file))
+            {
+                ReadOnlySpan<char> trimmed = line.AsSpan().TrimStart();
+
+                if (trimmed.StartsWith("//") || trimmed.StartsWith("/*") || trimmed.StartsWith("*"))
+                {
+                    continue;
+                }
+
+                yield return (relative, line);
+            }
+        }
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        DirectoryInfo? current = new(AppContext.BaseDirectory);
+
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "RotMud.slnx")))
+            {
+                return current.FullName;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not find RotMud.slnx above the test output.");
+    }
+}

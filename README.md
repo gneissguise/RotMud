@@ -53,7 +53,7 @@ dotnet build
 Run the tests:
 
 ```
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+dotnet test RotMud.slnx
 ```
 
 Phase 12 splits that suite into projects per verification classification (unit,
@@ -129,9 +129,9 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Commands`: command table and interpreter.
 - `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL.
 - `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
-- `tests/RotMud.Tests`: xUnit test suite. Phase 12 splits it into
-  `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and `.Performance`,
-  all sharing `RotMud.TestKit`.
+- `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance`:
+  the five xUnit suites, split by verification classification. `tests/classification.json`
+  records which project owns each file.
 - `tests/RotMud.TestKit`: shared builders, fakes, temporary resources, and the
   `FixtureCorpus` helper that resolves `tests/fixtures`.
 - `tests/fixtures`: the checked-in fixture corpus: a small area, miniature

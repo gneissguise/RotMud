@@ -47,7 +47,7 @@ The world has a single-threaded authority. Only the pulse step mutates
 ## 3. Testing requirement
 
 Every new parser, formula, dice notation, flag mapping, or protocol codec
-requires an xUnit test in `tests/RotMud.Tests`.
+requires an xUnit test in the project `tests/classification.json` names.
 
 - Do not merge behavior without a test that fails before the change and passes
   after it.
@@ -60,7 +60,7 @@ requires an xUnit test in `tests/RotMud.Tests`.
 - Run the suite before opening a pull request:
 
 ```
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+dotnet test RotMud.slnx
 ```
 
 ## 4. Domain invariants (do not regress)
@@ -118,7 +118,7 @@ docs: add contribution guidelines
 ## 6. Pull request checklist
 
 - [ ] `dotnet build` succeeds.
-- [ ] `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` passes.
+- [ ] `dotnet test RotMud.slnx` passes.
 - [ ] New logic has tests.
 - [ ] No allocation in hot paths (or documented and measured).
 - [ ] No mutation of `MudWorld` outside the pulse step.

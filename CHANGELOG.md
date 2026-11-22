@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The test suite is five projects now: `RotMud.Tests.Unit`, `.Integration`, `.E2E`,
+  `.Security`, and `.Performance`, each with its own project file and namespaces under
+  `RotMud.Tests.<Suite>`. `tests/classification.json` records which project owns every file,
+  `TestLayoutTests` fails when a file and the manifest disagree, and no test project references
+  another. The Performance project stays empty until milestone 12.24 adds the allocation budgets.
 - The checked-in fixture corpus lives in `tests/fixtures` now: a two-room area with a mobile pair,
   three objects, resets, a shop, a special, and a help file, the three licence help entries in
   miniature, a legacy note board file, and a one-table migration pair. `FixtureCorpus` in
@@ -1382,7 +1387,7 @@ notice, or tagged by anyone below their level.
 - The suite's shared fixtures live in `tests/RotMud.TestKit` now: the world, area, character, and
   command builders, the recording sink and the server, ban, socket, clock, random, and database
   fakes, and the temporary database, directory, probe host, and REPL fixtures. `CommandFixtures`
-  stays as a facade so the existing command tests are unchanged.
+  is a facade in the kit, so the existing command tests are unchanged.
 - The test tree has layout rules now: no test attributes outside `tests/`, a test namespace on
   every file, one uniquely named `*Tests` class per file with tests, no test-to-test project
   references, every test project listed in `RotMud.slnx`, and every test project non-packable
@@ -5773,3 +5778,20 @@ documented as exit edits that never reach `RoomData.Resets`, which is why the st
 fixture catalog does not carry one. Verify: `FixtureCorpusTests` boots the corpus under one second
 with the known counts, empty diagnostics, and one imported note; finds all three licence help
 entries below player level; and applies and reverts the fixture migration. Full suite green at 4288.
+
+2026-11-22: [Implemented] - Closed milestone 12.17 by splitting `tests/RotMud.Tests` into five
+classified projects and deleting the old one. `tests/classification.json` maps all 218 files: Unit
+173, Integration 27, E2E 5, Security 12, and `CommandFixtures`, which moved into `RotMud.TestKit`
+and became public so every project can use it. The rule is by fixture and runtime rather than by
+name: Unit needs no database, host, or network; Integration reads a real file, SQLite, or an
+assembled boot; E2E drives the in-memory Kestrel host, the static site, and the loopback REPL
+listener; Security owns authentication, authorization, transport input limits, bans, and origin
+policy; Performance waits for 12.24. Each project has its own `.csproj` with the shared kit and the
+production references, every project is in `RotMud.slnx`, and `Directory.Build.props` now exempts
+the `RotMud.Tests.*` prefix from warnings-as-errors instead of one project name. `RotMud.IO` grants
+internals to all five assemblies, because `AreaLookups` and the legacy converter tests use them.
+`TestLayoutTests` gained its eighth rule, which reads the manifest and fails when a file is missing
+from its project or sits in a project the manifest does not name. Verify: the suite ran 4288 before
+the split and 4289 after (the new rule); Unit 3808 in 7 s, Integration 265 in 3 s, E2E 49 in 12 s,
+Security 167 in 50 s, and Performance builds and runs with no tests yet. `dotnet test RotMud.slnx`
+runs all five, and no test project references another.

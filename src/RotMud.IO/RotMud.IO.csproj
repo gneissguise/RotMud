@@ -5,7 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="RotMud.Tests" />
+    <InternalsVisibleTo Include="RotMud.Tests.Unit" />
+    <InternalsVisibleTo Include="RotMud.Tests.Integration" />
+    <InternalsVisibleTo Include="RotMud.Tests.E2E" />
+    <InternalsVisibleTo Include="RotMud.Tests.Security" />
+    <InternalsVisibleTo Include="RotMud.Tests.Performance" />
   </ItemGroup>
 
   <PropertyGroup>

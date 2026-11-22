@@ -1,5 +1,5 @@
 ---
-description: "Use when adding or editing tests in RotMud.Tests: xUnit coverage, deterministic assertions, and security randomness rules."
+description: "Use when adding or editing tests in the five RotMud test projects: xUnit coverage, deterministic assertions, classification, and security randomness rules."
 name: "RotMud Test Rules"
 applyTo: "tests/**"
 ---
@@ -12,5 +12,6 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Tests must be deterministic. For gameplay randomness, assert invariants or seed the generator; never assert on unseeded rolls.
 - Never use `System.Random` for security material. Use `RandomNumberGenerator`.
 - Prefer focused unit tests. Add integration probes only for WebSocket, REPL, and full area corpus loading.
-- Run `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj`.
+- Put each file in the project `tests/classification.json` names, and add it to the manifest in the same change. `TestLayoutTests` fails when the two disagree.
+- Run `dotnet test RotMud.slnx`, or one classification with `dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`.
 - Test names describe behavior, not implementation.

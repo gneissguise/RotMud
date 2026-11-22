@@ -9,18 +9,20 @@ class owns an area. The rules and the commands live in
 Search this page for a class name, or run one class on its own:
 
 ```bash
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj \
+dotnet test RotMud.slnx \
   --filter "FullyQualifiedName~ObjectCommandTests"
 ```
 
 A class named in two places is deliberate: it gained cases when a later surface
 landed, and the row for that surface says which cases it added.
 
-Phase 12 rehomes this catalogue by verification classification. `ROADMAP.md`
-Phase 12 records the target projects (`RotMud.Tests.Unit`, `.Integration`,
-`.E2E`, `.Security`, `.Performance`) and the fixture kit. Until that split
-lands, every class named here still lives in `tests/RotMud.Tests`, and the
-filter command above is the way to run one.
+Phase 12 rehomes this catalogue by verification classification. The five
+projects exist: `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and
+`.Performance`, with the shared kit in `RotMud.TestKit`. Every file's project is
+recorded in `tests/classification.json`, and `TestLayoutTests` fails when a file
+and the manifest disagree, so run one class with the filter command above rather
+than guessing the project. The Performance project stays empty until milestone
+12.24 adds the allocation budgets.
 
 ## Commands, help, and licensing
 

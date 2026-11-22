@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="RotMud.TestKit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RotMud.TestKit\RotMud.TestKit.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.Commands\RotMud.Commands.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.Core\RotMud.Core.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.IO\RotMud.IO.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.Scripting\RotMud.Scripting.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.Server\RotMud.Server.csproj" />
+  </ItemGroup>
+
+</Project>

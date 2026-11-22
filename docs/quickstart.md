@@ -9,7 +9,7 @@ Five minutes from a clone to a fight, a shop, and a live C# session.
 
 ```bash
 dotnet build RotMud.slnx
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+dotnet test RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 

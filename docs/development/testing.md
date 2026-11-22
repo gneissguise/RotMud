@@ -2,9 +2,8 @@
 
 **Status:** Reference. The suite covers ingestion, the engine, commands,
 persistence, transport, and the static site, and it is deterministic and
-wall-clock free. Checked against the port on 2026-11-04. The Phase 12 target
-layout and tooling are described in section 9, which is a plan rather than a
-description of the current tree.
+wall-clock free. The five verification projects exist as of milestone 12.17;
+the remaining Phase 12 tooling is described in section 9 and is still a plan.
 
 ## 1. Projects and packages
 
@@ -15,15 +14,16 @@ description of the current tree.
 | Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
 | Coverage | `coverlet.collector` 6.0.4 |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
-| Test project | `tests/RotMud.Tests` |
+| Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
+| Classification | `tests/classification.json`, enforced by `TestLayoutTests` |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
 ## 2. Running tests
 
 ```bash
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+dotnet test RotMud.slnx
 ```
 
 Filter by class or name:
@@ -33,11 +33,21 @@ dotnet test --filter "FullyQualifiedName~AreaLoaderTests"
 dotnet test --filter "FullyQualifiedName~FlagParserTests"
 ```
 
+Run one classification by naming its project:
+
+```bash
+dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj
+dotnet test tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj
+dotnet test tests/RotMud.Tests.E2E/RotMud.Tests.E2E.csproj
+dotnet test tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj
+dotnet test tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj
+```
+
 Build first, then test without rebuilding:
 
 ```bash
 dotnet build RotMud.slnx
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj --no-build
+dotnet test RotMud.slnx --no-build
 ```
 
 The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
@@ -104,7 +114,7 @@ Exit target resolution and the `ROOM_NO_MOB` fixup are covered by
 Run it with:
 
 ```bash
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj \
+dotnet test RotMud.slnx \
   --filter "FullyQualifiedName~AreaLoaderFullCorpusTests"
 ```
 
@@ -160,19 +170,39 @@ workflow. The workflow to add on push and pull request:
 
 1. `dotnet restore`
 2. `dotnet build RotMud.slnx -c Release`
-3. `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj -c Release`
+3. `dotnet test RotMud.slnx -c Release`
 4. Corpus test as part of the suite
 5. Publish test results and coverage
 
 Do not run benchmarks in CI. Runner variance makes them noise; run them on a
 quiet machine and commit the report artifact instead.
 
-## 9. Phase 12: test architecture (planned)
+## 9. Phase 12: test architecture
 
 `ROADMAP.md` Phase 12 reshapes the suite around eight verification
-classifications. This section records the target shape so a new test can be
-placed correctly before the projects exist. Nothing here is built yet; the
-current tree is still one project.
+classifications. Milestone 12.17 split the single test project into five, and
+`tests/classification.json` records which project every file belongs to. Place a
+new test by its fixture and runtime, not by the noun in its name:
+
+- **Unit** needs no database, no host, and no network. It builds a world in
+  memory with `RotMud.TestKit`, and it owns the parsers, the domain types, the
+  commands, the editors, the scripting host, and the source, layout,
+  documentation, and licence scans.
+- **Integration** reads or writes a real file or SQLite database, or runs an
+  assembled boot. It owns `WorldBoot`, `AreaStore`, the repositories, the
+  migrations, the full area corpus, the composition root, the connection channel
+  and game loop, and the login flow over fake sockets.
+- **E2E** drives the real pipeline: the in-memory Kestrel host, a WebSocket
+  client, the static site, and the loopback REPL listener.
+- **Security** owns authentication, authorization, password hashing, transport
+  input limits, ban enforcement, and origin policy.
+- **Performance** is empty until milestone 12.24 adds the allocation budgets and
+  the benchmark gates.
+
+`TestLayoutTests` reads the manifest and fails when a file is missing from its
+named project or sits in a project the manifest does not name, so a move is a
+deliberate edit to `tests/classification.json` rather than a `git mv` that
+nobody notices.
 
 | Classification | Owner project | What it proves | Primary tool |
 | --- | --- | --- | --- |
@@ -234,8 +264,8 @@ resets edit room exits and are never stored in `RoomData.Resets`, which is why
 the stored reset count is five rather than seven.
 
 `tests/RotMud.TestKit` holds the shared builders, fakes, and temporary resources;
-the split into five projects is still open. Wave A's production seams are in
-place, and `ArchitectureTests` plus `TestLayoutTests` guard the source
+the five projects reference it and the production projects, never one another.
+Wave A's production seams are in place, and `ArchitectureTests` plus `TestLayoutTests` guard the source
 boundaries and the test tree; the layout rules are written to hold before and
 after the split. `MudWorld` is already a 42-line
 facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and

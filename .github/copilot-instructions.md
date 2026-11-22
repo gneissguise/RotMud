@@ -109,7 +109,7 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 
 ## 10. CLI & Build Commands for Verification
 - **Build Solution:** `dotnet build`
-- **Run Unit Tests:** `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj`
+- **Run Unit Tests:** `dotnet test RotMud.slnx`
 - **Run Specific Test Filter:** `dotnet test --filter "FullyQualifiedName~AreaLoaderTests"`
 - **Run Server:** `dotnet run --project src/RotMud.Server/RotMud.Server.csproj`
 
@@ -135,7 +135,7 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 Green tests and updated docs are not the finish line: the change is finished when the commit
 message that describes it is ready. Keep that order, and do not skip a step.
 
-1. `dotnet build` is clean and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` passes.
+1. `dotnet build` is clean and `dotnet test RotMud.slnx` passes.
 2. `ROADMAP.md` and `CHANGELOG.md` are updated (section 11).
 3. A Conventional Commit message for the finished change is proposed.
 

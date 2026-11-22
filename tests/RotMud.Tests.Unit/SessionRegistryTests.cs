@@ -1,0 +1,109 @@
+using RotMud.Core.Domain;
+using RotMud.Server.Net;
+
+namespace RotMud.Tests.Unit;
+
+public class SessionRegistryTests
+{
+    private static DescriptorData CreateSession(long id) =>
+        new(id, new ConnectionChannel(), new OutboundBuffer(), "test");
+
+    [Fact]
+    public void AddThenGetReturnsTheSession()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData session = CreateSession(1);
+
+        registry.Add(session);
+
+        Assert.Equal(1, registry.Count);
+        Assert.True(registry.TryGet(session.Channel, out DescriptorData found));
+        Assert.Same(session, found);
+    }
+
+    [Fact]
+    public void UnknownChannelIsNotFound()
+    {
+        SessionRegistry registry = new();
+        using ConnectionChannel channel = new();
+
+        Assert.False(registry.TryGet(channel, out _));
+    }
+
+    [Fact]
+    public void RemoveReportsWhetherTheSessionExisted()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData session = CreateSession(1);
+        registry.Add(session);
+
+        Assert.True(registry.Remove(session.Channel, out DescriptorData? removed));
+        Assert.Same(session, removed);
+        Assert.False(registry.Remove(session.Channel, out _));
+        Assert.Equal(0, registry.Count);
+    }
+
+    [Fact]
+    public void UnbindingASnooperClearsEveryVictimsBackPointer()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData reader = CreateSession(1);
+        using DescriptorData victim = CreateSession(2);
+        Character watched = new(7, "watched");
+
+        victim.Character = watched;
+        registry.BindCharacter(victim);
+        victim.SnoopBy = reader;
+
+        registry.UnbindCharacter(reader);
+
+        // The victim holds the pointer, so leaving it would keep the departing descriptor and its
+        // character alive for the life of the process.
+        Assert.Null(victim.SnoopBy);
+    }
+
+    [Fact]
+    public void ConnectionIdsAreMonotonic()
+    {
+        SessionRegistry registry = new();
+
+        long first = registry.NextId();
+        long second = registry.NextId();
+
+        Assert.Equal(first + 1, second);
+    }
+
+    [Fact]
+    public void CloseAllRequestsEveryOpenSessionAndReportsTheCount()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData first = CreateSession(1);
+        using DescriptorData second = CreateSession(2);
+        registry.Add(first);
+        registry.Add(second);
+
+        int closing = registry.CloseAll(WebSocketCloseCode.GoingAway);
+
+        Assert.Equal(2, closing);
+        Assert.True(first.IsClosed);
+        Assert.True(second.IsClosed);
+        Assert.Equal(WebSocketCloseCode.GoingAway, first.RequestedCloseCode);
+        Assert.Equal(WebSocketCloseCode.GoingAway, second.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void CloseAllLeavesAnAlreadyClosingSessionAlone()
+    {
+        SessionRegistry registry = new();
+        using DescriptorData session = CreateSession(1);
+        registry.Add(session);
+
+        session.RequestClose(WebSocketCloseCode.Idle);
+
+        Assert.Equal(0, registry.CloseAll(WebSocketCloseCode.GoingAway));
+
+        // The first close wins, which is what tells a player dropped for idling apart from one
+        // dropped because the server is leaving.
+        Assert.Equal(WebSocketCloseCode.Idle, session.RequestedCloseCode);
+    }
+}

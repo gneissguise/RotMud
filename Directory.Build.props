@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <!-- Treat warnings as errors for production projects only. -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'RotMud.Tests' AND '$(MSBuildProjectName)' != 'RotMud.Benchmarks'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'RotMud.Benchmarks' AND !$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 

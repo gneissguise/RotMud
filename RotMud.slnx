@@ -8,7 +8,11 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RotMud.TestKit/RotMud.TestKit.csproj" />
-    <Project Path="tests/RotMud.Tests/RotMud.Tests.csproj" />
+    <Project Path="tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj" />
+    <Project Path="tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj" />
+    <Project Path="tests/RotMud.Tests.E2E/RotMud.Tests.E2E.csproj" />
+    <Project Path="tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj" />
+    <Project Path="tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/RotMud.Benchmarks/RotMud.Benchmarks.csproj" />

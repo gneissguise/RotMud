@@ -8,7 +8,7 @@ migration ledger. Checked against the port on 2026-11-04.
 
 ```bash
 dotnet build RotMud.slnx
-dotnet test tests/RotMud.Tests/RotMud.Tests.csproj
+dotnet test RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
