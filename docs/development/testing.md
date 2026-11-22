@@ -16,6 +16,7 @@ description of the current tree.
 | Coverage | `coverlet.collector` 6.0.4 |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test project | `tests/RotMud.Tests` |
+| Shared kit | `tests/RotMud.TestKit` |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
@@ -213,11 +214,13 @@ Implemented in the first pass, with the tests that pin them:
 | Pulse timer factory | `PulseTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 | `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
+| Shared builders, fakes, and temporary resources | `tests/RotMud.TestKit` |
 
-The split into five projects and `RotMud.TestKit` are still open. Wave A's
-production seams are in place, and `ArchitectureTests` plus `TestLayoutTests`
-guard the source boundaries and the test tree; the layout rules are written to
-hold before and after the split. `MudWorld` is already a 42-line
+`tests/RotMud.TestKit` holds the shared builders, fakes, and temporary resources;
+the split into five projects is still open. Wave A's production seams are in
+place, and `ArchitectureTests` plus `TestLayoutTests` guard the source
+boundaries and the test tree; the layout rules are written to hold before and
+after the split. `MudWorld` is already a 42-line
 facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
 `WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
 `Character.Affects`, `Character.Equipment`, `Character.Progression`, and

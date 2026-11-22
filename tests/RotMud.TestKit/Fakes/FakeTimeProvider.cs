@@ -1,9 +1,9 @@
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// A clock that answers whatever instant a test sets, so a stored stamp is a fact.
 /// </summary>
-internal sealed class FakeTimeProvider : TimeProvider
+public sealed class FakeTimeProvider : TimeProvider
 {
     private DateTimeOffset _now;
 

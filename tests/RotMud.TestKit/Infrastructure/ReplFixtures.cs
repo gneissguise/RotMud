@@ -4,7 +4,7 @@ using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 using RotMud.Server.Repl;
 
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// A world with characters already in play, which is what a REPL login has to find: the session
@@ -15,7 +15,7 @@ namespace RotMud.Tests;
 /// is built on the pulse loop and a session queues its submissions there too. Without it, a login
 /// that queues and awaits would wait forever.
 /// </remarks>
-internal sealed class ReplFixtures : IDisposable
+public sealed class ReplFixtures : IDisposable
 {
     /// <summary>The account name the fixture's immortal signs in with.</summary>
     public const string AccountName = "tester";
@@ -29,14 +29,14 @@ internal sealed class ReplFixtures : IDisposable
 
     public ReplFixtures()
     {
-        World = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        World = TestWorldBuilder.CreateWorld(TestAreaBuilder.CreateRoomData(3001));
         Room = World.GetRoom(3001)!;
         Immortal = Play(AccountName, Levels.Implementor);
         Mortal = Play("mortal", Levels.Hero);
 
         // In the world and holding a password, but with no connection: the login verifies the
         // credentials and still has nobody to attach.
-        Offline = CommandFixtures.CreatePlayer(World, "offline", Room, level: Levels.Implementor);
+        Offline = TestCharacterBuilder.CreatePlayer(World, "offline", Room, level: Levels.Implementor);
 
         Authenticator.Add(AccountName, Password);
         Authenticator.Add("mortal", Password);
@@ -127,7 +127,7 @@ internal sealed class ReplFixtures : IDisposable
     /// <summary>Places a character, gives it a connection, and puts both in play.</summary>
     private Character Play(string name, int level)
     {
-        Character character = CommandFixtures.CreatePlayer(World, name, Room, level);
+        Character character = TestCharacterBuilder.CreatePlayer(World, name, Room, level);
         DescriptorData descriptor = new(
             _descriptors.Count + 1,
             new ConnectionChannel(),
@@ -142,31 +142,5 @@ internal sealed class ReplFixtures : IDisposable
         _descriptors.Add(descriptor);
 
         return character;
-    }
-}
-
-/// <summary>An authenticator that answers from a dictionary, so no database is needed.</summary>
-internal sealed class FakeAuthenticator : ILoginAuthenticator
-{
-    private readonly Dictionary<string, string> _accounts = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>How many attempts it has been asked to check.</summary>
-    public int Attempts { get; private set; }
-
-    /// <summary>Registers an account.</summary>
-    public void Add(string name, string password) => _accounts.Add(name, password);
-
-    /// <inheritdoc/>
-    public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken)
-    {
-        Attempts++;
-
-        // The REPL reads the outcome only, so an empty document is enough here: the login flow is
-        // the caller that turns a save into a character.
-        return ValueTask.FromResult(
-            _accounts.TryGetValue(request.Name, out string? password)
-                && request.Password.Span.SequenceEqual(password)
-                ? LoginResult.Success(new CharacterSaveData())
-                : LoginResult.Rejected());
     }
 }

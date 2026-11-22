@@ -1,4 +1,4 @@
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// A generator that answers every roll from one fixed value, so a combat outcome or a
@@ -16,7 +16,7 @@ namespace RotMud.Tests;
 /// means every skill check succeeds.
 /// </para>
 /// </remarks>
-internal sealed class ScriptedRandom : Random
+public sealed class ScriptedRandom : Random
 {
     private readonly int _value;
 

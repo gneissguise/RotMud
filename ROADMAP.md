@@ -1635,9 +1635,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), and 12.35 is also closed. The suite
-is at 4285. Wave B starts at 12.15 with `RotMud.TestKit`, the fixture corpus, and the five-project
-split.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 is closed, and 12.35 is also
+closed. The suite is at 4285. Wave B continues with 12.16, the fixture corpus, and 12.17, the
+five-project split.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1837,7 +1837,7 @@ the answer to "what do we modify in `src/` for this to be testable".
 
 ### Wave B: harness and projects
 
-- [ ] **12.15** Create `tests/RotMud.TestKit`. Every fixture is currently local:
+- [x] **12.15** Create `tests/RotMud.TestKit`. Every fixture is currently local:
   `CommandFixtures.cs` holds `RecordingSink`, `FakeServerControl`, and the world builders;
   `ScriptedRandom`, `TempDatabase`, `TempDirectory`, `ReplFixtures`, and `RotMudServerFactory` sit
   beside the tests that first needed them. Files: new
@@ -1848,7 +1848,14 @@ the answer to "what do we modify in `src/` for this to be testable".
   `Infrastructure/TempDatabase.cs`, `Infrastructure/TempDirectory.cs`,
   `Infrastructure/ProbeServerFactory.cs`. Namespace: `RotMud.TestKit`. Verify: the kit builds with
   no reference to any test project; `CommandFixtures.Run` is a thin facade over the builders and
-  the existing command tests are unchanged. Depends: 12.2, 12.8, 12.11.
+  the existing command tests are unchanged. Done: `RotMud.TestKit` references only
+  `RotMud.Server`, and the test project references the kit with a global using, so no test file
+  changed. It holds `TestWorldBuilder`, `TestAreaBuilder`, `TestCharacterBuilder`, and
+  `TestCommandRunner`; `RecordingSink`, `FakeServerControl`, `FakeBanControl`, `ScriptedRandom`,
+  `FakeClientSocket`, `FakeTimeProvider`, `FakeAuthenticator`, `FaultingDatabase`, and
+  `CapturingLogger`; and `TempDatabase`, `TempDirectory`, `ProbeServerFactory`, and
+  `ReplFixtures`. `CommandFixtures` is a facade over the builders, and the `FakeClientSocket` that
+  was nested in `SessionConnectionLoopTests` moved out. Suite at 4285. Depends: 12.2, 12.8, 12.11.
 
 - [ ] **12.16** Add the fixture corpus. Every boot and persistence test either loads the 62-file
   shipped corpus or builds a world by hand. Neither gives a small stable fixture for golden files.

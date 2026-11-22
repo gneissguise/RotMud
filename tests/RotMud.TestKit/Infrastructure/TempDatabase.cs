@@ -1,12 +1,12 @@
 using Microsoft.Data.Sqlite;
 using RotMud.Server.Persistence;
 
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// A throwaway SQLite file for persistence tests, deleted when the test ends.
 /// </summary>
-internal sealed class TempDatabase : IDisposable
+public sealed class TempDatabase : IDisposable
 {
     public TempDatabase()
     {

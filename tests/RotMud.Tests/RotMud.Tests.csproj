@@ -17,9 +17,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="RotMud.TestKit" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RotMud.TestKit\RotMud.TestKit.csproj" />
     <ProjectReference Include="..\..\src\RotMud.Commands\RotMud.Commands.csproj" />
     <ProjectReference Include="..\..\src\RotMud.Core\RotMud.Core.csproj" />
     <ProjectReference Include="..\..\src\RotMud.IO\RotMud.IO.csproj" />

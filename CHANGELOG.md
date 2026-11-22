@@ -1374,6 +1374,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The suite's shared fixtures live in `tests/RotMud.TestKit` now: the world, area, character, and
+  command builders, the recording sink and the server, ban, socket, clock, random, and database
+  fakes, and the temporary database, directory, probe host, and REPL fixtures. `CommandFixtures`
+  stays as a facade so the existing command tests are unchanged.
 - The test tree has layout rules now: no test attributes outside `tests/`, a test namespace on
   every file, one uniquely named `*Tests` class per file with tests, no test-to-test project
   references, every test project listed in `RotMud.slnx`, and every test project non-packable
@@ -5738,3 +5742,15 @@ harness, every test project listed in `RotMud.slnx`, and every test project non-
 xUnit runner. The rules hold before and after the five-project split, so 12.17 depends on this
 milestone rather than waiting for it. The split-specific checks (traits, runner configuration,
 collections, and the TestKit-only fixture rule) stay in 12.17 and 12.18. Full suite green at 4285.
+
+2026-11-22: [Modified] - Closed milestone 12.15 by creating `tests/RotMud.TestKit` and moving the
+suite's shared fixtures into it. The kit references only `RotMud.Server`, carries no test SDK, and
+the test project consumes it through a project reference and a global using, so no test file
+changed. Builders: `TestWorldBuilder`, `TestAreaBuilder`, `TestCharacterBuilder`, and
+`TestCommandRunner`. Fakes: `RecordingSink`, `FakeServerControl`, `FakeBanControl`,
+`ScriptedRandom`, `FakeClientSocket` (moved out of `SessionConnectionLoopTests`),
+`FakeTimeProvider`, `FakeAuthenticator`, `FaultingDatabase`, and `CapturingLogger`. Infrastructure:
+`TempDatabase`, `TempDirectory`, `ProbeServerFactory`, and `ReplFixtures`. `CommandFixtures` is now
+a facade over the builders and the runner. Verify: the kit builds with no test-project reference,
+`TestLayoutTests` accepts the new `RotMud.TestKit` namespace and its solution entry, and the full
+suite is green at 4285.

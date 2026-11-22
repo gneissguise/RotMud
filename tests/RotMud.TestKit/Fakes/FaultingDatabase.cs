@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using RotMud.Server.Persistence;
 using RotMud.Server.Persistence.Migrations;
 
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// An <see cref="IDatabase"/> that delegates to a real handle and can fail one call on demand.
@@ -13,7 +13,7 @@ namespace RotMud.Tests;
 /// database that cannot be opened, or a migration that refuses to run. A corrupt row is seeded
 /// through the real handle instead, because that is a data fault rather than a handle fault.
 /// </remarks>
-internal sealed class FaultingDatabase : IDatabase
+public sealed class FaultingDatabase : IDatabase
 {
     private readonly IDatabase _inner;
 

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RotMud.Server.Security;
 
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// The in-memory probe host: one throwaway database per factory, the Development

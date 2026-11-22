@@ -701,6 +701,14 @@ beats an extra one, and that a missing extra file boots anyway.
 
 ## Test architecture
 
+`tests/RotMud.TestKit` holds what the suite shares: `TestWorldBuilder`,
+`TestAreaBuilder`, `TestCharacterBuilder`, and `TestCommandRunner`; the
+`RecordingSink`, `FakeServerControl`, `FakeBanControl`, `ScriptedRandom`,
+`FakeClientSocket`, `FakeTimeProvider`, `FakeAuthenticator`, `FaultingDatabase`,
+and `CapturingLogger` fakes; and `TempDatabase`, `TempDirectory`,
+`ProbeServerFactory`, and `ReplFixtures`. `CommandFixtures` is a one-page facade
+over the builders, so the command tests keep their existing calls.
+
 Phase 12 adds the classes that guard the harness itself. `ArchitectureTests` is the
 source scan: `Random.Shared` only in `GameplayRandom`, no local wall clock, no
 `Console` outside host wiring and the last-resort log line, no project-reference

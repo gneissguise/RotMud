@@ -1,9 +1,9 @@
-namespace RotMud.Tests;
+namespace RotMud.TestKit;
 
 /// <summary>
 /// A throwaway directory for file-backed persistence tests, removed when the test ends.
 /// </summary>
-internal sealed class TempDirectory : IDisposable
+public sealed class TempDirectory : IDisposable
 {
     public TempDirectory()
     {
