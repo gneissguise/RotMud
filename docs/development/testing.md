@@ -15,6 +15,8 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Coverage | `coverlet.collector` 6.0.4 |
 | Coverage report | `dotnet-reportgenerator-globaltool` 5.6.1 from `.config/dotnet-tools.json` |
 | Coverage floors | `tools/coverage-floors.json`, enforced by `tools/coverage.sh` |
+| Mutation testing | `dotnet-stryker` 5.1.0 from `.config/dotnet-tools.json`, driven by `tools/mutation.sh` |
+| Mutation floors | `tools/mutation-floors.json`, enforced for the baseline slice |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
@@ -320,7 +322,7 @@ Tooling, once Phase 12 lands:
 | Tool | Purpose |
 | --- | --- |
 | `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-assembly floors |
-| `dotnet-stryker` | Mutation score for `RotMud.Core` and `RotMud.Commands` |
+| `dotnet-stryker` | Mutation score for the `RotMud.Core` and `RotMud.Commands` baseline slice, with a floor per project |
 | `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
 | `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON |
 | `BenchmarkDotNet` with committed baselines | In-process mean-time and allocation gates, because k6 cannot see them |
@@ -448,6 +450,37 @@ The floors sit two to three points below the merged coverage measured on
 2026-11-22. Raise a floor when coverage improves; never lower one to make a
 change pass. The Performance suite contributes nothing until 12.24, which is why
 the script still runs it. `artifacts/` is gitignored.
+
+## 13. Mutation testing
+
+Stryker.NET runs on demand or on a schedule. It is deliberately outside the
+fast loop: `tools/test-all.sh` never calls it, and a full project run takes
+hours because Stryker builds and tests every mutant.
+
+```bash
+dotnet tool restore
+tools/mutation.sh
+```
+
+The default run mutates a curated baseline slice rather than the whole project,
+so the gate finishes in about nine minutes on this machine:
+
+| Project | Slice | Measured score | Floor |
+| --- | --- | --- | --- |
+| RotMud.Core | `Dice/**`, `Combat/CombatMath.cs`, `Domain/CarryLimit.cs` | 55.19% (170 killed, 81 survived, 57 no coverage) | 52% |
+| RotMud.Commands | `Interp/Interpreter.cs`, `Lookup/ArgumentReader.cs`, `Lookup/KeywordResolver.cs` | 80.00% (64 killed, 14 survived, 2 no coverage) | 77% |
+
+`tools/mutation.sh` writes `mutation-report.html` and `mutation-report.json`
+under `artifacts/mutation/<project>/reports`, computes the score from the JSON,
+and exits 1 when a project is below its floor in `tools/mutation-floors.json`.
+The score is Stryker's: killed and timed-out mutants over killed, timed out,
+survived, and no-coverage mutants, with ignored and compile-error mutants
+excluded.
+
+`tools/mutation.sh --full` mutates every file. It reports the score without
+gating, because the committed floors describe the slice and a full score is not
+comparable. Run it from a schedule, not from a pre-commit loop. Raise a floor
+when the slice score improves; never lower one to make a change pass.
 
 ## Related
 

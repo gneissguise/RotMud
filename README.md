@@ -74,6 +74,16 @@ It runs all five suites under the collector, merges them into
 `artifacts/coverage/report`, and fails when a production assembly drops below
 `tools/coverage-floors.json`.
 
+Mutation testing is scheduled rather than part of the fast loop:
+
+```bash
+tools/mutation.sh
+```
+
+It mutates a baseline slice of Core and Commands, writes the reports under
+`artifacts/mutation`, and fails below `tools/mutation-floors.json`. Add `--full`
+to mutate everything and report without gating.
+
 Run the server:
 
 ```

@@ -1,0 +1,8 @@
+{
+  "measured": "2026-11-22",
+  "policy": "Each floor sits three points below the slice score measured when the gate landed. Raise a floor as the score improves; never lower one to make a change pass. --full covers much more code and is reported, not gated.",
+  "projects": {
+    "RotMud.Core": 52,
+    "RotMud.Commands": 77
+  }
+}

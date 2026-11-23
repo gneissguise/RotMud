@@ -15,4 +15,5 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Put each file in the project `tests/classification.json` names, and add it to the manifest in the same change. `TestLayoutTests` fails when the two disagree.
 - Give every test class `[Trait("Suite", "<project>")]` and `[Trait("Speed", "Fast" or "Slow")]`. A class that opens SQLite, a probe host, the REPL port, or another shared process-wide resource joins the matching collection in the project's `Collections.cs`.
 - Run `dotnet test RotMud.slnx`, or one classification with `tools/test-unit.sh` and its siblings. `tools/test-all.sh` runs the five in documented order.
+- Mutation testing is scheduled, never part of the fast loop: `tools/mutation.sh` gates the Core and Commands baseline slice, and `--full` reports without gating.
 - Test names describe behavior, not implementation.

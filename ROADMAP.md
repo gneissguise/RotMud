@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.21. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.22. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4290 tests. Unit 3809, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
@@ -1642,9 +1642,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.20 are closed, and
-12.35 is also closed. The suite is at 4290 across five projects, every suite has a script, and
-coverage is gated per assembly. Wave C continues with 12.21, mutation testing.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.21 are closed, and
+12.35 is also closed. The suite is at 4290 across five projects, every suite has a script, coverage
+is gated per assembly, and mutation has a scheduled baseline. Wave C continues with 12.22,
+property-based tests.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -1945,11 +1946,25 @@ the answer to "what do we modify in `src/` for this to be testable".
   88 / 84, and 83 / 75. Verify: the real run exits 0 and writes both report formats; a temporary
   99 percent floor file makes the checker exit 1; `artifacts/` is gitignored. Depends: 12.17.
 
-- [ ] **12.21** Add mutation testing. Files: `.config/dotnet-tools.json` with `dotnet-stryker`,
+- [x] **12.21** Add mutation testing. Files: `.config/dotnet-tools.json` with `dotnet-stryker`,
   `stryker-config.json` for `RotMud.Core` and `RotMud.Commands`, `tools/mutation.sh`,
   `docs/development/testing.md`. Namespace: n/a. Verify: the mutation report is produced, the
   scores are recorded as a baseline, and `tools/mutation.sh` fails below the floor. The run is
-  scheduled and never part of the fast loop. Depends: 12.17.
+  scheduled and never part of the fast loop. Depends: 12.17. Done: `.config/dotnet-tools.json`
+  pins `dotnet-stryker` 5.1.0. `stryker-config.json` mutates the Core baseline slice (`Dice/**`,
+  `Combat/CombatMath.cs`, and `Domain/CarryLimit.cs`) and `stryker-config.commands.json` mutates
+  `Interp/Interpreter.cs`, `Lookup/ArgumentReader.cs`, and `Lookup/KeywordResolver.cs`, both at
+  the Basic mutation level. The whole project is thousands of mutants at roughly a second and a
+  half each, so the default gate is a curated slice that finishes in about nine minutes; `--full`
+  mutates everything, takes hours, and reports without gating because the floors describe the
+  slice. `tools/mutation.sh` runs from the Unit project, writes HTML and JSON under
+  `artifacts/mutation/<project>/reports`, and `tools/mutation_score.py` counts killed and timed
+  out mutants against killed, timed out, survived, and no-coverage mutants, matching Stryker's
+  formula. Measured 2026-11-22: Core 55.19 percent (170 killed, 81 survived, 57 no coverage) with
+  a floor of 52, and Commands 80.00 percent (64 killed, 14 survived, 2 no coverage) with a floor
+  of 77, both recorded in `tools/mutation-floors.json`. Verify: the end-to-end run exits 0 and
+  writes both report formats; a temporary 99 percent floor file exits 1; `--full` switches the
+  same checker to report-only. `tools/test-all.sh` never calls it.
 
 - [ ] **12.22** Add property-based tests. Files: `tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`
   with `FsCheck.Xunit`, new `Properties/FlagProperties.cs`, `DiceProperties.cs`,

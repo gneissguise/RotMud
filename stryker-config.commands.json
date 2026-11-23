@@ -1,0 +1,23 @@
+{
+  "stryker-config": {
+    "project": "RotMud.Commands.csproj",
+    "mutate": [
+      "Interp/Interpreter.cs",
+      "Lookup/ArgumentReader.cs",
+      "Lookup/KeywordResolver.cs"
+    ],
+    "reporters": [
+      "cleartext",
+      "json",
+      "html"
+    ],
+    "thresholds": {
+      "high": 85,
+      "low": 77,
+      "break": 0
+    },
+    "concurrency": 4,
+    "mutation-level": "Basic",
+    "verbosity": "info"
+  }
+}

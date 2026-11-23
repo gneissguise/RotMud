@@ -1,0 +1,23 @@
+{
+  "stryker-config": {
+    "project": "RotMud.Core.csproj",
+    "mutate": [
+      "Dice/**/*.cs",
+      "Combat/CombatMath.cs",
+      "Domain/CarryLimit.cs"
+    ],
+    "reporters": [
+      "cleartext",
+      "json",
+      "html"
+    ],
+    "thresholds": {
+      "high": 70,
+      "low": 52,
+      "break": 0
+    },
+    "concurrency": 4,
+    "mutation-level": "Basic",
+    "verbosity": "info"
+  }
+}

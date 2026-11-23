@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Mutation testing is scheduled now. `.config/dotnet-tools.json` pins Stryker.NET 5.1.0,
+  `tools/mutation.sh` mutates a curated Core and Commands baseline slice, writes HTML and JSON
+  reports under `artifacts/mutation`, and fails when a project drops below
+  `tools/mutation-floors.json`. `--full` mutates everything and reports without gating; the fast
+  loop never calls it.
 - Coverage is measured and gated now. `tools/coverage.sh` runs every suite under coverlet's XPlat
   collector, merges the Cobertura files with ReportGenerator into `artifacts/coverage/report`, keeps
   the five production assemblies, drops generated `obj` files, and fails when an assembly drops
@@ -5875,3 +5880,21 @@ Scripting 90.5 / 86.2, and Server 85.6 / 77.3. Floors are 76 / 68, 90 / 78, 89 /
 83 / 75, which leaves two to three points of headroom and never requires a floor to be lowered to
 pass a change. Verify: the full run exits 0 and writes both report formats; a temporary 99 percent
 floor file makes the checker exit 1; `artifacts/` and Python bytecode are gitignored.
+
+2026-11-22: [Implemented] - Closed milestone 12.21 with scheduled mutation testing. The local tool
+manifest pins `dotnet-stryker` 5.1.0. `stryker-config.json` mutates a Core baseline slice of
+`Dice/**`, `Combat/CombatMath.cs`, and `Domain/CarryLimit.cs`; `stryker-config.commands.json`
+mutates `Interp/Interpreter.cs`, `Lookup/ArgumentReader.cs`, and `Lookup/KeywordResolver.cs`; both
+run at the Basic mutation level with the Unit project as the test project. The default is a slice
+because a whole Core run creates 12568 mutants and each tested mutant costs about a second and a
+half, while the slice tests 251 in Core and 78 in Commands. `tools/mutation.sh` runs from the Unit
+project directory, writes `mutation-report.html` and `mutation-report.json` under
+`artifacts/mutation/<project>/reports`, and `tools/mutation_score.py` computes Stryker's score
+(killed plus timeout over killed plus timeout plus survived plus no coverage, with ignored and
+compile-error mutants excluded) and enforces `tools/mutation-floors.json`. Measured 2026-11-22:
+Core 55.19 percent (170 killed, 81 survived, 57 no coverage) with a floor of 52, and Commands 80.00
+percent (64 killed, 14 survived, 2 no coverage) with a floor of 77; the whole baseline takes about
+nine minutes. `tools/mutation.sh --full` mutates every file, which is hours of work, and passes
+`--no-gate` because the floors describe the slice. Verify: the end-to-end run exits 0 and writes
+both report formats; a temporary 99 percent floor file makes the checker exit 1; and
+`tools/test-all.sh` never calls the mutation script.
