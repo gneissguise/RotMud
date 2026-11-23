@@ -62,7 +62,25 @@ dotnet build RotMud.slnx
 dotnet test RotMud.slnx --no-build
 ```
 
-The VS Code tasks `rotmud: test` and `rotmud: verify` wrap these commands.
+Run one suite through its script instead of naming the project:
+
+```bash
+tools/test-unit.sh
+tools/test-integration.sh
+tools/test-e2e.sh
+tools/test-security.sh
+tools/test-perf.sh
+tools/test-all.sh
+```
+
+Each script resolves the repository root from its own location, forwards every
+extra argument to `dotnet test` (`tools/test-unit.sh --filter "Speed=Slow"`), and
+exits with the test run's status. `test-all.sh` builds once and then runs the
+five in the documented order: Unit, Integration, E2E, Security, Performance. It
+stops at the first failing suite.
+
+The VS Code tasks `rotmud: test` and `rotmud: verify` wrap the solution
+commands, and `rotmud: test unit` and its siblings run the scripts.
 
 ## 3. Test layers
 

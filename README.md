@@ -52,15 +52,16 @@ dotnet build
 
 Run the tests:
 
-```
+```bash
 dotnet test RotMud.slnx
 ```
 
-Phase 12 splits that suite into projects per verification classification (unit,
-integration, end to end, security, and performance) and adds the local tooling
-for coverage, mutation, fuzzing, load, browser, and smoke runs. `ROADMAP.md`
-lists the target projects and scripts, and `docs/development/testing.md` records
-the target shape.
+Or run one suite through its script: `tools/test-unit.sh`,
+`tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`, or
+`tools/test-perf.sh`. `tools/test-all.sh` runs every one in documented order.
+The five projects split the old single suite by verification classification;
+`tests/classification.json` records the mapping, and `ROADMAP.md` lists the
+remaining Phase 12 tooling.
 
 Run the server:
 

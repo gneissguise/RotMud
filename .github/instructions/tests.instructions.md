@@ -14,5 +14,5 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Prefer focused unit tests. Add integration probes only for WebSocket, REPL, and full area corpus loading.
 - Put each file in the project `tests/classification.json` names, and add it to the manifest in the same change. `TestLayoutTests` fails when the two disagree.
 - Give every test class `[Trait("Suite", "<project>")]` and `[Trait("Speed", "Fast" or "Slow")]`. A class that opens SQLite, a probe host, the REPL port, or another shared process-wide resource joins the matching collection in the project's `Collections.cs`.
-- Run `dotnet test RotMud.slnx`, or one classification with `dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`.
+- Run `dotnet test RotMud.slnx`, or one classification with `tools/test-unit.sh` and its siblings. `tools/test-all.sh` runs the five in documented order.
 - Test names describe behavior, not implementation.

@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The five suites have runner scripts now: `tools/test-unit.sh`, `test-integration.sh`,
+  `test-e2e.sh`, `test-security.sh`, `test-perf.sh`, and `test-all.sh`. Each resolves the
+  repository root itself, forwards extra arguments to `dotnet test`, and exits with the run's
+  status; `test-all.sh` builds once and runs the five in documented order. The VS Code test group
+  calls the same scripts.
 - Every test class carries `Suite` and `Speed` traits, so `dotnet test --filter "Suite=Unit"` or
   `--filter "Speed=Slow"` selects a classification without naming a project. The shared SQLite,
   Kestrel, REPL-port, and licence-scan resources are owned by non-parallel xUnit collections, each
@@ -5837,3 +5842,16 @@ has an `xunit.runner.json` copied to its output directory; xUnit v2 has no per-a
 ten-second override rather than sleeping for five minutes. Verify: `Suite=E2E` selects 49 cases,
 `Suite=Unit&Speed=Slow` selects 317, `Suite=Unit&Speed=Fast` selects 3492, and the full suite is
 green at 4290.
+
+2026-11-22: [Implemented] - Closed milestone 12.19 with the local runner scripts and editor tasks.
+`tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`, `test-security.sh`, and `test-perf.sh`
+are thin wrappers that resolve the repository root from their own location, run one project, and
+forward every extra argument to `dotnet test`, so `tools/test-unit.sh --filter "Speed=Slow"` works
+from any directory. `tools/test-all.sh` builds the solution once and then runs Unit, Integration,
+E2E, Security, and Performance in that order with `--no-build`, stopping at the first failing
+suite. `.vscode/tasks.json` gained `rotmud: test unit`, `integration`, `e2e`, `security`, `perf`,
+and `all`, each calling the matching script, while `rotmud: test` and `rotmud: verify` keep the
+solution commands. Verify: `tools/test-unit.sh` run from `/tmp` selected the 35 `FlagParserTests`;
+a deliberately failing probe made `tools/test-perf.sh` exit 1; and `tools/test-all.sh` exited 0
+after 4290 cases in the documented order. Performance still reports that no test is available
+until 12.24.

@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.19. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.20. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4290 tests. Unit 3809, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
@@ -1642,13 +1642,13 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.18 are closed, and
-12.35 is also closed. The suite is at 4290 across five projects. Wave B closes with 12.19, the local
-runner scripts and editor tasks.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.19 are closed, and
+12.35 is also closed. The suite is at 4290 across five projects and every suite has a script. Wave B
+is closed; Wave C starts with 12.20, coverage reporting and floors.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
-game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
-the tools. Wave D repairs the existing suite. Wave E adds the new tests. A milestone that changes
+game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
+configuration, and the local scripts. Wave C adds the tools. Wave D repairs the existing suite. Wave E adds the new tests. A milestone that changes
 behaviour is a defect, not a follow-up.
 
 Rules this phase does not relax: `ROT1_4Src/` stays read-only; hot paths stay allocation-free;
@@ -1914,12 +1914,19 @@ the answer to "what do we modify in `src/` for this to be testable".
   `RotMud.Tests.*` prefix, because xUnit v2 has no per-assembly timeout; a deliberately hanging
   probe aborted with exit code 1 at a ten-second override. Suite at 4290.
 
-- [ ] **12.19** Add local runner scripts and editor tasks. Files: `tools/test-unit.sh`,
+- [x] **12.19** Add local runner scripts and editor tasks. Files: `tools/test-unit.sh`,
   `tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
   `tools/test-perf.sh`, `tools/test-all.sh`, `.vscode/tasks.json`. Namespace: n/a. Verify: each
   script runs its suite from a clean checkout and exits nonzero on failure; `test-all.sh` runs all
   five in the documented order. CI is deliberately out of scope; milestone 0.9 remains optional.
-  Depends: 12.17.
+  Depends: 12.17. Done: the six scripts resolve the repository root from their own location,
+  forward every extra argument to `dotnet test`, and exit with its status. `test-all.sh` builds the
+  solution once and then runs Unit, Integration, E2E, Security, and Performance in that order,
+  stopping at the first failure. The VS Code test group gained `rotmud: test unit`,
+  `integration`, `e2e`, `security`, `perf`, and `all`, each calling its script. Verify: a Unit run
+  from `/tmp` selected 35 `FlagParserTests`; a deliberately failing probe exited 1 through
+  `tools/test-perf.sh`; and `tools/test-all.sh` exited 0 with 4290 cases. Performance still reports
+  that no test is available, which 12.24 fills.
 
 ### Wave C: tools
 

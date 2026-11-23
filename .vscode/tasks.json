@@ -65,6 +65,102 @@
 			"group": "none"
 		},
 		{
+			"label": "rotmud: test unit",
+			"detail": "Run the Unit suite through tools/test-unit.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-unit.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
+			"label": "rotmud: test integration",
+			"detail": "Run the Integration suite through tools/test-integration.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-integration.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
+			"label": "rotmud: test e2e",
+			"detail": "Run the E2E suite through tools/test-e2e.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-e2e.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
+			"label": "rotmud: test security",
+			"detail": "Run the Security suite through tools/test-security.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-security.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
+			"label": "rotmud: test perf",
+			"detail": "Run the Performance suite through tools/test-perf.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-perf.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
+			"label": "rotmud: test all",
+			"detail": "Run all five suites in the documented order through tools/test-all.sh.",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"tools/test-all.sh"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msbuild"
+			],
+			"group": "test"
+		},
+		{
 			"label": "rotmud: run",
 			"detail": "Start RotMud.Server in the Development environment on http://localhost:5000.",
 			"type": "shell",
