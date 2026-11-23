@@ -1412,6 +1412,12 @@ notice, or tagged by anyone below their level.
   the error rates, and the stalled-handshake counter rather than latency, because a cold start is
   not a defect. `--ephemeral` puts the server log and the k6 summary in the temporary directory so
   the trap removes them with the database, leaving no database, log, summary, or listener behind.
+- A worked diagnosis for a failed load or stress run in `docs/development/testing.md` section 18:
+  how to read the k6 summary fields, a `dotnet-counters` session over a 200-session plateau with
+  the counters, the CSV columns, and the healthy figures from a real run, a `dotnet-trace`
+  `dotnet-sampled-thread-time` session with its `topN` report and why idle waits lead a healthy
+  trace, a `dotnet-gcdump` heap report, and a table that maps each observed shape to the tool that
+  fixes it. The tools are operator-installed, not vendored.
 
 ### Changed
 
@@ -6124,3 +6130,20 @@ run passes in 24 s including the incremental Release build and keeps nothing, wi
 directory, no `/tmp` directory, and no listener left; a deliberately wrong `say` assertion exits 99
 with `checks 91.67%` and the crossed threshold named, then reverted; `tools/k6.sh --check` inspects
 four scripts.
+
+2026-11-23: [Implemented] - Closed milestone 12.29 with the diagnostic walkthrough in
+`docs/development/testing.md` section 18. It reads as one worked diagnosis: the k6 summary fields
+and what each means relative to the 250 ms pulse floor; a `dotnet-counters` session against a server
+the operator owns, with the filtered `System.Runtime` counters plus the `Microsoft.AspNetCore.Server.Kestrel`
+provider and the CSV columns, and the figures observed on a real 200-session plateau, 67,400
+commands at 402 per second and p95 at 269 ms, with CPU under 3.5 % of the machine, the heap between
+69 and 127 MB, an allocation rate of 0.2 to 4.5 MB/s, no gen-2 collection, an empty thread pool
+queue, and `kestrel.upgraded_connections` at 43 with nothing queued; a `dotnet-trace` session with
+`dotnet-sampled-thread-time`, its real `topN` output, the explanation that idle waits lead a healthy
+trace because the pulse loop works in 250 ms bursts on one thread, the note that `cpu-sampling` is
+rejected by `collect`, and the Speedscope conversion for a flamegraph; a `dotnet-gcdump` collect and
+report with the healthy histogram from the same server; and a closing table mapping six observed
+shapes to the tool that fixes each. Every command in the section was run against a real server
+before it was written down, including the filtered counter syntax, the Kestrel provider form, the
+trace profile, the conversion, and the heap report. The three tools are operator-installed and
+documented as such, since they attach to a live process.

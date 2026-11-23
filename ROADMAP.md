@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.29. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.30. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1642,13 +1642,14 @@ Shape of the working tree on 2026-11-22:
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
 | Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, four k6 scenarios with an ephemeral smoke pass, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist is the remaining Phase 12 work |
 
-Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.28 are closed, and
+Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.29 are closed, and
 12.35 is also closed. The suite is at 4331 across five projects, every suite has a script, coverage
 is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, the hot paths
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
-real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, and
-one script gates a vulnerable package, formatting, secrets, and a hung test. Wave C continues with
-12.29, the diagnostic tool documentation.
+real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
+script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
+diagnosed with counters, a trace, and a heap dump. Wave C is closed; Wave D starts with 12.30, the
+fixture deduplication.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2173,10 +2174,31 @@ the answer to "what do we modify in `src/` for this to be testable".
   assertion exits 99 with `checks 91.67%` and the crossed threshold named, then was reverted;
   `tools/k6.sh --check` inspects four scripts.
 
-- [ ] **12.29** Document the diagnostic tools. Files: `docs/development/testing.md`. Namespace:
+- [x] **12.29** Document the diagnostic tools. Files: `docs/development/testing.md`. Namespace:
   n/a. Verify: the page gives one worked `dotnet-counters` and one `dotnet-trace` session for a
   failed k6 load or stress run, with the counters, the k6 summary fields, and the expected shape.
-  Depends: 12.25.
+  Depends: 12.25. Done: section 18 is one worked diagnosis in the order the questions come. Step 1
+  reads the k6 summary: what each field means, what near the 250 ms pulse floor means, what `checks`
+  below 100 % means, and what the staircase's `capacity reached` line means. Step 2 boots a server
+  the operator owns, finds its PID with `dotnet-counters ps`, and records
+  `System.Runtime[cpu-usage,working-set,gc-heap-size,alloc-rate,gen-2-gc-count,threadpool-queue-length]`
+  plus `Microsoft.AspNetCore.Server.Kestrel` to CSV during `k6 run tests/k6/load.js`; the table of
+  what a healthy 200-session plateau looked like was taken from that run, 67,400 commands at 402 a
+  second and p95 at 269 ms, with CPU under 3.5 % of the machine, the heap between 69 and 127 MB, an
+  allocation rate of 0.2 to 4.5 MB/s, no gen-2 collection, an empty thread pool queue, and
+  `kestrel.upgraded_connections` at 43 with nothing queued. Step 3 records
+  `dotnet-sampled-thread-time` and reads `dotnet-trace report topN`, with the real top rows shown
+  and the reason they are idle waits: the pulse loop works in 250 ms bursts on one thread, so the
+  game code sits at a fraction of a percent and is the difference between a healthy and a bad
+  trace, not the headline; the same step notes that `cpu-sampling` is rejected by `collect` and
+  that `dotnet-trace convert --format speedscope` turns the trace into the flamegraph where the
+  burst structure is visible. Step 4 collects and reports a heap dump with `dotnet-gcdump`, with
+  the healthy histogram from the same server and the type-growth pattern that means a retained
+  session. Step 5 maps six observed shapes to the tool that fixes them, from the pulse floor to a
+  sustained thread pool queue, an allocation regression, retained memory, and refused connections.
+  Verify: every command was run against a real server, including the filtered counter command, the
+  Kestrel provider form, the trace profile, the speedscope conversion, and the heap report; the
+  observed figures in the tables are those runs; `DocumentationTests` passes.
 
 ### Wave D: existing tests to change or remove
 

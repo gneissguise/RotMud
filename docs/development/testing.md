@@ -490,6 +490,8 @@ first version of this harness ran a single looping virtual user for exactly that
 k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a separate process and
 linked to nothing in this repository, and its licence is recorded in `THIRD-PARTY-NOTICES.md` with
 the other test tooling. Summary and report files are build artifacts and stay out of git.
+When a run fails or looks wrong, section 18 walks through the counters and the trace that answer
+why.
 
 ## 11. Traits, collections, and timeouts
 
@@ -747,6 +749,184 @@ the gitleaks output, and the test log.
 The four checks also run as the `rotmud: security check` editor task. They are not part of
 `tools/test-all.sh`, because the package audit needs the advisory source and the whole run takes
 about three and a half minutes.
+
+## 18. Diagnosing a failed load or stress run
+
+The k6 scenarios in section 10 say *that* a run went wrong. They cannot say whether the server was
+busy, waiting, collecting, or blocked, because k6 only sees the far end of the socket. Operator
+tools answer that from inside the process: `dotnet-counters` for the numbers over time,
+`dotnet-trace` for where the time went, and `dotnet-gcdump` for what the heap is holding. They
+attach to a live process, so they are installed by the operator rather than vendored with the
+repository.
+
+```bash
+dotnet tool install --global dotnet-counters   # 10.0.750501 or later
+dotnet tool install --global dotnet-trace      # same version family
+```
+
+The rest of this section is one worked diagnosis from a real run, in the order the questions come.
+
+### Step 1: read the k6 summary before attaching anything
+
+| Field | What it says | Where to go next |
+| --- | --- | --- |
+| `command round trip p95` and `p99` | The pulse floor plus the queue behind it. On an idle server this sits at 250 to 275 ms, because a command waits for the next pulse before it runs at all | Near the floor with a low error rate means the server was not the problem. Twice the floor or more means it was |
+| `login p95` | One pulse wait plus the login path. With the transient development login there is no hash, so this is the same floor | A login far above the command p95 points at the login states, the database, or a stalled listener |
+| `connection errors` | The socket never opened, or the close never completed | `kestrel.queued_connections` and the server log |
+| `command errors` | A command never produced a prompt within 20 s | `login_timeouts`, then the trace: the pulse loop may be blocked |
+| `checks` | The protocol facts: hello, state walk, masking, prompt, close | A drop below 100 % names the fact that broke, and the latency numbers are not worth reading until it is fixed |
+| `baseline`, `peak`, and `settled` RSS | The wrapper samples `VmRSS`; the stress repeat compares two identical runs | A climb across identical runs is the memory gate; `gc-heap-size` says whether it is managed |
+| `capacity reached at N/s` | The staircase stopped because a ceiling was crossed with every check passing | Capacity, not a defect. The trace confirms where the time went |
+
+The stress staircase is also the memory gate: it repeats the highest rate that held and compares
+the settled RSS of the two identical runs. A climb there is the one memory result that is not
+explained by the first run's warm-up.
+
+### Step 2: a counters session over a load plateau
+
+Boot a server you own, so the process outlives one scenario and you can attach between them:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development RotMud__AllowAnyLogin=true \
+RotMud__DatabasePath=/tmp/rotmud-diagnose.db Logging__File__Enabled=false \
+    dotnet src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll --urls http://127.0.0.1:5631 &
+
+pid=$(ss -ltnp | grep ':5631' | sed -E 's/.*pid=([0-9]+).*/\1/')
+dotnet-counters ps | grep RotMud.Server
+```
+
+`dotnet-counters ps` lists the process by its command line, which is how you find the server
+`tools/k6.sh` started when you do not have the PID. Then record the run:
+
+```bash
+mkdir -p artifacts/k6
+
+dotnet-counters collect --process-id "$pid" \
+    --counters 'System.Runtime[cpu-usage,working-set,gc-heap-size,alloc-rate,gen-2-gc-count,threadpool-queue-length],Microsoft.AspNetCore.Server.Kestrel' \
+    --refresh-interval 1 --format csv --output artifacts/k6/counters.csv \
+    --duration 00:02:00 &
+
+MUD_BASE_URL=ws://127.0.0.1:5631/ws k6 run tests/k6/load.js
+```
+
+The counter filter takes `Provider[counter,counter]` for the runtime and a whole provider for
+Kestrel, because the connection instruments are named per meter and the provider form is the one
+that emits them. The CSV columns are `Timestamp,Provider,Counter Name,Counter Type,Mean/Increment`;
+the last column is a rate for instruments like `alloc-rate` and a total for instruments like
+`gc-heap-size`.
+
+What a healthy 200-session plateau looked like on this 8-core machine, with 67,400 commands at 402
+per second and p95 at 269 ms:
+
+| Counter | Observed | Reading |
+| --- | --- | --- |
+| `CPU Usage (%)` | 0.06 to 3.43, median under 1 | Percent of the whole machine, so under a third of one core. The server was not CPU-bound |
+| `Working Set (MB)` | 266 to 273 | A long-lived server that had already served thousands of sessions; compare with the wrapper's own samples, not with a fresh boot |
+| `GC Heap Size (MB)` | 69 to 127 | Managed heap, well under the working set, as expected with pooled buffers outside it |
+| `Allocation Rate (B / 1 sec)` | 0.2 to 4.5 MB/s | The steady state the allocation budgets pin; a jump here is the hot path regressing |
+| `Gen 2 GC Count` | 0 | No full collections during the plateau |
+| `ThreadPool Queue Length` | 0, with a brief 37 at ramp | Work is picked up promptly. A sustained queue means something on the pool blocks |
+| `kestrel.upgraded_connections` | 43 at 40 logins/s, `queued_connections` 0 | Every upgrade was accepted, and the concurrency matched the arrival rate |
+
+Read those seven together. High CPU with a queue means the server is behind. Low CPU with a
+climbing queue means something blocks a thread. Low CPU, an empty queue, and p95 at the pulse
+floor means the server kept up, and the failure is elsewhere (k6, the network, or a check that
+failed for a protocol reason).
+
+### Step 3: a trace session on the same run
+
+```bash
+dotnet-trace collect --process-id "$pid" --profile dotnet-sampled-thread-time \
+    --duration 00:00:20 --output artifacts/k6/cpu.nettrace
+
+dotnet-trace report artifacts/k6/cpu.nettrace topN -n 15
+```
+
+`dotnet-sampled-thread-time` samples every managed thread at about 100 Hz, which is the profile
+that applies to `collect` on Linux; `cpu-sampling` is a `collect-linux` profile and is rejected
+here. From a 12-second step at 320 logins and 515 commands a second, the report opened with:
+
+```
+Top 15 Functions (Exclusive)                            Inclusive   Exclusive
+1.  LowLevelLifoSemaphore.WaitForSignal(int32)            54.9%       54.89%
+2.  WaitHandle.WaitOneNoCheck(...)                        13.9%       13.91%
+3.  Missing Symbol                                         4.9%        4.92%
+4.  Watcher!Interop+Sys.Read(...)                          4.6%        4.64%
+5.  Monitor.Wait(class System.Object,int32)                4.6%        4.64%
+...
+11. SocketPal.SysSend(...)                                 0.3%        0.26%
+12. MudWorld.MatchesMobileKeyword(...)                     0.2%        0.23%
+```
+
+That is the expected shape of a healthy server, not a broken one. The pulse loop does its work in
+bursts once every 250 ms on one thread, so a 100 Hz sampler over every thread spends almost all its
+samples in the thread pool's idle waits and finds the game code at a fraction of a percent. Two
+things follow:
+
+- `Missing Symbol` is framework code without a symbol file. It is normal and not worth chasing.
+- The game methods are the *difference* between a healthy trace and a bad one. If
+  `Interpreter`, `PromptWriter`, `AnsiParser`, or the serializer climbs into the top rows while p95
+  is above twice the floor, the pulse thread is the bottleneck and the trace names the method.
+
+When the top rows are not enough, convert the trace into a flamegraph and read the call tree
+instead of the flat list:
+
+```bash
+dotnet-trace convert artifacts/k6/cpu.nettrace --format speedscope
+```
+
+The result opens in <https://www.speedscope.app>. A flamegraph makes the burst structure visible:
+the pulse thread's 250 ms slices are narrow columns, and the width of the frames inside them is the
+actual per-pulse cost.
+
+### Step 4: when the heap is the suspect
+
+The memory gate is `VmRSS`, which cannot say what is on the managed heap. When `GC Heap Size`
+climbs with `Allocation Rate`, or the staircase's repeat shows a climb, one heap dump names the
+types:
+
+```bash
+dotnet tool install --global dotnet-gcdump
+dotnet-gcdump collect --process-id "$pid" --output artifacts/k6/heap.gcdump
+dotnet-gcdump report artifacts/k6/heap.gcdump
+```
+
+After the load run on this machine, the report opened with:
+
+```
+     27,888,706  GC Heap bytes
+        193,282  GC Heap objects
+
+   Object Bytes     Count  Type
+        202,080          1  Entry<System.Int32,RotMud.Core.Domain.Room>[] ...
+         60,572          1  System.String ...
+         46,368          1  Entry<System.Int32,RotMud.Core.Domain.ObjectData>[] ...
+```
+
+That is the shape of a healthy server: the largest objects are the world indexes the boot built
+once, and the object count is a few hundred thousand. A type whose count grows with the number of
+sessions served rather than the number in play is the retained-per-session leak the staircase gate
+exists to catch. On .NET 10 the tool warns that it falls back to lossy buffering, so treat the dump
+as a pointer to the type, not as proof of the total.
+
+### Step 5: match the shape to the tool that fixes it
+
+| Shape | Meaning | Tool |
+| --- | --- | --- |
+| p95 at the pulse floor, low CPU, empty queue | The server kept up; look at k6, the network, or a failed check | The `checks` line and the k6 summary panel |
+| p95 climbing with sessions, CPU high, queue empty | The pulse loop cannot finish its work inside 250 ms | The trace, then the per-command trend that is worst |
+| p95 climbing with sessions, queue length sustained | A thread pool worker is blocked, which in this server means a synchronous database or file call | `dotnet-trace`, then the call tree around the block |
+| `Allocation Rate` climbing, `Gen 2 GC Count` non-zero, heap growing | A hot path started allocating | `tools/test-perf.sh`, whose allocation budgets and benchmark comparer pin the four paths |
+| Working set climbing across two identical stress steps | Something retains memory per session | The staircase repeat, then the heap dump in step 4 |
+| `connection errors` above zero with `queued_connections` at zero | The listener refused or reset before the upgrade | The server log; check the ban list and the origin policy |
+
+`dotnet-counters` and `dotnet-trace` attach to a process the smoke pass stops, so diagnose against
+a server you booted yourself and stop it when the session is done:
+
+```bash
+kill -TERM "$pid"
+rm -f /tmp/rotmud-diagnose.db /tmp/rotmud-diagnose.db-wal /tmp/rotmud-diagnose.db-shm
+```
 
 ## Related
 
