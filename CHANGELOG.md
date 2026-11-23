@@ -6051,3 +6051,19 @@ session. `TestLayoutTests` now recognises a suffixed attribute such as `[Browser
 class is covered by the naming, manifest, and trait rules. Verify: the seven journeys pass in 7 s,
 the E2E suite is 56, the full suite is 4331 in 89 s, `node --check` accepts `terminal.js`, and the
 browser-missing run reports seven skips with the install command.
+
+2026-11-23: [Modified] - Planned two terminal journeys in Phase 12 and renumbered the phase tail.
+12.45 drives the WebSocket protocol with `websocat` through `tools/ws-journey.sh` and
+`tests/ws/journey.steps`, and 12.46 drives the loopback REPL through a pty with `socat` and
+`script` through `tools/repl-journey.sh` and `tests/repl/journey.steps`; the documentation milestone
+became 12.47 and the phase gate 12.48, with their dependency lines and the gate sentence updated.
+The plan records what the probes established before it was written: websocat 1.14.1 is installed,
+and its `--binary-prefix` option lets one connection carry the binary `client.hello` and the text
+login, with received binary frames prefixed in the same transcript; a held-open FIFO keeps the
+socket alive while the driver waits on the transcript, and closing the write end closes with 1000
+and exit 0, which the server logs; and the REPL logs `REPL listening on 127.0.0.1:<port>`, so
+`RotMud:Repl:Port=0` is usable by the journey. It also records two limits: the line-oriented
+websocat transcript cannot show the prompt's missing trailing newline, which the browser journey
+and the transport probes own, and room text is not a stable assertion because mobiles wander and
+one probe run was attacked mid-session. `expect` is not installed, so the REPL journey uses `socat`
+under `script`.

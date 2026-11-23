@@ -2253,27 +2253,84 @@ the answer to "what do we modify in `src/` for this to be testable".
   attempts, no secret in logs, the vulnerable-package gate, and every fuzz regression.
   Depends: 12.9, 12.10, 12.17, 12.23.
 
-- [ ] **12.45** Update the testing documentation and notices. Files:
-  `docs/development/testing.md` (the five projects, eight classifications, tools, and commands),
-  `docs/development/test-inventory.md` (the catalogue rehomed by classification),
-  `docs/development/qa-checklist.md`, `tests/k6/README.md` (scenario names, environment
-  variables, and ceilings), `docs/README.md` (a "Verify a change" reading path), `README.md` (the
-  per-classification commands and the smoke script), `.github/instructions/tests.instructions.md`,
-  `THIRD-PARTY-NOTICES.md` (every new test-only package and tool licence, including k6
-  v2.4.0, AGPL-3.0-or-later as distributed), `.gitignore` (coverage, Stryker, Playwright, and k6
-  summary and report artifacts), and `CHANGELOG.md`. Namespace: n/a. Verify:
-  `DocumentationTests` passes, every new tool appears in the notices, and every command in the
-  README runs. Depends: 12.38 through 12.44.
+- [ ] **12.45** Add a terminal WebSocket journey with `websocat`. The protocol has three
+  end-to-end probes and each is blind in a different place: the xUnit transport tests share the
+  process, the k6 scenarios measure rather than narrate, and the browser journeys assert on xterm's
+  buffer rather than on frames. A terminal client closes that gap, because a person can read the
+  transcript, and the socket belongs to a separate process. Files: `tools/ws-journey.sh`,
+  `tests/ws/journey.steps`. Namespace: n/a (a shell driver and a step file). Verify:
+  `tools/ws-journey.sh --check` prints the websocat version and parses the step file without a
+  server; a run boots the host on an ephemeral port with a temporary database, waits for
+  `/healthz`, drives the steps, and keeps the transcript and the server log under `artifacts/ws`;
+  it exits nonzero when `websocat` is missing, when a `wait:` pattern never appears before its
+  deadline, when the client does not exit 0, or when the server does not stop cleanly. Depends:
+  12.16, 12.19, 12.25. Notes: websocat 1.14.1 is installed and proves the mechanism. One
+  connection carries both frame types with `--text --binary-prefix='@BIN@'`: a line that starts
+  with the prefix is sent as a binary frame with the prefix stripped, and every binary frame
+  received is written back with the prefix, so the JSON control frames and the game text are
+  distinguishable in one transcript. A FIFO on stdin with the write end held open keeps the socket
+  alive while the driver polls the transcript for the next expected pattern, and closing the write
+  end closes the WebSocket cleanly, which the server logs as `closed with 1000` and which makes the
+  client's exit code an assertion. `tests/ws/journey.steps` is an ordered list of `send:` and
+  `wait:` lines, so the scenario reads as a session rather than as shell. The steps assert the
+  binary `server.hello` with protocol 1 and `maxLine` 254, the `server.state` walk from `get-name`
+  to `get-old-password` to `playing`, `server.echo` with `mask: true` and then `mask: false`, the
+  licence banner, the name and password prompts, `Welcome, `, a prompt after every command, the
+  `look`, `say`, and `score` output, the pager advancing on a blank line and stopping on a word,
+  and a `server.error` with `line-too-long` from a 300-character line while the session survives.
+  Two properties are out of scope for this journey and are named in the step file's header: the
+  missing trailing newline on the prompt, which the browser journey pins on the cursor row and the
+  transport tests pin on the frame, and room contents, because mobiles wander and one probe run was
+  interrupted by a mobile attacking the fresh character, so the journey asserts on command output
+  and the prompt rather than on the room.
 
-- [ ] **12.46** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
+- [ ] **12.46** Add a terminal REPL journey. `ReplServerTests`, `ReplLoginTests`, and the
+  `ReplJourneyTests` planned in 12.40 all drive the listener in process. An operator does not: they
+  open a terminal, type a name and a password, and paste C# into a prompt that spans lines. Files:
+  `tools/repl-journey.sh`, `tests/repl/journey.steps`. Namespace: n/a. Verify:
+  `tools/repl-journey.sh --check` prints the client tools it found and parses the step file; a run
+  boots the host with `RotMud:Repl:Enabled=true` and `RotMud:Repl:Port=0`, reads the bound port
+  from the `REPL listening on 127.0.0.1:<port>` log line, signs in as the development `admin`
+  account with `ADMIN_PASS`, and exits nonzero when a prompt never appears before its deadline,
+  when a submission that should compile reports an error, when a syntax error closes the session
+  instead of returning the prompt, when `:quit` does not answer `Session closed.`, when a wrong
+  password is admitted, or when the listener is still accepting after the host stops. Depends:
+  12.19, 12.25. Notes: `expect` is not installed on this machine, but `socat` and `script` are, so
+  the driver runs the client as `script -qec "socat - TCP:127.0.0.1:<port>" /dev/null` and the
+  session has a real pty; the script says which tool is missing rather than skipping. The steps
+  assert the `Name: ` and `Password: ` prompts, the banner line, the `> ` prompt, `2 + 2` answering
+  `4`, `Self.Name` answering the account name, `World.Rooms.Count` matching the corpus, an
+  unfinished submission drawing the `... ` continuation before it is completed, a syntax error
+  answering with a diagnostic and then the prompt, `:help` listing the session commands, and
+  `:quit` answering `Session closed.` The same script opens a second connection with a wrong
+  password, asserts `Login refused.`, and asserts that the third failure closes the session while
+  the listener keeps serving. The REPL stays off by default, so the journey also boots once without
+  the option and asserts the log holds no `REPL listening` line.
+
+- [ ] **12.47** Update the testing documentation and notices. Files:
+  `docs/development/testing.md` (the five projects, eight classifications, tools, and commands,
+  including the terminal journeys), `docs/development/test-inventory.md` (the catalogue rehomed by
+  classification), `docs/development/qa-checklist.md`, `tests/k6/README.md` (scenario names,
+  environment variables, and ceilings), `tests/ws/README.md` and `tests/repl/README.md` (the step
+  files, the tools, and the transcripts), `docs/README.md` (a "Verify a change" reading path),
+  `README.md` (the per-classification commands, the smoke script, and the two terminal
+  journeys), `.github/instructions/tests.instructions.md`, `THIRD-PARTY-NOTICES.md` (every new test-only
+  package and tool licence, including k6 v2.4.0, AGPL-3.0-or-later as distributed, websocat, and
+  socat, which the journeys invoke as separate processes), `.gitignore` (coverage, Stryker,
+  Playwright, websocat, REPL, and k6 summary and report artifacts), and `CHANGELOG.md`. Namespace:
+  n/a. Verify: `DocumentationTests` passes, every new tool appears in the notices, and every
+  command in the README runs. Depends: 12.38 through 12.46.
+
+- [ ] **12.48** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
   RotMud.slnx` clean; `tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`,
-  `test-security.sh`, and `test-perf.sh` green; `tools/k6.sh performance` and `load` green with
+  `test-security.sh`, and `test-perf.sh` green; `tools/ws-journey.sh` and `tools/repl-journey.sh`
+  green with their transcripts kept; `tools/k6.sh performance` and `load` green with
   their thresholds met, and `stress` green with its knee and memory sample reported;
   `tools/smoke.sh` green against a real boot; `tools/coverage.sh` meets every floor;
   `tools/mutation.sh` meets the Core and Commands floor; the benchmark comparer reports no
-  regression beyond tolerance; `ROADMAP.md` and `CHANGELOG.md` are current. Depends: 12.45.
+  regression beyond tolerance; `ROADMAP.md` and `CHANGELOG.md` are current. Depends: 12.47.
 
-Phase 12 verification: the checks in 12.46 are the phase gate. A milestone is not closed until
+Phase 12 verification: the checks in 12.48 are the phase gate. A milestone is not closed until
 its own `Verify` line passes and the full suite plus the benchmark smoke still pass.
 
 ## Cross-Phase Dependencies
