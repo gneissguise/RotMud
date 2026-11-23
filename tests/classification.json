@@ -48,6 +48,7 @@
     "RotMud.Tests.Security/BanTests.cs": "Security",
     "RotMud.Tests.Security/Collections.cs": "Security",
     "RotMud.Tests.Security/ControlMessageReaderTests.cs": "Security",
+    "RotMud.Tests.Security/FuzzCorpusTests.cs": "Security",
     "RotMud.Tests.Security/LoginPersistenceTests.cs": "Security",
     "RotMud.Tests.Security/LoginTakeoverTests.cs": "Security",
     "RotMud.Tests.Security/NameRulesTests.cs": "Security",

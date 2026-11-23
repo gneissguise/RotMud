@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.23. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 222 test classes and 4317 tests. Unit 3836, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
+| Open milestones | Phase 12 is open at 12.24. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 223 test classes and 4320 tests. Unit 3836, Integration 265, E2E 49, Security 170, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1642,9 +1642,10 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.22 are closed, and
-12.35 is also closed. The suite is at 4317 across five projects, every suite has a script, coverage
-is gated per assembly, and mutation has a scheduled baseline. Wave C continues with 12.23, fuzzing.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.23 are closed, and
+12.35 is also closed. The suite is at 4320 across five projects, every suite has a script, coverage
+is gated per assembly, mutation has a scheduled baseline, and the fuzz corpus is replayed. Wave C
+continues with 12.24, the allocation and microbenchmark gates.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -1981,13 +1982,27 @@ the answer to "what do we modify in `src/` for this to be testable".
   declares `FlagPropertiesTests`. Verify: all 27 property cases pass and the nine layout rules
   pass. Depends: 12.15, 12.17.
 
-- [ ] **12.23** Add fuzzing. Files: new `tests/RotMud.Fuzz/` console harness with `SharpFuzz`,
+- [x] **12.23** Add fuzzing. Files: new `tests/RotMud.Fuzz/` console harness with `SharpFuzz`,
   `tools/fuzz.sh`, `tests/RotMud.Tests.Security/Fuzz/Corpus/*`, and
   `docs/development/testing.md`. Namespace: `RotMud.Fuzz`. Verify: `AreaLoader`, `AreaSpanLexer`,
   `FlagParser`, `CommandInput`, and control-frame JSON accept arbitrary bytes without an unhandled
   exception or unbounded allocation; every crashing input becomes a committed regression case. If
   the libFuzzer toolchain does not support net10.0, the documented fallback is a seeded mutation
-  harness in `RotMud.Tests.Security` with the same corpus. Depends: 12.16, 12.17.
+  harness in `RotMud.Tests.Security` with the same corpus. Depends: 12.16, 12.17. Done:
+  `SharpFuzz` and `SharpFuzz.CommandLine` 2.3.0 are pinned, and the command-line tool targets
+  net10.0, so the fallback was not needed. `tests/RotMud.Fuzz` runs `Fuzzer.LibFuzzer.Run` for
+  single-input or AFL mode and a deterministic `--seeded` pass for machines without AFL.
+  `FuzzTargets` lives in `RotMud.TestKit.Fuzzing`, so the harness and `FuzzCorpusTests` drive the
+  same five targets. `tools/fuzz.sh` replays and mutates the corpus, feeds 2,000 random inputs of
+  up to 8 KiB, checks that an 8 KiB input allocates under 2 MiB, saves crashes under
+  `artifacts/fuzz/crashes`, and adds an AFL run only when `FUZZ_AFL_SECONDS` is set and `afl-fuzz`
+  is installed. The first seeded run found a real crash: a truncated UTF-8 sequence in a `client`
+  string made `Utf8JsonReader.GetString` throw `InvalidOperationException`, which the reader did not
+  catch. `ControlMessageReader` now rejects invalid UTF-8 with `Utf8.IsValid`,
+  `ControlMessageReaderTests.RejectsATruncatedUtf8String` pins the case, and the exact bytes are
+  `Fuzz/Corpus/control-invalid-utf8.json`. Verify: 2,000 and 10,000 seeded inputs pass with no
+  crash after the fix; the script exits 0 by default and 1 when AFL is requested but missing; the
+  Security suite replays every seed through every target and is at 170.
 
 - [ ] **12.24** Add allocation and microbenchmark gates. k6 cannot see server allocations or
   method-level time, so the in-process gates stay on BenchmarkDotNet while 12.25 owns system

@@ -18,6 +18,7 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Mutation testing | `dotnet-stryker` 5.1.0 from `.config/dotnet-tools.json`, driven by `tools/mutation.sh` |
 | Mutation floors | `tools/mutation-floors.json`, enforced for the baseline slice |
 | Property tests | `FsCheck.Xunit` 3.6.0 in the Unit project, under `Properties/` |
+| Fuzzing | `SharpFuzz` 2.3.0 and `SharpFuzz.CommandLine` 2.3.0 from `.config/dotnet-tools.json` |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
@@ -325,7 +326,7 @@ Tooling, once Phase 12 lands:
 | `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-assembly floors |
 | `dotnet-stryker` | Mutation score for the `RotMud.Core` and `RotMud.Commands` baseline slice, with a floor per project |
 | `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
-| `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON |
+| `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON, with the corpus replayed by the Security suite |
 | `BenchmarkDotNet` with committed baselines | In-process mean-time and allocation gates, because k6 cannot see them |
 | `Grafana k6` v2.4.0 | Performance, load, stress, and smoke runs over the real WebSocket endpoint |
 | `Microsoft.Playwright` | Browser QA for `terminal.js` |
@@ -508,6 +509,47 @@ behaviour was already pinned by `FlagParserTests.TryParse_RejectsMalformedExpres
 and the generator was bounded to a non-empty set so the property states the real
 contract. A counterexample that exposes an engine fault is fixed in the engine and
 pinned with a `[Fact]` in the owning class.
+
+## 15. Fuzzing
+
+`SharpFuzz` 2.3.0 drives the targets and `SharpFuzz.CommandLine` 2.3.0 instruments an assembly for
+AFL; both are in `.config/dotnet-tools.json`, and the command-line tool targets net8.0, net9.0, and
+net10.0, so no fallback harness is needed. The console project at `tests/RotMud.Fuzz` calls
+`Fuzzer.LibFuzzer.Run`, which falls back to single-input mode when its first argument is a file.
+
+The targets live in `RotMud.TestKit.Fuzzing.FuzzTargets`, so the harness and the Security suite
+drive exactly the same code:
+
+| Target | Entry point | Malformed input |
+| --- | --- | --- |
+| `AreaLoader` | `AreaLoader.Load(text, "fuzz.are")` | `AreaFormatException` is expected |
+| `AreaSpanLexer` | a token scan over the lexer methods | `AreaFormatException` is expected |
+| `FlagParser` | `FlagParser.TryParse` | returns false |
+| `CommandInput` | `Canonicalize` into a 254-character buffer | returns a result |
+| `ControlMessage` | `ControlMessageReader.TryRead` | returns `Malformed` or `TooLarge` |
+
+```bash
+tools/fuzz.sh
+FUZZ_ITERATIONS=10000 FUZZ_SEED=2 tools/fuzz.sh
+FUZZ_AFL_SECONDS=60 tools/fuzz.sh
+```
+
+The default seeded pass needs no AFL: it replays and mutates every committed corpus file, feeds
+2,000 random inputs of up to 8 KiB to every target, and checks that an 8 KiB input allocates less
+than 2 MiB. `FUZZ_ITERATIONS` and `FUZZ_SEED` make the pass reproducible. `FUZZ_AFL_SECONDS` adds
+an AFL run when `afl-fuzz` is installed; without it the script says so and exits nonzero, because a
+requested fuzzing run that did not happen is not a pass. Crash files are written to
+`artifacts/fuzz/crashes`.
+
+The corpus at `tests/RotMud.Tests.Security/Fuzz/Corpus` is the regression set. `FuzzCorpusTests`
+replays every file through every target and asserts the allocation bound, so a crash becomes a
+permanent case as soon as its bytes are copied in. Never delete a corpus file.
+
+The first seeded run found a real crash: a control frame whose `client` string ended in a
+truncated UTF-8 sequence made `Utf8JsonReader.GetString` throw `InvalidOperationException`, which
+the reader did not catch. `ControlMessageReader` now rejects invalid UTF-8 with `Utf8.IsValid`
+before parsing, `ControlMessageReaderTests.RejectsATruncatedUtf8String` pins it, and the exact
+bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 
 ## Related
 

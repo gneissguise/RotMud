@@ -1,0 +1,15 @@
+#AREADATA
+Name Fuzz Seed~
+Builders None~
+Credits None~
+Security 0
+VNUMs 9000 9099
+End
+#ROOMS
+#9000
+A Fuzz Room~
+A room used as a fuzz seed.~
+0 0 0
+S
+#0
+#$

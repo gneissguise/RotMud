@@ -43,6 +43,14 @@ public static class ControlMessageReader
             return ControlReadResult.TooLarge;
         }
 
+        // GetString transcodes the token, and a truncated sequence at the end of a string value
+        // makes it throw InvalidOperationException rather than JsonException. Reject the whole
+        // frame first so every malformed byte sequence is one Malformed answer.
+        if (!System.Text.Unicode.Utf8.IsValid(utf8Json))
+        {
+            return ControlReadResult.Malformed;
+        }
+
         try
         {
             JsonReaderOptions options = new()

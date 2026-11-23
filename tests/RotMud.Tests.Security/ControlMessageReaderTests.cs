@@ -94,4 +94,18 @@ public class ControlMessageReaderTests
     {
         Assert.Equal(ControlReadResult.Malformed, ControlMessageReader.TryRead([], out _));
     }
+
+    [Fact]
+    public void RejectsATruncatedUtf8String()
+    {
+        byte[] frame =
+        [
+            .. "{\"type\":\"client.hello\",\"client\":\"fu"u8,
+            0xC3,
+            (byte)'"',
+            (byte)'}',
+        ];
+
+        Assert.Equal(ControlReadResult.Malformed, ControlMessageReader.TryRead(frame, out _));
+    }
 }

@@ -84,6 +84,16 @@ It mutates a baseline slice of Core and Commands, writes the reports under
 `artifacts/mutation`, and fails below `tools/mutation-floors.json`. Add `--full`
 to mutate everything and report without gating.
 
+Fuzzing runs the SharpFuzz harness:
+
+```bash
+tools/fuzz.sh
+```
+
+The seeded pass needs no AFL and replays the committed corpus. Set
+`FUZZ_AFL_SECONDS=60` to add an AFL run when `afl-fuzz` is installed; crash
+files land in `artifacts/fuzz/crashes`.
+
 Run the server:
 
 ```

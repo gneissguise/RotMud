@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Fuzzing is in place: `SharpFuzz` 2.3.0 and a `tests/RotMud.Fuzz` harness drive the area loader,
+  lexer, flag parser, command input, and control-frame JSON. `tools/fuzz.sh` replays and mutates the
+  corpus, runs 2,000 seeded inputs against a 2 MiB allocation bound, and adds an AFL run when
+  requested. The first run found a truncated UTF-8 control frame that threw; it is fixed and
+  committed as a corpus seed.
 - Property-based tests are in the Unit suite now: `FsCheck.Xunit` 3.6.0 and six classes under
   `Properties/` cover flags, dice, currency, keywords, ANSI, and the area lexer with bounded
   generators. A failure shrinks and prints the replay seed, and a counterexample becomes a
@@ -5917,3 +5922,24 @@ now treats `[Property]` as a test attribute and accepts a file named `FlagProper
 declares `FlagPropertiesTests`, so the traits, manifest, and unique-name rules cover the new
 classes. Verify: all 27 property cases pass, the nine layout rules pass, and the full suite is at
 4317 with Unit at 3836.
+
+2026-11-22: [Implemented] - Closed milestone 12.23 with fuzzing. `SharpFuzz` and
+`SharpFuzz.CommandLine` 2.3.0 are pinned in `.config/dotnet-tools.json`; the command-line tool
+targets net8.0, net9.0, and net10.0, so no fallback harness was needed. `tests/RotMud.Fuzz` runs
+`Fuzzer.LibFuzzer.Run` for single-input and AFL modes and a deterministic `--seeded` pass for a
+machine without AFL. The five targets live in `RotMud.TestKit.Fuzzing.FuzzTargets` and are shared
+with `FuzzCorpusTests`, so the harness and the suite cannot drift: the area loader and span lexer
+treat `AreaFormatException` as expected input, and the flag parser, command canonicaliser, and
+control-frame reader report malformed input through their return values. `tools/fuzz.sh` builds the
+harness, replays and mutates `tests/RotMud.Tests.Security/Fuzz/Corpus`, feeds 2,000 random inputs
+of up to 8 KiB, checks that an 8 KiB input allocates under 2 MiB, and saves a crash under
+`artifacts/fuzz/crashes`. `FUZZ_ITERATIONS` and `FUZZ_SEED` make the pass reproducible;
+`FUZZ_AFL_SECONDS` adds an AFL run and fails clearly when `afl-fuzz` is missing. The first seeded
+run found a real defect: a control frame whose `client` string ended in a truncated UTF-8 sequence
+made `Utf8JsonReader.GetString` throw `InvalidOperationException`, which the reader did not catch.
+`ControlMessageReader` now checks `Utf8.IsValid` before parsing,
+`ControlMessageReaderTests.RejectsATruncatedUtf8String` pins it, and the exact bytes are committed
+as `Fuzz/Corpus/control-invalid-utf8.json`. Verify: 2,000 and 10,000 seeded inputs pass with no
+crash after the fix; `tools/fuzz.sh` exits 0 by default and 1 when AFL is requested but absent;
+`FuzzCorpusTests` replays every seed through every target and checks the allocation bound; the full
+suite is at 4320 with Security at 170.

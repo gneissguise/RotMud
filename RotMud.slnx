@@ -7,6 +7,7 @@
     <Project Path="src/RotMud.Server/RotMud.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/RotMud.Fuzz/RotMud.Fuzz.csproj" />
     <Project Path="tests/RotMud.TestKit/RotMud.TestKit.csproj" />
     <Project Path="tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj" />
     <Project Path="tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj" />
