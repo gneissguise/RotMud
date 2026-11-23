@@ -45,3 +45,10 @@ ROT1_4Src/bin/
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Coverage and merged report output
+artifacts/
+
+# Python tooling bytecode
+__pycache__/
+*.pyc

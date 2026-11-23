@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- A Directory.Build.props stops the upward search, so import the repository defaults here. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- The five suites are test projects; RotMud.TestKit stays a plain library. Coverage is opt-in
+       and driven by tools/coverage.sh, so a normal dotnet test pays nothing for instrumentation. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

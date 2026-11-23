@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Coverage is measured and gated now. `tools/coverage.sh` runs every suite under coverlet's XPlat
+  collector, merges the Cobertura files with ReportGenerator into `artifacts/coverage/report`, keeps
+  the five production assemblies, drops generated `obj` files, and fails when an assembly drops
+  below its line or branch floor in `tools/coverage-floors.json`. The first floors sit two to three
+  points below the merged coverage measured on 2026-11-22.
 - The five suites have runner scripts now: `tools/test-unit.sh`, `test-integration.sh`,
   `test-e2e.sh`, `test-security.sh`, `test-perf.sh`, and `test-all.sh`. Each resolves the
   repository root itself, forwards extra arguments to `dotnet test`, and exits with the run's
@@ -5855,3 +5860,18 @@ solution commands. Verify: `tools/test-unit.sh` run from `/tmp` selected the 35 
 a deliberately failing probe made `tools/test-perf.sh` exit 1; and `tools/test-all.sh` exited 0
 after 4290 cases in the documented order. Performance still reports that no test is available
 until 12.24.
+
+2026-11-22: [Implemented] - Closed milestone 12.20 with coverage reporting and per-assembly floors.
+`.config/dotnet-tools.json` pins `dotnet-reportgenerator-globaltool` 5.6.1, so `dotnet tool
+restore` is the only setup step. `tests/Directory.Build.props` marks the five suites as test
+projects and leaves `RotMud.TestKit` a library. `tools/coverage.sh` runs Unit, Integration, E2E,
+Security, and Performance with `--collect:"XPlat Code Coverage"` into `artifacts/coverage/raw`,
+merges the files with ReportGenerator, filters the report to `RotMud.Core`, `RotMud.IO`,
+`RotMud.Commands`, `RotMud.Scripting`, and `RotMud.Server`, excludes generated `obj` files, and
+writes `Cobertura.xml` plus an HTML report. `tools/coverage_floors.py` reads the merged Cobertura
+file and enforces `tools/coverage-floors.json`; a missing assembly is a failure too. Measured with
+generated files excluded: Commands 78.7 line / 71.3 branch, Core 93.5 / 81.5, IO 91.5 / 85.2,
+Scripting 90.5 / 86.2, and Server 85.6 / 77.3. Floors are 76 / 68, 90 / 78, 89 / 83, 88 / 84, and
+83 / 75, which leaves two to three points of headroom and never requires a floor to be lowered to
+pass a change. Verify: the full run exits 0 and writes both report formats; a temporary 99 percent
+floor file makes the checker exit 1; `artifacts/` and Python bytecode are gitignored.

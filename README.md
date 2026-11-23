@@ -63,6 +63,17 @@ The five projects split the old single suite by verification classification;
 `tests/classification.json` records the mapping, and `ROADMAP.md` lists the
 remaining Phase 12 tooling.
 
+Coverage is opt-in:
+
+```bash
+dotnet tool restore
+tools/coverage.sh
+```
+
+It runs all five suites under the collector, merges them into
+`artifacts/coverage/report`, and fails when a production assembly drops below
+`tools/coverage-floors.json`.
+
 Run the server:
 
 ```

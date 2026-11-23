@@ -13,6 +13,8 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Runner | `xunit.runner.visualstudio` 3.1.4 |
 | Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
 | Coverage | `coverlet.collector` 6.0.4 |
+| Coverage report | `dotnet-reportgenerator-globaltool` 5.6.1 from `.config/dotnet-tools.json` |
+| Coverage floors | `tools/coverage-floors.json`, enforced by `tools/coverage.sh` |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
@@ -317,7 +319,7 @@ Tooling, once Phase 12 lands:
 
 | Tool | Purpose |
 | --- | --- |
-| `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-project floors |
+| `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-assembly floors |
 | `dotnet-stryker` | Mutation score for `RotMud.Core` and `RotMud.Commands` |
 | `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
 | `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON |
@@ -415,6 +417,37 @@ holding the job open. The collector records every test, so it is not free: the
 Unit suite measures about 5 s without it and 14 s with it on 2026-11-22. Turn it
 off for a one-off edit loop with `-p:VSTestBlameHang=false`; leave it on for a
 script or a CI run.
+
+## 12. Coverage
+
+`coverlet.collector` is attached to every test project, but coverage is opt-in:
+the collector runs only when a command asks for it, so the normal suites do not
+pay for instrumentation.
+
+```bash
+dotnet tool restore
+tools/coverage.sh
+```
+
+The script runs the five suites with `--collect:"XPlat Code Coverage"` into
+`artifacts/coverage/raw`, merges the Cobertura files with ReportGenerator, keeps
+the five production assemblies, drops generated files under `obj`, and writes
+`artifacts/coverage/report/Cobertura.xml` plus `index.html`. It then compares
+each assembly's line and branch rate with `tools/coverage-floors.json` and exits
+1 when one is below its floor or missing from the merged report.
+
+| Assembly | Line measured | Line floor | Branch measured | Branch floor |
+| --- | --- | --- | --- | --- |
+| RotMud.Commands | 78.7% | 76% | 71.3% | 68% |
+| RotMud.Core | 93.5% | 90% | 81.5% | 78% |
+| RotMud.IO | 91.5% | 89% | 85.2% | 83% |
+| RotMud.Scripting | 90.5% | 88% | 86.2% | 84% |
+| RotMud.Server | 85.6% | 83% | 77.3% | 75% |
+
+The floors sit two to three points below the merged coverage measured on
+2026-11-22. Raise a floor when coverage improves; never lower one to make a
+change pass. The Performance suite contributes nothing until 12.24, which is why
+the script still runs it. `artifacts/` is gitignored.
 
 ## Related
 

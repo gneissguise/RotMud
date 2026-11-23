@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.20. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.21. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4290 tests. Unit 3809, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
@@ -1642,9 +1642,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.19 are closed, and
-12.35 is also closed. The suite is at 4290 across five projects and every suite has a script. Wave B
-is closed; Wave C starts with 12.20, coverage reporting and floors.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.20 are closed, and
+12.35 is also closed. The suite is at 4290 across five projects, every suite has a script, and
+coverage is gated per assembly. Wave C continues with 12.21, mutation testing.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -1930,10 +1930,20 @@ the answer to "what do we modify in `src/` for this to be testable".
 
 ### Wave C: tools
 
-- [ ] **12.20** Add coverage reporting and floors. Files: `.config/dotnet-tools.json` with
+- [x] **12.20** Add coverage reporting and floors. Files: `.config/dotnet-tools.json` with
   `dotnet-reportgenerator-globaltool`, `tools/coverage.sh`, `tests/Directory.Build.props`.
   Namespace: n/a. Verify: `tools/coverage.sh` writes Cobertura and HTML, the report lists all five
-  projects, and the script fails when a project falls below its documented floor. Depends: 12.17.
+  projects, and the script fails when a project falls below its documented floor.
+  Done: `.config/dotnet-tools.json` pins `dotnet-reportgenerator-globaltool` 5.6.1, and
+  `tests/Directory.Build.props` marks the five suites as test projects while leaving
+  `RotMud.TestKit` a library. `tools/coverage.sh` runs every suite under the XPlat collector,
+  merges the files with ReportGenerator, keeps the five production assemblies and drops generated
+  `obj` files, writes Cobertura plus HTML under `artifacts/coverage/report`, and runs
+  `tools/coverage_floors.py` against `tools/coverage-floors.json`. Measured with generated files
+  excluded: Commands 78.7 line / 71.3 branch, Core 93.5 / 81.5, IO 91.5 / 85.2, Scripting 90.5 /
+  86.2, Server 85.6 / 77.3. Floors sit two to three points below: 76 / 68, 90 / 78, 89 / 83,
+  88 / 84, and 83 / 75. Verify: the real run exits 0 and writes both report formats; a temporary
+  99 percent floor file makes the checker exit 1; `artifacts/` is gitignored. Depends: 12.17.
 
 - [ ] **12.21** Add mutation testing. Files: `.config/dotnet-tools.json` with `dotnet-stryker`,
   `stryker-config.json` for `RotMud.Core` and `RotMud.Commands`, `tools/mutation.sh`,
