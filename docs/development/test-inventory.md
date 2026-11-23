@@ -734,7 +734,9 @@ byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
 protocol, a pulse-loop close code, both drain deadlines, and the close
 handshake. `DatabaseSeamTests` covers the `IDatabase` seam: delegation by
 default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
-corrupt character document. `FixtureCorpusTests` covers the checked-in corpus:
+corrupt character document. `Properties` adds six FsCheck classes for flags, dice, currency,
+keywords, ANSI, and the area lexer; `Bounded` holds their shared generators. `FixtureCorpusTests`
+covers the checked-in corpus:
 the boot budget and the known counts with empty diagnostics and one imported
 note, the three licence help entries below player level, and the fixture
 migration pair applying and reverting. `TestLayoutTests` guards the test tree

@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.22. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4290 tests. Unit 3809, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
+| Open milestones | Phase 12 is open at 12.23. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 222 test classes and 4317 tests. Unit 3836, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1642,10 +1642,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.21 are closed, and
-12.35 is also closed. The suite is at 4290 across five projects, every suite has a script, coverage
-is gated per assembly, and mutation has a scheduled baseline. Wave C continues with 12.22,
-property-based tests.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.22 are closed, and
+12.35 is also closed. The suite is at 4317 across five projects, every suite has a script, coverage
+is gated per assembly, and mutation has a scheduled baseline. Wave C continues with 12.23, fuzzing.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -1966,12 +1965,21 @@ the answer to "what do we modify in `src/` for this to be testable".
   writes both report formats; a temporary 99 percent floor file exits 1; `--full` switches the
   same checker to report-only. `tools/test-all.sh` never calls it.
 
-- [ ] **12.22** Add property-based tests. Files: `tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`
+- [x] **12.22** Add property-based tests. Files: `tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj`
   with `FsCheck.Xunit`, new `Properties/FlagProperties.cs`, `DiceProperties.cs`,
   `CurrencyProperties.cs`, `KeywordProperties.cs`, `AnsiProperties.cs`, `LexerProperties.cs`.
   Namespace: `RotMud.Tests.Unit.Properties`. Verify: each property has a bounded generator, a
   shrinking seed on failure, and a regression case for every counterexample found. Depends: 12.15,
-  12.17.
+  12.17. Done: `FsCheck.Xunit` 3.6.0 is on the Unit project, and six classes plus a shared
+  `Bounded` generator helper add 27 property cases under `RotMud.Tests.Unit.Properties`. Every
+  generator is bounded: words are 1 to 8 lowercase letters, text is at most 24 characters from a
+  small alphabet, and the numeric ranges cannot overflow the arithmetic under test. FsCheck
+  shrinks by default and prints the replay coordinates; the first run found an empty flag set,
+  which the generator now excludes because an empty expression is rejected and that contract is
+  already pinned by `FlagParserTests.TryParse_RejectsMalformedExpressions`. `TestLayoutTests` now
+  recognises `[Property]` as a test attribute and accepts a file named `FlagProperties.cs` that
+  declares `FlagPropertiesTests`. Verify: all 27 property cases pass and the nine layout rules
+  pass. Depends: 12.15, 12.17.
 
 - [ ] **12.23** Add fuzzing. Files: new `tests/RotMud.Fuzz/` console harness with `SharpFuzz`,
   `tools/fuzz.sh`, `tests/RotMud.Tests.Security/Fuzz/Corpus/*`, and

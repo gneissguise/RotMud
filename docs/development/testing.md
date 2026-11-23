@@ -17,6 +17,7 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Coverage floors | `tools/coverage-floors.json`, enforced by `tools/coverage.sh` |
 | Mutation testing | `dotnet-stryker` 5.1.0 from `.config/dotnet-tools.json`, driven by `tools/mutation.sh` |
 | Mutation floors | `tools/mutation-floors.json`, enforced for the baseline slice |
+| Property tests | `FsCheck.Xunit` 3.6.0 in the Unit project, under `Properties/` |
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
@@ -481,6 +482,32 @@ excluded.
 gating, because the committed floors describe the slice and a full score is not
 comparable. Run it from a schedule, not from a pre-commit loop. Raise a floor
 when the slice score improves; never lower one to make a change pass.
+
+## 14. Property-based tests
+
+The Unit project references `FsCheck.Xunit` 3.6.0. Six property classes live under
+`tests/RotMud.Tests.Unit/Properties`, one per surface: flags, dice, currency,
+keywords, ANSI, and the area lexer. They carry the usual `Suite=Unit` and
+`Speed=Fast` traits, so they run with the Unit suite and with the fast filter.
+
+```bash
+tools/test-unit.sh --filter "FullyQualifiedName~RotMud.Tests.Unit.Properties"
+```
+
+Every generator is bounded so a counterexample stays readable and shrinking is
+cheap. `Bounded.Word` produces 1 to 8 lowercase letters, `Bounded.Text` draws at
+most 24 characters from a small alphabet, and the numeric properties use ranges
+such as 0 to 1,000,000 that cannot overflow the arithmetic under test. FsCheck
+shrinks a failing case by default and prints the replay coordinates, for example
+`Replay directly at failing step with (14758395079959569458,815831723725862729,3)`.
+Paste those into `[Property(Replay = "...")]` to reproduce one case.
+
+A counterexample becomes a regression case. The first run of these properties
+found that an empty flag expression is rejected rather than parsed as zero; that
+behaviour was already pinned by `FlagParserTests.TryParse_RejectsMalformedExpressions`,
+and the generator was bounded to a non-empty set so the property states the real
+contract. A counterexample that exposes an engine fault is fixed in the engine and
+pinned with a `[Fact]` in the owning class.
 
 ## Related
 

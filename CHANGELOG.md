@@ -1374,6 +1374,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Property-based tests are in the Unit suite now: `FsCheck.Xunit` 3.6.0 and six classes under
+  `Properties/` cover flags, dice, currency, keywords, ANSI, and the area lexer with bounded
+  generators. A failure shrinks and prints the replay seed, and a counterexample becomes a
+  regression case.
 - Mutation testing is scheduled now. `.config/dotnet-tools.json` pins Stryker.NET 5.1.0,
   `tools/mutation.sh` mutates a curated Core and Commands baseline slice, writes HTML and JSON
   reports under `artifacts/mutation`, and fails when a project drops below
@@ -5898,3 +5902,18 @@ nine minutes. `tools/mutation.sh --full` mutates every file, which is hours of w
 `--no-gate` because the floors describe the slice. Verify: the end-to-end run exits 0 and writes
 both report formats; a temporary 99 percent floor file makes the checker exit 1; and
 `tools/test-all.sh` never calls the mutation script.
+
+2026-11-22: [Implemented] - Closed milestone 12.22 with property-based tests. The Unit project
+references `FsCheck.Xunit` 3.6.0, and `tests/RotMud.Tests.Unit/Properties` holds `FlagProperties`,
+`DiceProperties`, `CurrencyProperties`, `KeywordProperties`, `AnsiProperties`, and
+`LexerProperties`, 27 property cases in all, plus a shared `Bounded` helper. Every generator is
+bounded so shrinking stays cheap: words are 1 to 8 lowercase letters, text is at most 24
+characters from a small alphabet, and the numeric properties use ranges that cannot overflow the
+arithmetic under test. FsCheck shrinks a failing case and prints coordinates that paste into
+`[Property(Replay = "...")]`; the first run found an empty flag set, the generator was bounded to a
+non-empty set because an empty expression really is rejected, and
+`FlagParserTests.TryParse_RejectsMalformedExpressions` already pins that contract. `TestLayoutTests`
+now treats `[Property]` as a test attribute and accepts a file named `FlagProperties.cs` that
+declares `FlagPropertiesTests`, so the traits, manifest, and unique-name rules cover the new
+classes. Verify: all 27 property cases pass, the nine layout rules pass, and the full suite is at
+4317 with Unit at 3836.

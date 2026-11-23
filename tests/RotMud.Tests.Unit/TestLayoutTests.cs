@@ -23,7 +23,7 @@ public class TestLayoutTests
     private static readonly string Root = FindRepositoryRoot();
 
     private static readonly Regex TestAttribute = new(
-        @"^\s*\[\s*(Fact|Theory)\b",
+        @"^\s*\[\s*(?:[A-Za-z0-9_.]+\.)?(Fact|Theory|Property)\b",
         RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private static readonly Regex Declaration = new(
@@ -119,7 +119,10 @@ public class TestLayoutTests
                 .. Declaration.Matches(text).Select(match => match.Groups[1].Value),
             ];
 
-            if (!classes.Contains(stem, StringComparer.Ordinal)
+            bool namedForTheFile = classes.Contains(stem, StringComparer.Ordinal)
+                || classes.Contains(stem + "Tests", StringComparer.Ordinal);
+
+            if (!namedForTheFile
                 || !classes.Any(name => name.EndsWith("Tests", StringComparison.Ordinal)))
             {
                 offenders.Add(Path.GetRelativePath(Root, file).Replace('\\', '/'));
@@ -128,7 +131,7 @@ public class TestLayoutTests
 
         Assert.True(
             offenders.Count == 0,
-            $"A file with tests is named for one of its classes and declares a class ending in Tests. Found: {string.Join(", ", offenders)}.");
+            $"A file with tests is named for one of its classes (or its Tests class) and declares a class ending in Tests. Found: {string.Join(", ", offenders)}.");
     }
 
     [Fact]
