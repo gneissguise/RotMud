@@ -50,16 +50,18 @@ Build the solution:
 dotnet build
 ```
 
-Run the tests:
+After a feature change, run the unit and integration suites:
 
 ```bash
-dotnet test RotMud.slnx
+tools/test-unit.sh
+tools/test-integration.sh
 ```
 
-Or run one suite through its script: `tools/test-unit.sh`,
-`tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`, or
-`tools/test-perf.sh`. `tools/test-all.sh` runs every one in documented order.
-The five projects split the old single suite by verification classification;
+They are the automatic verification loop. The other classifications are on
+demand: `tools/test-e2e.sh` (including the browser journeys),
+`tools/test-security.sh`, and `tools/test-perf.sh`, with `tools/test-all.sh` as
+the full sweep when a release or a scheduled gate calls for it. The five
+projects split the old single suite by verification classification;
 `tests/classification.json` records the mapping, and `ROADMAP.md` lists the
 remaining Phase 12 tooling.
 

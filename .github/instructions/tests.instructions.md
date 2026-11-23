@@ -14,8 +14,9 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Prefer focused unit tests. Add integration probes only for WebSocket, REPL, and full area corpus loading.
 - Put each file in the project `tests/classification.json` names, and add it to the manifest in the same change. `TestLayoutTests` fails when the two disagree.
 - Give every test class `[Trait("Suite", "<project>")]` and `[Trait("Speed", "Fast" or "Slow")]`. A class that opens SQLite, a probe host, the REPL port, or another shared process-wide resource joins the matching collection in the project's `Collections.cs`.
-- Run `dotnet test RotMud.slnx`, or one classification with `tools/test-unit.sh` and its siblings. `tools/test-all.sh` runs the five in documented order.
-- Mutation testing is scheduled, never part of the fast loop: `tools/mutation.sh` gates the Core and Commands baseline slice, and `--full` reports without gating.
+- After a feature change, run the unit and integration suites only: `tools/test-unit.sh` and `tools/test-integration.sh`. They are the automatic verification loop.
+- Everything else is on demand: `tools/test-e2e.sh` (including the browser journeys), `tools/test-security.sh`, `tools/test-perf.sh`, `tools/test-all.sh`, `tools/coverage.sh`, `tools/mutation.sh`, `tools/fuzz.sh`, `tools/playwright-install.sh`, `tools/k6.sh <scenario>`, `tools/smoke.sh`, and `tools/security-check.sh`. Run one when the user asks for it or when a release or scheduled gate is being run deliberately, never as part of the automatic loop.
+- Mutation testing is scheduled rather than part of any loop: `tools/mutation.sh` gates the Core and Commands baseline slice, and `--full` reports without gating.
 - Fuzz seeds live in `tests/RotMud.Tests.Security/Fuzz/Corpus`. Copy a crash from `artifacts/fuzz/crashes` there in the same change, so `FuzzCorpusTests` keeps replaying it.
 - Test names describe behavior, not implementation.
 - Browser journeys use `[BrowserFact]`, which xUnit evaluates at discovery: it skips when Playwright's Chromium is missing, and `tools/playwright-install.sh` installs it.

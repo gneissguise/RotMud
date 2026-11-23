@@ -57,11 +57,18 @@ requires an xUnit test in the project `tests/classification.json` names.
   `RandomNumberGenerator`; `Random.Shared` is only for gameplay dice.
 - Add integration probes for WebSocket and REPL paths that cannot be covered by
   a unit test.
-- Run the suite before opening a pull request:
+- Run the unit and integration suites before opening a pull request:
 
+```bash
+tools/test-unit.sh
+tools/test-integration.sh
 ```
-dotnet test RotMud.slnx
-```
+
+Those two are the automatic verification loop after a feature change. The other
+classifications are on demand: `tools/test-e2e.sh`, `tools/test-security.sh`,
+and `tools/test-perf.sh`, plus the coverage, mutation, fuzz, k6, smoke, and
+hygiene gates. Run one when the change calls for it or when a reviewer asks for
+it; `tools/test-all.sh` is the full sweep for a release.
 
 ## 4. Domain invariants (do not regress)
 
@@ -118,7 +125,8 @@ docs: add contribution guidelines
 ## 6. Pull request checklist
 
 - [ ] `dotnet build` succeeds.
-- [ ] `dotnet test RotMud.slnx` passes.
+- [ ] `tools/test-unit.sh` and `tools/test-integration.sh` pass. The other
+      classifications ran if the change or the reviewer called for them.
 - [ ] New logic has tests.
 - [ ] No allocation in hot paths (or documented and measured).
 - [ ] No mutation of `MudWorld` outside the pulse step.

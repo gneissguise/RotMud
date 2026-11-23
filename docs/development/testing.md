@@ -32,6 +32,23 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 
 ## 2. Running tests
 
+After a feature change, run the unit and integration suites and nothing else:
+
+```bash
+tools/test-unit.sh
+tools/test-integration.sh
+```
+
+Those two are the automatic verification loop. Between them they cover the engine, the parsers, the
+router stages, boot, migrations, persistence, and the frame-level protocol, which is what a feature
+change can break by accident. The other classifications are **on demand**: run one when it is asked
+for, or when a release or scheduled gate is being run deliberately. Running everything is
+`tools/test-all.sh`, which is a decision rather than the default.
+
+The rest of this section is the mechanics for when a suite has to be run by hand.
+
+Run every suite in the solution:
+
 ```bash
 dotnet test RotMud.slnx
 ```
@@ -81,9 +98,10 @@ tools/test-all.sh
 
 Each script resolves the repository root from its own location, forwards every
 extra argument to `dotnet test` (`tools/test-unit.sh --filter "Speed=Slow"`), and
-exits with the test run's status. `test-all.sh` builds once and then runs the
-five in the documented order: Unit, Integration, E2E, Security, Performance. It
-stops at the first failing suite.
+exits with the test run's status. `test-all.sh` is the on-demand full sweep: it
+builds once and then runs the five in the documented order, Unit, Integration,
+E2E, Security, Performance, stopping at the first failing suite. It is not part
+of the feature loop.
 
 The VS Code tasks `rotmud: test` and `rotmud: verify` wrap the solution
 commands, and `rotmud: test unit` and its siblings run the scripts.

@@ -108,9 +108,10 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 ---
 
 ## 10. CLI & Build Commands for Verification
-- **Build Solution:** `dotnet build`
-- **Run Unit Tests:** `dotnet test RotMud.slnx`
-- **Run Specific Test Filter:** `dotnet test --filter "FullyQualifiedName~AreaLoaderTests"`
+- **Build Solution:** `dotnet build RotMud.slnx`
+- **Automatic Verification Loop:** `tools/test-unit.sh` and `tools/test-integration.sh`. Unit and integration are the **only** suites that run automatically after a feature is implemented.
+- **On Demand Only:** `tools/test-e2e.sh`, `tools/test-security.sh`, `tools/test-perf.sh`, `tools/test-all.sh`, `tools/coverage.sh`, `tools/mutation.sh`, `tools/fuzz.sh`, `tools/playwright-install.sh`, `tools/k6.sh <scenario>`, `tools/smoke.sh`, and `tools/security-check.sh`. Run one of these when the user asks for it or when a release or scheduled gate is being run deliberately. Never run them as part of the automatic feature loop, and never report a feature as unverified because one of them was not run.
+- **Run Specific Test Filter:** `dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj --filter "FullyQualifiedName~AreaLoaderTests"`
 - **Run Server:** `dotnet run --project src/RotMud.Server/RotMud.Server.csproj`
 
 ---
@@ -135,7 +136,9 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 Green tests and updated docs are not the finish line: the change is finished when the commit
 message that describes it is ready. Keep that order, and do not skip a step.
 
-1. `dotnet build` is clean and `dotnet test RotMud.slnx` passes.
+1. `dotnet build RotMud.slnx` is clean and the unit and integration suites pass:
+   `tools/test-unit.sh` and `tools/test-integration.sh`. The other classifications run on demand,
+   never as part of this step.
 2. `ROADMAP.md` and `CHANGELOG.md` are updated (section 11).
 3. A Conventional Commit message for the finished change is proposed.
 

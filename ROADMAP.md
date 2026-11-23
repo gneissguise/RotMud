@@ -1651,6 +1651,12 @@ script gates a vulnerable package, formatting, secrets, and a hung test, and a f
 diagnosed with counters, a trace, and a heap dump. Wave C is closed; Wave D starts with 12.30, the
 fixture deduplication.
 
+Verification loop. After a feature change the unit and integration suites are the automatic check:
+`tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
+and browser journeys, Security, Performance, coverage, mutation, fuzz, k6, smoke, and the hygiene
+gate, runs on demand, when it is asked for or when a release or scheduled gate calls for it, never
+as part of the loop.
+
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
 configuration, and the local scripts. Wave C adds the tools. Wave D repairs the existing suite. Wave E adds the new tests. A milestone that changes

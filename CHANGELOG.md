@@ -6147,3 +6147,13 @@ shapes to the tool that fixes each. Every command in the section was run against
 before it was written down, including the filtered counter syntax, the Kestrel provider form, the
 trace profile, the conversion, and the heap report. The three tools are operator-installed and
 documented as such, since they attach to a live process.
+
+2026-11-23: [Architectural Decision] - The automatic verification loop is the unit and integration
+suites (`tools/test-unit.sh`, `tools/test-integration.sh`); every other classification and gate runs
+on demand. The E2E and browser journeys, Security, Performance (allocation budgets and the benchmark
+comparer), coverage, mutation, fuzz, k6 performance, load, and stress, the ephemeral smoke pass, and
+the security and hygiene gate are deliberate runs, asked for or scheduled, and a feature is not
+unverified because one of them was not run. The change is recorded in `.github/copilot-instructions.md`
+section 10 and step 1 of section 12, in `.github/instructions/tests.instructions.md`, in section 2
+of `docs/development/testing.md`, in the `README.md` test commands, in the `CONTRIBUTING.md` test section and pull request
+checklist, and in the Phase 12 note in `ROADMAP.md`. `tools/test-all.sh` remains the on-demand full sweep and is unchanged.
