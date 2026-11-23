@@ -1,0 +1,301 @@
+#!/usr/bin/env bash
+# Runs a Grafana k6 scenario against a throwaway server: it builds the host, boots it on an
+# ephemeral port with a temporary database, waits for /healthz, runs the scenario, samples the
+# process for a memory climb, and stops the server with SIGTERM. The scripts are in tests/k6.
+#
+#   tools/k6.sh performance   fixed low load, per-command round trip
+#   tools/k6.sh load          ramps to 200 concurrent sessions
+#   tools/k6.sh stress        arrival-rate staircase; records the highest rate that held
+#   tools/k6.sh --check       only verify that k6 is installed and every script inspects
+#
+# The host runs as Development with RotMud:AllowAnyLogin, the same transient login the probe hosts
+# use, so a session costs no Argon2id hash and no database write. Point this at a throwaway server
+# only: the scenarios churn connections and commands.
+#
+# The staircase is also the memory gate. The first run of a shape warms the managed heap, which is
+# most of the growth a server ever shows, so after the staircase the highest rate that held runs a
+# second time and the settled RSS of the two identical runs is compared. Same workload, same
+# session count: anything the heap keeps on the second run is a climb.
+#
+# Environment: MUD_STRESS_STEPS, MUD_STRESS_DURATION, MUD_RSS_GROWTH_MB, MUD_SETTLE_SECONDS.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+dotnet=${DOTNET:-dotnet}
+out=$root/artifacts/k6
+scripts=(performance load stress)
+scenario=${1:-}
+
+case $scenario in
+    performance | load | stress | --check) ;;
+    *)
+        echo "usage: tools/k6.sh performance|load|stress|--check" >&2
+        exit 2
+        ;;
+esac
+
+if ! command -v k6 >/dev/null 2>&1; then
+    echo "k6 is not on PATH. Install it from https://grafana.com/docs/k6/latest/set-up/install-k6/." >&2
+    exit 1
+fi
+
+echo "k6: $(k6 version)"
+
+for name in "${scripts[@]}"; do
+    K6_NO_USAGE_REPORT=true k6 inspect "$root/tests/k6/$name.js" >/dev/null
+done
+
+echo "k6: inspected ${#scripts[@]} scripts"
+
+if [[ $scenario == --check ]]; then
+    exit 0
+fi
+
+mkdir -p "$out"
+work=$(mktemp -d)
+server_pid=""
+sampler_pid=""
+exit_code=0
+
+cleanup() {
+    if [[ -n $sampler_pid ]]; then
+        kill "$sampler_pid" 2>/dev/null || true
+    fi
+
+    if [[ -n $server_pid ]] && kill -0 "$server_pid" 2>/dev/null; then
+        kill -KILL "$server_pid" 2>/dev/null || true
+    fi
+
+    rm -rf "$work"
+}
+
+trap cleanup EXIT
+
+"$dotnet" build "$root/src/RotMud.Server/RotMud.Server.csproj" -c Release --nologo >"$work/build.log" 2>&1 || {
+    echo "the server did not build:" >&2
+    tail -20 "$work/build.log" >&2
+    exit 1
+}
+
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+host=http://127.0.0.1:$port
+log=$out/server-$scenario.log
+
+ASPNETCORE_ENVIRONMENT=Development \
+    RotMud__AllowAnyLogin=true \
+    RotMud__DatabasePath="$work/rotmud.db" \
+    Logging__File__Enabled=false \
+    "$dotnet" "$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll" \
+    --urls "$host" >"$log" 2>&1 &
+
+server_pid=$!
+
+ready=""
+
+for _ in $(seq 1 240); do
+    if curl -fsS --max-time 2 "$host/healthz" >/dev/null 2>&1; then
+        ready=1
+        break
+    fi
+
+    if ! kill -0 "$server_pid" 2>/dev/null; then
+        echo "the server exited before /healthz answered:" >&2
+        tail -20 "$log" >&2
+        exit 1
+    fi
+
+    sleep 0.5
+done
+
+if [[ -z $ready ]]; then
+    echo "the server did not answer /healthz within 120 seconds:" >&2
+    tail -20 "$log" >&2
+    exit 1
+fi
+
+echo "k6: server $host, log $log"
+
+rss_kb() {
+    awk '/^VmRSS:/ { print $2 }' "/proc/$server_pid/status" 2>/dev/null || echo 0
+}
+
+peak_file=$work/peak
+baseline_kb=$(rss_kb)
+echo "$baseline_kb" >"$peak_file"
+
+(
+    while kill -0 "$server_pid" 2>/dev/null; do
+        current=$(awk '/^VmRSS:/ { print $2 }' "/proc/$server_pid/status" 2>/dev/null || echo 0)
+        previous=$(cat "$peak_file" 2>/dev/null || echo 0)
+
+        if [[ ${current:-0} -gt ${previous:-0} ]]; then
+            echo "$current" >"$peak_file"
+        fi
+
+        sleep 0.25
+    done
+) &
+
+sampler_pid=$!
+settle=${MUD_SETTLE_SECONDS:-3}
+
+run_scenario() {
+    local step=$1
+    shift
+
+    K6_NO_USAGE_REPORT=true \
+        MUD_BASE_URL="ws://127.0.0.1:$port/ws" \
+        MUD_SCENARIO="$scenario" \
+        MUD_SUMMARY_PATH="$out/$step.json" \
+        k6 run "$root/tests/k6/$scenario.js" "$@"
+}
+
+# Prints "<healthy|breach|broken> <iterations>" for one exported summary. A failed check, a
+# server.error frame, or a stalled handshake is broken; a latency or error-rate threshold is a
+# breach, which is what capacity looks like.
+classify_step() {
+    python3 - "$out/stress-$1.json" <<'PY'
+import json
+import sys
+
+try:
+    metrics = json.load(open(sys.argv[1])).get('metrics', {})
+except (OSError, ValueError):
+    print('broken 0')
+    raise SystemExit(0)
+
+def value(name, stat, fallback):
+    return metrics.get(name, {}).get('values', {}).get(stat, fallback)
+
+checks = value('checks', 'rate', 1.0)
+protocol = value('protocol_errors', 'count', 0)
+timeouts = value('login_timeouts', 'count', 0)
+sessions = int(value('iterations', 'count', 0))
+healthy = checks >= 1.0 and protocol == 0 and timeouts == 0
+print(f"{'healthy' if healthy else 'broken'} {sessions}")
+PY
+}
+
+if [[ $scenario == stress ]]; then
+    steps=${MUD_STRESS_STEPS:-"2 5 10 20 40 80 160 320"}
+    duration=${MUD_STRESS_DURATION:-20s}
+    held=none
+    stopped=""
+
+    for rate in $steps; do
+        echo "k6: stress step ${rate}/s for $duration"
+
+        set +e
+        run_scenario "stress-$rate" -e "MUD_RATE=$rate" -e "MUD_DURATION=$duration"
+        status=$?
+        set -e
+
+        sleep "$settle"
+
+        read -r kind sessions <<<"$(classify_step "$rate")"
+        current_kb=$(rss_kb)
+
+        echo "k6: ${rate}/s served ${sessions} sessions, settled at $((current_kb / 1024)) MiB"
+
+        if [[ $status -eq 0 && $kind == healthy ]]; then
+            held=$rate
+            held_kb=$current_kb
+            continue
+        fi
+
+        if [[ $status -eq 99 && $kind == healthy ]]; then
+            echo "k6: capacity reached at ${rate}/s"
+            stopped=$rate
+            break
+        fi
+
+        echo "k6: stress step ${rate}/s failed without reaching a ceiling (exit $status)" >&2
+        exit_code=1
+        stopped=$rate
+        break
+    done
+
+    echo "k6: highest arrival rate that held the thresholds: ${held}/s"
+
+    if [[ -n $stopped ]]; then
+        echo "k6: staircase stopped at ${stopped}/s"
+    elif [[ $exit_code -eq 0 ]]; then
+        echo "k6: the top step held; raise MUD_STRESS_STEPS to look for the ceiling"
+    fi
+
+    if [[ $held != none ]]; then
+        echo "k6: repeating ${held}/s to check that the heap settles"
+
+        set +e
+        run_scenario "stress-repeat" -e "MUD_RATE=$held" -e "MUD_DURATION=$duration"
+        repeat_status=$?
+        set -e
+
+        sleep "$settle"
+        repeat_kb=$(rss_kb)
+        climb_mb=$(( (repeat_kb - held_kb) / 1024 ))
+        max_climb=${MUD_RSS_GROWTH_MB:-32}
+
+        echo "k6: ${held}/s settled at $((held_kb / 1024)) MiB, the repeat at $((repeat_kb / 1024)) MiB: climb ${climb_mb} MiB of ${max_climb} MiB"
+
+        if [[ $repeat_status -ne 0 ]]; then
+            echo "k6: the repeat of ${held}/s failed after the same rate held" >&2
+            exit_code=1
+        fi
+
+        if (( climb_mb > max_climb )); then
+            echo "k6: the heap kept ${climb_mb} MiB across two identical runs, over the ${max_climb} MiB ceiling" >&2
+            exit_code=1
+        fi
+    fi
+else
+    set +e
+    run_scenario "$scenario"
+    status=$?
+    set -e
+    exit_code=$status
+fi
+
+sleep "$settle"
+
+settled_kb=$(rss_kb)
+peak_kb=$(cat "$peak_file" 2>/dev/null || echo 0)
+
+echo "k6: server RSS baseline $((baseline_kb / 1024)) MiB, peak $((peak_kb / 1024)) MiB, settled $((settled_kb / 1024)) MiB"
+
+if [[ -n $sampler_pid ]]; then
+    kill "$sampler_pid" 2>/dev/null || true
+    sampler_pid=""
+fi
+
+if kill -0 "$server_pid" 2>/dev/null; then
+    kill -TERM "$server_pid"
+fi
+
+for _ in $(seq 1 120); do
+    if ! kill -0 "$server_pid" 2>/dev/null; then
+        break
+    fi
+
+    sleep 0.25
+done
+
+set +e
+wait "$server_pid"
+server_status=$?
+set -e
+server_pid=""
+
+if [[ $server_status -ne 0 ]]; then
+    echo "k6: the server did not stop cleanly (exit $server_status)" >&2
+    tail -20 "$log" >&2
+    exit_code=1
+fi
+
+if [[ $exit_code -eq 0 ]]; then
+    echo "k6: $scenario passed; summaries in $out"
+else
+    echo "k6: $scenario failed (exit $exit_code); summaries in $out" >&2
+fi
+
+exit $exit_code

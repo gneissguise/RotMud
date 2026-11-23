@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.25. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.26. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 224 test classes and 4324 tests. Unit 3836, Integration 265, E2E 49, Security 170, and Performance 4 |
-| Test classifications | Unit, integration, end to end, security, property, fuzz, allocation, and microbenchmark gates exist. QA, regression goldens, k6 load and stress, browser, and smoke are the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. QA, regression goldens, browser end to end, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1630,23 +1630,23 @@ WebSocket endpoint. k6 observes client-side latency, throughput, error rate, and
 It cannot see server allocations or method-level time, so the zero-allocation rule keeps its
 in-process BenchmarkDotNet gate in 12.24 and k6 owns everything measured over the wire.
 
-Baseline measured from the working tree on 2026-11-22:
+Shape of the working tree on 2026-11-22:
 
 | Measure | Value |
 | --- | --- |
-| Test classes | 204 in 211 files, all under `tests/RotMud.Tests` |
-| Tests | 4201 (3267 `[Fact]` and 83 `[Theory]`) |
-| Test execution | 54 s, 86 s wall including restore and build |
-| Test projects | 1 |
+| Test classes | 224 |
+| Tests | 4324: Unit 3836, Integration 265, E2E 49, Security 170, and Performance 4 |
+| Test execution | 114 s for the solution, longest suite 73 s |
+| Test projects | Five suites plus `RotMud.TestKit` |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
-| Suite traits, fuzz, load, browser, mutation | None |
+| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, and three k6 scenarios exist; browser end to end and smoke are the remaining Phase 12 work |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.24 are closed, and
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.25 are closed, and
 12.35 is also closed. The suite is at 4324 across five projects, every suite has a script, coverage
-is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, and the
-hot paths have zero-allocation budgets and a committed benchmark baseline. Wave C continues with
-12.25, the k6 performance, load, and stress scenarios.
+is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, the hot paths
+have zero-allocation budgets and a committed benchmark baseline, and three k6 scenarios measure the
+real endpoint. Wave C continues with 12.26, the browser end-to-end tests.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2036,7 +2036,7 @@ the answer to "what do we modify in `src/` for this to be testable".
   `SLOWER`; a lowered allocation baseline and a dropped report both exit 1; the suite is 4324 with
   Performance at 4. Docs: testing section 7 now documents both layers.
 
-- [ ] **12.25** Add k6 performance, load, and stress scenarios. Grafana k6 is the system-level
+- [x] **12.25** Add k6 performance, load, and stress scenarios. Grafana k6 is the system-level
   harness: it speaks the browser protocol to the real endpoint and measures what a client
   observes. Files: `tests/k6/lib/protocol.js` (the binary `client.hello` control frame, the text
   frame reader, the login exchange, and the prompt matcher), `tests/k6/lib/metrics.js` (the
@@ -2055,7 +2055,36 @@ the answer to "what do we modify in `src/` for this to be testable".
   prompt arriving without a trailing newline, and a clean close, so a protocol regression fails
   the run instead of inflating a latency number. k6 reports p95, p99, throughput, and connection
   errors on every run, and the scenario ceilings are kept in `tests/k6/lib/metrics.js` and
-  documented in `docs/development/testing.md`. Depends: 12.17.
+  documented in `docs/development/testing.md`. Depends: 12.17. Done: `protocol.js` speaks the whole
+  exchange over `k6/websockets`: the binary `client.hello`, the text-frame reader, the name and
+  password login, the prompt matcher anchored at the end of the buffer so a trailing line break
+  fails instead of matching, a `client.pong` reply to every `server.ping`, and the close handshake.
+  Every scenario asserts the same seven protocol facts through shared `check` calls, so a
+  regression fails all three runs the same way. Session names are spelled in letters under a `q`
+  prefix, because `check_parse_name` takes 2 to 12 ASCII letters and refuses a name that is a
+  prefix of a reserved word or of a mobile's keyword. `metrics.js` owns the trends, the error
+  rates, and the ceilings: 400 ms p95 and 600 ms p99 per command at low load, 500 and 900 under
+  200 sessions, login p95 under 5 s, and command and connection errors under 1 %, all stated
+  against the 250 ms pulse floor rather than against an idle method call. `performance.js` ran 36
+  sessions and 144 commands at 4.6/s with p95 255.8 ms and p99 269.7 ms across the four commands.
+  `load.js` ramped to 200 sessions over 2 m 45 s and ran 6,741 sessions and 67,410 commands at
+  401.4/s with p95 264 ms, p99 273 ms, 100 % checks, and no connection errors. `stress.js` is one
+  `constant-arrival-rate` step, and `tools/k6.sh stress` walks a staircase from 2 to 320 sessions
+  a second, stopping at the first breach: every step held on this machine, 5,979 sessions and
+  11,958 commands at 320/s, and a repeat of the top step settled 8 MiB below the first, which is
+  the memory gate. That gate compares two identical runs because the first run of any shape grows
+  the heap to its working size: one load run settles 115 MiB above boot and an identical second
+  run adds under a mebibyte, so a gate on settled minus baseline would fail a healthy server for
+  warming up. `tools/k6.sh --check` prints the k6 version and inspects all three scripts without a
+  server, and every run then boots the host as Development with `RotMud:AllowAnyLogin` on an
+  ephemeral port with a temporary database, waits for `/healthz`, samples `VmRSS` every 250 ms,
+  stops the host with SIGTERM, and fails on a non-clean exit. One defect surfaced while building
+  it: k6 maps every environment variable named `K6_<option>` onto its options object, so the
+  harness knobs called `K6_SCENARIO` and `K6_DURATION` replaced the declared scenario and the run
+  measured a single looping virtual user; every knob is now `MUD_*`. Verify: all three scenarios
+  exit 0 through the wrapper; a one-millisecond ceiling exits 99 with the crossed thresholds
+  named; a negative memory ceiling exits 1 with the climbed figure; an unreachable endpoint exits
+  99 at 100 % connection errors; the suite is unchanged at 4324.
 
 - [ ] **12.26** Add browser end-to-end tests. Files: `tests/RotMud.Tests.E2E`
   `Microsoft.Playwright` and `Microsoft.Playwright.Xunit` references,

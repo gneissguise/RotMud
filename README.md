@@ -94,6 +94,19 @@ The seeded pass needs no AFL and replays the committed corpus. Set
 `FUZZ_AFL_SECONDS=60` to add an AFL run when `afl-fuzz` is installed; crash
 files land in `artifacts/fuzz/crashes`.
 
+System performance, load, and stress run through Grafana k6:
+
+```bash
+tools/k6.sh performance
+tools/k6.sh load
+tools/k6.sh stress
+```
+
+Each scenario boots a throwaway server on an ephemeral port with a temporary
+database, measures the browser protocol over WebSocket, and writes its summary
+under `artifacts/k6`. `tools/k6.sh --check` only verifies the k6 binary and that
+every script inspects.
+
 Run the server:
 
 ```

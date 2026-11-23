@@ -1371,6 +1371,17 @@ notice, or tagged by anyone below their level.
   sub-group, the cost column is the class rating, and skills with no group are
   listed as `(none)`. `tools/generate_skill_table.py` writes it and its `--check`
   mode catches drift.
+- System performance, load, and stress are measured by Grafana k6 over the real WebSocket
+  endpoint. `tests/k6/lib/protocol.js` speaks the whole exchange: the binary `client.hello`, the
+  text frames, the name and password login, the prompt matcher that requires no trailing newline,
+  the `client.pong` heartbeat reply, and the close handshake. `tests/k6/lib/metrics.js` owns the
+  per-command round-trip trends, the connection-error rate, the ceilings, and the summary.
+  `tests/k6/performance.js` runs a fixed low load, `tests/k6/load.js` ramps to 200 concurrent
+  sessions, and `tests/k6/stress.js` is one arrival-rate step that `tools/k6.sh stress` walks as a
+  staircase, recording the highest rate that held and failing on a stalled handshake, a crash, or a
+  heap that does not settle when the same rate runs twice. `tools/k6.sh` prints the k6 version,
+  inspects every script without a server, boots a throwaway host on an ephemeral port with a
+  temporary database, waits for `/healthz`, samples `VmRSS`, and stops the host with SIGTERM.
 
 ### Changed
 
@@ -5972,3 +5983,32 @@ alone. Verify: the gate exits 0 on the committed baseline; a baseline with `Look
 with `SLOWER`; a lowered allocation baseline and a dropped report each exit 1; the full suite is at
 4324 with Performance at 4. `KeywordProperties` now slices with `AsSpan` instead of a range indexer,
 which clears the last build warning.
+
+2026-11-22: [Implemented] - Closed milestone 12.25 with the Grafana k6 performance, load, and
+stress scenarios. `tests/k6/lib/protocol.js` is the black-box client: it sends the binary
+`client.hello`, reads the UTF-8 text frames, completes the name and password login, matches the
+prompt only when it ends the received buffer, so a prompt with a trailing line break fails rather
+than matching, answers every `server.ping` with a `client.pong`, and asserts a 1000 close.
+`tests/k6/lib/metrics.js` owns the per-command `command_roundtrip` trend, the `login_duration`
+trend, the `command_errors` and `connection_errors` rates, the `login_timeouts` and
+`protocol_errors` counters, and the ceilings: 400 ms p95 and 600 ms p99 per command at low load,
+500 and 900 ms under two hundred sessions, login p95 under 5 s, and command and connection errors
+under 1 %, all stated against the 250 ms pulse floor. Every scenario checks the login exchange, the
+prompt with no trailing newline, and a clean close through shared `check` calls, so a protocol
+regression fails the run instead of flattering a latency number. `performance.js` measured 36
+sessions and 144 commands at 4.6/s with p95 255.8 ms and p99 269.7 ms; `load.js` measured 6,741
+sessions and 67,410 commands at 401.4/s with p95 264 ms, p99 273 ms, and no errors; the stress
+staircase held every step to 320 sessions a second, where 5,979 sessions and 11,958 commands ran at
+565.6/s and a repeat settled 8 MiB below the first. That repeat is the memory gate: the first run
+of any shape grows the heap to its working size (one load run settles 115 MiB above boot, an
+identical second run adds under a mebibyte), so the gate compares two identical runs instead of
+comparing against boot. `tools/k6.sh` prints the k6 version, runs `k6 inspect` over all three
+scripts without a server, boots the host as Development with `RotMud:AllowAnyLogin` on an ephemeral
+port with a temporary database, waits for `/healthz`, samples `VmRSS` every 250 ms, stops the host
+with SIGTERM, and fails on a non-clean exit. A harness defect surfaced during the work: k6 maps
+every environment variable named `K6_<option>` onto its options object, so knobs called
+`K6_SCENARIO` and `K6_DURATION` replaced the declared scenario and the run measured a single looping
+virtual user; every knob is now `MUD_*`. Verify: `tools/k6.sh --check` prints v2.4.0 and inspects
+three scripts; performance, load, and stress exit 0; a one-millisecond ceiling exits 99 naming the
+crossed thresholds; a negative memory ceiling exits 1 with the climbed figure; an unreachable
+endpoint exits 99 at 100 % connection errors; the suite is unchanged at 4324.

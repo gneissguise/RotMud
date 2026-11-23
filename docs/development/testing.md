@@ -380,46 +380,100 @@ Run each suite through its script once it exists: `tools/test-unit.sh`,
 
 ## 10. k6 performance, load, stress, and smoke
 
-Grafana k6 is the black-box harness. It runs as an external binary (v2.4.0 on
-this machine) and speaks the browser protocol to a real server, so it measures
-what a client sees: connection setup, login, command round trip, throughput,
-error rate, and close behaviour. It is not a replacement for the in-process
-gates. k6 cannot observe server allocations, GC pauses, or method-level time;
-`BenchmarkDotNet` and `AllocationBudgetTests` keep that job.
+Grafana k6 is the black-box harness. It runs as an external binary (v2.4.0 on this machine) and
+speaks the browser protocol to a real server, so it measures what a client sees: connection setup,
+login, command round trip, throughput, connection errors, and close behaviour. It is not a
+replacement for the in-process gates. k6 cannot observe server allocations, GC pauses, or
+method-level time; `BenchmarkDotNet` and `AllocationBudgetTests` keep that job ([section 7](#7-benchmarks-and-allocation-budgets)).
 
 | Scenario | File | Shape | Ceiling |
 | --- | --- | --- | --- |
-| Smoke | `tests/k6/smoke.js` | One virtual user, one iteration, over `tools/smoke.sh` | Every check passes and the run finishes under 60 seconds |
-| Performance | `tests/k6/performance.js` | Fixed low load, per-command round-trip trend | p95 and p99 for `look`, `say`, `score`, and `who` |
-| Load | `tests/k6/load.js` | Ramp to 200 concurrent sessions over the shipped world | p95, p99, command error rate, and connection error rate |
-| Stress | `tests/k6/stress.js` | Arrival rate ramped past capacity | The highest rate that held every threshold, with no crash or memory climb |
+| Performance | `tests/k6/performance.js` | Two sessions at a time for 30 s, one pass of every command | p95 400 ms, p99 600 ms per command |
+| Load | `tests/k6/load.js` | Ramped to 200 concurrent sessions over 2 m 45 s, ten commands a session | p95 500 ms, p99 900 ms, command and connection errors under 1 % |
+| Stress | `tests/k6/stress.js` | Arrival-rate staircase from 2 to 320 sessions a second, one step at a time | Every ceiling above, per step; the highest rate that held is reported |
+| Smoke | `tests/k6/smoke.js` | One session, one pass, through `tools/smoke.sh` | Every check passes and the run finishes under 60 seconds |
 
-The scenarios share `tests/k6/lib/protocol.js`, which opens the WebSocket, sends
-the binary `client.hello` control frame, reads `server.hello`, completes the
-name and password exchange, and matches the prompt that ends a command. They
-also share `tests/k6/lib/metrics.js`, which owns the custom trends and the
-thresholds, so a ceiling is changed in one place.
+The scenarios share `tests/k6/lib/protocol.js`, which opens the WebSocket, sends the binary
+`client.hello` control frame, answers `server.ping` with `client.pong`, reads the text frames,
+completes the name and password exchange, matches the prompt that ends a command, and closes with
+1000. They share `tests/k6/lib/metrics.js`, which owns the trends, the error rates, the ceilings,
+and the summary, so a ceiling is changed in one place.
+
+Every scenario asserts the same protocol facts through shared `check` calls, so a regression fails
+the run instead of flattering a latency number: `server.hello` announces protocol 1 and the 254
+character line limit, the banner appears, the login walks `get-name`, `get-old-password`, then
+`playing`, password masking is enabled and then disabled, the prompt arrives with no trailing
+newline, the login raises no `server.error` frame, and the session closes with 1000.
+
+### The pulse floor
+
+`GameLoop` runs four pulses a second, so an interpreter command that arrives just after a pulse
+waits almost 250 ms before it runs at all. Measured round trips sit at 250 to 275 ms on an idle
+server for exactly that reason. Every command ceiling is a multiple of that floor: 400 ms allows
+one and a half pulses, 500 ms allows two. A round trip that sits at twice the floor is a queue
+behind the pulse, not jitter, which is why the numbers look large next to an in-process benchmark.
+
+### Running a scenario
 
 ```bash
-k6 run tests/k6/smoke.js -e K6_BASE_URL=ws://127.0.0.1:5000/ws
 tools/k6.sh performance
 tools/k6.sh load
 tools/k6.sh stress
-tools/smoke.sh
+tools/k6.sh --check
 ```
 
-`tools/k6.sh` boots the server on an ephemeral port with a temporary database,
-waits for `/healthz`, runs the chosen scenario, exports the summary, samples
-the process for a memory climb, stops the server with SIGTERM, and fails on a
-non-clean exit. It checks that `k6` is on `PATH` and prints the version it ran,
-because the binary is operator-installed rather than vendored. Point it at a
-throwaway server only: the scripts are allowed to create accounts and churn
-commands.
+`tools/k6.sh` checks that `k6` is on `PATH`, prints the version it ran, and runs `k6 inspect` over
+every script, which accepts a script without a running server. It then boots the host on an
+ephemeral port with a temporary database, waits for `/healthz`, runs the scenario with its summary
+exported, samples the process for a memory climb, stops the server with SIGTERM, and fails on a
+non-clean exit. The server log and the summaries land in `artifacts/k6`.
 
-k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a
-separate process and linked to nothing in this repository, and its licence is
-recorded in `THIRD-PARTY-NOTICES.md` with the other test tooling. Summary and
-report files are build artifacts and stay out of git.
+The host runs as Development with `RotMud:AllowAnyLogin`, the same transient login the probe hosts
+use, so a session costs no Argon2id hash and no database write. That is what lets one run churn
+thousands of sessions; the real credential path is covered by the integration and security suites.
+Point the wrapper at a throwaway server only.
+
+The harness names its sessions from the virtual-user and iteration numbers, spelled as letters under
+a `q` prefix, so every name passes `check_parse_name` and no two live sessions collide.
+
+### The stress staircase
+
+`stress.js` is one step: `constant-arrival-rate` at `MUD_RATE` for `MUD_DURATION`. The wrapper runs
+the steps in `MUD_STRESS_STEPS` (2, 5, 10, 20, 40, 80, 160, 320 sessions a second by default) one
+after another and stops at the first step that breaches a ceiling, which is what makes "the highest
+rate that held" a measurement rather than an inference from a single ramp. A step that fails for a
+reason other than a ceiling, a failed check or a `server.error` frame, fails the run: that is a
+defect, not capacity. `k6: highest arrival rate that held the thresholds` names the result.
+
+### The memory ceiling
+
+A scenario that churns sessions must not leave the heap behind, and the first run of any shape
+cannot answer that question: the managed heap grows to its working size the first time it serves a
+crowd, and keeps that memory. On this machine the boot baseline is about 120 MiB, one load run
+settles around 232 MiB, and an identical second run adds under a mebibyte. A gate on "settled minus
+baseline" would therefore fail a healthy server for warming up.
+
+So the gate compares two identical runs. The wrapper samples `VmRSS` every 250 ms, reports the
+baseline, peak, and settled figures, and after the staircase repeats the highest rate that held for
+one more step. The settled figure of that repeat must stay within `MUD_RSS_GROWTH_MB` (32 by
+default) of the settled figure the first time the same rate ran with the same session count.
+Anything the heap keeps on the second run is a climb; the repeat at 320 sessions a second settles
+eight mebibytes below the first on this machine. The ceiling is deliberately coarse. It catches a
+session object, a buffer, or a subscriber list retained per connection, while the allocation
+budgets catch a small regression in a hot path.
+
+### Environment names
+
+The harness reads `MUD_BASE_URL`, `MUD_SCENARIO`, `MUD_SUMMARY_PATH`, `MUD_RATE`, `MUD_DURATION`,
+`MUD_PREALLOCATED_VUS`, and `MUD_MAX_VUS`, and the wrapper reads `MUD_STRESS_STEPS`,
+`MUD_STRESS_DURATION`, `MUD_RSS_GROWTH_MB`, and `MUD_SETTLE_SECONDS`. The `MUD_` prefix is not
+cosmetic: k6 maps every environment variable named `K6_<option>` onto its options object, so a knob
+called `K6_SCENARIO` or `K6_DURATION` silently replaces the scenario the script declares, and the
+first version of this harness ran a single looping virtual user for exactly that reason.
+
+k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a separate process and
+linked to nothing in this repository, and its licence is recorded in `THIRD-PARTY-NOTICES.md` with
+the other test tooling. Summary and report files are build artifacts and stay out of git.
 
 ## 11. Traits, collections, and timeouts
 
