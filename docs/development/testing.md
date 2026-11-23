@@ -196,8 +196,10 @@ new test by its fixture and runtime, not by the noun in its name:
   client, the static site, and the loopback REPL listener.
 - **Security** owns authentication, authorization, password hashing, transport
   input limits, ban enforcement, and origin policy.
-- **Performance** is empty until milestone 12.24 adds the allocation budgets and
-  the benchmark gates.
+- **Performance** keeps the in-process allocation and microbenchmark gates, which
+  land in milestone 12.24. The black-box side is `tests/k6`, which measures
+  latency, throughput, error rate, and connection health over the wire and is
+  described in section 10.
 
 `TestLayoutTests` reads the manifest and fails when a file is missing from its
 named project or sits in a project the manifest does not name, so a move is a
@@ -209,10 +211,10 @@ nobody notices.
 | Unit | `tests/RotMud.Tests.Unit` | Pure functions, composition, routing stages, world collaborators, fake-timer scheduling | xUnit, FsCheck |
 | Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, OLC, health | xUnit, SQLite |
 | QA | `tests/RotMud.Tests.E2E` plus a checklist | The browser at `wwwroot` behaves for a person | Playwright |
-| Performance | `tests/RotMud.Tests.Performance`, `tests/RotMud.LoadTests` | Mean time, allocations, latency, and memory under load | BenchmarkDotNet, NBomber |
+| Performance | `tests/RotMud.Tests.Performance` for allocation budgets, `tests/k6` for black-box runs | Mean time and allocations in process, plus latency, throughput, error rate, and memory under load | BenchmarkDotNet, k6 |
 | End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |
 | Regression | `tests/RotMud.Tests.Unit` golden cases | Stored bytes and game data do not drift | Golden files |
-| Smoke | `tools/smoke.sh`, `Suite=Smoke` cases | A built server boots, logs in, plays, and stops | Shell, WebSocket |
+| Smoke | `tests/k6/smoke.js` behind `tools/smoke.sh` | A built server boots, logs in, plays, and stops | k6, shell |
 | Security | `tests/RotMud.Tests.Security` | Password policy, authorization, transport, input, supply chain | xUnit, SharpFuzz |
 
 Shared builders, fakes, and temporary resources move into `tests/RotMud.TestKit`.
@@ -289,14 +291,57 @@ Tooling, once Phase 12 lands:
 | `dotnet-stryker` | Mutation score for `RotMud.Core` and `RotMud.Commands` |
 | `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
 | `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON |
-| `BenchmarkDotNet` with committed baselines | Mean-time and allocation gates |
-| `NBomber` | Login, idle, command, combat, and world-scale load |
+| `BenchmarkDotNet` with committed baselines | In-process mean-time and allocation gates, because k6 cannot see them |
+| `Grafana k6` v2.4.0 | Performance, load, stress, and smoke runs over the real WebSocket endpoint |
 | `Microsoft.Playwright` | Browser QA for `terminal.js` |
 | `dotnet list package --vulnerable` and `dotnet format --verify-no-changes` | Supply-chain and hygiene gate |
 
 Run each suite through its script once it exists: `tools/test-unit.sh`,
 `tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
-`tools/test-perf.sh`, `tools/test-all.sh`, and `tools/smoke.sh`.
+`tools/test-perf.sh`, `tools/test-all.sh`, `tools/k6.sh`, and `tools/smoke.sh`.
+
+## 10. k6 performance, load, stress, and smoke
+
+Grafana k6 is the black-box harness. It runs as an external binary (v2.4.0 on
+this machine) and speaks the browser protocol to a real server, so it measures
+what a client sees: connection setup, login, command round trip, throughput,
+error rate, and close behaviour. It is not a replacement for the in-process
+gates. k6 cannot observe server allocations, GC pauses, or method-level time;
+`BenchmarkDotNet` and `AllocationBudgetTests` keep that job.
+
+| Scenario | File | Shape | Ceiling |
+| --- | --- | --- | --- |
+| Smoke | `tests/k6/smoke.js` | One virtual user, one iteration, over `tools/smoke.sh` | Every check passes and the run finishes under 60 seconds |
+| Performance | `tests/k6/performance.js` | Fixed low load, per-command round-trip trend | p95 and p99 for `look`, `say`, `score`, and `who` |
+| Load | `tests/k6/load.js` | Ramp to 200 concurrent sessions over the shipped world | p95, p99, command error rate, and connection error rate |
+| Stress | `tests/k6/stress.js` | Arrival rate ramped past capacity | The highest rate that held every threshold, with no crash or memory climb |
+
+The scenarios share `tests/k6/lib/protocol.js`, which opens the WebSocket, sends
+the binary `client.hello` control frame, reads `server.hello`, completes the
+name and password exchange, and matches the prompt that ends a command. They
+also share `tests/k6/lib/metrics.js`, which owns the custom trends and the
+thresholds, so a ceiling is changed in one place.
+
+```bash
+k6 run tests/k6/smoke.js -e K6_BASE_URL=ws://127.0.0.1:5000/ws
+tools/k6.sh performance
+tools/k6.sh load
+tools/k6.sh stress
+tools/smoke.sh
+```
+
+`tools/k6.sh` boots the server on an ephemeral port with a temporary database,
+waits for `/healthz`, runs the chosen scenario, exports the summary, samples
+the process for a memory climb, stops the server with SIGTERM, and fails on a
+non-clean exit. It checks that `k6` is on `PATH` and prints the version it ran,
+because the binary is operator-installed rather than vendored. Point it at a
+throwaway server only: the scripts are allowed to create accounts and churn
+commands.
+
+k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a
+separate process and linked to nothing in this repository, and its licence is
+recorded in `THIRD-PARTY-NOTICES.md` with the other test tooling. Summary and
+report files are build artifacts and stay out of git.
 
 ## Related
 

@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- System-level performance, load, stress, and smoke testing are planned on Grafana k6 v2.4.0
+  instead of NBomber and a shell-only smoke journey. k6 drives the real WebSocket endpoint and
+  owns latency, throughput, error rate, and connection health; BenchmarkDotNet keeps the
+  in-process allocation and microbenchmark gate, because k6 cannot observe server allocations or
+  method-level time.
 - The test suite is five projects now: `RotMud.Tests.Unit`, `.Integration`, `.E2E`,
   `.Security`, and `.Performance`, each with its own project file and namespaces under
   `RotMud.Tests.<Suite>`. `tests/classification.json` records which project owns every file,
@@ -5795,3 +5800,17 @@ from its project or sits in a project the manifest does not name. Verify: the su
 the split and 4289 after (the new rule); Unit 3808 in 7 s, Integration 265 in 3 s, E2E 49 in 12 s,
 Security 167 in 50 s, and Performance builds and runs with no tests yet. `dotnet test RotMud.slnx`
 runs all five, and no test project references another.
+
+2026-11-22: [Architectural Decision] - Phase 12's performance, load, stress, and smoke work moves
+from NBomber plus a shell-only smoke journey to Grafana k6 v2.4.0, which is already installed as an
+external binary. k6 runs outside the server and speaks the browser protocol over the real
+WebSocket endpoint, so it measures what a client observes (login, command round trip, p95, p99,
+throughput, error rate, and connection health) and can ramp to the 200-session world-scale profile
+and beyond it for a stress run. It cannot see server allocations, GC pauses, or method-level time.
+Rather than lose the zero-allocation guard, milestone 12.24 stays on BenchmarkDotNet and
+`AllocationBudgetTests` as the in-process gate, and 12.25 owns `tests/k6/performance.js`,
+`load.js`, and `stress.js` plus `tools/k6.sh`. Milestone 12.28 becomes the k6 smoke journey behind
+`tools/smoke.sh`, and 12.43 keeps its release variant. No `tests/RotMud.LoadTests` .NET project is
+created; the scripts are JavaScript and the binary is checked on `PATH` and version-printed by the
+wrapper. k6 is AGPL-3.0-or-later as distributed by Grafana Labs, invoked as a separate process and
+recorded in `THIRD-PARTY-NOTICES.md` with the other test tooling.

@@ -43,7 +43,9 @@ Projects and dependencies:
   project references the kit and the production projects it needs, never another test project.
 - `tests/RotMud.TestKit` -> Core, Commands, IO, Scripting, Server: builders, fakes, and temporary
   resources. It is a library, not a test project, so it carries no runner or test SDK.
-- `tests/RotMud.LoadTests` -> Server, TestKit: NBomber scenarios and the load harness.
+- `tests/k6` -> no project reference: Grafana k6 JavaScript scenarios for performance, load,
+  stress, and smoke, run against the real WebSocket endpoint. k6 is an operator-installed binary
+  (v2.4.0), never a NuGet package or a project reference.
 - `tests/RotMud.Fuzz` -> IO, Commands, Security: the SharpFuzz entry points and their corpus.
 
 Hot-path rules (from copilot-instructions.md): zero allocation; `ReadOnlySpan<char>` and `stackalloc`; `System.Buffers.SearchValues<char>`; no `.Split()`, `Substring()`, `Regex`, or LINQ in dispatch/lexing/ticks; `ValueTask` on socket I/O; synchronous internal game logic; `Random.Shared` for gameplay dice only, `RandomNumberGenerator` for all security material.
@@ -1623,6 +1625,11 @@ fixture style. Phase 12 reshapes the production seams and the harness around eig
 classifications rather than adding coverage for its own sake: unit, integration, QA, performance,
 end to end, regression, smoke, and security.
 
+Performance, load, stress, and smoke are black-box runs by Grafana k6 (v2.4.0) against the real
+WebSocket endpoint. k6 observes client-side latency, throughput, error rate, and connection health.
+It cannot see server allocations or method-level time, so the zero-allocation rule keeps its
+in-process BenchmarkDotNet gate in 12.24 and k6 owns everything measured over the wire.
+
 Baseline measured from the working tree on 2026-11-22:
 
 | Measure | Value |
@@ -1659,10 +1666,10 @@ the answer to "what do we modify in `src/` for this to be testable".
 | Unit | `Random.Shared` and wall-clock fallbacks in `CommandContext`, `ProgContext`, `Character.FromPrototype`, `DiceRoll.Roll`, and `Visibility`; concrete `LoginFlow`, `Pager`, `PasswordFlow`, and `SessionRegistry` inside `DescriptorRouter`; no injectable pulse timer | `GameplayRandom`, injected `TimeProvider`, router stages, `GameLoop` timer seam |
 | Integration | `SqliteDatabase` is a sealed concrete class with no fault seam; boot reads repository paths; all 13 persistence test classes build their own database file | `IDatabase` with a faulting decorator, `ContentPaths`, a shared store fixture, a fixture corpus |
 | QA | Only static-file probes. Nothing drives `terminal.js` | Playwright journeys plus a documented manual checklist |
-| Performance | Benchmarks exist but nothing gates them; no allocation budgets; no world-scale harness | Committed baseline JSON, allocation-budget tests, a scale harness, load scenarios |
+| Performance | Benchmarks exist but nothing gates them; no allocation budgets; no black-box harness for latency or concurrency under load | Committed baseline JSON, allocation-budget tests, k6 scenarios over the real WebSocket endpoint, and a world-scale load profile |
 | End to end | `RotMudWebSocketEndpoint` is a static method over a real `WebSocket`; there is no fake socket, which is why the 9.3 and SRV-13 drain timeouts stay untested | `IClientSocket` and `SessionConnectionLoop`; a fake socket; pin `ReplOptions.Port = 0` |
 | Regression | No golden files; the bug ledger is prose; the shipped corpus is the only parity gate | Golden directories for save JSON, area output, prompt and ANSI bytes, command order, and help; a ledger to test map |
-| Smoke | None. The runbook is manual | `ServerComposition` boot path, extracted `/healthz`, and a scripted journey |
+| Smoke | None. The runbook is manual | `ServerComposition` boot path, extracted `/healthz`, a k6 journey, and a shell wrapper that owns the process |
 | Security | Argon2 parameters are constants; the origin predicate is private; there is no authorization matrix or fuzz corpus | `Argon2Options`, `OriginPolicy`, matrix tests, fuzz corpus, dependency gate |
 
 ### Wave A: production seams
@@ -1933,20 +1940,36 @@ the answer to "what do we modify in `src/` for this to be testable".
   the libFuzzer toolchain does not support net10.0, the documented fallback is a seeded mutation
   harness in `RotMud.Tests.Security` with the same corpus. Depends: 12.16, 12.17.
 
-- [ ] **12.24** Add performance gates. Files: `benchmarks/baselines/*.json`,
-  `tools/bench_compare.py`, `benchmarks/RotMud.Benchmarks/*` for the new benchmarks,
+- [ ] **12.24** Add allocation and microbenchmark gates. k6 cannot see server allocations or
+  method-level time, so the in-process gates stay on BenchmarkDotNet while 12.25 owns system
+  performance over the wire. Files: `benchmarks/baselines/*.json`, `tools/bench_compare.py`,
+  `benchmarks/RotMud.Benchmarks/*` for the new benchmarks,
   `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`. Namespace:
   `RotMud.Benchmarks`, `RotMud.Tests.Performance`. Verify: a benchmark more than the documented
-  tolerance slower, or allocating more, than its baseline fails the perf job; the allocation
-  budgets fail on a regression in dispatch, lexing, prompt writing, or the ANSI transform.
-  Depends: 12.17.
+  tolerance slower, or allocating more, than its baseline fails `tools/test-perf.sh`; the
+  allocation budgets fail on a regression in dispatch, lexing, prompt writing, or the ANSI
+  transform. Depends: 12.17.
 
-- [ ] **12.25** Add load testing. Files: new `tests/RotMud.LoadTests/RotMud.LoadTests.csproj`,
-  `Scenarios/LoginRamp.cs`, `Scenarios/IdleSessions.cs`, `Scenarios/CommandChurn.cs`,
-  `Scenarios/CombatChurn.cs`, `Scenarios/WorldScale.cs`, `Program.cs`, `tools/load.sh`.
-  Namespace: `RotMud.LoadTests`. Verify: each scenario reports throughput, p95, p99, and memory,
-  and fails above its documented ceiling; the world-scale run holds 62 areas, 1000 mobiles, and 200
-  simulated sessions without an allocation cliff. Depends: 12.17.
+- [ ] **12.25** Add k6 performance, load, and stress scenarios. Grafana k6 is the system-level
+  harness: it speaks the browser protocol to the real endpoint and measures what a client
+  observes. Files: `tests/k6/lib/protocol.js` (the binary `client.hello` control frame, the text
+  frame reader, the login exchange, and the prompt matcher), `tests/k6/lib/metrics.js` (the
+  command round-trip trend, the connection-error rate, and the shared thresholds),
+  `tests/k6/performance.js`, `tests/k6/load.js`, `tests/k6/stress.js`, `tools/k6.sh`. Namespace:
+  n/a (JavaScript, run by the k6 binary). Verify: `k6 inspect` accepts every script without a
+  running server, and `tools/k6.sh` checks that k6 is on `PATH` and prints the version it ran.
+  `tools/k6.sh <scenario>` boots the server on an ephemeral port with a temporary database, waits
+  for `/healthz`, runs k6 with its summary exported, and stops the server cleanly.
+  `performance.js` records command round-trip p95 and p99 for `look`, `say`, `score`, and `who`
+  under a fixed low load. `load.js` ramps to 200 concurrent
+  sessions and fails when p95, p99, the command error rate, or the connection-error rate crosses
+  the documented ceilings. `stress.js` ramps arrival rate past capacity, records the highest rate
+  that held the thresholds, and fails on a crash, a stalled handshake, or a memory climb in the
+  GC heap or process RSS sampled by the wrapper. Every scenario checks the login exchange, the
+  prompt arriving without a trailing newline, and a clean close, so a protocol regression fails
+  the run instead of inflating a latency number. k6 reports p95, p99, throughput, and connection
+  errors on every run, and the scenario ceilings are kept in `tests/k6/lib/metrics.js` and
+  documented in `docs/development/testing.md`. Depends: 12.17.
 
 - [ ] **12.26** Add browser end-to-end tests. Files: `tests/RotMud.Tests.E2E`
   `Microsoft.Playwright` and `Microsoft.Playwright.Xunit` references,
@@ -1961,14 +1984,19 @@ the answer to "what do we modify in `src/` for this to be testable".
   Namespace: n/a. Verify: the script exits nonzero on a vulnerable package, a format change, or a
   hung test. Depends: 12.17.
 
-- [ ] **12.28** Write the smoke script. Files: `tools/smoke.sh`. Namespace: n/a. Verify: it boots
-  the real server on an ephemeral port with a temporary database, polls `/healthz`, logs in over
-  WebSocket, runs `look`, `say`, and `score`, asserts the prompt has no trailing newline, sends
-  SIGTERM, and asserts a clean exit. It leaves no database, log, or port behind. Depends: 12.1.
+- [ ] **12.28** Write the k6 smoke test. Files: `tests/k6/smoke.js`, `tools/smoke.sh`.
+  Namespace: n/a. Verify: `tools/smoke.sh` runs the `smoke` scenario through `tools/k6.sh`, which
+  boots the real server on an ephemeral port with a temporary database, polls `/healthz`, and
+  stops the server with SIGTERM. The scenario is one iteration that opens the WebSocket, completes
+  the login exchange, runs `look`, `say`, and `score`, asserts every check passed and the prompt
+  has no trailing newline, and asserts a clean close. The wrapper asserts the process exit code,
+  leaves no database, log, port, or k6 summary behind, and exits nonzero on the first failed
+  check. Depends: 12.1, 12.25.
 
 - [ ] **12.29** Document the diagnostic tools. Files: `docs/development/testing.md`. Namespace:
   n/a. Verify: the page gives one worked `dotnet-counters` and one `dotnet-trace` session for a
-  failed load or performance gate, with the counters and the expected shape. Depends: nothing.
+  failed k6 load or stress run, with the counters, the k6 summary fields, and the expected shape.
+  Depends: 12.25.
 
 ### Wave D: existing tests to change or remove
 
@@ -2014,10 +2042,11 @@ the answer to "what do we modify in `src/` for this to be testable".
   cheap profile, while `Argon2OptionsTests` keeps the floor. Depends: 12.10.
 
 - [ ] **12.36** Refresh the inventory-style tests. `FileSystemWriteAuditTests` allowlist and scan
-  roots, `DocumentationTests` index and theory data, and `TestLayoutTests` must describe the new
-  layout. Files: those three classes. Namespace: each suite. Verify: a new source writer, a new
-  documentation page, or a new test project fails until the inventory is updated on purpose.
-  Depends: 12.17.
+  roots, `DocumentationTests` index and theory data, `TestLayoutTests`, and `ArchitectureTests`
+  must describe the new layout, including dropping `RotMud.LoadTests` from the namespace and
+  `InternalsVisibleTo` allowlists now that the load harness is JavaScript. Files: those four
+  classes. Namespace: each suite. Verify: a new source writer, a new documentation page, or a new
+  test project fails until the inventory is updated on purpose. Depends: 12.17.
 
 - [ ] **12.37** Remove dead test support. Verify whether `RetiredSchemaScript` is still needed after
   the migration fixture, fold it into the fixture if so, and remove helpers reachable only from a
@@ -2051,11 +2080,14 @@ the answer to "what do we modify in `src/` for this to be testable".
   survives a relog, the REPL journey uses an ephemeral port, and the manual checklist names what
   automation cannot judge. Depends: 12.17, 12.26.
 
-- [ ] **12.41** Performance and load suite. Files: the new benchmarks from 12.24,
-  `tests/RotMud.Tests.Performance/WorldScaleTests.cs`, and the scenarios from 12.25. Namespace:
-  `RotMud.Tests.Performance`, `RotMud.LoadTests`. Verify: every measured hot path has a baseline
-  and an allocation budget, and every load scenario has a documented ceiling it enforces. Depends:
-  12.17, 12.24, 12.25.
+- [ ] **12.41** Performance and load suite. Files: the benchmarks and budgets from 12.24,
+  `tests/k6/performance.js`, `tests/k6/load.js`, `tests/k6/stress.js`, and the shared protocol,
+  metrics, and thresholds from 12.25. Namespace: `RotMud.Tests.Performance` for the C# budgets;
+  n/a for the k6 scripts. Verify: every measured hot path has a baseline and an allocation budget;
+  every k6 scenario declares p95, p99, and error-rate thresholds, the load scenario enforces
+  them, and the stress scenario reports the highest rate that held them; the load ceiling covers
+  62 areas, 1000 mobiles, and 200 simulated sessions without a latency knee or a memory climb in
+  the server metrics. Depends: 12.17, 12.24, 12.25.
 
 - [ ] **12.42** Regression suite. Files: `tests/golden/characters/*.json`,
   `tests/golden/areas/*.are`, `tests/golden/prompts/*.txt`, `tests/golden/ansi/*.txt`,
@@ -2066,10 +2098,10 @@ the answer to "what do we modify in `src/` for this to be testable".
   case with a readable diff; every Phase 11 entry names its regression case, and a missing mapping
   fails. Depends: 12.16, 12.17.
 
-- [ ] **12.43** Smoke suite. Files: the `Suite=Smoke` subset in `tests/RotMud.Tests.E2E` and the
-  release variant in `tools/smoke.sh`. Namespace: `RotMud.Tests.E2E.Smoke`. Verify: the subset runs
-  in under 60 seconds, and the release variant also applies the shipped migrations to a copy of a
-  database. Depends: 12.28.
+- [ ] **12.43** Smoke suite. Files: `tests/k6/smoke.js` and the release variant in
+  `tools/smoke.sh`. Namespace: n/a. Verify: the smoke run finishes in under 60 seconds with every
+  check passing, and the release variant also applies the shipped migrations to a copy of a
+  database before the run. Depends: 12.28.
 
 - [ ] **12.44** Security suite. Files: `tests/RotMud.Tests.Security/Password/PolicyTests.cs`,
   `Password/PhcParsingTests.cs`, `Authorization/StaffMatrixTests.cs`,
@@ -2084,21 +2116,24 @@ the answer to "what do we modify in `src/` for this to be testable".
 - [ ] **12.45** Update the testing documentation and notices. Files:
   `docs/development/testing.md` (the five projects, eight classifications, tools, and commands),
   `docs/development/test-inventory.md` (the catalogue rehomed by classification),
-  `docs/development/qa-checklist.md`, `docs/README.md` (a "Verify a change" reading path),
-  `README.md` (the per-classification commands and the smoke script), `.github/instructions/tests.instructions.md`,
-  `THIRD-PARTY-NOTICES.md` (every new test-only package and tool licence), `.gitignore` (coverage,
-  Stryker, Playwright, and load artifacts), and `CHANGELOG.md`. Namespace: n/a. Verify:
+  `docs/development/qa-checklist.md`, `tests/k6/README.md` (scenario names, environment
+  variables, and ceilings), `docs/README.md` (a "Verify a change" reading path), `README.md` (the
+  per-classification commands and the smoke script), `.github/instructions/tests.instructions.md`,
+  `THIRD-PARTY-NOTICES.md` (every new test-only package and tool licence, including k6
+  v2.4.0, AGPL-3.0-or-later as distributed), `.gitignore` (coverage, Stryker, Playwright, and k6
+  summary and report artifacts), and `CHANGELOG.md`. Namespace: n/a. Verify:
   `DocumentationTests` passes, every new tool appears in the notices, and every command in the
   README runs. Depends: 12.38 through 12.44.
 
 - [ ] **12.46** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
   RotMud.slnx` clean; `tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`,
-  `test-security.sh`, and `test-perf.sh` green; `tools/smoke.sh` green against a real boot;
-  `tools/coverage.sh` meets every floor; `tools/mutation.sh` meets the Core and Commands floor; the
-  benchmark comparer reports no regression beyond tolerance; `ROADMAP.md` and `CHANGELOG.md` are
-  current. Depends: 12.45.
+  `test-security.sh`, and `test-perf.sh` green; `tools/k6.sh performance` and `load` green with
+  their thresholds met, and `stress` green with its knee and memory sample reported;
+  `tools/smoke.sh` green against a real boot; `tools/coverage.sh` meets every floor;
+  `tools/mutation.sh` meets the Core and Commands floor; the benchmark comparer reports no
+  regression beyond tolerance; `ROADMAP.md` and `CHANGELOG.md` are current. Depends: 12.45.
 
-Phase 12 verification: the ten checks in 12.46 are the phase gate. A milestone is not closed until
+Phase 12 verification: the checks in 12.46 are the phase gate. A milestone is not closed until
 its own `Verify` line passes and the full suite plus the benchmark smoke still pass.
 
 ## Cross-Phase Dependencies
@@ -2107,6 +2142,8 @@ its own `Verify` line passes and the full suite plus the benchmark smoke still p
   Scripting, and Server and moves the suite that covers them. Inside the phase, Wave B depends on
   Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory
   it uses. Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
+  Grafana k6 is invoked as an external binary, never as a package or project reference:
+  `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
 - Phase 11 has no dependencies. It records defects in work that already shipped.
 - Phase 1 depends on Phase 0.
 - Phase 2 depends on Phase 1 (records, flags, dice) for domain types.
