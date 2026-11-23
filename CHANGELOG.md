@@ -1856,6 +1856,16 @@ escape prints.
 - `remort` takes an optional character: `remort <class> <character>`, gated at God
   rank, applies the same additive class change to an online mortal, including that
   class's base and default groups. The self form is unchanged.
+- The benchmark harness grew from 5 cases to 17 and gained a committed baseline with a gate.
+  `CommandDispatchBenchmarks` runs a full `look` through the `Interpreter`,
+  `AreaSpanLexerBenchmarks` scans ten tokens, `AnsiTransformBenchmarks` transforms an ANSI line, and
+  `PromptWriterBenchmarks` writes a prompt into a descriptor staging buffer, the four paths k6
+  cannot see. `AllocationBudgetTests` asserts that each one allocates zero bytes once warm, and
+  every measured path reports 0 B. `benchmarks/baselines/benchmarks.json` pins the short-job means
+  and allocations with a 30 % mean and 20 % allocation tolerance; `tools/bench_compare.py` fails a
+  run that exceeds either, that starts allocating on a zero baseline, or that is missing a baseline
+  benchmark, and writes a refreshed baseline with `--save`. `tools/test-perf.sh` runs the budgets,
+  then every benchmark, then the comparer, and takes `--no-bench` for a budgets-only loop.
 
 ### Fixed
 
@@ -5943,3 +5953,22 @@ as `Fuzz/Corpus/control-invalid-utf8.json`. Verify: 2,000 and 10,000 seeded inpu
 crash after the fix; `tools/fuzz.sh` exits 0 by default and 1 when AFL is requested but absent;
 `FuzzCorpusTests` replays every seed through every target and checks the allocation bound; the full
 suite is at 4320 with Security at 170.
+
+2026-11-22: [Implemented] - Closed milestone 12.24 with the in-process allocation and benchmark
+gates. Four benchmarks joined the five existing ones, so the harness covers dispatch, command
+lookup, area lexing, the ANSI transform, prompt writing, tilde strings, the span word scan against
+`string.Split`, dice, and the world lookups at 17 cases; the project now references `RotMud.Server`
+for the prompt path, and `Program` resolves its assembly through `Assembly.GetExecutingAssembly()`
+because the Server reference brings a second `Program` type. `AllocationBudgetTests` warms up three
+iterations, divides the `GC.GetAllocatedBytesForCurrentThread()` delta, and budgets zero for
+dispatch, lexing, prompt writing, and the ANSI transform; all four measure 0 B, and
+`ITestOutputHelper` prints the count so a failure states how much the path allocates.
+`benchmarks/baselines/benchmarks.json` records the short job, the 30 % mean and 20 % allocation
+tolerances, and 17 `mean_ns`/`allocated` pairs. `tools/bench_compare.py` compares a fresh JSON
+export with the baseline, treats a zero baseline as must-stay-zero, fails a benchmark missing from
+the run, and refreshes the file with `--save`. `tools/test-perf.sh` runs the budget tests, the short
+job with a JSON export into `artifacts/bench`, and the comparer, with `--no-bench` for the tests
+alone. Verify: the gate exits 0 on the committed baseline; a baseline with `Look` at 1 ns exits 1
+with `SLOWER`; a lowered allocation baseline and a dropped report each exit 1; the full suite is at
+4324 with Performance at 4. `KeywordProperties` now slices with `AsSpan` instead of a range indexer,
+which clears the last build warning.

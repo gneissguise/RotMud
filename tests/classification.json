@@ -44,6 +44,7 @@
     "RotMud.Tests.Integration/WizListRepositoryTests.cs": "Integration",
     "RotMud.Tests.Integration/WorldAssemblerTests.cs": "Integration",
     "RotMud.Tests.Integration/WorldBootTests.cs": "Integration",
+    "RotMud.Tests.Performance/AllocationBudgetTests.cs": "Performance",
     "RotMud.Tests.Security/Argon2OptionsTests.cs": "Security",
     "RotMud.Tests.Security/BanTests.cs": "Security",
     "RotMud.Tests.Security/Collections.cs": "Security",

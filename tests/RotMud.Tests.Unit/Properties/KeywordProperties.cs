@@ -14,7 +14,7 @@ public class KeywordPropertiesTests
 
     [FsCheck.Xunit.Property(MaxTest = 200)]
     public Property AProperPrefixMatches() =>
-        Prop.ForAll(Bounded.Word(2, 8).ToArbitrary(), word => KeywordResolver.IsName(word[..^1], word));
+        Prop.ForAll(Bounded.Word(2, 8).ToArbitrary(), word => KeywordResolver.IsName(word.AsSpan(0, word.Length - 1), word));
 
     [FsCheck.Xunit.Property(MaxTest = 200)]
     public Property ALongerQueryDoesNotMatch() =>

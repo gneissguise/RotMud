@@ -1,0 +1,78 @@
+{
+  "measured": "2026-11-22",
+  "job": "short",
+  "tolerance": {
+    "mean": 0.3,
+    "allocated": 0.2
+  },
+  "benchmarks": {
+    "RotMud.Benchmarks.Ansi.AnsiTransformBenchmarks.Write": {
+      "mean_ns": 194.45813409487405,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Commands.CommandDispatchBenchmarks.Look": {
+      "mean_ns": 92.30576932430267,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Commands.CommandLookupBenchmarks.Bucket": {
+      "mean_ns": 164.27390257517496,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Commands.CommandLookupBenchmarks.LinearScan": {
+      "mean_ns": 3192.2703221639,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Dice.DiceRollBenchmarks.Parse": {
+      "mean_ns": 42.72517333428065,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Dice.DiceRollBenchmarks.Roll": {
+      "mean_ns": 37.17503627141317,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Dice.DiceRollBenchmarks.RollHeavy": {
+      "mean_ns": 209.3778511683146,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Lexing.AreaSpanLexerBenchmarks.Scan": {
+      "mean_ns": 468.20225048065186,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Lexing.TildeStringBenchmarks.ReadTildeString": {
+      "mean_ns": 378.10673570632935,
+      "allocated": 192
+    },
+    "RotMud.Benchmarks.Lexing.WordScanBenchmarks.LexerWordScan": {
+      "mean_ns": 861.280855178833,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Lexing.WordScanBenchmarks.StringSplit": {
+      "mean_ns": 452.8735842704773,
+      "allocated": 648
+    },
+    "RotMud.Benchmarks.Net.PromptWriterBenchmarks.WriteText": {
+      "mean_ns": 113.03299331665039,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.GetAreaForVnum_Hit": {
+      "mean_ns": 1.6129913205901782,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.TryGetMobilePrototype_Hit": {
+      "mean_ns": 6.050715530912082,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.TryGetObjectPrototype_Hit": {
+      "mean_ns": 6.14088757832845,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.TryGetRoom_Hit": {
+      "mean_ns": 6.093275462587674,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.TryGetRoom_Miss": {
+      "mean_ns": 4.109346593419711,
+      "allocated": 0
+    }
+  }
+}

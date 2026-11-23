@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.24. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 223 test classes and 4320 tests. Unit 3836, Integration 265, E2E 49, Security 170, and Performance is empty until 12.24 |
-| Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
+| Open milestones | Phase 12 is open at 12.25. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 224 test classes and 4324 tests. Unit 3836, Integration 265, E2E 49, Security 170, and Performance 4 |
+| Test classifications | Unit, integration, end to end, security, property, fuzz, allocation, and microbenchmark gates exist. QA, regression goldens, k6 load and stress, browser, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1639,13 +1639,14 @@ Baseline measured from the working tree on 2026-11-22:
 | Test execution | 54 s, 86 s wall including restore and build |
 | Test projects | 1 |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
-| Benchmark classes | 5, with no committed baseline and no gate |
+| Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.23 are closed, and
-12.35 is also closed. The suite is at 4320 across five projects, every suite has a script, coverage
-is gated per assembly, mutation has a scheduled baseline, and the fuzz corpus is replayed. Wave C
-continues with 12.24, the allocation and microbenchmark gates.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.24 are closed, and
+12.35 is also closed. The suite is at 4324 across five projects, every suite has a script, coverage
+is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, and the
+hot paths have zero-allocation budgets and a committed benchmark baseline. Wave C continues with
+12.25, the k6 performance, load, and stress scenarios.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2004,15 +2005,36 @@ the answer to "what do we modify in `src/` for this to be testable".
   crash after the fix; the script exits 0 by default and 1 when AFL is requested but missing; the
   Security suite replays every seed through every target and is at 170.
 
-- [ ] **12.24** Add allocation and microbenchmark gates. k6 cannot see server allocations or
+- [x] **12.24** Add allocation and microbenchmark gates. k6 cannot see server allocations or
   method-level time, so the in-process gates stay on BenchmarkDotNet while 12.25 owns system
-  performance over the wire. Files: `benchmarks/baselines/*.json`, `tools/bench_compare.py`,
-  `benchmarks/RotMud.Benchmarks/*` for the new benchmarks,
+  performance over the wire. Files: `benchmarks/baselines/benchmarks.json`, `tools/bench_compare.py`,
+  `benchmarks/RotMud.Benchmarks/Commands/CommandDispatchBenchmarks.cs`,
+  `benchmarks/RotMud.Benchmarks/Ansi/AnsiTransformBenchmarks.cs`,
+  `benchmarks/RotMud.Benchmarks/Net/PromptWriterBenchmarks.cs`,
+  `benchmarks/RotMud.Benchmarks/Lexing/AreaSpanLexerBenchmarks.cs`,
   `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`. Namespace:
   `RotMud.Benchmarks`, `RotMud.Tests.Performance`. Verify: a benchmark more than the documented
   tolerance slower, or allocating more, than its baseline fails `tools/test-perf.sh`; the
   allocation budgets fail on a regression in dispatch, lexing, prompt writing, or the ANSI
-  transform. Depends: 12.17.
+  transform. Depends: 12.17. Done: four benchmarks joined the five existing ones, so the harness
+  covers 17 cases across dispatch (`Look` 92 ns), command lookup (`Bucket` 164 ns against
+  `LinearScan` 3192 ns), the `AreaSpanLexer` scan (468 ns), the ANSI transform (194 ns), prompt
+  writing (113 ns), tilde strings (378 ns, 192 B), the span word scan (861 ns) against
+  `string.Split` (453 ns, 648 B), dice, and the world lookups. The project references
+  `RotMud.Server` for the prompt path, and `Program` resolves its assembly with
+  `Assembly.GetExecutingAssembly()` because the Server reference brings a second `Program` type.
+  `AllocationBudgetTests` warms up three iterations, divides the
+  `GC.GetAllocatedBytesForCurrentThread()` delta, and budgets zero for all four paths; the measured
+  cost is 0 B per command, scan, write, and transform, and `ITestOutputHelper` prints the number so
+  a failure says how far off the path is. `benchmarks/baselines/benchmarks.json` records the short
+  job, a 30 % mean and 20 % allocation tolerance, and 17 `mean_ns`/`allocated` pairs.
+  `tools/bench_compare.py` compares a fresh JSON export with that file, treats a zero baseline as
+  must-stay-zero, fails a benchmark missing from the run so a rename forces a reviewed refresh, and
+  writes the baseline with `--save`. `tools/test-perf.sh` runs the budget tests, then the short job
+  with a JSON export into `artifacts/bench`, then the comparer; `--no-bench` stops after the tests.
+  Verify: the gate exits 0 on the committed baseline; a baseline with `Look` at 1 ns exits 1 with
+  `SLOWER`; a lowered allocation baseline and a dropped report both exit 1; the suite is 4324 with
+  Performance at 4. Docs: testing section 7 now documents both layers.
 
 - [ ] **12.25** Add k6 performance, load, and stress scenarios. Grafana k6 is the system-level
   harness: it speaks the browser protocol to the real endpoint and measures what a client

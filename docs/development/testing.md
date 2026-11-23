@@ -166,38 +166,80 @@ Run it in CI too. It is the cheapest guard against a loader regression.
 - Fuzzed area input does not throw unhandled exceptions or allocate unbounded
   strings.
 
-## 7. Benchmarks
+## 7. Benchmarks and allocation budgets
 
-Run the full harness in Release:
+Two in-process layers guard the hot paths. They complement the k6 suites in
+[section 10](#10-k6-performance-load-stress-and-smoke), which measure a running server over
+WebSocket: these measure a single method with no networking, scheduler, or client noise.
+
+### Allocation budgets
+
+`tests/RotMud.Tests.Performance/AllocationBudgetTests.cs` asserts that four hot paths allocate
+zero managed bytes once they are warm:
+
+| Test | Path |
+| --- | --- |
+| `DispatchStaysWithinItsBudget` | `Interpreter` resolving and running `look` |
+| `LexingStaysWithinItsBudget` | `AreaSpanLexer` scanning ten tokens |
+| `PromptWritingStaysWithinItsBudget` | `PromptWriter.WriteText` into a descriptor staging buffer |
+| `AnsiTransformStaysWithinItsBudget` | `AnsiColour.Write` into an `ArrayBufferWriter<byte>` |
+
+The measurement reads `GC.GetAllocatedBytesForCurrentThread()` before and after the work, warms up
+three iterations, and divides the delta by the iteration count, so a one-time JIT or array-pool
+cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
+`ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
+
+### Benchmark baselines
+
+The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area lexing, ANSI
+transformation, prompt writing, dice, and the world lookups. The gate runs the short job and
+compares the result with the committed baseline:
 
 ```bash
-dotnet run -c Release --project benchmarks/RotMud.Benchmarks
+tools/test-perf.sh             # budgets, then every benchmark, then the comparer
+tools/test-perf.sh --no-bench  # budgets only, for a quick loop
 ```
 
-Quick smoke, no interactive prompt:
+`tools/test-perf.sh` runs the Performance suite, then:
+
+```bash
+dotnet run -c Release --project benchmarks/RotMud.Benchmarks --     --filter '*' --job short --exporters json --artifacts artifacts/bench
+python3 tools/bench_compare.py benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
+```
+
+`benchmarks/baselines/benchmarks.json` stores `mean_ns` and `allocated` for every benchmark, with
+the job and tolerance beside them. The comparer fails when a mean is more than 30 % slower than
+baseline, when a path that allocated a known amount allocates more than 20 % beyond it, when a
+baseline allocated zero and the fresh run allocates anything, or when a benchmark in the baseline
+is missing from the run. A renamed or removed benchmark therefore needs a deliberate baseline
+refresh, which is the reviewable edit:
+
+```bash
+python3 tools/bench_compare.py --save benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
+```
+
+Benchmark rules:
+
+- Always Release. Debug numbers are meaningless for this code.
+- Close other work on the machine. The harness reports environment details in every run, and the
+  short job has only three iterations, so a busy machine widens the noise the tolerance must absorb.
+- Compare allocations, not just mean time. A zero-allocation lower-Big-O path is the target.
+- Keep individual benchmarks small and single-purpose. Do not benchmark a whole command dispatcher
+  in one method.
+- Use `[MemoryDiagnoser]` and a baseline method.
+
+Use `--job dry` for a quick harness smoke that skips measurement:
 
 ```bash
 dotnet run -c Release --project benchmarks/RotMud.Benchmarks -- --filter "*" --job dry
 ```
 
-The harness uses `BenchmarkSwitcher` so `--filter` and `--job` are forwarded.
-When no arguments are passed it injects `--filter *`, because the switcher
-otherwise prompts.
+The harness uses `BenchmarkSwitcher` so `--filter` and `--job` are forwarded. When no arguments are
+passed it injects `--filter *`, because the switcher otherwise prompts.
 
-`WordScanBenchmarks` is a scaffold benchmark. It compares a span word scan with
-`string.Split` and must report 0 B allocated on the span path. The real lexer
-and dice benchmarks live beside it in the same project.
-
-Benchmark rules:
-
-- Always Release. Debug numbers are meaningless for this code.
-- Close other work on the machine. The harness reports environment details in
-  every run.
-- Compare allocations, not just mean time. A zero-allocation lower-Big-O path
-  is the target.
-- Keep individual benchmarks small and single-purpose. Do not benchmark a whole
-  command dispatcher in one method.
-- Use `[MemoryDiagnoser]` and a baseline method.
+`WordScanBenchmarks` compares a span word scan with `string.Split` and must report 0 B allocated on
+the span path, which is why `StringSplit` stays in the baseline with its 648 B: the pair documents
+the gap the span path closes.
 
 ## 8. Continuous integration
 
@@ -210,8 +252,8 @@ workflow. The workflow to add on push and pull request:
 4. Corpus test as part of the suite
 5. Publish test results and coverage
 
-Do not run benchmarks in CI. Runner variance makes them noise; run them on a
-quiet machine and commit the report artifact instead.
+Do not run the benchmark gate in CI either. The short job has three iterations, so runner variance makes it noise; run `tools/test-perf.sh` on a quiet machine and keep the allocations
+and budgets in the regular suite, where they are deterministic.
 
 ## 9. Phase 12: test architecture
 

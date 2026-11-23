@@ -16,4 +16,4 @@ if (args.Length == 0)
     args = ["--filter", "*"];
 }
 
-BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
+BenchmarkSwitcher.FromAssembly(System.Reflection.Assembly.GetExecutingAssembly()).Run(args);
