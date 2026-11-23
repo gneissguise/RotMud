@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// The <c>cast</c> command and the spells this slice ports: the refusals, the mana, the
 /// incantation, and the effect each spell has.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CastCommandTests
 {
     [Fact]

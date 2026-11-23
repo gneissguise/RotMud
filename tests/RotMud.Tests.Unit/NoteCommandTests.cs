@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// most cases use <c>note</c> and the rest spot-check the wiring: the authorization
 /// gates, the corner room, and the immortal penalty board.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class NoteCommandTests
 {
     // -------------------------------------------------------------- writing

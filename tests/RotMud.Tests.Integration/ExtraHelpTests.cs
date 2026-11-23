@@ -20,6 +20,9 @@ namespace RotMud.Tests.Integration;
 /// records in <c>content/game-help.are</c>, with the missing terminator restored, and loads it
 /// after the corpus and the licence file.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class ExtraHelpTests
 {
     [Fact]

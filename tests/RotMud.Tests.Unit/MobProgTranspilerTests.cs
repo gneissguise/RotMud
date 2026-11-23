@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="MobProgTranspiler"/>: a parsed program becomes one static class
 /// whose <c>Run</c> method is the program, with every check and every command left as a call.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobProgTranspilerTests
 {
     [Fact]

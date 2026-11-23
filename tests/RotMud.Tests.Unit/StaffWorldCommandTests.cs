@@ -20,6 +20,8 @@ namespace RotMud.Tests.Unit;
 /// <c>vnum</c>, <c>gset</c>, and the poofs, 106 for <c>restore</c>, 109 for <c>wipe</c>, and
 /// 101 for <c>pack</c>, which needs a hero level to clear its tier.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class StaffWorldCommandTests
 {
     private const int Here = 3501;

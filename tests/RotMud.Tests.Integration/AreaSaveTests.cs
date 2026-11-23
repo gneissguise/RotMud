@@ -22,6 +22,9 @@ namespace RotMud.Tests.Integration;
 /// column it spells differently from what <see cref="AreaLoader"/> accepts, shows up there
 /// rather than on a builder's disk.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class AreaSaveTests
 {
     [Fact]

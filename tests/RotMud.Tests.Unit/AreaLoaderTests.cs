@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// and ordering tests use small synthetic files because the corpus contains no
 /// <c>#MOBOLD</c> or <c>#OBJOLD</c> sections.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AreaLoaderTests
 {
     [Fact]

@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// refusals and the two item halves: a pill and a potion both fire their four spell slots, and a
 /// poisoned bite or swallow adds the poison affect.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ConsumeCommandTests
 {
     [Fact]

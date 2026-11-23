@@ -11,6 +11,9 @@ namespace RotMud.Tests.E2E;
 /// because the question is whether <c>UseDefaultFiles</c> and <c>UseStaticFiles</c> answer a
 /// browser, not whether the markup exists in the repository.
 /// </remarks>
+[Collection("Kestrel")]
+[Trait("Suite", "E2E")]
+[Trait("Speed", "Fast")]
 public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
 {
     private readonly StaticSiteServerFactory _factory;

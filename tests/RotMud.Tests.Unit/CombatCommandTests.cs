@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// The combat verbs: <c>kill</c>, <c>murder</c>, <c>flee</c>, <c>wimpy</c>, and
 /// <c>consider</c>, with the refusals the source spells out.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CombatCommandTests
 {
     [Fact]

@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// <c>format_obj_to_char</c> (<c>act_info.c:129</c>) and the coalescing of
 /// <c>show_list_to_char</c> (<c>act_info.c:184</c>).
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ObjectListTests
 {
     /// <summary>The compact object bracket with every slot still on its dot.</summary>

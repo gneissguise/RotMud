@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// <see cref="PulseScheduler"/>. Periods come from <c>merc.h:207-212</c> and the
 /// firing order from <c>update_handler</c> in <c>ROT1_4Src/src/update.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PulseSchedulerTests
 {
     [Theory]

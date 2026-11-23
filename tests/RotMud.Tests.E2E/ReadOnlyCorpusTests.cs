@@ -39,6 +39,9 @@ namespace RotMud.Tests.E2E;
 /// shutdown is checked: a queue that did not drain leaves the note or the roster missing.
 /// </para>
 /// </remarks>
+[Collection("Kestrel")]
+[Trait("Suite", "E2E")]
+[Trait("Speed", "Slow")]
 public class ReadOnlyCorpusTests
 {
     private const string Builder = "Prober";

@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// The <c>ACT_PET</c> lifecycle: the shop that sells one, the bits that make it a pet, the
 /// decay an abandoned one starts, the nukes that end it, and the record that brings it back.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PetTests
 {
     /// <summary>See <c>WeaponProcTests.ProcRoll</c>: lands the blow and fails every save.</summary>

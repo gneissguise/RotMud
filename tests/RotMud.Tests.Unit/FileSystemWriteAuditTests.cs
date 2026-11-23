@@ -27,6 +27,8 @@ namespace RotMud.Tests.Unit;
 /// not trip it. A regex is a backstop and not a proof; the runtime probe is the proof.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class FileSystemWriteAuditTests
 {
     /// <summary>The only files allowed to name a write API, and why.</summary>

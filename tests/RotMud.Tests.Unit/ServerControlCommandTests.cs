@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// The six rows that lock or stop the server, driven through a recording control surface.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ServerControlCommandTests
 {
     private static (MudWorld World, Room Room) OneRoom()

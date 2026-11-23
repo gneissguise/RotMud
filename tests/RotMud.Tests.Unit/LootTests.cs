@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// The money factory and the verbs that move coins and corpses: <c>get</c>, <c>drop</c>,
 /// <c>give</c>, <c>split</c>, and <c>sacrifice</c>, plus the corpse and loot rules behind them.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LootTests
 {
     [Fact]

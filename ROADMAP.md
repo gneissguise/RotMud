@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.18. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4289 tests. Unit 3808, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
+| Open milestones | Phase 12 is open at 12.19. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 216 test classes and 4290 tests. Unit 3809, Integration 265, E2E 49, Security 167, and Performance is empty until 12.24 |
 | Test classifications | Unit, integration, and a small probe layer exist. QA, performance gates, end to end, regression goldens, smoke, and security matrices are Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1642,9 +1642,9 @@ Baseline measured from the working tree on 2026-11-22:
 | Benchmark classes | 5, with no committed baseline and no gate |
 | Suite traits, fuzz, load, browser, mutation | None |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.17 are closed, and
-12.35 is also closed. The suite is at 4289 across five projects. Wave B continues with 12.18, the
-per-project runner configuration.
+Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.18 are closed, and
+12.35 is also closed. The suite is at 4290 across five projects. Wave B closes with 12.19, the local
+runner scripts and editor tasks.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, and the project split. Wave C adds
@@ -1897,13 +1897,22 @@ the answer to "what do we modify in `src/` for this to be testable".
   E2E 49 in 12 s, and Security 167 in 50 s. Performance builds and runs empty until 12.24. No test
   project references another.
 
-- [ ] **12.18** Add per-project runner configuration. Files:
+- [x] **12.18** Add per-project runner configuration. Files:
   `tests/RotMud.Tests.Unit/xunit.runner.json`, and the same file in the other four projects;
   `tests/RotMud.Tests.Integration/Collections.cs`, `tests/RotMud.Tests.E2E/Collections.cs`;
   `Directory.Build.props`. Namespace: each suite. Verify: `Suite` and `Speed` traits select the
   intended classes; one collection owns each shared resource (SQLite, Kestrel, REPL port, and the
   process-wide licence scan); a hung test fails at the configured timeout rather than blocking the
-  job. Depends: 12.17.
+  job. Depends: 12.17. Done: each project has `xunit.runner.json` copied to the output directory,
+  and all 216 test classes carry `Suite` and `Speed` traits; fourteen classes measured at two
+  seconds or more are `Slow`, and `AreaLoaderFullCorpusTests` is `Slow` for 12.32. `TestLayoutTests`
+  gained a ninth rule that fails when a class is untagged, when `Suite` disagrees with the project,
+  or when a file is missing from the manifest, whose keys are now paths under `tests/` so the four
+  `Collections.cs` files cannot collide. `Collections.cs` defines non-parallel `Sqlite`,
+  `Kestrel`, `ReplPort`, and `LicenceScan` collections in Unit, Integration, E2E, and Security.
+  `Directory.Build.props` sets `VSTestBlameHang` and a two-minute `VSTestBlameHangTimeout` for the
+  `RotMud.Tests.*` prefix, because xUnit v2 has no per-assembly timeout; a deliberately hanging
+  probe aborted with exit code 1 at a ten-second override. Suite at 4290.
 
 - [ ] **12.19** Add local runner scripts and editor tasks. Files: `tools/test-unit.sh`,
   `tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
@@ -1980,9 +1989,9 @@ the answer to "what do we modify in `src/` for this to be testable".
 
 - [ ] **12.27** Add security and hygiene gates. Files: `tools/security-check.sh` running
   `dotnet list package --vulnerable --include-transitive`, `dotnet format --verify-no-changes`,
-  and `dotnet test --blame-hang --blame-hang-timeout 5m`; optional local `gitleaks` invocation.
-  Namespace: n/a. Verify: the script exits nonzero on a vulnerable package, a format change, or a
-  hung test. Depends: 12.17.
+  and `dotnet test` with the hang deadline 12.18 configured in `Directory.Build.props`; optional
+  local `gitleaks` invocation. Namespace: n/a. Verify: the script exits nonzero on a vulnerable
+  package, a format change, or a hung test. Depends: 12.17, 12.18.
 
 - [ ] **12.28** Write the k6 smoke test. Files: `tests/k6/smoke.js`, `tools/smoke.sh`.
   Namespace: n/a. Verify: `tools/smoke.sh` runs the `smoke` scenario through `tools/k6.sh`, which

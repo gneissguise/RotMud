@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// The raise and gain lines of <c>gain_exp</c>: one line pair per level, the running totals on
 /// the right of each slash, silence when nothing was gained, and the queued save.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LevelUpsTests
 {
     [Fact]

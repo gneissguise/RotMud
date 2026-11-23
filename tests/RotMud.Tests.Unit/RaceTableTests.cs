@@ -5,6 +5,8 @@ using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RaceTableTests
 {
     [Fact]
@@ -157,6 +159,8 @@ public class RaceTableTests
     }
 }
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RaceSkillTests
 {
     [Fact]

@@ -25,6 +25,9 @@ namespace RotMud.Tests.E2E;
 /// no row, so there would be nothing to read back.
 /// </para>
 /// </remarks>
+[Collection("Kestrel")]
+[Trait("Suite", "E2E")]
+[Trait("Speed", "Slow")]
 public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFactory>
 {
     private const string Password = "hunter2";

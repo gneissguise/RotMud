@@ -4,6 +4,8 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class OutboundBufferTests
 {
     [Fact]

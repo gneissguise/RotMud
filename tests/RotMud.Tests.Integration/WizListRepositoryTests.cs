@@ -8,6 +8,9 @@ namespace RotMud.Tests.Integration;
 /// The immortal roster, which is rows in the <c>wizlist</c> table, and the one-time legacy
 /// import of the source's <c>name level</c> file.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class WizListRepositoryTests
 {
     [Fact]

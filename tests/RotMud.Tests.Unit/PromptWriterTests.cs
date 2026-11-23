@@ -7,6 +7,8 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PromptWriterTests
 {
     private static (DescriptorData Session, Character Character) CreatePlayingSession()

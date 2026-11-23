@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// <c>ROT1_4Src/src/update.c</c>. Every figure is worked out by hand from the source, with a room
 /// rate of 100 so that the ninetieths scaling is close to, but not exactly, neutral.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RegenerationTests
 {
     [Fact]

@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// drive <see cref="ModalInterpreters.Run"/> directly. The routing that puts the stack in
 /// front of the game interpreter is <c>DescriptorRouter</c>'s, and the table probes cover it.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class OlcStackTests
 {
     [Fact]

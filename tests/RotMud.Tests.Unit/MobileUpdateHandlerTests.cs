@@ -4,6 +4,8 @@ using RotMud.Server.Loop;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobileUpdateHandlerTests
 {
     private static MobileData Prototype(ActFlags act) =>

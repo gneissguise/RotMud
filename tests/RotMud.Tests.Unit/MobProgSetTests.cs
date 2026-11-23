@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="MobProgSet"/>: an area's <c>#MOBPROGS</c> records come out of the
 /// loader as invokable programs, and a program that cannot be built costs only itself.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class MobProgSetTests
 {
     [Fact]

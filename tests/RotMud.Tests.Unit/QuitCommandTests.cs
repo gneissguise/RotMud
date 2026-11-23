@@ -3,6 +3,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class QuitCommandTests
 {
     private static (MudWorld World, Character Character, RecordingSink Sink) Setup(int position = Positions.Standing)

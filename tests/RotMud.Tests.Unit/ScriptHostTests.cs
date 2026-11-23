@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the REPL's session host: the ambient globals, the state chain, the fault
 /// paths, and the session commands.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class ScriptHostTests
 {
     [Fact]

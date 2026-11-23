@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// a spell routine: the mana, the lag, and the three lines a room sees are all part of what is
 /// under test. The recipient stands in another room, which is the point of the spell.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class TransportSpellTests
 {
     private const int CasterRoom = 3001;

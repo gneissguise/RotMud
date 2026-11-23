@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// Covers <c>mock</c>: the verb's refusals and the report it writes, which has to be the number
 /// the real swing would have produced.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MockCommandTests
 {
     [Fact]

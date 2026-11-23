@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// stock gets per-item-type floors, and the second pass rewrites cost and the
 /// type-specific value slots.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LegacyObjectConverterTests
 {
     [Fact]

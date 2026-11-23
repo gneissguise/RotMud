@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the seven trigger entry points, one case per trigger plus the guards the
 /// source puts around them.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobProgTriggerTests
 {
     [Fact]

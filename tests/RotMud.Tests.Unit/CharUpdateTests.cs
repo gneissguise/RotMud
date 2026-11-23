@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// The tick that now covers all of <c>char_update</c>: regeneration, standing back up, a burning
 /// torch, the four condition counters, and then the affect half the pulse already ran.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CharUpdateTests
 {
     [Fact]

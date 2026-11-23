@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// <see cref="Character.Position"/> and say so. The furniture cases add the two pieces of state a
 /// named piece carries, <see cref="Character.On"/> and the capacity in <c>value[0]</c>.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PositionCommandTests
 {
     [Fact]

@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the immortal <c>eval</c>: the pulse hop, the session that outlives one
 /// command, the refusals, and the row that gates it.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class EvalCommandTests
 {
     [Fact]

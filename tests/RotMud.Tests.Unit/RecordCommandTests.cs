@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// from any character. <c>rerol</c> and <c>reroll</c> are second-tier rows, which is why every
 /// reroll case builds a speaker with a second-tier class or a hero level.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RecordCommandTests
 {
     // ---------------------------------------------------- delete, dele

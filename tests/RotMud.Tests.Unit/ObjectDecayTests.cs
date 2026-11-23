@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// message switch for each item type, the shopkeeper's cut, and the contents spill that a
 /// player corpse and a floating container leave behind.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ObjectDecayTests
 {
     [Fact]

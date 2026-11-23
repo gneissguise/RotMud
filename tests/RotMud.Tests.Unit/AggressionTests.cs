@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// The gates of <c>aggr_update</c> (<c>update.c:1100</c>): which player is scanned, which
 /// aggressive mobile may swing, and who it may swing at.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AggressionTests
 {
     /// <summary>Always passes a one-in-two roll, so a gate test never depends on chance.</summary>

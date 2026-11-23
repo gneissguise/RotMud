@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// <c>randomize_entrances</c> (<c>db.c:4073</c>) and the <c>enter_exit</c> walk behind it: the
 /// gate that stands in for a missing exit, the drifting chain, and the clan hall pair.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ChainGateTests
 {
     [Fact]

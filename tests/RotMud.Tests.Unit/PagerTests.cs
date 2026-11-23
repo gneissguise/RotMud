@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// an empty line asks for more, and any word throws the rest away, so nothing typed while a
 /// page is open may reach the command table.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PagerTests
 {
     [Fact]

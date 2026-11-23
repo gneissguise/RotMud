@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// Each stage answers one question about one line: is this page, password, editor, game, or login
 /// text. The router test pins the order and the stop at the first consumer.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RoutingStageTests
 {
     [Fact]

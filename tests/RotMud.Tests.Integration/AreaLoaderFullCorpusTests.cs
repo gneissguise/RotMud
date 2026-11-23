@@ -10,6 +10,8 @@ namespace RotMud.Tests.Integration;
 /// shipped list has 62 files plus the <c>$</c> terminator; the helper files
 /// contain only <c>#HELPS</c> or <c>#SOCIALS</c> and have no area records.
 /// </summary>
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Slow")]
 public sealed class AreaLoaderFullCorpusTests(ITestOutputHelper output)
 {
     private static bool IsHelperFile(string file)

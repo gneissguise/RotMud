@@ -5,6 +5,8 @@ using RotMud.Core.Flags;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LookCommandTests
 {
     private static string RunLookDirect(MudWorld world, Character character)

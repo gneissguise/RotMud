@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// The five readers of <see cref="Character.GhostLevel"/> that 2.65a unblocked: the room look,
 /// <c>peek</c>, <c>where</c>, <c>scan</c>, and the <c>who</c> tag.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class GhostVisibilityTests
 {
     [Fact]

@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// never a pool thread, so "the pulse drained this" and "the pool compiled this" can be told
 /// apart by id without depending on how a test runner schedules its own work.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class ScriptThreadingTests
 {
     [Fact]

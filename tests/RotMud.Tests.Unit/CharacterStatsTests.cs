@@ -2,6 +2,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CharacterStatsTests
 {
     private static Character CreatePlayer(string name, int race, int @class) =>

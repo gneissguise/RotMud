@@ -10,6 +10,9 @@ namespace RotMud.Tests.Integration;
 /// Covers the character store operations the player record verbs need, in particular
 /// the removal that <c>delete</c> performs.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class CharacterRepositoryTests
 {
     private static CharacterSaveData Document(string name = "Ameroth", short level = 1) =>

@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// The document contract: which stored bodies this build will read, and what it does with the
 /// ones it will not.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SaveDataMigratorTests
 {
     private static CharacterSaveData Document(int version, int level = 42) =>

@@ -5,6 +5,8 @@ using RotMud.Core.Money;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobileUpdateTests
 {
     /// <summary>A generator that answers from a script, so each rule can be aimed at.</summary>

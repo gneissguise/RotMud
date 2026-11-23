@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Covers the jukebox: the <c>play</c> verb, the song file parser, and the <c>PULSE_MUSIC</c>
 /// handler that walks a song one line at a time.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PlayCommandTests
 {
     [Fact]

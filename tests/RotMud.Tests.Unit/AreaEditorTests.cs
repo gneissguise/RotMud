@@ -16,6 +16,8 @@ namespace RotMud.Tests.Unit;
 /// <c>asave</c> is not covered here because the row is still unbound: writing a file is the area
 /// writer's milestone, and the writer is what makes a save testable.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AreaEditorTests
 {
     [Fact]

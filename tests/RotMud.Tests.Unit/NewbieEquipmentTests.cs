@@ -5,6 +5,8 @@ using RotMud.Core.Progression;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class NewbieEquipmentTests
 {
     private static ObjectData CreatePrototype(int vnum, string shortDescription) =>

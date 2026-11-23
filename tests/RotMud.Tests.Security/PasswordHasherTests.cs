@@ -2,6 +2,8 @@ using RotMud.Server.Security;
 
 namespace RotMud.Tests.Security;
 
+[Trait("Suite", "Security")]
+[Trait("Speed", "Slow")]
 public class PasswordHasherTests
 {
     [Fact]

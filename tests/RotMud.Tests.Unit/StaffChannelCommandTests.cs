@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// Covers <c>wiznet</c> and the five echoes, which between them are the whole staff chat
 /// surface.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffChannelCommandTests
 {
     [Fact]

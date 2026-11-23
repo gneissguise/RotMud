@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// the piece carries something the enchantment cannot build on, which is why the destroy and
 /// disenchant cases give the object a foreign affect.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class EnchantTests
 {
     [Fact]

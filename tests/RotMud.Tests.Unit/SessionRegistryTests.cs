@@ -3,6 +3,8 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SessionRegistryTests
 {
     private static DescriptorData CreateSession(long id) =>

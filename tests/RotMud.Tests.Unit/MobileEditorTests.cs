@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 /// <c>medit</c> differs from <c>redit</c>; the fixture therefore opens the editor on a mobile the
 /// builder is not standing in.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobileEditorTests
 {
     [Fact]

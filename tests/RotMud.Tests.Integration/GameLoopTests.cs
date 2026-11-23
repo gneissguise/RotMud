@@ -10,6 +10,8 @@ namespace RotMud.Tests.Integration;
 /// and <c>update.c</c>, plus the one-command-per-pulse hold documented in
 /// <c>docs/architecture/overview.md</c>.
 /// </summary>
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class GameLoopTests
 {
     [Fact]

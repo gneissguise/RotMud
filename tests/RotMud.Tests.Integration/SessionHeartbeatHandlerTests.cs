@@ -5,6 +5,8 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Integration;
 
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class SessionHeartbeatHandlerTests
 {
     private sealed class TestClock : TimeProvider

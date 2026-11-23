@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// <c>MudWorld.EnqueueAction</c> draining at the start of each pulse in
 /// <c>ROT1_4Src/src/comm.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MudWorldTests
 {
     private static GameObject Object(int vnum) =>

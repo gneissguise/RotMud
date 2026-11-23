@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// files straight from disk because the question is about the repository rather than about a
 /// running host, and none of them needs a fixture.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class DocumentationTests
 {
     private static readonly string Root = FindRepositoryRoot();

@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// The four punctuation rows that repeat an existing verb, the quest channel they sit
 /// beside, and the arrival announcement.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class QuestChannelAndAliasTests
 {
     private static (MudWorld World, Room Room) OneRoom()

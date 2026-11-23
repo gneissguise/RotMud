@@ -7,6 +7,8 @@ namespace RotMud.Tests.Security;
 /// <summary>
 /// The origin decision for a WebSocket upgrade, branch by branch.
 /// </summary>
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class OriginPolicyTests
 {
     [Fact]

@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// out as an in-memory assembly image, and back as an <see cref="Action{T}"/> that runs against a
 /// <see cref="ProgContext"/>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobProgCompilerTests
 {
     private static int _assemblies;

@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// timeout expires, and the persistence workers after it are handed a token that is already
 /// cancelled. See <see cref="SessionShutdownService"/>.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SessionShutdownServiceTests
 {
     private static DescriptorData CreateSession(long id) =>

@@ -10,6 +10,9 @@ namespace RotMud.Tests.Integration;
 /// The <see cref="IDatabase"/> seam: delegation by default and the store failure paths through a
 /// faulting handle and a corrupt row.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class DatabaseSeamTests
 {
     [Fact]

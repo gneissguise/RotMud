@@ -3,6 +3,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SayCommandTests
 {
     private static (MudWorld World, Character Speaker, Character Listener) Setup()

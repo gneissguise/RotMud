@@ -15,6 +15,9 @@ namespace RotMud.Tests.Integration;
 /// loader already understands, and a throwaway database. The ordering rule is what is under test:
 /// phase one reads files, phase two reads the database, and the database wins.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class WorldBootTests
 {
     [Fact]

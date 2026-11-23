@@ -6,6 +6,8 @@ namespace RotMud.Tests.Unit;
 /// Covers the <c>tables.c</c> flag tables and the <c>bit.c</c> lookups the builders'
 /// editors use.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class FlagTablesTests
 {
     [Fact]

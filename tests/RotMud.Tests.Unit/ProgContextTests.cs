@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// runs against. The field set mirrors <c>program_flow</c>'s parameters in
 /// <c>ROT1_4Src/src/mob_prog.c</c> plus the room and generator the C reached through globals.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ProgContextTests
 {
     [Fact]

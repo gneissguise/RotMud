@@ -18,6 +18,8 @@ namespace RotMud.Tests.Unit;
 /// a fact of the test. A value of zero takes the first branch of every roll the procedure makes;
 /// where a case needs a different branch it says which value it passes and why.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SpecProcTests
 {
     private const int RoomVnum = 3000;

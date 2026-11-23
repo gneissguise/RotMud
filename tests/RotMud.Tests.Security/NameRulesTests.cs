@@ -7,6 +7,8 @@ namespace RotMud.Tests.Security;
 /// <c>check_parse_name</c> (<c>ROT1_4Src/src/comm.c</c>) gets a case on each side of its
 /// boundary, so a port that drops a rule or reorders the checks fails here.
 /// </summary>
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class NameRulesTests
 {
     private static NameVerdict Check(string name) => NameRules.Check(name);

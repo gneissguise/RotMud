@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// apply loops, which differ in one place: the instance loop reports <c>TO_WEAPON</c> and the
 /// prototype loop drops it into the source's <c>default</c>.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class IdentifyTests
 {
     [Fact]

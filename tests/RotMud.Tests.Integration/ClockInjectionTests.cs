@@ -7,6 +7,9 @@ namespace RotMud.Tests.Integration;
 /// The wall-clock reads that used to make a stored stamp untestable: area documents and report rows
 /// now take an injected <see cref="TimeProvider"/>.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class ClockInjectionTests
 {
     [Fact]

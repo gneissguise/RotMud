@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// The immortality toggles: the three hide commands, <c>holylight</c>, <c>protect</c>, and the
 /// five penalty bits with <c>notitle</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffToggleCommandTests
 {
     [Fact]

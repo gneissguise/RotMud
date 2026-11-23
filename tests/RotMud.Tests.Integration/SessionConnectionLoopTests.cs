@@ -12,6 +12,8 @@ namespace RotMud.Tests.Integration;
 /// The connection loop over a scripted socket: frame assembly, the limits, the control frames,
 /// both drain timeouts, and the close handshake.
 /// </summary>
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class SessionConnectionLoopTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

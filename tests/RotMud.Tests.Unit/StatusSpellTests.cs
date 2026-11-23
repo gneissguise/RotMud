@@ -20,6 +20,8 @@ namespace RotMud.Tests.Unit;
 /// level twenty caster against a level ten victim leaves a five percent save, which is why ten
 /// is enough to land a spell and zero is enough to shrug it off.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class StatusSpellTests
 {
     [Fact]

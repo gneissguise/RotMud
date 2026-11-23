@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Covers the player clock: <c>GET_AGE</c>, the banked played total, the level stamp, and
 /// the two save keys.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class PlayerClockTests
 {
     private const long FixedNow = 1_800_000_000;

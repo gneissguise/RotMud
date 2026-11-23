@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// clanless row, so it is the clan every membership test uses. Row 1 is the loner, which the
 /// talk channel refuses and the leader command refuses to promote.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ClanCommandTests
 {
     private const int TestClan = 2;

@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// <c>slay</c> and <c>sla</c>, <c>wizslap</c>, <c>immkiss</c>, <c>recover</c>, <c>violate</c>,
 /// <c>corner</c>, <c>peace</c>, and <c>allpeace</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffPunishmentCommandTests
 {
     [Fact]

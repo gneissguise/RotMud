@@ -13,6 +13,9 @@ namespace RotMud.Tests.Unit;
 /// the <c>credits</c> command, and the <c>diku</c>, <c>merc</c>, <c>rom</c>, and
 /// <c>rot</c> help entries. See <c>THIRD-PARTY-NOTICES.md</c>.
 /// </summary>
+[Collection("LicenceScan")]
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LicensingComplianceTests
 {
     private static readonly string[] DikuAuthors =

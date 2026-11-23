@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// Covers <c>stat</c> with its three dumps, the two world searches, <c>memory</c>,
 /// <c>dump</c>, and <c>string</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffInspectionCommandTests
 {
     [Fact]

@@ -3,6 +3,8 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Security;
 
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class ControlMessageReaderTests
 {
     private static ControlReadResult Read(string json, out ClientControlMessage message) =>

@@ -15,6 +15,9 @@ namespace RotMud.Tests.Integration;
 /// below queue work while no worker is running, start the worker, and stop it, which is the one
 /// order where a cancelled read would provably lose every row.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class CharacterWorkerTests
 {
     private const int Queued = 40;

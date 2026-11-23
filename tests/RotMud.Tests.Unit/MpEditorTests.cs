@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the <c>olc_mpcode.c</c> port: the entry point, the four rows, and the
 /// single appended capture.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MpEditorTests
 {
     [Fact]

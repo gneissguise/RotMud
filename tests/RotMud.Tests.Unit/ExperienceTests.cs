@@ -3,6 +3,8 @@ using RotMud.Core.Progression;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ExperienceTests
 {
     private static Character CreateCharacter(string raceName = "human", int classIndex = 3, int points = 0)

@@ -10,6 +10,8 @@ using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Integration;
 
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class LoginFlowTests
 {
     private sealed class FixedAuthenticator : ILoginAuthenticator

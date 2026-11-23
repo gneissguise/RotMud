@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// <c>deduct_cost</c>, and the <c>get_carry_weight</c> macro in
 /// <c>ROT1_4Src/src/</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CurrencyTests
 {
     [Theory]

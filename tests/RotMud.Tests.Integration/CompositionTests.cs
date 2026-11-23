@@ -17,6 +17,9 @@ namespace RotMud.Tests.Integration;
 /// <summary>
 /// The composition root, the configuration binder, and the path resolver, tested without a host.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class CompositionTests
 {
     [Fact]

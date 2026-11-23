@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// The saving throws and the mana formula: the boundaries the source clamps to, and the
 /// immunity that skips the roll entirely.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SpellSaveTests
 {
     [Fact]

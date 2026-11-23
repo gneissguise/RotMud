@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// companion that stands up and follows through the same door, the aggressive mobile held
 /// outside a law room, and the guard that stops a circular move dragging anyone.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class FollowerMovementTests
 {
     [Fact]

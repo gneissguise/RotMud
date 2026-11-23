@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// <c>TICK!</c> staff line, the noon rollover with the note sweep it carries, and the shape of
 /// that sweep.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class TickHousekeepingTests
 {
     [Fact]

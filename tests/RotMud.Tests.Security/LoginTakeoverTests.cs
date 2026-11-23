@@ -10,6 +10,9 @@ using RotMud.Server.Security;
 
 namespace RotMud.Tests.Security;
 
+[Collection("Sqlite")]
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class LoginTakeoverTests
 {
     private sealed class FixedAuthenticator : ILoginAuthenticator

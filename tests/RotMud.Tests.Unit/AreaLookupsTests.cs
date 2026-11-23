@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// corpus exercises these indirectly; these cases pin the C table order and the
 /// fallback values that a malformed record would hit.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AreaLookupsTests
 {
     [Fact]

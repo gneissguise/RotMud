@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 /// after a step, and the donation cases need a pit in the world, because both verbs refuse
 /// outright when there is nowhere to put the gift.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PlayerUtilityCommandTests
 {
     // ------------------------------------------------------------------ peek

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// only in a document is a rule that drifts. Comment lines are skipped, so prose about an API does
 /// not trip the scan.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ArchitectureTests
 {
     private static readonly string Root = FindRepositoryRoot();

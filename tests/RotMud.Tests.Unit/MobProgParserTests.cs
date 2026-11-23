@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// shapes, and every fault the source's driver logs a bug for come from
 /// <c>program_flow</c> in <c>ROT1_4Src/src/mob_prog.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobProgParserTests
 {
     [Fact]

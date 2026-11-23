@@ -4,6 +4,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SaveCommandTests
 {
     private static (MudWorld World, Character Actor, RecordingSink Sink) Setup()

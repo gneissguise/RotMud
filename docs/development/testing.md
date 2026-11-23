@@ -17,6 +17,10 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
 | Classification | `tests/classification.json`, enforced by `TestLayoutTests` |
+| Runner config | `xunit.runner.json` in each project, copied to the output directory |
+| Traits | `Suite` and `Speed` on every test class, enforced by `TestLayoutTests` |
+| Collections | `Collections.cs` in Unit, Integration, E2E, and Security |
+| Hang deadline | `VSTestBlameHangTimeout` 2 minutes from `Directory.Build.props` |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
@@ -31,6 +35,14 @@ Filter by class or name:
 ```bash
 dotnet test --filter "FullyQualifiedName~AreaLoaderTests"
 dotnet test --filter "FullyQualifiedName~FlagParserTests"
+```
+
+Filter by classification or speed:
+
+```bash
+dotnet test RotMud.slnx --filter "Suite=Unit"
+dotnet test RotMud.slnx --filter "Speed=Slow"
+dotnet test RotMud.slnx --filter "Suite=Unit&Speed=Fast"
 ```
 
 Run one classification by naming its project:
@@ -342,6 +354,49 @@ k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a
 separate process and linked to nothing in this repository, and its licence is
 recorded in `THIRD-PARTY-NOTICES.md` with the other test tooling. Summary and
 report files are build artifacts and stay out of git.
+
+## 11. Traits, collections, and timeouts
+
+Every test class carries two traits. `TestLayoutTests` reads the source and fails
+when either is missing, when the `Suite` value does not match the project that
+holds the file, or when a file is missing from `tests/classification.json`.
+
+| Trait | Values | Use |
+| --- | --- | --- |
+| `Suite` | `Unit`, `Integration`, `E2E`, `Security`, `Performance` | Run one classification without naming its project |
+| `Speed` | `Fast`, `Slow` | Keep the fast loop out of the expensive classes |
+
+`Speed` is measured rather than guessed. A class is `Slow` when its total
+execution time on 2026-11-22 was at least two seconds, which today means the
+Argon2 cases in Security, the probe journeys in E2E, the Roslyn compilation and
+source-scan classes in Unit, and the migration runner in Integration.
+`AreaLoaderFullCorpusTests` is also `Slow` even though the load itself is fast,
+because milestone 12.32 requires the full-corpus case to stay out of the fast
+loop. A class that crosses the line is re-tagged in the same change that makes
+it slow, and the layout rule keeps the tags from drifting.
+
+Shared resources are owned by a collection, and a collection that owns a
+process-wide resource is declared with `DisableParallelization = true`, so its
+classes run one at a time and never beside the rest of the project.
+
+| Project | Collection | Resource |
+| --- | --- | --- |
+| Unit | `LicenceScan` | The shipped licence corpus and the generated manual |
+| Integration | `Sqlite` | SQLite files, the provider connection pool, temporary directories, and probe hosts |
+| Integration | `LicenceScan` | The shipped help and the generated manual |
+| E2E | `Kestrel` | The in-memory Kestrel host, its environment, and its database file |
+| E2E | `ReplPort` | The loopback REPL listener and its port |
+| Security | `Sqlite` | The database files the authentication cases seed |
+
+`xunit.runner.json` in each project sets collection parallelization and the
+`longRunningTestSeconds` warning. xUnit v2 has no per-assembly timeout, so the
+deadline comes from `Directory.Build.props` instead: every `RotMud.Tests.*`
+project sets `VSTestBlameHang` and `VSTestBlameHangTimeout` to two minutes. A
+test that hangs aborts the run with exit code 1 and a hang dump instead of
+holding the job open. The collector records every test, so it is not free: the
+Unit suite measures about 5 s without it and 14 s with it on 2026-11-22. Turn it
+off for a one-off edit loop with `-p:VSTestBlameHang=false`; leave it on for a
+script or a CI run.
 
 ## Related
 

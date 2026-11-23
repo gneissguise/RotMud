@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// source's `20 + skill * 4 / 5` check, so a scripted roll of zero succeeds and a roll of
 /// ninety-nine fails.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ItemCastTests
 {
     [Fact]

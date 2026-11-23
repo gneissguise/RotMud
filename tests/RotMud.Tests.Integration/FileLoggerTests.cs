@@ -13,6 +13,9 @@ namespace RotMud.Tests.Integration;
 /// The file half of the logging pipeline: the level floor, directory creation, and the flush
 /// that leaves the file readable after the sink is disposed.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class FileLoggerTests
 {
     [Fact]

@@ -10,6 +10,9 @@ namespace RotMud.Tests.Security;
 /// <summary>
 /// The ban list, the file it lives in, and the four access verbs.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class BanTests
 {
     private static (MudWorld World, Room Room) OneRoom()

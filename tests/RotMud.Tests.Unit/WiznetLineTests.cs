@@ -18,6 +18,8 @@ namespace RotMud.Tests.Unit;
 /// Each case pins the same two things: the line says what the source says, and it reaches only the
 /// readers who asked for that class of news, at the trust floor the source passes.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class WiznetLineTests
 {
     [Fact]

@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// a compiled image loads into a context of its own, runs against the host's types, and is
 /// collected once the area that owns it is reloaded.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Slow")]
 public class MobProgAssemblyLoadContextTests
 {
     private static int _images;

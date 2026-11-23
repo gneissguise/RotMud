@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// filtering, backspace, the 254-character cap, blank lines becoming a space,
 /// and the <c>!</c> repeat counters.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CommandInputTests
 {
     [Fact]

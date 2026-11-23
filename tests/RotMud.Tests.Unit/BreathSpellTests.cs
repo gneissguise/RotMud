@@ -24,6 +24,8 @@ namespace RotMud.Tests.Unit;
 /// is spared, which is what the acid case needs to reach the armour.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class BreathSpellTests
 {
     private const int NoSave = 999;

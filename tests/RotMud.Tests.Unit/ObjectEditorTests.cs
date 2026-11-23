@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// The record is the session's target vnum, the <c>EDIT_OBJ</c> macro, so the builder editing it is
 /// never standing on it.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ObjectEditorTests
 {
     [Fact]

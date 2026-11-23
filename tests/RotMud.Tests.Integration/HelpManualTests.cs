@@ -24,6 +24,9 @@ namespace RotMud.Tests.Integration;
 /// accused of changing the text.
 /// </para>
 /// </remarks>
+[Collection("LicenceScan")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class HelpManualTests
 {
     private static readonly string Root = FindRepositoryRoot();

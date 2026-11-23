@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 /// exists. The object searches use the same value, which is why the cases that need a lucky roll
 /// pass zero and the ones that need an unlucky one pass nine hundred and ninety-nine.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class TravelSpellTests
 {
     private const int Lands = 999;

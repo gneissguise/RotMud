@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// returns the same value for every draw, which is why the gate roll and the improvement roll
 /// are chosen together: a small value passes the gate and also beats the improvement chance.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SkillImproveTests
 {
     [Fact]

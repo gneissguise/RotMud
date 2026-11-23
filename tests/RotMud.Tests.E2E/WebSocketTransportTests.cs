@@ -6,6 +6,9 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.E2E;
 
+[Collection("Kestrel")]
+[Trait("Suite", "E2E")]
+[Trait("Speed", "Slow")]
 public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
 {
     private const string DefaultPrompt = "<100hp 100m 100mv> ";

@@ -6,6 +6,8 @@ using RotMud.Core.Money;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ScoreCommandTests
 {
     private static (MudWorld World, Character Actor, RecordingSink Sink) Setup()

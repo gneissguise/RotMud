@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="Rom24Normalizer"/>. The loader-level cases
 /// use synthetic headers because the shipped corpus is ROT 1.4, not ROM 2.4.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class Rom24NormalizerTests
 {
     [Theory]

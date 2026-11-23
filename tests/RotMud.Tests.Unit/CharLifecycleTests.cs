@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// The character lifecycle: the decay of an abandoned pet, the idle timer that opens the void,
 /// the forced quit behind it, and the ways a session ends without being asked.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CharLifecycleTests
 {
     private sealed class FakeDirectory : IConnectionDirectory

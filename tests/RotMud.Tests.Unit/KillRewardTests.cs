@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// Pins <c>xp_compute</c>: the base table, the level scaling, the alignment shift a kill
 /// causes, and the division a group takes.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class KillRewardTests
 {
     [Fact]

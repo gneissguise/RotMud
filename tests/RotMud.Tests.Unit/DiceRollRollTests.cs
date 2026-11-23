@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// the suite is deterministic, and assertions are invariants rather than exact
 /// sequences.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DiceRollRollTests
 {
     [Fact]

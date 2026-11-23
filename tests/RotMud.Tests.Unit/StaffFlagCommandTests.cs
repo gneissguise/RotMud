@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// <c>flag</c>, the four-kind editor: the add, remove, replace, and toggle forms, the field
 /// ladders per kind, and the listing a bare field prints.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffFlagCommandTests
 {
     [Fact]

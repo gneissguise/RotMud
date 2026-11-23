@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// skip: the sneak roll in <c>can_see</c>, the clan clause in <c>can_see_room</c>, the owner
 /// clause in <c>room_is_private</c>, and the whole tail of <c>can_see_obj</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class VisibilityTests
 {
     [Fact]

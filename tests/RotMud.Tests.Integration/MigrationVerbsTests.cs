@@ -13,6 +13,9 @@ namespace RotMud.Tests.Integration;
 /// what an operator actually types: the argument parsing, the exit code, and the text on each
 /// stream are part of the contract. Every case builds its own script tree and its own file.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class MigrationVerbsTests
 {
     /// <summary>One version of a throwaway script tree.</summary>

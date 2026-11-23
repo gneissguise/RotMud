@@ -11,6 +11,9 @@ namespace RotMud.Tests.Integration;
 /// The checked-in fixture corpus: a boot with known counts, the licence help entries it supplies,
 /// and the migration pair beside it.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class FixtureCorpusTests
 {
     [Fact]

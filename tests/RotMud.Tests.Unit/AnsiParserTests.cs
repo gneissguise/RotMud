@@ -5,6 +5,8 @@ using RotMud.Core.Ansi;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AnsiParserTests
 {
     private const string Escape = "\u001b[";

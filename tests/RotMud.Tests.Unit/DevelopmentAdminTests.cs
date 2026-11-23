@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// The transient development Implementor: one session at a time, released when the session ends,
 /// including when the wait for the attach is abandoned.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DevelopmentAdminTests
 {
     [Fact]

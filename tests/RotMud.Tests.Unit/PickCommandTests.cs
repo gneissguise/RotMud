@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// is a plain percentage against the learned value, so a character who has learned nothing fails
 /// on any roll while one at a hundred passes on the scripted roll of one.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PickCommandTests
 {
     private static readonly int PickLock = SkillTable.Lookup("pick lock");

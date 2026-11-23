@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// refuse before they read the argument, and a purse, because the price is
 /// checked before anything is charged.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ServiceCommandTests
 {
     // ---------------------------------------------------------------- compare

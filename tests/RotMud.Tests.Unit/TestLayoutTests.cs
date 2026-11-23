@@ -13,8 +13,11 @@ namespace RotMud.Tests.Unit;
 /// 12.14 rather than 12.17: the split depends on this milestone, so a layout test that waited for
 /// the split would be a cycle. The eighth rule reads the classification manifest the split
 /// committed, so a file that drifts to another suite fails here rather than quietly changing what a
-/// suite measures.
+/// suite measures. The ninth keeps every class's <c>Suite</c> and <c>Speed</c> traits tied to the
+/// project and the tags the runner filters depend on.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class TestLayoutTests
 {
     private static readonly string Root = FindRepositoryRoot();
@@ -29,6 +32,14 @@ public class TestLayoutTests
 
     private static readonly Regex Namespace = new(
         @"^\s*namespace\s+([A-Za-z0-9_.]+)\s*;",
+        RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+    private static readonly Regex SuiteTrait = new(
+        @"^\s*\[Trait\(""Suite"", ""(?<suite>[A-Za-z0-9]+)""\)\]",
+        RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+    private static readonly Regex SpeedTrait = new(
+        @"^\s*\[Trait\(""Speed"", ""(?<speed>Fast|Slow)""\)\]",
         RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private static readonly string[] AllowedNamespacePrefixes =
@@ -245,7 +256,18 @@ public class TestLayoutTests
                 .Any(element => element.Name.LocalName == "PackageReference"
                     && string.Equals((string?)element.Attribute("Include"), "xunit.runner.visualstudio", StringComparison.Ordinal));
 
-            if (!nonPackable || !runner)
+            bool runnerConfig = document.Descendants()
+                .Any(element => element.Name.LocalName == "None"
+                    && string.Equals((string?)element.Attribute("Update"), "xunit.runner.json", StringComparison.Ordinal)
+                    && string.Equals(
+                        (string?)element.Attribute("CopyToOutputDirectory"),
+                        "PreserveNewest",
+                        StringComparison.Ordinal));
+
+            bool configExists = File.Exists(
+                Path.Combine(Path.GetDirectoryName(project)!, "xunit.runner.json"));
+
+            if (!nonPackable || !runner || !runnerConfig || !configExists)
             {
                 offenders.Add(Path.GetRelativePath(Root, project).Replace('\\', '/'));
             }
@@ -253,7 +275,7 @@ public class TestLayoutTests
 
         Assert.True(
             offenders.Count == 0,
-            $"A test project is non-packable and references the xUnit runner. Found: {string.Join(", ", offenders)}.");
+            $"A test project is non-packable, references the xUnit runner, and copies its xunit.runner.json to the output. Found: {string.Join(", ", offenders)}.");
     }
 
     [Fact]
@@ -278,7 +300,13 @@ public class TestLayoutTests
                 continue;
             }
 
-            string path = Path.GetFullPath(Path.Combine(Root, directory.GetString()!, entry.Name));
+            string project = Path.GetFileName(directory.GetString()!);
+            string path = Path.GetFullPath(Path.Combine(Root, "tests", entry.Name));
+
+            if (!entry.Name.StartsWith(project + "/", StringComparison.Ordinal))
+            {
+                offenders.Add($"{entry.Name} is listed under {suite} but not in {project}");
+            }
 
             if (!File.Exists(path))
             {
@@ -308,6 +336,64 @@ public class TestLayoutTests
         Assert.True(
             offenders.Count == 0,
             $"Every test file sits in the project the classification manifest names. Found: {string.Join(", ", offenders)}.");
+    }
+
+    [Fact]
+    public void EveryTestClassDeclaresItsSuiteAndSpeed()
+    {
+        List<string> offenders = [];
+
+        foreach (string file in TestSourceFiles())
+        {
+            string text = File.ReadAllText(file);
+
+            if (!TestAttribute.IsMatch(text))
+            {
+                continue;
+            }
+
+            string relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
+            string? suite = SuiteOf(relative);
+
+            if (suite is null)
+            {
+                continue;
+            }
+
+            int classes = Declaration.Matches(text)
+                .Count(match => match.Groups[1].Value.EndsWith("Tests", StringComparison.Ordinal));
+
+            int suites = SuiteTrait.Matches(text)
+                .Count(match => match.Groups["suite"].Value.Equals(suite, StringComparison.Ordinal));
+
+            int speeds = SpeedTrait.Matches(text).Count;
+
+            if (classes != suites || classes != speeds)
+            {
+                offenders.Add(
+                    $"{relative}: {classes} test classes, {suites} Suite traits, {speeds} Speed traits");
+            }
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            $"Every test class declares a Suite trait naming its project and a Fast or Slow Speed trait. Found: {string.Join(", ", offenders)}.");
+    }
+
+    private static string? SuiteOf(string relativePath)
+    {
+        string[] parts = relativePath.Split('/');
+
+        if (parts.Length < 2 || !parts[0].Equals("tests", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        const string prefix = "RotMud.Tests.";
+
+        return parts[1].StartsWith(prefix, StringComparison.Ordinal)
+            ? parts[1][prefix.Length..]
+            : null;
     }
 
     private static IEnumerable<string> TestSourceFiles()

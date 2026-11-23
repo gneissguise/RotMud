@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// Every chance is built from the same numbers the source uses, so the fixtures pin the
 /// learned percentages and the levels rather than trusting the class tables.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CombatSkillTests
 {
     [Fact]

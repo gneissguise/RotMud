@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// because the interesting half of an alias is the substitution the input pass performs before
 /// dispatch, not the table it writes to.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PreferenceCommandTests
 {
     [Fact]

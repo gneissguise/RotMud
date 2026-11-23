@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// slots, and immunities. Every rule here comes from <c>one_hit</c>, <c>get_skill</c>, or
 /// <c>check_immune</c>, and each one is checked against the value the C source produces.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CombatMathTests
 {
     [Fact]

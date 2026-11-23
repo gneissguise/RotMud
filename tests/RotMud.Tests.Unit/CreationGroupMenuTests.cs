@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// The customization menu behind <c>CON_GEN_GROUPS</c>: the <c>parse_gen_groups</c> words,
 /// the two cost listings, and the <c>done</c> branch of <c>nanny</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CreationGroupMenuTests
 {
     private const int Warrior = 3;

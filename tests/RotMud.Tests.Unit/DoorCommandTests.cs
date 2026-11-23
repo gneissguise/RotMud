@@ -18,6 +18,8 @@ namespace RotMud.Tests.Unit;
 /// <c>value[2]</c> and a portal in <c>value[4]</c>.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DoorCommandTests
 {
     private const int KeyVnum = 7777;

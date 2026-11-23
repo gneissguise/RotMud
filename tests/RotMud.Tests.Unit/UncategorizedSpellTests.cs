@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 /// succeeds when the roll is below the chance, so zero always saves and nine hundred and
 /// ninety-nine never does.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class UncategorizedSpellTests
 {
     private const int Saves = 0;

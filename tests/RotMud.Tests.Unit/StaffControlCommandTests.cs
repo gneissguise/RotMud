@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// Covers <c>force</c>, <c>snoop</c>, <c>switch</c>, <c>return</c>, and <c>log</c>: the five
 /// verbs that reach across sessions.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffControlCommandTests
 {
     [Fact]

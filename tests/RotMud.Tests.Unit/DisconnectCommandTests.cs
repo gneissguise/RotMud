@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// <c>disconnect</c>: the connection-number form, the character form, and the two traps the
 /// source keeps in it.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DisconnectCommandTests
 {
     private sealed class FakeDirectory : IConnectionDirectory

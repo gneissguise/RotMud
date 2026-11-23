@@ -10,6 +10,8 @@ using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CharacterSaveDataTests
 {
     private static readonly DateTimeOffset StoredAt = new(2026, 10, 25, 12, 0, 0, TimeSpan.Zero);

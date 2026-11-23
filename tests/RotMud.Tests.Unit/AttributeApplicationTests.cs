@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// through <c>GET_HITROLL</c>, <c>str_app[].todam</c> through <c>GET_DAMROLL</c>, and
 /// <c>dex_app[].defensive</c> through <c>GET_AC</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class AttributeApplicationTests
 {
     [Fact]

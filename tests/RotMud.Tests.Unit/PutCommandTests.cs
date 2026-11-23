@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// checks first, then the pouch rules, then the quest flag, the weight discount, and the two fit
 /// checks. The <c>all</c> cases assert both what moved and what was left behind.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PutCommandTests
 {
     [Fact]

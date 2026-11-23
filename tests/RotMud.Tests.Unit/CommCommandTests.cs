@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// The communication verbs: the private channel with every way it can be held, the three
 /// range-limited spoken verbs, the public channels, and the switches that silence them.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CommCommandTests
 {
     [Fact]

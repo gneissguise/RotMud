@@ -17,6 +17,8 @@ namespace RotMud.Tests.Unit;
 /// name the player typed, so their cases set <see cref="SpellContext.Argument"/> the way
 /// <c>cast</c> does.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ClericSpellTests
 {
     private const int Lands = 999;

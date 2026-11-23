@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// `examine` is `look` plus a second pass for coin piles and containers, and the coin cases walk
 /// all five sentences the source has for a pile.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class InspectCommandTests
 {
     [Fact]

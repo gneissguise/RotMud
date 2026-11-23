@@ -17,6 +17,9 @@ namespace RotMud.Tests.Integration;
 /// catalogue under test is the one the case wrote. The shipped set is exercised separately, because
 /// that one is the artifact the game actually boots from.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Slow")]
 public class MigrationRunnerTests
 {
     [Fact]

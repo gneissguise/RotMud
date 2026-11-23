@@ -5,6 +5,8 @@ using RotMud.Core.Flags;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ActTests
 {
     private static (MudWorld World, Room Room, Character Actor, RecordingSink Sink) Setup()

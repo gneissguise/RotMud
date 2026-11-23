@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// observer sees as well as what the speaker sees, including the possessive and plural
 /// courtesies and the partial-match-the-source-drops case.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class EmoteCommandTests
 {
     [Fact]

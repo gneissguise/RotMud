@@ -16,6 +16,8 @@ namespace RotMud.Tests.Unit;
 /// <see cref="HelpData"/> row to the world or asserts the shipped-data outcome,
 /// which is that no area defines <c>motd</c> and one defines <c>rules</c>.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class InformationCommandTests
 {
     // ----------------------------------------------------------- help aliases

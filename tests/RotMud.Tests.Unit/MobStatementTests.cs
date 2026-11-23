@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the <c>mob_cmds.c</c> statement library, one case per statement whose
 /// effect is observable without a program.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobStatementTests
 {
     [Fact]

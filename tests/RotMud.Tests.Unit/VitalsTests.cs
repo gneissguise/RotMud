@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// <c>UMIN(gain, max - current)</c> in <c>update.c</c>, and the stun decrement
 /// from <c>multi_hit</c> in <c>fight.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class VitalsTests
 {
     [Fact]

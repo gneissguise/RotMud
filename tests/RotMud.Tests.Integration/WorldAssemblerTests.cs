@@ -11,6 +11,8 @@ namespace RotMud.Tests.Integration;
 /// <c>ROT1_4Src/src/db.c</c>; the corpus case assembles every file listed in
 /// <c>area.lst</c> the way <c>boot_db</c> does.
 /// </summary>
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public sealed class WorldAssemblerTests(ITestOutputHelper output)
 {
     [Fact]

@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// The pulse scheduling seam: a scripted timer drives <see cref="GameLoop.RunAsync"/> without a
 /// real 250 ms wait.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class PulseTimerTests
 {
     [Fact]

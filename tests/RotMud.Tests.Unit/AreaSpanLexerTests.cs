@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// taken from the ROT 1.4 <c>fread_*</c> implementations in
 /// <c>ROT1_4Src/src/db.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AreaSpanLexerTests
 {
     [Fact]

@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// <c>ROT1_4Src/src/merc.h</c>, and the linking rules from <c>char_to_room</c>,
 /// <c>char_from_room</c>, <c>obj_to_room</c>, and <c>obj_to_char</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class EntityGraphTests
 {
     [Fact]

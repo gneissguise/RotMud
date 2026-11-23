@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 /// for a thief and nothing at all for a mage, which is what the beyond-powers
 /// case needs.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class TrainingCommandTests
 {
     private const int Thief = 2;

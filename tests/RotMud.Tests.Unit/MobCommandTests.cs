@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the mob-only command interpreter, the <c>do_mob</c> and
 /// <c>mob_interpret</c> ports.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobCommandTests
 {
     [Fact]

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// accidental multi-bit members; spot checks pin the bits that are easy to get
 /// wrong, such as the <c>aa</c> to <c>gg</c> range and the sanctuary gap.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class FlagVectorTests
 {
     public static TheoryData<Type> Vectors => new()

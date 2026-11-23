@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// The assist tail of a combat round, <c>check_assist</c> (<c>fight.c:137</c>): who joins a
 /// fight that is already running, and on whose side.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AssistTests
 {
     /// <summary>Passes every one-in-two roll, so an assist gate never depends on chance.</summary>

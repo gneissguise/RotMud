@@ -6,6 +6,9 @@ using RotMud.Server.Security;
 
 namespace RotMud.Tests.Security;
 
+[Collection("Sqlite")]
+[Trait("Suite", "Security")]
+[Trait("Speed", "Slow")]
 public class PersistentAuthenticatorTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 25, 19, 0, 0, TimeSpan.Zero);

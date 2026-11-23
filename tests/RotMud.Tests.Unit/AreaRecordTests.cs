@@ -9,6 +9,8 @@ namespace RotMud.Tests.Unit;
 /// These guard the fixed-size slots and loader defaults that milestone 1.5 will
 /// rely on.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AreaRecordTests
 {
     [Fact]

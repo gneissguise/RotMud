@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// The <c>violence_update</c> pulse: one round per fight, the stun counter, the wimp-out, and
 /// what a death does to the world.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CombatHandlerTests
 {
     [Fact]

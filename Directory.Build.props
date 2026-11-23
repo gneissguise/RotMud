@@ -13,4 +13,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- A hung test has to fail the run, not sit until the job's own timeout fires. xUnit v2
+       has no per-assembly timeout, so the test platform owns the deadline and collects a dump. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
+    <VSTestBlameHang>true</VSTestBlameHang>
+    <VSTestBlameHangTimeout>2m</VSTestBlameHangTimeout>
+  </PropertyGroup>
+
 </Project>

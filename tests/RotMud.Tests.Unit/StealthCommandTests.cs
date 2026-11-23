@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// one, and a character at zero fails on it. `steal` needs a clan, because ROT 1.4 fails every
 /// attempt from a clanless player.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class StealthCommandTests
 {
     private static readonly int GsnHide = SkillTable.Lookup("hide");

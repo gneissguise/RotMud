@@ -3,6 +3,8 @@ using RotMud.Server.Security;
 
 namespace RotMud.Tests.Security;
 
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class TokenComparerTests
 {
     [Fact]

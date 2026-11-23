@@ -14,6 +14,8 @@ namespace RotMud.Tests.Unit;
 /// that is not edible at all turns it into trash, the only place in the port that reclassifies
 /// an object's item type on its instance.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DeathCryTests
 {
     [Fact]

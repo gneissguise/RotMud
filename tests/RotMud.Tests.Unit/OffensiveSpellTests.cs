@@ -24,6 +24,8 @@ namespace RotMud.Tests.Unit;
 /// player victim would take nothing and every assertion would pass for the wrong reason.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class OffensiveSpellTests
 {
     private const short Tough = 500;

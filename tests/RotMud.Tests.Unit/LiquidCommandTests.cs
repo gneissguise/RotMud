@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// <c>value[1]</c> amount, <c>value[2]</c> liquid, and <c>value[3]</c> the poison flag. A
 /// fountain carries only the liquid, so filling from one tops the container right up.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LiquidCommandTests
 {
     [Fact]

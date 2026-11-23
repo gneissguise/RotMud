@@ -6,6 +6,8 @@ namespace RotMud.Tests.Security;
 /// The Argon2 parameter surface: the production floor is asserted once, and a cheap profile is
 /// allowed for a test that only needs a round trip.
 /// </summary>
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class Argon2OptionsTests
 {
     [Fact]

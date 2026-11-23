@@ -23,6 +23,8 @@ namespace RotMud.Tests.Unit;
 /// one-in-five object save from firing but still rolls low enough to beat a high chance.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class WeaponProcTests
 {
     /// <summary>

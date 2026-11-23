@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// Wearing an object: the armour contribution, the affects a prototype or an instance carries,
 /// and the light count, all undone exactly on removal.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class EquipmentAffectTests
 {
     [Fact]

@@ -12,6 +12,8 @@ namespace RotMud.Tests.Integration;
 /// answers are about prompts and outcomes. <c>ReplServerTests</c> covers the same gate arriving over
 /// the wire.
 /// </remarks>
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class ReplLoginTests
 {
     [Fact]

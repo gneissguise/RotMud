@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// Covers <c>follow</c>, <c>order</c>, <c>group</c>, <c>nofollow</c>, and <c>report</c>, which
 /// share <see cref="Followers"/> as their plumbing.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class GroupTests
 {
     private const string RoomName = "The Test Room";

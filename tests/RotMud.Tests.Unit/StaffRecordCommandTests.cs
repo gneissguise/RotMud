@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// answers <c>Huh?</c> below the row's gate. <c>squire</c> and <c>knight</c> also need
 /// <c>PLR_KEY</c>, which is the switch the source uses instead of a trust check.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class StaffRecordCommandTests
 {
     // ----------------------------------------------------------------- trust

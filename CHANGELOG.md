@@ -1374,6 +1374,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- Every test class carries `Suite` and `Speed` traits, so `dotnet test --filter "Suite=Unit"` or
+  `--filter "Speed=Slow"` selects a classification without naming a project. The shared SQLite,
+  Kestrel, REPL-port, and licence-scan resources are owned by non-parallel xUnit collections, each
+  project has an `xunit.runner.json`, and `VSTestBlameHangTimeout` gives a hung test a two-minute
+  deadline. `TestLayoutTests` fails when a class loses a tag or a file drifts out of the manifest.
 - System-level performance, load, stress, and smoke testing are planned on Grafana k6 v2.4.0
   instead of NBomber and a shell-only smoke journey. k6 drives the real WebSocket endpoint and
   owns latency, throughput, error rate, and connection health; BenchmarkDotNet keeps the
@@ -5814,3 +5819,21 @@ Rather than lose the zero-allocation guard, milestone 12.24 stays on BenchmarkDo
 created; the scripts are JavaScript and the binary is checked on `PATH` and version-printed by the
 wrapper. k6 is AGPL-3.0-or-later as distributed by Grafana Labs, invoked as a separate process and
 recorded in `THIRD-PARTY-NOTICES.md` with the other test tooling.
+
+2026-11-22: [Implemented] - Closed milestone 12.18 with the per-project runner configuration. Every
+216 test class now carries `[Trait("Suite", ...)]` matching its project and `[Trait("Speed", ...)]`.
+Fourteen classes whose measured total was at least two seconds are `Slow` (the Argon2 and probe
+classes, the Roslyn and source-scan classes, and `MigrationRunnerTests`), plus
+`AreaLoaderFullCorpusTests`, which 12.32 keeps out of the fast loop. `TestLayoutTests` gained a
+ninth rule that fails on a missing or mismatched tag, and `tests/classification.json` now keys each
+file by its path under `tests/` so the four new `Collections.cs` files are unambiguous. Shared
+resources have owners: `Sqlite` and `LicenceScan` in Integration, `Sqlite` in Security, `Kestrel`
+and `ReplPort` in E2E, and `LicenceScan` in Unit, each with `DisableParallelization = true` so the
+provider pool, probe hosts, loopback listener, and repository scans cannot overlap within a
+project. Each project
+has an `xunit.runner.json` copied to its output directory; xUnit v2 has no per-assembly timeout, so
+`Directory.Build.props` sets `VSTestBlameHang` and a two-minute `VSTestBlameHangTimeout` for the
+`RotMud.Tests.*` prefix, and a deliberately hanging probe run aborted with exit code 1 at a
+ten-second override rather than sleeping for five minutes. Verify: `Suite=E2E` selects 49 cases,
+`Suite=Unit&Speed=Slow` selects 317, `Suite=Unit&Speed=Fast` selects 3492, and the full suite is
+green at 4290.

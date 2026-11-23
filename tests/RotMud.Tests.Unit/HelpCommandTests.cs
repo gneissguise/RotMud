@@ -3,6 +3,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class HelpCommandTests
 {
     private static MudWorld CreateWorld(params HelpData[] helps)

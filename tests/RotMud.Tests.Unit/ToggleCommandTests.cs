@@ -10,6 +10,8 @@ namespace RotMud.Tests.Unit;
 /// destroys, the object a floating slot keeps out of the body, and the poison a body part
 /// carries.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ToggleCommandTests
 {
     [Fact]

@@ -7,6 +7,9 @@ using RotMud.Server.Persistence.Migrations;
 
 namespace RotMud.Tests.Integration;
 
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class SqliteDatabaseTests
 {
     [Fact]

@@ -25,6 +25,8 @@ namespace RotMud.Tests.Unit;
 /// drift.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RoomEditorTests
 {
     [Fact]

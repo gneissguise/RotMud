@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// link the same small map for each case: two rooms north of the character, one east, and a
 /// destination that is either lit or dark.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class RoomInfoCommandTests
 {
     [Fact]

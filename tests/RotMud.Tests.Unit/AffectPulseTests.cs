@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// The tick that ages affects: the countdown, the wear-off line, the once-only rule for a spell
 /// with two affects, poison, and the slow death of a character who cannot get up.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AffectPulseTests
 {
     [Fact]

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// transitions that follow the barometer, the two commands that report them, and the shop hours
 /// the clock now enforces.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class WeatherClockTests
 {
     [Fact]

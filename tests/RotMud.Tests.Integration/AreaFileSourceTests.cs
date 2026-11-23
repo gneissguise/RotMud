@@ -8,6 +8,9 @@ namespace RotMud.Tests.Integration;
 /// <summary>
 /// The area file source seam: the same parser over text a test holds, with no temporary files.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class AreaFileSourceTests
 {
     private const string RoomArea =

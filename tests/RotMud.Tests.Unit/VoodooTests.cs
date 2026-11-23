@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// Covers the voodoo subsystem: the three doll actions, the two queries the rest of the game
 /// asks about a doll, and the priest's branch that destroys one.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class VoodooTests
 {
     [Fact]

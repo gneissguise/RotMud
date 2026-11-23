@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// The affect list: what adding, joining, stripping, and removing an affect does to the flags
 /// and the live numbers.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class AffectEngineTests
 {
     [Fact]

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// and run against a live world, so the five <c>cmd_eval</c> shapes, the <c>$</c> expansion, and
 /// the two interpreters are all exercised through the seam 5.3 defined.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MobProgRuntimeTests
 {
     [Fact]

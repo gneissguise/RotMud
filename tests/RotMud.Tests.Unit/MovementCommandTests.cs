@@ -4,6 +4,8 @@ using RotMud.Core.Flags;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class MovementCommandTests
 {
     private static (MudWorld World, Character Character, Room From, Room To) Setup(

@@ -6,6 +6,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="FlagParser"/>. Expectations come from
 /// <c>fread_flag</c> in <c>ROT1_4Src/src/db.c</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class FlagParserTests
 {
     [Theory]

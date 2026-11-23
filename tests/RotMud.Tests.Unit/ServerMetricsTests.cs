@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// The counts the loop publishes for readers that are not the loop, which is what the health
 /// endpoint reads instead of walking the live collections.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ServerMetricsTests
 {
     [Fact]

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// The <c>colour</c>, <c>color</c>, and <c>ansi</c> rows, which are the same handler in the
 /// source, plus the save round trip for the per-channel overrides.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ColourCommandTests
 {
     [Fact]

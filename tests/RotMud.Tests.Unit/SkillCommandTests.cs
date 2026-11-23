@@ -7,6 +7,8 @@ using RotMud.Core.Progression;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SkillCommandTests
 {
     private static (MudWorld World, Character Actor, RecordingSink Sink) Setup()

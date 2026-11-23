@@ -16,6 +16,8 @@ namespace RotMud.Tests.Unit;
 /// scripted generator: a roll of nineteen is a guaranteed hit, and every later draw of the same
 /// value keeps the reflected damage a fact rather than a lottery.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ShieldSpellTests
 {
     [Fact]

@@ -11,6 +11,8 @@ namespace RotMud.Tests.Unit;
 /// The shop layer: the four trade verbs, the price arithmetic behind them, the keeper's
 /// refusals, and the protection a shopkeeper enjoys in a fight.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ShopTests
 {
     [Fact]

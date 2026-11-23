@@ -10,6 +10,9 @@ namespace RotMud.Tests.Integration;
 /// The reader writes to the process environment, which is the point of it, so every case uses names
 /// of its own and clears them in a scope that survives a failed assertion.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class DotEnvTests
 {
     [Fact]

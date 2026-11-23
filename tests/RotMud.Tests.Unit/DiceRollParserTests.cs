@@ -6,6 +6,8 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="DiceRollParser"/>. The notation is the port's
 /// in-memory form of the three-token dice triples in <c>.are</c> files.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class DiceRollParserTests
 {
     [Theory]

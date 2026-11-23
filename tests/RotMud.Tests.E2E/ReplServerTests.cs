@@ -14,6 +14,9 @@ namespace RotMud.Tests.E2E;
 /// Each case runs a pulse of its own, because a session queues its submissions on the world's action
 /// queue rather than compiling them on the socket's thread.
 /// </remarks>
+[Collection("ReplPort")]
+[Trait("Suite", "E2E")]
+[Trait("Speed", "Slow")]
 public class ReplServerTests
 {
     [Fact]

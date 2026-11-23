@@ -16,6 +16,9 @@ namespace RotMud.Tests.Security;
 /// Drives the production login flow, including character creation, over a real
 /// SQLite file.
 /// </summary>
+[Collection("Sqlite")]
+[Trait("Suite", "Security")]
+[Trait("Speed", "Slow")]
 public class LoginPersistenceTests
 {
     private const int WaitAttempts = 400;

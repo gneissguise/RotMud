@@ -8,6 +8,8 @@ namespace RotMud.Tests.Unit;
 /// <c>set</c> and its four editors: the character fields, the skill percentages, the object
 /// values, and the room sector.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public sealed class StaffSetCommandTests
 {
     [Fact]

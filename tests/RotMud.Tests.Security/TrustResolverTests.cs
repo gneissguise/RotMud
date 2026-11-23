@@ -4,6 +4,8 @@ using RotMud.Core.Flags;
 
 namespace RotMud.Tests.Security;
 
+[Trait("Suite", "Security")]
+[Trait("Speed", "Fast")]
 public class TrustResolverTests
 {
     [Fact]

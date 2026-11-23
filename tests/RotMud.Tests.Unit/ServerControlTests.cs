@@ -12,6 +12,8 @@ namespace RotMud.Tests.Unit;
 /// Covers the host switches the staff commands will drive: the two lock globals and
 /// the halt that saves every player, closes every session, and stops the process.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class ServerControlTests
 {
     private sealed class FakeLifetime : IHostApplicationLifetime

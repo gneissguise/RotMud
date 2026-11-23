@@ -24,6 +24,8 @@ namespace RotMud.Tests.Unit;
 /// its cases build a room with more than one occupant.
 /// </para>
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class UtilitySpellTests
 {
     /// <summary>A roll that never saves: the scripted percentage reads one hundred.</summary>

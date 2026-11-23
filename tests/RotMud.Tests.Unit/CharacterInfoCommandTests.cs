@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// hide filters all have something to filter. The `spells` cases find a spell the chosen class
 /// learns below the character's level rather than naming one, so a table change cannot break them.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CharacterInfoCommandTests
 {
     [Fact]

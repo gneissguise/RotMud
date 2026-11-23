@@ -15,6 +15,8 @@ namespace RotMud.Tests.Unit;
 /// directory is all the command needs: the real one is three lines over the session
 /// registry. The filters are the interesting part, and each has a case.
 /// </remarks>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class SocketsCommandTests
 {
     [Fact]

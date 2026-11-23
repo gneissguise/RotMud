@@ -7,6 +7,8 @@ namespace RotMud.Tests.Unit;
 /// <c>format_string</c>, <c>string_replace</c>, <c>first_arg</c>, <c>string_unpad</c>, and
 /// <c>string_proper</c>.
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class OlcTextTests
 {
     [Fact]

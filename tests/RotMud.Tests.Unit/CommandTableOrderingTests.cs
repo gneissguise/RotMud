@@ -3,6 +3,8 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Tests.Unit;
 
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class CommandTableOrderingTests
 {
     // The active rows of cmd_table in interp.c, in order. Every name here must

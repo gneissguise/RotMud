@@ -13,6 +13,9 @@ namespace RotMud.Tests.Integration;
 /// writer and the reader honest, and the legacy import is checked for the rule that matters: it
 /// runs once, when the table is empty, and never again.
 /// </remarks>
+[Collection("Sqlite")]
+[Trait("Suite", "Integration")]
+[Trait("Speed", "Fast")]
 public class NoteRepositoryTests
 {
     [Fact]

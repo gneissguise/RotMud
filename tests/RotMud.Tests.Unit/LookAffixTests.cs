@@ -13,6 +13,8 @@ namespace RotMud.Tests.Unit;
 /// that <c>look</c> puts around a character (<c>act_info.c:293</c> and
 /// <c>act_info.c:487</c>).
 /// </summary>
+[Trait("Suite", "Unit")]
+[Trait("Speed", "Fast")]
 public class LookAffixTests
 {
     /// <summary>The compact bracket with every slot still on its dot.</summary>
