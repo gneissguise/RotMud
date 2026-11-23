@@ -97,15 +97,17 @@ files land in `artifacts/fuzz/crashes`.
 System performance, load, and stress run through Grafana k6:
 
 ```bash
+tools/smoke.sh
 tools/k6.sh performance
 tools/k6.sh load
 tools/k6.sh stress
 ```
 
 Each scenario boots a throwaway server on an ephemeral port with a temporary
-database, measures the browser protocol over WebSocket, and writes its summary
-under `artifacts/k6`. `tools/k6.sh --check` only verifies the k6 binary and that
-every script inspects.
+database and measures the browser protocol over WebSocket. The three load
+scenarios write their summaries under `artifacts/k6`; `tools/smoke.sh` keeps
+nothing, so it can be run after every build. `tools/k6.sh --check` only verifies
+the k6 binary and that every script inspects.
 
 The browser journeys drive the served client in Chromium, so they need a browser
 once per machine:

@@ -73,6 +73,18 @@ export const loadThresholds = {
   command_errors: [`rate<${ceilings.loadCommandErrorRate}`],
 };
 
+// A smoke run asks whether the server is alive, not whether it is fast, so only the checks, the
+// error rates, and the stalled-handshake counter gate it. A cold start can make the first command
+// slower than any performance ceiling without anything being wrong.
+export const smokeThresholds = {
+  checks: ['rate==1'],
+  connection_errors: ['rate==0'],
+  command_errors: ['rate==0'],
+  login_timeouts: ['count==0'],
+  protocol_errors: ['count==0'],
+  login_duration: [`p(95)<${ceilings.loginP95}`],
+};
+
 // The stress staircase stops when a step breaches a ceiling, so latency and error-rate breaches
 // describe capacity, not a defect. Only a broken protocol or a connection that could not be made
 // at all fails the run.
@@ -130,9 +142,17 @@ export function summarize(scenario, data) {
     `  checks              ${percent(checkRate)}`,
   ];
 
+  // A scenario that does not gate a command by name has no tagged trend for it, so the row is
+  // omitted rather than printed as "n/a". The smoke run is the one that does this.
   for (const kind of CommandNames) {
+    const p95 = readLevel(data, `command_roundtrip{command:${kind}}`, 'p(95)');
+
+    if (p95 === null) {
+      continue;
+    }
+
     lines.push(
-      `  ${kind.padEnd(19)} p95 ${milliseconds(readLevel(data, `command_roundtrip{command:${kind}}`, 'p(95)'))}` +
+      `  ${kind.padEnd(19)} p95 ${milliseconds(p95)}` +
         `  p99 ${milliseconds(readLevel(data, `command_roundtrip{command:${kind}}`, 'p(99)'))}`,
     );
   }

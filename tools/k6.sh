@@ -6,7 +6,12 @@
 #   tools/k6.sh performance   fixed low load, per-command round trip
 #   tools/k6.sh load          ramps to 200 concurrent sessions
 #   tools/k6.sh stress        arrival-rate staircase; records the highest rate that held
+#   tools/k6.sh smoke         one session, one pass, for tools/smoke.sh
 #   tools/k6.sh --check       only verify that k6 is installed and every script inspects
+#
+# Add --ephemeral to keep nothing: the server log and the k6 summary go to the temporary directory
+# and are removed with it. tools/smoke.sh uses it, because a smoke run is a confidence check rather
+# than a record.
 #
 # The host runs as Development with RotMud:AllowAnyLogin, the same transient login the probe hosts
 # use, so a session costs no Argon2id hash and no database write. Point this at a throwaway server
@@ -23,16 +28,31 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 dotnet=${DOTNET:-dotnet}
 out=$root/artifacts/k6
-scripts=(performance load stress)
-scenario=${1:-}
+scripts=(performance load stress smoke)
+ephemeral=0
+scenario=""
 
-case $scenario in
-    performance | load | stress | --check) ;;
-    *)
-        echo "usage: tools/k6.sh performance|load|stress|--check" >&2
-        exit 2
-        ;;
-esac
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --ephemeral)
+            ephemeral=1
+            shift
+            ;;
+        performance | load | stress | smoke | --check)
+            scenario=$1
+            shift
+            ;;
+        *)
+            echo "usage: tools/k6.sh [--ephemeral] performance|load|stress|smoke|--check" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [[ -z $scenario ]]; then
+    echo "usage: tools/k6.sh [--ephemeral] performance|load|stress|smoke|--check" >&2
+    exit 2
+fi
 
 if ! command -v k6 >/dev/null 2>&1; then
     echo "k6 is not on PATH. Install it from https://grafana.com/docs/k6/latest/set-up/install-k6/." >&2
@@ -51,8 +71,13 @@ if [[ $scenario == --check ]]; then
     exit 0
 fi
 
-mkdir -p "$out"
 work=$(mktemp -d)
+
+if [[ $ephemeral -eq 1 ]]; then
+    out=$work/reports
+fi
+
+mkdir -p "$out"
 server_pid=""
 sampler_pid=""
 exit_code=0
@@ -293,7 +318,13 @@ if [[ $server_status -ne 0 ]]; then
 fi
 
 if [[ $exit_code -eq 0 ]]; then
-    echo "k6: $scenario passed; summaries in $out"
+    if [[ $ephemeral -eq 1 ]]; then
+        echo "k6: $scenario passed; nothing kept"
+    else
+        echo "k6: $scenario passed; summaries in $out"
+    fi
+elif [[ $ephemeral -eq 1 ]]; then
+    echo "k6: $scenario failed (exit $exit_code); run without --ephemeral to keep the reports" >&2
 else
     echo "k6: $scenario failed (exit $exit_code); summaries in $out" >&2
 fi

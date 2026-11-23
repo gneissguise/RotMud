@@ -416,6 +416,7 @@ behind the pulse, not jitter, which is why the numbers look large next to an in-
 ### Running a scenario
 
 ```bash
+tools/smoke.sh
 tools/k6.sh performance
 tools/k6.sh load
 tools/k6.sh stress
@@ -435,6 +436,21 @@ Point the wrapper at a throwaway server only.
 
 The harness names its sessions from the virtual-user and iteration numbers, spelled as letters under
 a `q` prefix, so every name passes `check_parse_name` and no two live sessions collide.
+
+### The smoke pass
+
+`tools/smoke.sh` is the one command to run after a build. It drives `test/k6/smoke.js` through
+`tools/k6.sh --ephemeral smoke`: one session, the login exchange, `look`, `say`, and `score`, then a
+clean close, with every shared check asserted, each command's frame ending in the prompt with no
+trailing newline, and the `score` line naming the level. It is a liveness gate rather than a
+measurement, so only the checks, the error rates, and the stalled-handshake counter gate it; a cold
+start can make the first command slower than any performance ceiling without anything being wrong.
+
+`--ephemeral` is what makes it repeatable: the server log and the k6 summary go to the temporary
+directory, the database lives there too, and the trap removes all of it, so a smoke run leaves no
+database, log, summary, or listener behind. The run takes about twenty seconds, most of it the
+incremental Release build, and it exits 99 when a check fails because `checks` is gated at 100 %.
+`tools/smoke.sh --check` only verifies that k6 is installed and that every script inspects.
 
 ### The stress staircase
 

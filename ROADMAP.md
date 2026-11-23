@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.28. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.29. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1640,14 +1640,15 @@ Shape of the working tree on 2026-11-22:
 | Test projects | Five suites plus `RotMud.TestKit` |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
-| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, three k6 scenarios, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist and smoke are the remaining Phase 12 work |
+| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, four k6 scenarios with an ephemeral smoke pass, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist is the remaining Phase 12 work |
 
-Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.27 are closed, and
+Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.28 are closed, and
 12.35 is also closed. The suite is at 4331 across five projects, every suite has a script, coverage
 is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, the hot paths
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
-real endpoint, seven Playwright journeys drive the served client, and one script gates a vulnerable
-package, formatting, secrets, and a hung test. Wave C continues with 12.28, the k6 smoke test.
+real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, and
+one script gates a vulnerable package, formatting, secrets, and a hung test. Wave C continues with
+12.29, the diagnostic tool documentation.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2147,14 +2148,30 @@ the answer to "what do we modify in `src/` for this to be testable".
   `-p:VSTestBlameHangTimeout=10s` exits 1 saying a test hung and the deadline ended it, and the
   probe was removed; a gitleaks stub that reports a finding exits 1 and one that exits 0 passes.
 
-- [ ] **12.28** Write the k6 smoke test. Files: `tests/k6/smoke.js`, `tools/smoke.sh`.
+- [x] **12.28** Write the k6 smoke test. Files: `tests/k6/smoke.js`, `tools/smoke.sh`.
   Namespace: n/a. Verify: `tools/smoke.sh` runs the `smoke` scenario through `tools/k6.sh`, which
   boots the real server on an ephemeral port with a temporary database, polls `/healthz`, and
   stops the server with SIGTERM. The scenario is one iteration that opens the WebSocket, completes
   the login exchange, runs `look`, `say`, and `score`, asserts every check passed and the prompt
   has no trailing newline, and asserts a clean close. The wrapper asserts the process exit code,
   leaves no database, log, port, or k6 summary behind, and exits nonzero on the first failed
-  check. Depends: 12.1, 12.25.
+  check. Depends: 12.1, 12.25. Done: `tests/k6/smoke.js` is one iteration, one session: the shared
+  login exchange, then `look`, `say hello from the smoke check`, and `score`, each command asserted
+  to end in the prompt with no trailing newline, `say` asserted to echo what was said, `score`
+  asserted to name the level, and the shared close check asserting 1000. Its thresholds are
+  `checks` at 100 %, the command and connection error rates at zero, `login_timeouts` and
+  `protocol_errors` at zero, and login p95 under five seconds: a smoke pass answers "did this build
+  boot and can a player play", so a cold start that exceeds a latency ceiling is not a failure.
+  `tools/k6.sh` learned the `smoke` scenario and a `--ephemeral` mode that puts the server log and
+  the k6 summary inside the temporary directory, so the trap removes them with the database;
+  `tools/smoke.sh` is the entry point and execs `tools/k6.sh --ephemeral smoke`, which leaves 12.43
+  the room to add its release variant. `metrics.js` gained `smokeThresholds`, `protocol.js` exports
+  the prompt matcher so the scenario can assert a frame ending on its own, and the summary omits a
+  per-command row when the scenario gates no command by name instead of printing `n/a`. Verify: a
+  smoke run passes in 24 s including the incremental Release build and prints a clean summary; it
+  leaves no `artifacts` directory, no `/tmp` directory, and no listener; a deliberately wrong `say`
+  assertion exits 99 with `checks 91.67%` and the crossed threshold named, then was reverted;
+  `tools/k6.sh --check` inspects four scripts.
 
 - [ ] **12.29** Document the diagnostic tools. Files: `docs/development/testing.md`. Namespace:
   n/a. Verify: the page gives one worked `dotnet-counters` and one `dotnet-trace` session for a

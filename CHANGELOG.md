@@ -1405,6 +1405,13 @@ notice, or tagged by anyone below their level.
   and refuses to pass an audit that could not run. `--fast` skips the suite, everything after `--`
   goes to `dotnet test`, reports land in `artifacts/security`, and the `rotmud: security check`
   editor task runs the same four checks.
+- A smoke pass that keeps nothing: `tools/smoke.sh` runs `tests/k6/smoke.js` through
+  `tools/k6.sh --ephemeral smoke`. The scenario is one session with the login exchange, `look`,
+  `say`, and `score`, asserting every shared check, a prompt with no trailing newline after each
+  command, the `say` echo, the level in `score`, and a 1000 close; its thresholds are the checks,
+  the error rates, and the stalled-handshake counter rather than latency, because a cold start is
+  not a defect. `--ephemeral` puts the server log and the k6 summary in the temporary directory so
+  the trap removes them with the database, leaving no database, log, summary, or listener behind.
 
 ### Changed
 
@@ -6100,3 +6107,20 @@ in 3 m 33 s and `--fast` in 1 m 30 s; a misindented line exits 1 naming one find
 severity, and advisory URL, then reverted clean; a test sleeping forever under
 `-p:VSTestBlameHangTimeout=10s` exits 1 saying a test hung, then removed; and a gitleaks stub
 exits 1 on a finding and 0 on a clean scan.
+
+2026-11-23: [Implemented] - Closed milestone 12.28 with the k6 smoke pass. `tests/k6/smoke.js` is
+one iteration and one session: the shared login exchange, then `look`, `say hello from the smoke
+check`, and `score`, with every shared check asserted, each command's frame asserted to end in the
+prompt with no trailing newline, the `say` echo and the `score` level asserted, and the close
+asserted at 1000. Its thresholds are `checks` at 100 %, zero command and connection errors, zero
+login timeouts and protocol errors, and login p95 under five seconds; latency ceilings are left out
+because a smoke pass answers whether the build boots and a player can play. `tools/k6.sh` gained the
+`smoke` scenario and an `--ephemeral` mode that puts the server log and the k6 summary inside the
+temporary directory, so the existing trap removes them with the database, and `tools/smoke.sh`
+execs `tools/k6.sh --ephemeral smoke` as the one stable entry point, leaving 12.43 the room for its
+release variant. `metrics.js` gained `smokeThresholds`, `protocol.js` exports the prompt matcher,
+and the summary no longer prints `n/a` rows for commands a scenario does not gate. Verify: a smoke
+run passes in 24 s including the incremental Release build and keeps nothing, with no `artifacts`
+directory, no `/tmp` directory, and no listener left; a deliberately wrong `say` assertion exits 99
+with `checks 91.67%` and the crossed threshold named, then reverted; `tools/k6.sh --check` inspects
+four scripts.

@@ -11,7 +11,9 @@ export const MaxLine = 254;
 // PromptWriter.DefaultPrompt is `<%hhp %mm %vmv> ` with no trailing newline. The anchor is the
 // point of this matcher: a regression that appends a line break must fail here instead of timing
 // out every command.
-const Prompt = /<\d+hp \d+m \d+mv> $/;
+export const PromptPattern = /<\d+hp \d+m \d+mv> $/;
+
+const Prompt = PromptPattern;
 const NamePrompt = /By what name do you wish to be known\? $/;
 const PasswordPrompt = /Password: $/;
 
