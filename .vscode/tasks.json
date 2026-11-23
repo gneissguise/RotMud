@@ -221,6 +221,16 @@
 			},
 			"problemMatcher": [],
 			"group": "none"
+		},
+		{
+			"label": "rotmud: security check",
+			"detail": "Vulnerable packages, formatting, secrets, and a suite run with the hang deadline.",
+			"type": "shell",
+			"command": "tools/security-check.sh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": []
 		}
 	]
 }

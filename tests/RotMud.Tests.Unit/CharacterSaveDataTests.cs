@@ -507,7 +507,8 @@ public class CharacterSaveDataTests
 
     [Fact]
     public void Json_RoundTripsTheNestedPetBody()
-    {        Character character = BuildCharacter();
+    {
+        Character character = BuildCharacter();
 
         character.Pet = new Character(9, "puppy")
         {

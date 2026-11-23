@@ -111,15 +111,15 @@ public static class MigrateVerbs
         }
 
         if (tokens[0] switch
-            {
-                "status" => (MigrateVerb?)MigrateVerb.Status,
-                "up" => MigrateVerb.Up,
-                "down" => MigrateVerb.Down,
-                "dump" => MigrateVerb.Dump,
-                "snapshot" => MigrateVerb.Snapshot,
-                "verify" => MigrateVerb.Verify,
-                _ => null,
-            } is not MigrateVerb verb)
+        {
+            "status" => (MigrateVerb?)MigrateVerb.Status,
+            "up" => MigrateVerb.Up,
+            "down" => MigrateVerb.Down,
+            "dump" => MigrateVerb.Dump,
+            "snapshot" => MigrateVerb.Snapshot,
+            "verify" => MigrateVerb.Verify,
+            _ => null,
+        } is not MigrateVerb verb)
         {
             return new MigrationRequest(null, $"Unknown migration verb '{tokens[0]}'.\n" + Usage);
         }

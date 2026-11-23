@@ -117,6 +117,16 @@ tools/playwright-install.sh
 Without it those cases report as skipped, with the command in the reason, and the
 rest of the suite stays green.
 
+Security and hygiene are one gate:
+
+```bash
+tools/security-check.sh
+```
+
+It fails on a vulnerable package, a formatting change, a secret when `gitleaks`
+is installed, or a test that hangs past the runner's deadline. `--fast` skips
+the suite, and reports land under `artifacts/security`.
+
 Run the server:
 
 ```

@@ -900,7 +900,8 @@ public class RoomEditorTests
 
     /// <summary>A one-room area with a builder standing in room 3001.</summary>
     private sealed class Fixture
-    {        public Fixture(string builders = "All")
+    {
+        public Fixture(string builders = "All")
         {
             Area = new Area(new AreaHeader
             {

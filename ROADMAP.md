@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.27. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.28. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1640,14 +1640,14 @@ Shape of the working tree on 2026-11-22:
 | Test projects | Five suites plus `RotMud.TestKit` |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
-| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, three k6 scenarios, and seven Playwright journeys exist; the QA checklist and smoke are the remaining Phase 12 work |
+| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, three k6 scenarios, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist and smoke are the remaining Phase 12 work |
 
-Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.26 are closed, and
+Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.27 are closed, and
 12.35 is also closed. The suite is at 4331 across five projects, every suite has a script, coverage
 is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, the hot paths
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
-real endpoint, and seven Playwright journeys drive the served client. Wave C continues with 12.27,
-the security and hygiene gates.
+real endpoint, seven Playwright journeys drive the served client, and one script gates a vulnerable
+package, formatting, secrets, and a hung test. Wave C continues with 12.28, the k6 smoke test.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2118,11 +2118,34 @@ the answer to "what do we modify in `src/` for this to be testable".
   seven journeys pass in 7 s and the E2E suite is 56; the full suite is 4331; the client still
   parses under `node --check`.
 
-- [ ] **12.27** Add security and hygiene gates. Files: `tools/security-check.sh` running
+- [x] **12.27** Add security and hygiene gates. Files: `tools/security-check.sh` running
   `dotnet list package --vulnerable --include-transitive`, `dotnet format --verify-no-changes`,
   and `dotnet test` with the hang deadline 12.18 configured in `Directory.Build.props`; optional
   local `gitleaks` invocation. Namespace: n/a. Verify: the script exits nonzero on a vulnerable
-  package, a format change, or a hung test. Depends: 12.17, 12.18.
+  package, a format change, or a hung test. Depends: 12.17, 12.18. Done: `tools/security-check.sh`
+  runs four checks in order and prints a summary, so one run reports every failure rather than the
+  first. The package check parses
+  `dotnet list RotMud.slnx package --vulnerable --include-transitive --format json` instead of
+  trusting the exit code, which is 0 even with advisories, and fails when an advisory exists, when
+  the advisory source could not be read (`NU1900`), or when the audit ran with no source at all;
+  a production project's warnings-as-errors turns an advisory into a restore error, so the check
+  also recognises `NU1901` to `NU1904` in the restore log and names it. The format check runs the
+  full `dotnet format RotMud.slnx --verify-no-changes --no-restore` and prints the first ten
+  findings. The secrets check runs `gitleaks detect --no-banner --redact --exit-code 1` when
+  gitleaks is installed and says it was skipped when it is not. The test check runs
+  `dotnet test RotMud.slnx` with the 2 m blame-hang deadline from `Directory.Build.props` and names
+  a hang when the collector writes `Collecting hang dumps`, rather than reporting it as an ordinary
+  failure. Everything after `--` goes to `dotnet test`, `--fast` skips the suite, and reports land
+  in `artifacts/security`. The gate also runs as the `rotmud: security check` editor task. Turning
+  it on found formatting drift the earlier per-file checks had missed: 157 whitespace findings
+  across `OlcText.cs`, `SaveCommands.cs`, `MigrateVerbs.cs`, `CharacterSaveDataTests.cs`, and
+  `RoomEditorTests.cs`, now fixed, so the full check passes on the tree. Verify: the complete gate
+  passes in 3 m 33 s and `--fast` in 1 m 30 s; a deliberately misindented line exits 1 naming one
+  finding; `Newtonsoft.Json` 12.0.1 added to the benchmarks project exits 1 with
+  `RotMud.Benchmarks.csproj: Newtonsoft.Json 12.0.1 High https://github.com/advisories/GHSA-5crp-9r3c-p9vr`
+  and the package then reverted; a temporary test sleeping forever with
+  `-p:VSTestBlameHangTimeout=10s` exits 1 saying a test hung and the deadline ended it, and the
+  probe was removed; a gitleaks stub that reports a finding exits 1 and one that exits 0 passes.
 
 - [ ] **12.28** Write the k6 smoke test. Files: `tests/k6/smoke.js`, `tools/smoke.sh`.
   Namespace: n/a. Verify: `tools/smoke.sh` runs the `smoke` scenario through `tools/k6.sh`, which

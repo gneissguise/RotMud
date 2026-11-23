@@ -395,135 +395,135 @@ public static class SaveCommands
             switch (reset.Command)
             {
                 case 'M':
-                {
-                    if (context.World.GetMobilePrototype(reset.Arg1) is not MobileData mobile
-                        || context.World.GetRoom(reset.Arg3) is not Room destination)
                     {
-                        continue;
-                    }
+                        if (context.World.GetMobilePrototype(reset.Arg1) is not MobileData mobile
+                            || context.World.GetRoom(reset.Arg3) is not Room destination)
+                        {
+                            continue;
+                        }
 
-                    previous = mobile;
-                    text.Append(prefix).Append(string.Format(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        "M[{0,5}] {1,-13} in room             R[{2,5}] {3,2}-{4,2} {5,-15}\n\r",
-                        reset.Arg1,
-                        Truncate(mobile.ShortDescription, 13),
-                        reset.Arg3,
-                        reset.Arg2,
-                        reset.Arg4,
-                        Truncate(destination.Name, 15)));
-                    break;
-                }
-
-                case 'O':
-                {
-                    if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item
-                        || context.World.GetRoom(reset.Arg3) is not Room destination)
-                    {
-                        continue;
-                    }
-
-                    text.Append(prefix).Append(string.Format(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        "O[{0,5}] {1,-13} in room             R[{2,5}]       {3,-15}\n\r",
-                        reset.Arg1,
-                        Truncate(item.ShortDescription, 13),
-                        reset.Arg3,
-                        Truncate(destination.Name, 15)));
-                    break;
-                }
-
-                case 'P':
-                {
-                    if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item
-                        || context.World.GetObjectPrototype(reset.Arg3) is not ObjectData container)
-                    {
-                        continue;
-                    }
-
-                    text.Append(prefix).Append(string.Format(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        "O[{0,5}] {1,-13} inside              O[{2,5}] {3,2}-{4,2} {5,-15}\n\r",
-                        reset.Arg1,
-                        Truncate(item.ShortDescription, 13),
-                        reset.Arg3,
-                        reset.Arg2,
-                        reset.Arg4,
-                        Truncate(container.ShortDescription, 15)));
-                    break;
-                }
-
-                case 'G':
-                case 'E':
-                {
-                    if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item)
-                    {
-                        continue;
-                    }
-
-                    if (previous is null)
-                    {
-                        text.Append(prefix).Append("Give/Equip Object - No Previous Mobile\n\r");
+                        previous = mobile;
+                        text.Append(prefix).Append(string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            "M[{0,5}] {1,-13} in room             R[{2,5}] {3,2}-{4,2} {5,-15}\n\r",
+                            reset.Arg1,
+                            Truncate(mobile.ShortDescription, 13),
+                            reset.Arg3,
+                            reset.Arg2,
+                            reset.Arg4,
+                            Truncate(destination.Name, 15)));
                         break;
                     }
 
-                    if (context.World.GetShop(previous.Vnum) is not null)
+                case 'O':
                     {
+                        if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item
+                            || context.World.GetRoom(reset.Arg3) is not Room destination)
+                        {
+                            continue;
+                        }
+
                         text.Append(prefix).Append(string.Format(
                             System.Globalization.CultureInfo.InvariantCulture,
-                            "O[{0,5}] {1,-13} in the inventory of S[{2,5}]       {3,-15}\n\r",
+                            "O[{0,5}] {1,-13} in room             R[{2,5}]       {3,-15}\n\r",
                             reset.Arg1,
                             Truncate(item.ShortDescription, 13),
+                            reset.Arg3,
+                            Truncate(destination.Name, 15)));
+                        break;
+                    }
+
+                case 'P':
+                    {
+                        if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item
+                            || context.World.GetObjectPrototype(reset.Arg3) is not ObjectData container)
+                        {
+                            continue;
+                        }
+
+                        text.Append(prefix).Append(string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            "O[{0,5}] {1,-13} inside              O[{2,5}] {3,2}-{4,2} {5,-15}\n\r",
+                            reset.Arg1,
+                            Truncate(item.ShortDescription, 13),
+                            reset.Arg3,
+                            reset.Arg2,
+                            reset.Arg4,
+                            Truncate(container.ShortDescription, 15)));
+                        break;
+                    }
+
+                case 'G':
+                case 'E':
+                    {
+                        if (context.World.GetObjectPrototype(reset.Arg1) is not ObjectData item)
+                        {
+                            continue;
+                        }
+
+                        if (previous is null)
+                        {
+                            text.Append(prefix).Append("Give/Equip Object - No Previous Mobile\n\r");
+                            break;
+                        }
+
+                        if (context.World.GetShop(previous.Vnum) is not null)
+                        {
+                            text.Append(prefix).Append(string.Format(
+                                System.Globalization.CultureInfo.InvariantCulture,
+                                "O[{0,5}] {1,-13} in the inventory of S[{2,5}]       {3,-15}\n\r",
+                                reset.Arg1,
+                                Truncate(item.ShortDescription, 13),
+                                previous.Vnum,
+                                Truncate(previous.ShortDescription, 15)));
+                            break;
+                        }
+
+                        string slotWord = reset.Command == 'G'
+                            ? FlagTables.Format(FlagTable.WearLocation, 0)
+                            : FlagTables.Format(FlagTable.WearLocation, (ulong)reset.Arg3);
+
+                        text.Append(prefix).Append(string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            "O[{0,5}] {1,-13} {2,-19} M[{3,5}]       {4,-15}\n\r",
+                            reset.Arg1,
+                            Truncate(item.ShortDescription, 13),
+                            Truncate(slotWord, 19),
                             previous.Vnum,
                             Truncate(previous.ShortDescription, 15)));
                         break;
                     }
 
-                    string slotWord = reset.Command == 'G'
-                        ? FlagTables.Format(FlagTable.WearLocation, 0)
-                        : FlagTables.Format(FlagTable.WearLocation, (ulong)reset.Arg3);
-
-                    text.Append(prefix).Append(string.Format(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        "O[{0,5}] {1,-13} {2,-19} M[{3,5}]       {4,-15}\n\r",
-                        reset.Arg1,
-                        Truncate(item.ShortDescription, 13),
-                        Truncate(slotWord, 19),
-                        previous.Vnum,
-                        Truncate(previous.ShortDescription, 15)));
-                    break;
-                }
-
                 case 'D':
-                {
-                    if (context.World.GetRoom(reset.Arg1) is not Room door)
                     {
-                        continue;
-                    }
+                        if (context.World.GetRoom(reset.Arg1) is not Room door)
+                        {
+                            continue;
+                        }
 
-                    text.Append(prefix).Append(string.Format(
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        "R[{0,5}] {1} door of {2,-19} reset to {3}\n\r",
-                        reset.Arg1,
-                        Capitalise(Directions.Name(reset.Arg2)),
-                        Truncate(door.Name, 19),
-                        FlagTables.Format(FlagTable.DoorReset, (ulong)reset.Arg3)));
-                    break;
-                }
+                        text.Append(prefix).Append(string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            "R[{0,5}] {1} door of {2,-19} reset to {3}\n\r",
+                            reset.Arg1,
+                            Capitalise(Directions.Name(reset.Arg2)),
+                            Truncate(door.Name, 19),
+                            FlagTables.Format(FlagTable.DoorReset, (ulong)reset.Arg3)));
+                        break;
+                    }
 
                 case 'R':
-                {
-                    if (context.World.GetRoom(reset.Arg1) is not Room randomized)
                     {
-                        continue;
-                    }
+                        if (context.World.GetRoom(reset.Arg1) is not Room randomized)
+                        {
+                            continue;
+                        }
 
-                    text.Append(prefix).Append("R[").Append(reset.Arg1.ToString(
-                        System.Globalization.CultureInfo.InvariantCulture).PadLeft(5))
-                        .Append("] Exits are randomized in ").Append(randomized.Name)
-                        .Append('\n').Append('\r');
-                    break;
-                }
+                        text.Append(prefix).Append("R[").Append(reset.Arg1.ToString(
+                            System.Globalization.CultureInfo.InvariantCulture).PadLeft(5))
+                            .Append("] Exits are randomized in ").Append(randomized.Name)
+                            .Append('\n').Append('\r');
+                        break;
+                    }
 
                 default:
                     text.Append(prefix).Append("Bad reset command: ").Append(reset.Command)

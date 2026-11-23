@@ -693,6 +693,45 @@ socket that is still opening, because an empty name closes the new session.
 
 The browser cache, the driver, and `playwright.ps1` are build output and stay out of git.
 
+## 17. Security and hygiene gates
+
+`tools/security-check.sh` is the local gate that is not a test suite: four checks that have each
+failed somewhere in this project's history, run in order with a summary at the end, so one run
+reports all of them.
+
+| Check | Command | Fails when |
+| --- | --- | --- |
+| Vulnerable packages | `dotnet list RotMud.slnx package --vulnerable --include-transitive --format json` | a direct or transitive dependency carries an advisory, the audit source cannot be read, or the audit runs with no source at all |
+| Formatting | `dotnet format RotMud.slnx --verify-no-changes --no-restore` | the formatter would change a file |
+| Secrets | `gitleaks detect --no-banner --redact --exit-code 1 --source .` | gitleaks is installed and reports a finding; the check is skipped, and says so, when it is not |
+| Tests | `dotnet test RotMud.slnx` | the suite fails, or a test stops responding long enough for the blame-hang collector to end the run |
+
+The audit is parsed rather than trusted to the exit code, because `dotnet list package` exits 0 even
+when it found something. One advisory is enough, and the line names the project, package, version,
+severity, and advisory URL. A production project treats warnings as errors, so NuGet's own audit
+turns an advisory into a restore error before `dotnet list` runs; the check recognises `NU1901` to
+`NU1904` in the restore log and fails with that instead of a bare restore failure.
+
+The test check is what makes the hang deadline written in `Directory.Build.props` a gate. The
+collector reports `Collecting hang dumps` when it ends a run, and the script names that case rather
+than reporting an ordinary failure, because a hang is the failure mode a wall-clock timeout on the
+job would otherwise hide.
+
+```bash
+tools/security-check.sh                 # all four checks
+tools/security-check.sh --fast          # skip the suite, for the local loop
+tools/security-check.sh --no-secrets    # skip gitleaks, which scans the whole tree
+tools/security-check.sh -- -p:VSTestBlameHangTimeout=10s --filter "FullyQualifiedName~SomeTests"
+```
+
+Everything after `--` goes to `dotnet test`, which is how a filtered run or a shorter deadline is
+driven while iterating. Reports land in `artifacts/security`: the audit JSON, the formatter output,
+the gitleaks output, and the test log.
+
+The four checks also run as the `rotmud: security check` editor task. They are not part of
+`tools/test-all.sh`, because the package audit needs the advisory source and the whole run takes
+about three and a half minutes.
+
 ## Related
 
 - [Operations runbook](../operations/runbook.md)

@@ -228,47 +228,47 @@ public static class OlcText
                 case '.':
                 case '?':
                 case '!':
-                {
-                    bool quoted = index + 1 < text.Length && text[index + 1] == '"';
-
-                    if (IsSentenceGap(output, length))
                     {
-                        output[length - 2] = current;
+                        bool quoted = index + 1 < text.Length && text[index + 1] == '"';
 
-                        if (quoted)
+                        if (IsSentenceGap(output, length))
                         {
-                            output[length - 1] = '"';
-                            output[length++] = ' ';
-                            output[length++] = ' ';
-                            index++;
+                            output[length - 2] = current;
+
+                            if (quoted)
+                            {
+                                output[length - 1] = '"';
+                                output[length++] = ' ';
+                                output[length++] = ' ';
+                                index++;
+                            }
+                            else
+                            {
+                                output[length - 1] = ' ';
+                                output[length++] = ' ';
+                            }
                         }
                         else
                         {
-                            output[length - 1] = ' ';
-                            output[length++] = ' ';
-                        }
-                    }
-                    else
-                    {
-                        output[length++] = current;
+                            output[length++] = current;
 
-                        if (quoted)
-                        {
-                            output[length++] = '"';
-                            output[length++] = ' ';
-                            output[length++] = ' ';
-                            index++;
+                            if (quoted)
+                            {
+                                output[length++] = '"';
+                                output[length++] = ' ';
+                                output[length++] = ' ';
+                                index++;
+                            }
+                            else
+                            {
+                                output[length++] = ' ';
+                                output[length++] = ' ';
+                            }
                         }
-                        else
-                        {
-                            output[length++] = ' ';
-                            output[length++] = ' ';
-                        }
-                    }
 
-                    capitalise = true;
-                    break;
-                }
+                        capitalise = true;
+                        break;
+                    }
 
                 default:
                     output[length++] = capitalise ? char.ToUpperInvariant(current) : current;

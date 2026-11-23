@@ -1382,6 +1382,10 @@ notice, or tagged by anyone below their level.
   heap that does not settle when the same rate runs twice. `tools/k6.sh` prints the k6 version,
   inspects every script without a server, boots a throwaway host on an ephemeral port with a
   temporary database, waits for `/healthz`, samples `VmRSS`, and stops the host with SIGTERM.
+- Five files are reformatted so `dotnet format --verify-no-changes` can be a gate: `OlcText.cs`,
+  `SaveCommands.cs`, `MigrateVerbs.cs`, `CharacterSaveDataTests.cs`, and `RoomEditorTests.cs` had
+  157 whitespace findings, almost all of them continuation indentation and two method bodies whose
+  opening brace shared a line with the first statement. No behaviour changes.
 - The served client is driven in Chromium by seven Playwright journeys in
   `tests/RotMud.Tests.E2E/Browser/TerminalJourneyTests.cs`, with `Microsoft.Playwright` and
   `Microsoft.Playwright.Xunit` 1.65.1 in the E2E project. `BrowserFixture` boots the real
@@ -1394,6 +1398,13 @@ notice, or tagged by anyone below their level.
   foreground colours, a blank line advances the pager and a word cancels it, a narrower viewport
   refits the grid, `disconnect` and `reconnect` restore the login prompt, and a 390x844 touch
   viewport stays usable.
+- One local gate for the checks that are not a test suite: `tools/security-check.sh` fails on a
+  vulnerable direct or transitive package, on formatting drift, on a secret when `gitleaks` is
+  installed, and on a test that hangs past the blame-hang deadline in `Directory.Build.props`. The
+  package check parses the JSON audit rather than its exit code, which is 0 even with advisories,
+  and refuses to pass an audit that could not run. `--fast` skips the suite, everything after `--`
+  goes to `dotnet test`, reports land in `artifacts/security`, and the `rotmud: security check`
+  editor task runs the same four checks.
 
 ### Changed
 
@@ -6067,3 +6078,25 @@ websocat transcript cannot show the prompt's missing trailing newline, which the
 and the transport probes own, and room text is not a stable assertion because mobiles wander and
 one probe run was attacked mid-session. `expect` is not installed, so the REPL journey uses `socat`
 under `script`.
+
+2026-11-23: [Implemented] - Closed milestone 12.27 with `tools/security-check.sh`, the local
+security and hygiene gate. It runs four checks in order and prints one summary, so a single run
+reports every failure: vulnerable packages, formatting, secrets, and the suite with its hang
+deadline. The package check parses
+`dotnet list RotMud.slnx package --vulnerable --include-transitive --format json` because the
+command exits 0 even when it found something, and it fails when an advisory exists, when the
+advisory source could not be read (`NU1900`), or when the audit had no source at all; a production
+project's warnings-as-errors turns an advisory into a restore error, so it also recognises `NU1901`
+to `NU1904` in the restore log. The format check runs the full `dotnet format --verify-no-changes`,
+which found 157 whitespace findings across five files that the earlier per-file checks had missed,
+now fixed. The secrets check runs `gitleaks detect` when it is installed and says it was skipped
+otherwise. The test check runs `dotnet test RotMud.slnx` with the 2 m blame-hang deadline and names
+a hang when the collector writes `Collecting hang dumps` instead of calling it an ordinary failure.
+`--fast` skips the suite, `--no-packages`, `--no-format`, and `--no-secrets` drop one check
+each, everything after `--` is passed to `dotnet test`, reports land in `artifacts/security`, and
+the same four checks run as the `rotmud: security check` editor task. Verify: the full gate passes
+in 3 m 33 s and `--fast` in 1 m 30 s; a misindented line exits 1 naming one finding;
+`Newtonsoft.Json` 12.0.1 in the benchmarks project exits 1 with the project, package, version,
+severity, and advisory URL, then reverted clean; a test sleeping forever under
+`-p:VSTestBlameHangTimeout=10s` exits 1 saying a test hung, then removed; and a gitleaks stub
+exits 1 on a finding and 0 on a clean scan.
