@@ -22,8 +22,10 @@ public class TestLayoutTests
 {
     private static readonly string Root = FindRepositoryRoot();
 
+    // A suffix is allowed on the attribute name so a harness can declare its own fact, such as
+    // [BrowserFact] for a case that needs a browser; the case is still a test for every rule here.
     private static readonly Regex TestAttribute = new(
-        @"^\s*\[\s*(?:[A-Za-z0-9_.]+\.)?(Fact|Theory|Property)\b",
+        @"^\s*\[\s*(?:[A-Za-z0-9_.]+\.)?[A-Za-z0-9_]*(Fact|Theory|Property)\b",
         RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     private static readonly Regex Declaration = new(

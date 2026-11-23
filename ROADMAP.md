@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.26. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 224 test classes and 4324 tests. Unit 3836, Integration 265, E2E 49, Security 170, and Performance 4 |
-| Test classifications | Unit, integration, end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. QA, regression goldens, browser end to end, and smoke are the remaining Phase 12 work |
+| Open milestones | Phase 12 is open at 12.27. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1634,19 +1634,20 @@ Shape of the working tree on 2026-11-22:
 
 | Measure | Value |
 | --- | --- |
-| Test classes | 224 |
-| Tests | 4324: Unit 3836, Integration 265, E2E 49, Security 170, and Performance 4 |
-| Test execution | 114 s for the solution, longest suite 73 s |
+| Test classes | 225 |
+| Tests | 4331: Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
+| Test execution | 89 s for the solution, longest suite 72 s |
 | Test projects | Five suites plus `RotMud.TestKit` |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
-| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, and three k6 scenarios exist; browser end to end and smoke are the remaining Phase 12 work |
+| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, three k6 scenarios, and seven Playwright journeys exist; the QA checklist and smoke are the remaining Phase 12 work |
 
-Progress on 2026-11-22: Wave A is closed (12.1 through 12.14), 12.15 through 12.25 are closed, and
-12.35 is also closed. The suite is at 4324 across five projects, every suite has a script, coverage
+Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.26 are closed, and
+12.35 is also closed. The suite is at 4331 across five projects, every suite has a script, coverage
 is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is replayed, the hot paths
-have zero-allocation budgets and a committed benchmark baseline, and three k6 scenarios measure the
-real endpoint. Wave C continues with 12.26, the browser end-to-end tests.
+have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
+real endpoint, and seven Playwright journeys drive the served client. Wave C continues with 12.27,
+the security and hygiene gates.
 
 Order of work. Wave A adds the production seams each classification needs and changes no observable
 game behaviour. Wave B builds the shared kit, the fixture corpus, the project split, the runner
@@ -2086,12 +2087,36 @@ the answer to "what do we modify in `src/` for this to be testable".
   named; a negative memory ceiling exits 1 with the climbed figure; an unreachable endpoint exits
   99 at 100 % connection errors; the suite is unchanged at 4324.
 
-- [ ] **12.26** Add browser end-to-end tests. Files: `tests/RotMud.Tests.E2E`
+- [x] **12.26** Add browser end-to-end tests. Files: `tests/RotMud.Tests.E2E`
   `Microsoft.Playwright` and `Microsoft.Playwright.Xunit` references,
   `Browser/TerminalJourneyTests.cs`, `Browser/BrowserFixture.cs`, `tools/playwright-install.sh`.
   Namespace: `RotMud.Tests.E2E.Browser`. Verify: page load, connect, masked login, prompt on the
   active line, ANSI colour, pager advance and quit, resize, reconnect, and a mobile viewport all
-  pass against the real server. Depends: 12.17.
+  pass against the real server. Depends: 12.17. Done: `Microsoft.Playwright` and
+  `Microsoft.Playwright.Xunit` 1.65.1 are pinned in the E2E project, and
+  `tools/playwright-install.sh` builds that project and runs the bundled driver with the Node binary
+  shipped beside it, so no `pwsh` is needed; `--with-deps` adds the system libraries and `--check`
+  reports whether a browser is present. `BrowserFixture` boots the real application through
+  `ServerComposition` on Kestrel at `http://127.0.0.1:0` with the shipped areas, a temporary
+  database, and the transient development login, and launches one headless Chromium for the class
+  under a serialized `Browser` collection. `BrowserFactAttribute` decides at discovery whether a
+  browser exists and skips with the install command when it does not, so a checkout without one
+  stays green and says what to run; with the cache hidden the class reports 7 skipped in 67 ms.
+  Seven journeys cover the milestone list, and every one asserts on xterm's buffer rather than a
+  screenshot: the shell loads with no failed resource and reaches `online` with the licence banner
+  and the login prompt ending the active line; the password never enters the buffer and the cursor
+  sits one cell past the prompt; `look` leaves at least three foreground colours in the cells; a
+  blank line advances the pager and a word cancels it so the next command reaches the interpreter;
+  a narrower viewport shrinks the grid and keeps the terminal inside it; `disconnect` then
+  `reconnect` swaps the controls and brings the new session's prompt to the cursor; and a 390x844
+  touch viewport does not scroll sideways, keeps a usable grid, and logs in. Building them found
+  one defect: `submit()` dropped a completed blank line, so Enter did nothing at the pager and the
+  only way forward was to type a space. The client now sends the blank line on a live socket and
+  never queues one for a socket that is still opening, where it would arrive as an empty name and
+  close the session. `TestLayoutTests` learned that a suffixed attribute such as `[BrowserFact]` is
+  still a test, so the new class is covered by the naming, manifest, and trait rules. Verify: the
+  seven journeys pass in 7 s and the E2E suite is 56; the full suite is 4331; the client still
+  parses under `node --check`.
 
 - [ ] **12.27** Add security and hygiene gates. Files: `tools/security-check.sh` running
   `dotnet list package --vulnerable --include-transitive`, `dotnet format --verify-no-changes`,

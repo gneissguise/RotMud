@@ -10,6 +10,8 @@
   },
   "files": {
     "RotMud.TestKit/CommandFixtures.cs": "TestKit",
+    "RotMud.Tests.E2E/Browser/BrowserFixture.cs": "E2E",
+    "RotMud.Tests.E2E/Browser/TerminalJourneyTests.cs": "E2E",
     "RotMud.Tests.E2E/Collections.cs": "E2E",
     "RotMud.Tests.E2E/ReadOnlyCorpusTests.cs": "E2E",
     "RotMud.Tests.E2E/ReplServerTests.cs": "E2E",

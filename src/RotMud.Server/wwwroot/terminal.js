@@ -584,8 +584,13 @@
             connect();
         }
 
+        // A blank line is input: the pager advances on it, and the interpreter ignores it. It is
+        // only sent on a live socket, because a blank line queued for a new connection would arrive
+        // as an empty name and close the session the Enter key just asked for.
         if (text.length > 0) {
             sendLine(text);
+        } else if (session.socket && session.socket.readyState === WebSocket.OPEN) {
+            sendLine("");
         }
     }
 

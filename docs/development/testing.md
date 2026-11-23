@@ -647,6 +647,52 @@ the reader did not catch. `ControlMessageReader` now rejects invalid UTF-8 with 
 before parsing, `ControlMessageReaderTests.RejectsATruncatedUtf8String` pins it, and the exact
 bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 
+## 16. Browser journeys
+
+The client in `src/RotMud.Server/wwwroot` is the only code the other classifications do not
+execute, so it has its own end-to-end class. `tests/RotMud.Tests.E2E/Browser/TerminalJourneyTests.cs`
+loads the served page in Chromium through Playwright and asserts on xterm's buffer, which is the
+same text and colour a player sees rather than a screenshot of it.
+
+Playwright ships the driver in the NuGet package and the browser separately:
+
+```bash
+tools/playwright-install.sh          # chromium and its headless shell, once per machine
+tools/playwright-install.sh --check  # non-zero when the browser is missing
+```
+
+`Microsoft.Playwright` and `Microsoft.Playwright.Xunit` are pinned in the E2E project. The install
+script builds that project, then runs the bundled driver with the Node binary beside it, so
+`pwsh` is not required. The browser lands in the usual cache (`~/.cache/ms-playwright` on Linux,
+`PLAYWRIGHT_BROWSERS_PATH` if it is set).
+
+`BrowserFactAttribute` decides at discovery whether a browser is installed and, when it is not,
+marks the journeys skipped with the command that fixes it. A checkout without the browser keeps
+`dotnet test` green and says what to run; it does not pass an untested client.
+
+`BrowserFixture` boots the real application through `ServerComposition` on Kestrel at
+`http://127.0.0.1:0`, serving `wwwroot` and `/ws` with the shipped areas and the transient
+development login, and launches one headless Chromium for the class. The `Browser` collection is
+serialized, because a browser and a listening socket competing for the same cores make a
+latency-shaped failure point at whichever case drew the short straw.
+
+| Journey | What it pins |
+| --- | --- |
+| `ShellLoadsConnectsAndShowsTheBanner` | Every resource is 200, the socket reaches `online`, the licence banner arrives, and the login prompt ends the active line |
+| `PasswordIsMaskedAndThePromptEndsTheActiveLine` | The typed password never enters the buffer, and the cursor sits one cell past the prompt |
+| `AnsiColourReachesTheScreen` | At least three foreground colours survive the SGR transform into the cells |
+| `PagerAdvancesOnABlankLineAndQuitsOnAWord` | Enter on a blank line asks for the next page, and a word cancels the rest so the next command reaches the interpreter |
+| `ResizeRefitsTheTerminal` | A narrower window shrinks the grid and the terminal stays inside the viewport |
+| `ReconnectRestoresTheLoginPrompt` | `disconnect` and `reconnect` swap the controls, and the new session's prompt arrives at the cursor |
+| `MobileViewportKeepsTheTerminalUsable` | A 390x844 touch viewport does not scroll sideways, keeps a usable grid, and can log in |
+
+The pager journey is also the regression test for a client defect it found: `submit()` used to drop
+a completed blank line, so Enter did nothing at the pager and the only way forward was to type a
+space. The client now sends the blank line when the socket is open, and never queues one for a
+socket that is still opening, because an empty name closes the new session.
+
+The browser cache, the driver, and `playwright.ps1` are build output and stay out of git.
+
 ## Related
 
 - [Operations runbook](../operations/runbook.md)

@@ -83,6 +83,9 @@ and never replayed.
   place. Do not store the password anywhere except the pending line buffer,
   and clear it after sending.
 - On paste, split on line breaks and send each line separately.
+- Send a completed blank line too, as long as the socket is open: the pager advances on one, and
+  the interpreter ignores it. A blank line is not queued for a socket that is still opening,
+  because it would arrive as an empty name and close the session.
 
 ## 5. Control messages
 
@@ -181,17 +184,18 @@ src/RotMud.Server/wwwroot/terminal.js
 src/RotMud.Server/wwwroot/vendor/...
 ```
 
-Manual checks:
+`TerminalJourneyTests` in `tests/RotMud.Tests.E2E/Browser` drives this client in Chromium against
+a real Kestrel host and covers the banner, the masked login, the prompt on the active line, ANSI
+colour, pager advance and quit, resize, reconnect, and a phone viewport. It is described in
+[testing](../development/testing.md#16-browser-journeys).
 
-1. Connect, see the banner, log in.
-2. Type a command, see output and the prompt on the same line.
-3. Resize the window, confirm text reflows and the socket stays open.
-4. Trigger a password prompt, confirm no characters render.
-5. Kill the server, confirm the 1, 2, 4 second retries and the `gave up after 3
+What automation cannot judge, and a person should still check:
+
+1. Kill the server, confirm the 1, 2, 4 second retries and the `gave up after 3
    retries` notice, then press `reconnect` once the server is back.
-6. Press `disconnect`, confirm the socket closes with `1000`, the buttons swap
-   enabled state, and no retry starts.
-7. Paste multi-line text, confirm each line is sent as a command.
+2. Paste multi-line text, confirm each line is sent as a command.
+3. Read a screen of ordinary play for legibility: colour, wrapping, and the cursor position after a
+   long output.
 
 ## Related
 

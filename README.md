@@ -107,6 +107,16 @@ database, measures the browser protocol over WebSocket, and writes its summary
 under `artifacts/k6`. `tools/k6.sh --check` only verifies the k6 binary and that
 every script inspects.
 
+The browser journeys drive the served client in Chromium, so they need a browser
+once per machine:
+
+```bash
+tools/playwright-install.sh
+```
+
+Without it those cases report as skipped, with the command in the reason, and the
+rest of the suite stays green.
+
 Run the server:
 
 ```

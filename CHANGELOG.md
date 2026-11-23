@@ -1382,6 +1382,18 @@ notice, or tagged by anyone below their level.
   heap that does not settle when the same rate runs twice. `tools/k6.sh` prints the k6 version,
   inspects every script without a server, boots a throwaway host on an ephemeral port with a
   temporary database, waits for `/healthz`, samples `VmRSS`, and stops the host with SIGTERM.
+- The served client is driven in Chromium by seven Playwright journeys in
+  `tests/RotMud.Tests.E2E/Browser/TerminalJourneyTests.cs`, with `Microsoft.Playwright` and
+  `Microsoft.Playwright.Xunit` 1.65.1 in the E2E project. `BrowserFixture` boots the real
+  application on Kestrel at `http://127.0.0.1:0` with the shipped areas and the transient
+  development login, and `BrowserFactAttribute` skips the journeys with the install command when no
+  browser is cached, so a checkout without one stays green. `tools/playwright-install.sh` installs
+  Chromium through the driver's bundled Node binary, with `--check` and `--with-deps`. The journeys
+  assert on xterm's buffer: the shell loads with every resource at 200 and reaches `online`, the
+  password never reaches the buffer, the prompt ends the active line, `look` leaves at least three
+  foreground colours, a blank line advances the pager and a word cancels it, a narrower viewport
+  refits the grid, `disconnect` and `reconnect` restore the login prompt, and a 390x844 touch
+  viewport stays usable.
 
 ### Changed
 
@@ -2363,6 +2375,9 @@ its line break, so the first object below it was printed on the same line.
   and `Rivers of Mud` are refused in command text by
   `ShippedCommandTextDoesNotNameTheUpstreamGame`; the required attribution on the login banner
   and in the help corpus is unchanged.
+- Enter on an empty line now reaches the server, so the pager advances with Enter instead of
+  needing a typed space. The client still refuses to queue a blank line for a socket that is only
+  opening, because it would arrive as an empty name and close the session the key asked for.
 
 ### Security
 
@@ -6012,3 +6027,27 @@ virtual user; every knob is now `MUD_*`. Verify: `tools/k6.sh --check` prints v2
 three scripts; performance, load, and stress exit 0; a one-millisecond ceiling exits 99 naming the
 crossed thresholds; a negative memory ceiling exits 1 with the climbed figure; an unreachable
 endpoint exits 99 at 100 % connection errors; the suite is unchanged at 4324.
+
+2026-11-23: [Implemented] - Closed milestone 12.26 with the Playwright browser journeys.
+`Microsoft.Playwright` and `Microsoft.Playwright.Xunit` 1.65.1 are pinned in the E2E project, and
+`tools/playwright-install.sh` builds that project and runs the bundled driver with the Node binary
+beside it, so no `pwsh` is needed; `--check` reports whether a browser is cached and `--with-deps`
+adds the system libraries. `BrowserFixture` boots the real application through `ServerComposition`
+on Kestrel at `http://127.0.0.1:0` with the shipped areas, the transient development login, and a
+temporary database, and launches one headless Chromium per class under a serialized `Browser`
+collection. `BrowserFactAttribute` decides at discovery and skips with the install command when no
+browser exists, which the hidden-cache probe showed as 7 skipped in 67 ms. Seven journeys assert on
+xterm's buffer rather than a screenshot: the shell loads with no failed resource and reaches
+`online` with the licence banner and the login prompt ending the active line; the password never
+enters the buffer and the cursor sits one cell past the prompt; `look` leaves at least three
+foreground colours in the cells; a blank line advances the pager and a word cancels it so the next
+command reaches the interpreter; a narrower viewport shrinks the grid and keeps the terminal inside
+it; `disconnect` then `reconnect` swaps the controls and brings the new session's prompt to the
+cursor; and a 390x844 touch viewport does not scroll sideways and logs in. Building them found a
+client defect: `submit()` dropped a completed blank line, so Enter did nothing at the pager and the
+only way forward was to type a space. The client now sends the blank line on a live socket and never
+queues one for a socket that is still opening, where it would arrive as an empty name and close the
+session. `TestLayoutTests` now recognises a suffixed attribute such as `[BrowserFact]`, so the new
+class is covered by the naming, manifest, and trait rules. Verify: the seven journeys pass in 7 s,
+the E2E suite is 56, the full suite is 4331 in 89 s, `node --check` accepts `terminal.js`, and the
+browser-missing run reports seven skips with the install command.
