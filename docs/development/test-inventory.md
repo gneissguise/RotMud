@@ -730,9 +730,17 @@ profile), `PulseTimerTests` (a scripted pulse loop), and `AreaFileSourceTests`
 command chain: the source order, each stage's consume and continue branches, the
 first-consumer stop, and the OLC literal fallback. `SessionConnectionLoopTests`
 drives the transport over a scripted `IClientSocket`: fragment reassembly, the
-byte and control-frame limits, invalid UTF-8 and NUL, the line error, an unknown
-protocol, a pulse-loop close code, both drain deadlines, and the close
-handshake. `DatabaseSeamTests` covers the `IDatabase` seam: delegation by
+byte, line, and control-frame limits, the pair a frame carrying two lines
+queues, invalid UTF-8 and NUL, the line error, an unknown protocol, a
+pulse-loop close code, both drain deadlines, and the close handshake. It is the
+sole home of the frame-level cases; `WebSocketTransportTests` keeps only the
+journeys that need a real listener, from the server hello to the close
+handshake, plus the origin check that runs before there is a socket at all.
+`StaticSiteTests` sits here with the other probe hosts rather than in E2E,
+because the pipeline is in memory: it pins what a browser cannot tell the suite,
+the script order, each asset's media type, and the client's message names, and
+leaves the load-connect-banner journey to `TerminalJourneyTests`.
+`DatabaseSeamTests` covers the `IDatabase` seam: delegation by
 default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
 corrupt character document. `Properties` adds six FsCheck classes for flags, dice, currency,
 keywords, ANSI, and the area lexer; `Bounded` holds their shared generators. `FixtureCorpusTests`

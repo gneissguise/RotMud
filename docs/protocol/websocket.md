@@ -282,9 +282,13 @@ application layer.
 | Stop reading output | Close 4002 after the backlog limit |
 | No pong for 90 s | Close 4000 |
 
-Every row above is covered by `WebSocketTransportTests` except the last two,
-which wait on the deferred heartbeat and outbound-backlog timers. The 1 MiB
-budget itself is unit tested in `OutboundBufferTests`.
+Every row above is covered by a test: the framing rows and the limits by
+`SessionConnectionLoopTests`, which drives the loop over a scripted socket, the
+journeys by `WebSocketTransportTests` against a real listener, the password state
+by `LoginFlowTests`, the idle close by `SessionHeartbeatHandlerTests`, and the
+repeat row by `CommandInputTests`. The slow-consumer row is covered where its
+decision is made, the `OverBudget` budget in `OutboundBufferTests`, rather than
+through a socket.
 
 ## Related
 

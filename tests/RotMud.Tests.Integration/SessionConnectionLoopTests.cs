@@ -70,6 +70,43 @@ public class SessionConnectionLoopTests
     }
 
     [Fact]
+    public async Task TwoLinesInOneFrameQueueBothCommands()
+    {
+        using Harness harness = new();
+        harness.Socket.Receive(Encoding.UTF8.GetBytes("look\nsay hello\n"));
+        harness.Socket.ReceiveClose();
+
+        await harness.RunAsync();
+
+        Assert.True(harness.Channel.TryDequeueCommand(out string first));
+        Assert.Equal("look", first);
+        Assert.True(harness.Channel.TryDequeueCommand(out string second));
+        Assert.Equal("say hello", second);
+    }
+
+    [Fact]
+    public async Task MoreLinesInOneFrameThanTheLimitClosesWithPolicyViolation()
+    {
+        using Harness harness = new();
+        harness.Socket.Receive(Encoding.UTF8.GetBytes(string.Join('\n', Enumerable.Repeat("a", WebConstants.MaxLinesPerFrame + 1))));
+
+        await harness.RunAsync();
+
+        Assert.Equal(WebSocketCloseCode.PolicyViolation, Assert.Single(harness.Socket.CloseCodes));
+
+        // The lines under the ceiling were queued before the over-limit one arrived; that line is
+        // refused rather than dispatched, which is what the ceiling is for.
+        int queued = 0;
+
+        while (harness.Channel.TryDequeueCommand(out _))
+        {
+            queued++;
+        }
+
+        Assert.Equal(WebConstants.MaxLinesPerFrame, queued);
+    }
+
+    [Fact]
     public async Task AFrameBeyondTheByteLimitClosesWithPolicyViolation()
     {
         using Harness harness = new();

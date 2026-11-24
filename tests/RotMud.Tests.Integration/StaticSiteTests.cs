@@ -1,18 +1,29 @@
 using System.Net;
 
-namespace RotMud.Tests.E2E;
+namespace RotMud.Tests.Integration;
 
 /// <summary>
 /// The static shell: what the browser asks for before any client code exists.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The host here holds no areas, so these probes are about file serving and nothing else. They
 /// run against <c>wwwroot</c> through the real pipeline rather than reading the files from disk,
 /// because the question is whether <c>UseDefaultFiles</c> and <c>UseStaticFiles</c> answer a
-/// browser, not whether the markup exists in the repository.
+/// browser, not whether the markup exists in the repository. The pipeline is in memory, which is
+/// an integration seam rather than an end-to-end one, so this class sits with the other probe
+/// hosts.
+/// </para>
+/// <para>
+/// What a browser proves is in <c>TerminalJourneyTests</c>: the shell loads, connects, and shows
+/// the banner. What is left here is what a browser cannot tell the suite: the document order of
+/// the vendored scripts, the media type of each asset, the control message names the client
+/// matches on, and the 404 for a path that is not there. The stylesheet's own rules are not
+/// asserted, because a journey that refits the terminal fails without them.
+/// </para>
 /// </remarks>
-[Collection("Kestrel")]
-[Trait("Suite", "E2E")]
+[Collection(TestCollections.Sqlite)]
+[Trait("Suite", "Integration")]
 [Trait("Speed", "Fast")]
 public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
 {
@@ -84,7 +95,8 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     [InlineData("/vendor/xterm/addon-fit.js", "text/javascript")]
     [InlineData("/vendor/xterm/addon-webgl.js", "text/javascript")]
     [InlineData("/vendor/xterm/xterm.css", "text/css")]
-    public async Task TheVendoredFilesAreServed(string path, string mediaType)
+    [InlineData("/style.css", "text/css")]
+    public async Task TheServedAssetsCarryTheRightMediaType(string path, string mediaType)
     {
         using HttpClient client = _factory.CreateClient();
 
@@ -141,22 +153,6 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-    }
-
-    [Fact]
-    public async Task StylesheetIsServed()
-    {
-        using HttpClient client = _factory.CreateClient();
-
-        using HttpResponseMessage response = await client.GetAsync("/style.css");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("text/css", response.Content.Headers.ContentType?.MediaType);
-
-        string css = await response.Content.ReadAsStringAsync();
-
-        Assert.Contains("--font:", css, StringComparison.Ordinal);
-        Assert.Contains(".terminal", css, StringComparison.Ordinal);
     }
 
     [Fact]

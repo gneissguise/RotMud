@@ -292,11 +292,15 @@ new test by its fixture and runtime, not by the noun in its name:
   commands, the editors, the scripting host, and the source, layout,
   documentation, and licence scans.
 - **Integration** reads or writes a real file or SQLite database, or runs an
-  assembled boot. It owns `WorldBoot`, `AreaStore`, the repositories, the
-  migrations, the full area corpus, the composition root, the connection channel
-  and game loop, and the login flow over fake sockets.
-- **E2E** drives the real pipeline: the in-memory Kestrel host, a WebSocket
-  client, the static site, and the loopback REPL listener.
+  assembled boot, or drives a seam that needs neither a listener nor a player. It
+  owns `WorldBoot`, `AreaStore`, the repositories, the migrations, the full area
+  corpus, the composition root, the connection channel and game loop, the login
+  flow over fake sockets, the frame-level protocol over a scripted socket, and the
+  static site through an in-memory Kestrel host.
+- **E2E** drives the real pipeline end to end: a WebSocket client over the
+  in-memory Kestrel host, the loopback REPL listener, and the browser at
+  `wwwroot`. A case belongs here only when a scripted socket or a source scan
+  cannot answer it.
 - **Security** owns authentication, authorization, password hashing, transport
   input limits, ban enforcement, and origin policy.
 - **Performance** keeps the in-process allocation and microbenchmark gates, which
@@ -312,7 +316,7 @@ nobody notices.
 | Classification | Owner project | What it proves | Primary tool |
 | --- | --- | --- | --- |
 | Unit | `tests/RotMud.Tests.Unit` | Pure functions, composition, routing stages, world collaborators, fake-timer scheduling | xUnit, FsCheck |
-| Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, OLC, health | xUnit, SQLite |
+| Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, static site, OLC, health | xUnit, SQLite |
 | QA | `tests/RotMud.Tests.E2E` plus a checklist | The browser at `wwwroot` behaves for a person | Playwright |
 | Performance | `tests/RotMud.Tests.Performance` for allocation budgets, `tests/k6` for black-box runs | Mean time and allocations in process, plus latency, throughput, error rate, and memory under load | BenchmarkDotNet, k6 |
 | End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |

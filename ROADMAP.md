@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.32. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4336 tests. Unit 3840, Integration 266, E2E 56, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.33. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3840, Integration 280, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1648,8 +1648,9 @@ is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is rep
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
 real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
-diagnosed with counters, a trace, and a heap dump. Wave C is closed, and 12.31 closes the last of the
-sleeps and polls; Wave D continues with 12.32, which reclassifies the probe tests.
+diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
+sleeps and polls, and 12.32 gave every probe one home; Wave D continues with 12.33, which splits the
+classes that mix classifications.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2265,12 +2266,35 @@ the answer to "what do we modify in `src/` for this to be testable".
   every E2E case boots Kestrel and SQLite), the unit suite is 3840 and the integration suite 266, and
   `dotnet format --verify-no-changes` passes.
 
-- [ ] **12.32** Reclassify probe tests. `WebSocketTransportTests` keeps the real-Kestrel journeys in
+- [x] **12.32** Reclassify probe tests. `WebSocketTransportTests` keeps the real-Kestrel journeys in
   E2E and moves frame-level cases to Integration over `FakeClientSocket`. `StaticSiteTests` moves to
   Integration and keeps only what Playwright does not duplicate. `AreaLoaderFullCorpusTests` moves
   to Integration and is tagged slow. Files: the three classes and their new project homes.
   Namespace: each suite. Verify: the Unit project touches no socket and no file; every probe has
-  exactly one home. Depends: 12.17.
+  exactly one home. Depends: 12.17. Done, with 3 corrections. First, one third of the row was
+  already true: `AreaLoaderFullCorpusTests` has lived in the Integration project with
+  `Speed` of `Slow` since the suite split in 12.17, so it needed nothing. The Unit half of the
+  verify line was measured rather than assumed, and it holds: no `WebApplicationFactory`, no
+  `Microsoft.Data.Sqlite`, no `HttpClient`, no socket type, and no temporary data file in the
+  project, with the only file readers the four inventory scans (`ArchitectureTests`,
+  `DocumentationTests`, `FileSystemWriteAuditTests`, `TestLayoutTests`), which read the repository
+  on purpose. Second, `StaticSiteTests` moved whole: `Suite` is `Integration`, the namespace
+  follows, and the collection is `TestCollections.Sqlite`, the probe-host collection, in place of a
+  string literal. Only `StylesheetIsServed` was dropped, because a browser journey that refits the
+  terminal fails without the stylesheet and the case's other half was a content snapshot; its media
+  type moved into the assets theory as a fifth row. Everything a browser cannot tell the suite
+  stayed: the script order, each asset's media type, the message names the client matches on, the
+  masking flag the client consults on its replay path, and the 404. Third, and this is the finding,
+  two of the seven deleted frame cases were not fully covered at the loop level after all. The 65
+  line burst had only the reader's `OverLineLimit` flag pinned, and adding the loop case showed the
+  ceiling's real shape: the lines under the limit are already queued when the over-limit one
+  arrives, so the connection closes with 64 commands waiting, which is why the first assertion,
+  that nothing was queued, failed. Two lines in one frame was covered only at the pulse level by
+  `GameLoopTests`, so a queueing case went in beside it. Verify: no `Task.Delay` involved; unit
+  3840 unchanged, integration 280 (up 14: the 12 static site cases and the 2 new loop cases), E2E
+  37 on demand (down 19, the 12 that moved and the 7 that were duplicates), and
+  `dotnet format --verify-no-changes` clean. `docs/protocol/websocket.md` and the test inventory now
+  name the class that owns each row.
 
 - [ ] **12.33** Split only the mixed-classification test classes. `ObjectCommandTests`,
   `PlayerUtilityCommandTests`, `StaffWorldCommandTests`, `RoomEditorTests`, `ObjectEditorTests`, and

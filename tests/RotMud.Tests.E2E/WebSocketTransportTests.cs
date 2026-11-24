@@ -6,6 +6,18 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.E2E;
 
+/// <summary>
+/// The journeys a real Kestrel host and a real socket are needed for: what a browser client sees
+/// from the first frame to the close handshake, and the handshake checks that happen before there
+/// is a socket at all.
+/// </summary>
+/// <remarks>
+/// The frame-level cases, fragmentation, the byte and line limits, NUL and invalid UTF-8, the
+/// control frames, and the protocol version, live in <c>SessionConnectionLoopTests</c> over a
+/// scripted socket, because none of them needs a listener to be true. What is left here is the part
+/// a scripted socket cannot answer: that the pipeline delivers a journey end to end, and that the
+/// origin check runs before the upgrade.
+/// </remarks>
 [Collection("Kestrel")]
 [Trait("Suite", "E2E")]
 [Trait("Speed", "Slow")]
@@ -192,104 +204,6 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     }
 
     [Fact]
-    public async Task TwoLinesInOneFrameDispatchOnePerPulse()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await LoginAsync(socket, "Burst", cts.Token);
-        await SendTextAsync(socket, "look\nlook\n", cts.Token);
-
-        Frame first = await ReadUntilAsync(socket, candidate => candidate.Type == WebSocketMessageType.Text, cts.Token);
-        Frame second = await ReadUntilAsync(socket, candidate => candidate.Type == WebSocketMessageType.Text, cts.Token);
-
-        Assert.EndsWith(DefaultPrompt, first.Payload, StringComparison.Ordinal);
-        Assert.EndsWith(DefaultPrompt, second.Payload, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task OverlongLineIsReportedAndTheConnectionStaysOpen()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cts.Token);
-        await SendTextAsync(socket, new string('a', 255) + "\n", cts.Token);
-
-        Frame error = await ReadUntilAsync(socket, frame => Contains(frame, "server.error"), cts.Token);
-        Assert.Contains("line-too-long", error.Payload, StringComparison.Ordinal);
-
-        // The socket is still usable: a valid name advances to the password prompt.
-        await SendTextAsync(socket, "StillHere\n", cts.Token);
-        Frame next = await ReadUntilAsync(socket, frame => Text(frame, "Password:"), cts.Token);
-        Assert.Equal(WebSocketMessageType.Text, next.Type);
-    }
-
-    [Fact]
-    public async Task InvalidUtf8ClosesWithInvalidPayload()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await SendRawAsync(socket, [0xFF, 0xFE, 0xFD], WebSocketMessageType.Text, cts.Token);
-
-        Assert.Equal(1007, await WaitForCloseAsync(socket, cts.Token));
-    }
-
-    [Fact]
-    public async Task MalformedControlJsonIsReportedWithoutClosing()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await SendRawAsync(socket, Encoding.UTF8.GetBytes("not json"), WebSocketMessageType.Binary, cts.Token);
-
-        Frame error = await ReadUntilAsync(socket, frame => Contains(frame, "server.error"), cts.Token);
-        Assert.Contains("bad-control-frame", error.Payload, StringComparison.Ordinal);
-
-        await SendTextAsync(socket, "Alive\n", cts.Token);
-        await ReadUntilAsync(socket, frame => Text(frame, "Password:"), cts.Token);
-    }
-
-    [Fact]
-    public async Task SixtyFiveLinesCloseTheSocket()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        string frame = string.Join('\n', Enumerable.Repeat("a", 65));
-        await SendTextAsync(socket, frame, cts.Token);
-
-        Assert.Equal(1008, await WaitForCloseAsync(socket, cts.Token));
-    }
-
-    [Fact]
-    public async Task OversizedFrameClosesTheSocket()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await SendTextAsync(socket, new string('a', WebConstants.MaxFrameBytes + 64), cts.Token);
-
-        Assert.Equal(1008, await WaitForCloseAsync(socket, cts.Token));
-    }
-
-    [Fact]
-    public async Task UnsupportedProtocolVersionCloses()
-    {
-        using CancellationTokenSource cts = new(Timeout);
-        using WebSocket socket = await ConnectAsync(cts.Token);
-
-        await SendRawAsync(
-            socket,
-            Encoding.UTF8.GetBytes("""{ "type": "client.hello", "protocol": 99 }"""),
-            WebSocketMessageType.Binary,
-            cts.Token);
-
-        Assert.Equal(4001, await WaitForCloseAsync(socket, cts.Token));
-    }
-
-    [Fact]
     public async Task ForeignOriginIsRejected()
     {
         using CancellationTokenSource cts = new(Timeout);
@@ -322,9 +236,6 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
 
     private static bool Text(in Frame frame, string contains) =>
         frame.Type == WebSocketMessageType.Text && frame.Payload.Contains(contains, StringComparison.Ordinal);
-
-    private static bool Contains(in Frame frame, string contains) =>
-        frame.Payload.Contains(contains, StringComparison.Ordinal);
 
     private static bool EchoFrame(in Frame frame, bool mask) =>
         frame.Type == WebSocketMessageType.Binary
@@ -379,12 +290,5 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     }
 
     private static async Task SendTextAsync(WebSocket socket, string text, CancellationToken cancellationToken) =>
-        await SendRawAsync(socket, Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, cancellationToken);
-
-    private static async Task SendRawAsync(
-        WebSocket socket,
-        byte[] payload,
-        WebSocketMessageType messageType,
-        CancellationToken cancellationToken) =>
-        await socket.SendAsync(payload, messageType, endOfMessage: true, cancellationToken);
+        await socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
 }
