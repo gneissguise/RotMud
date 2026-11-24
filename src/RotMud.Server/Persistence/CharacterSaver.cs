@@ -28,6 +28,8 @@ public sealed class CharacterSaver
 
     private readonly Channel<CharacterSaveData> _queue;
     private readonly TimeProvider _clock;
+    private readonly object _writeGate = new();
+    private TaskCompletionSource? _write;
 
     /// <summary>Creates the saver.</summary>
     /// <param name="clock">Clock used for the save timestamp.</param>
@@ -84,4 +86,46 @@ public sealed class CharacterSaver
     /// loop, and a hung write is bounded by the host's shutdown timeout instead.
     /// </remarks>
     public IAsyncEnumerable<CharacterSaveData> ReadAllAsync() => _queue.Reader.ReadAllAsync();
+
+    /// <summary>Completes after the next snapshot is stored, so a caller can await a row.</summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes after the writer stores a snapshot, or cancels with the token.</returns>
+    /// <remarks>
+    /// <para>
+    /// A host that has to know a character is durable would otherwise poll the table. The wake
+    /// source exists only while somebody waits and is cleared as it is completed, so a caller that
+    /// reads the row and gives up costs nothing.
+    /// </para>
+    /// <para>
+    /// Any stored snapshot wakes every waiter, because the queue has no way to know which row a
+    /// caller cares about. That is enough for the caller to re-read and decide, and it keeps the
+    /// saver out of the business of indexing names.
+    /// </para>
+    /// </remarks>
+    public Task WaitForWriteAsync(CancellationToken cancellationToken = default)
+    {
+        Task written;
+
+        lock (_writeGate)
+        {
+            _write ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+            written = _write.Task;
+        }
+
+        return written.WaitAsync(cancellationToken);
+    }
+
+    /// <summary>Wakes everyone waiting for a stored snapshot. Called by the writer loop.</summary>
+    internal void MarkWritten()
+    {
+        TaskCompletionSource? write;
+
+        lock (_writeGate)
+        {
+            write = _write;
+            _write = null;
+        }
+
+        write?.TrySetResult();
+    }
 }

@@ -60,4 +60,16 @@ public class CharacterSaverTests
         Assert.Equal(6, read[1].Level);
         Assert.All(read, save => Assert.Equal(Now, save.SavedAt));
     }
+
+    [Fact]
+    public async Task WaitForWriteAsync_HonoursCancellation()
+    {
+        CharacterSaver saver = new(new FakeTimeProvider(Now));
+        using CancellationTokenSource stopping = new();
+
+        Task written = saver.WaitForWriteAsync(stopping.Token);
+        await stopping.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => written);
+    }
 }

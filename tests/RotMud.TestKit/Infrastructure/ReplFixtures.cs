@@ -13,7 +13,8 @@ namespace RotMud.TestKit;
 /// <remarks>
 /// The fixture drains the world's action queue on a background task, because the development account
 /// is built on the pulse loop and a session queues its submissions there too. Without it, a login
-/// that queues and awaits would wait forever.
+/// that queues and awaits would wait forever. The pump waits for the queue to grow rather than
+/// polling it, so a case that drains by hand is still deterministic.
 /// </remarks>
 public sealed class ReplFixtures : IDisposable
 {
@@ -25,6 +26,7 @@ public sealed class ReplFixtures : IDisposable
 
     private readonly List<DescriptorData> _descriptors = [];
     private readonly CancellationTokenSource _pulseStopping = new();
+    private readonly SemaphoreSlim _pumpGate = new(1, 1);
     private readonly Task _pulse;
 
     public ReplFixtures()
@@ -88,7 +90,24 @@ public sealed class ReplFixtures : IDisposable
     public Character PlayAdmin() => Play(DevelopmentAdmin.Name, Levels.Implementor);
 
     /// <summary>Runs the queued work the way a pulse would.</summary>
-    public int Drain() => World.DrainActions();
+    /// <remarks>
+    /// The background pump is the other drainer, so the two take turns. A case that drains by hand
+    /// then reads the world cannot race the pump for the same queue, which would otherwise let the
+    /// two run different actions at once and mutate the character list under the reader.
+    /// </remarks>
+    public int Drain()
+    {
+        _pumpGate.Wait();
+
+        try
+        {
+            return World.DrainActions();
+        }
+        finally
+        {
+            _pumpGate.Release();
+        }
+    }
 
     public void Dispose()
     {
@@ -103,6 +122,7 @@ public sealed class ReplFixtures : IDisposable
             // The pulse was asked to stop, which is what disposing means.
         }
 
+        _pumpGate.Dispose();
         _pulseStopping.Dispose();
     }
 
@@ -112,9 +132,22 @@ public sealed class ReplFixtures : IDisposable
         {
             while (!_pulseStopping.IsCancellationRequested)
             {
-                if (World.DrainActions() == 0)
+                int drained;
+
+                _pumpGate.Wait();
+
+                try
                 {
-                    await Task.Delay(2, _pulseStopping.Token).ConfigureAwait(false);
+                    drained = World.DrainActions();
+                }
+                finally
+                {
+                    _pumpGate.Release();
+                }
+
+                if (drained == 0)
+                {
+                    await World.WaitForActionAsync(_pulseStopping.Token).ConfigureAwait(false);
                 }
             }
         }

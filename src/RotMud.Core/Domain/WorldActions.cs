@@ -6,6 +6,8 @@ namespace RotMud.Core.Domain;
 public sealed partial class MudWorld
 {
     private readonly ConcurrentQueue<Action> _actions = new();
+    private readonly object _wakeGate = new();
+    private TaskCompletionSource? _wake;
 
     /// <summary>Number of queued actions not yet drained.</summary>
     public int PendingActionCount => _actions.Count;
@@ -18,6 +20,51 @@ public sealed partial class MudWorld
         ArgumentNullException.ThrowIfNull(action);
 
         _actions.Enqueue(action);
+
+        TaskCompletionSource? wake;
+
+        lock (_wakeGate)
+        {
+            wake = _wake;
+            _wake = null;
+        }
+
+        wake?.TrySetResult();
+    }
+
+    /// <summary>Completes once work is queued, so a host can pump without polling.</summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>
+    /// A task that completes when the queue is non-empty. It completes at once if work is already
+    /// waiting, so a pump that drains and then waits cannot miss an enqueue in between.
+    /// </returns>
+    /// <remarks>
+    /// The pulse drains the queue on its own schedule and needs none of this. It exists for a host
+    /// that has to run the queued work as fast as it arrives, which is what a test harness without
+    /// a heartbeat does: the wake source is created only while somebody waits, so enqueueing stays
+    /// allocation free when nobody does.
+    /// </remarks>
+    public Task WaitForActionAsync(CancellationToken cancellationToken = default)
+    {
+        Task queued;
+
+        lock (_wakeGate)
+        {
+            if (_actions.IsEmpty)
+            {
+                // Shared between waiters on purpose: one wake is enough to make each of them
+                // re-check the queue, and EnqueueAction clears the field so no completed source is
+                // ever handed out.
+                _wake ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+                queued = _wake.Task;
+            }
+            else
+            {
+                queued = Task.CompletedTask;
+            }
+        }
+
+        return queued.WaitAsync(cancellationToken);
     }
 
     /// <summary>Runs queued actions in order, up to <paramref name="maxActions"/>.</summary>

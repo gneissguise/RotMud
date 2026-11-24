@@ -91,6 +91,12 @@ stopping token, so a drain built on it can report success without draining.
 `HostOptions.ShutdownTimeout` is 30 seconds, which is room for a full 512 entry
 queue at the project's write cost.
 
+A host that has to know a character is durable does not poll the table:
+`CharacterSaver.WaitForWriteAsync` completes after the loop stores a snapshot, and
+`CharacterSaveWorker` reports each write back to the saver. Any stored snapshot
+wakes every waiter, which is enough because the waiter re-reads its own row. Take
+the task before reading the row, so a write that lands in between is not missed.
+
 ## 1b. Session end
 
 A socket that dies is a session that ends, and the character leaves the world as

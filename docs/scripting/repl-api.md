@@ -59,6 +59,7 @@ The commands themselves (`Fight`, `Spells`, `CastCommand`, the OLC editors) are 
 | `FollowersOf(leader)` | The characters following somebody |
 | `AddCharacter`, `RemoveCharacter`, `AddGameObject`, `RemoveGameObject`, `AddRoom`, `AddMobile`, `AddObject`, `AddArea`, `AddShop`, `RemoveShop` | The mutation surface, on the pulse |
 | `EnqueueAction(action)`, `DrainActions(count)`, `PendingActionCount` | The action queue itself |
+| `WaitForActionAsync(token)` | Completes when the queue is non-empty, for a host that pumps instead of ticking |
 | `NewCharacterId()` | The next runtime character id |
 
 Three lookups, which is what most recipes need:

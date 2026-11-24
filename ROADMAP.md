@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.31. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.32. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4336 tests. Unit 3840, Integration 266, E2E 56, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1648,8 +1648,8 @@ is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is rep
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
 real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
-diagnosed with counters, a trace, and a heap dump. Wave C is closed; Wave D continues with 12.31,
-which replaces the remaining sleeps and polls.
+diagnosed with counters, a trace, and a heap dump. Wave C is closed, and 12.31 closes the last of the
+sleeps and polls; Wave D continues with 12.32, which reclassifies the probe tests.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2235,12 +2235,35 @@ the answer to "what do we modify in `src/` for this to be testable".
   clean, the unit suite is 3836 and the integration suite 265, both unchanged, and
   `dotnet format --verify-no-changes` passes.
 
-- [ ] **12.31** Replace the remaining sleeps and polls. Seven sites wait on a loop: `LoginFlowTests`
+- [x] **12.31** Replace the remaining sleeps and polls. Seven sites wait on a loop: `LoginFlowTests`
   lines 250 and 420, `LoginPersistenceTests` line 235, `ReplFixtures` line 117, `ReplLoginTests`
   lines 351 and 390, and `SessionEndPersistenceTests` line 109. Files: those four classes plus the
   moved `ReplFixtures`. Namespace: each suite. Verify: no `Task.Delay` or `Thread.Sleep` remains in
   a test that waits for an outcome; each replacement signals through a `TaskCompletionSource` or the
-  fake clock, and the tests pass 100 consecutive runs. Depends: 12.12, 12.15.
+  fake clock, and the tests pass 100 consecutive runs. Depends: 12.12, 12.15. Done, with 3
+  corrections. First, five of the seven sites had nothing to await, so two signals were added where
+  the state already knew the answer. `MudWorld.WaitForActionAsync` completes when the queue is
+  non-empty, and it creates its wake source only while somebody waits, so `EnqueueAction` stays
+  allocation free when nobody does; it replaces the `PendingActionCount` polls in `LoginFlowTests`
+  and `LoginPersistenceTests` and the pump's 2 ms tick in `ReplFixtures`.
+  `CharacterSaver.WaitForWriteAsync` completes after the worker stores a snapshot, with the worker
+  reporting each write, which replaces the row poll in `SessionEndPersistenceTests`; any snapshot
+  wakes every waiter, which is enough because the waiter re-reads its own row, and the task is taken
+  before the row is read, so a write landing in between is not missed. `TrackingPool` gained
+  `WaitForReturnsAsync` for the two tasks that hand the password buffer back from a pool thread.
+  Second, the `ReplLoginTests` release case needed no wait at all: `Release` enqueues synchronously,
+  so the case drains by hand and `SettleAsync` is gone. Third, and this is the finding worth
+  keeping: the hand drain introduced a second drainer, and with the fixture's pump and the test both
+  draining, two queued actions ran at once, one removing the transient character from
+  `World.Characters` while the test enumerated it. The 100 run loop caught it at run 10 with
+  `InvalidOperationException: Collection was modified`, which no single green run would have shown.
+  `ReplFixtures.Drain` now takes a semaphore the pump also takes, so the two take turns.
+  `SilentReader`'s infinite delay stays, because there the delay is the behaviour: the case watches a
+  prompt that is never answered, and the remark says so. Verify: no `Task.Delay` or `Thread.Sleep`
+  remains in the test tree, the touched unit and integration classes are green for 100 consecutive
+  runs, the touched E2E and Security classes for 10 each (on demand under the verification loop, and
+  every E2E case boots Kestrel and SQLite), the unit suite is 3840 and the integration suite 266, and
+  `dotnet format --verify-no-changes` passes.
 
 - [ ] **12.32** Reclassify probe tests. `WebSocketTransportTests` keeps the real-Kestrel journeys in
   E2E and moves frame-level cases to Integration over `FakeClientSocket`. `StaticSiteTests` moves to
@@ -2424,13 +2447,6 @@ its own `Verify` line passes and the full suite plus the benchmark smoke still p
 
 ## Cross-Phase Dependencies
 
-- Phase 12 depends on every shipped phase, because it reshapes seams in Core, IO, Commands,
-  Scripting, and Server and moves the suite that covers them. Inside the phase, Wave B depends on
-  Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory
-  it uses. Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
-  Grafana k6 is invoked as an external binary, never as a package or project reference:
-  `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
-- Phase 11 has no dependencies. It records defects in work that already shipped.
 - Phase 1 depends on Phase 0.
 - Phase 2 depends on Phase 1 (records, flags, dice) for domain types.
 - Phase 3 depends on Phase 2 (loop, mailbox).
@@ -2440,7 +2456,14 @@ its own `Verify` line passes and the full suite plus the benchmark smoke still p
 - Phase 7 depends on Phase 2 (EnqueueAction) and Phase 4 (eval command).
 - Phase 8 depends on Phase 3 (WebSocket) and Phase 4 (ANSI output); independent of Phases 5-7.
 - Phase 10 depends on Phase 2 (the help corpus and `HelpCommand`) and Phase 6 (the boot). It adds no gameplay behaviour beyond five help topics that were previously unreachable.
-
+- Phase 11 has no dependencies. It records defects in work that already shipped.
+- Phase 12 depends on every shipped phase, because it reshapes seams in Core, IO, Commands,
+  Scripting, and Server and moves the suite that covers them. Inside the phase, Wave B depends on
+  Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory
+  it uses. Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
+  Grafana k6 is invoked as an external binary, never as a package or project reference:
+  `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
+  
 Parallel opportunities: Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) vs IO-side (1.1, 1.5); Phase 6 crypto/serialization parallel to Phases 3-5; Phase 8 front-end parallel to Phases 5-7.
 
 ## Development log

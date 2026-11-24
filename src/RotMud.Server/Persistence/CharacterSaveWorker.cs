@@ -112,7 +112,11 @@ public sealed class CharacterSaveWorker : IHostedService
         {
             bool saved = await _repository.SaveAsync(save, CancellationToken.None).ConfigureAwait(false);
 
-            if (!saved)
+            if (saved)
+            {
+                _saver.MarkWritten();
+            }
+            else
             {
                 _logger.LogDebug(
                     "Character {Name} has no stored row; the save was discarded.",

@@ -21,8 +21,7 @@ namespace RotMud.Tests.Security;
 [Trait("Speed", "Slow")]
 public class LoginPersistenceTests
 {
-    private const int WaitAttempts = 400;
-    private const int WaitMilliseconds = 5;
+    private static readonly TimeSpan PostedTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>Class index of the warrior, the class the default creation walk picks.</summary>
     private const int WarriorClass = 3;
@@ -228,14 +227,23 @@ public class LoginPersistenceTests
         /// <returns>Text emitted by both halves.</returns>
         public async Task<string> SubmitAsync(string line)
         {
+            // Registered before the line is handled, so a callback posted from the pool between the
+            // two cannot be missed.
+            Task posted = World.WaitForActionAsync();
+
             Session.CommandSinceLastOutput = true;
             Flow.Handle(Session, line);
 
             StringBuilder text = new(Flush());
 
-            for (int attempt = 0; attempt < WaitAttempts && World.PendingActionCount == 0; attempt++)
+            try
             {
-                await Task.Delay(WaitMilliseconds);
+                await posted.WaitAsync(PostedTimeout).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // A line whose handling is synchronous posts nothing, and the drain below tolerates
+                // an empty queue.
             }
 
             World.DrainActions();

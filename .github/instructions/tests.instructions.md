@@ -10,6 +10,7 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 
 - Every new parser, formula, dice notation, flag mapping, or protocol codec needs an xUnit test.
 - Tests must be deterministic. For gameplay randomness, assert invariants or seed the generator; never assert on unseeded rolls.
+- Never wait for an outcome by sleeping or polling. Await the signal the work produces: `MudWorld.WaitForActionAsync`, `CharacterSaver.WaitForWriteAsync`, or a `TaskCompletionSource` the fake fills. A `Task.Delay` is only legitimate when the delay is the behaviour, and then a remark says why.
 - Never use `System.Random` for security material. Use `RandomNumberGenerator`.
 - Prefer focused unit tests. Add integration probes only for WebSocket, REPL, and full area corpus loading.
 - Put each file in the project `tests/classification.json` names, and add it to the manifest in the same change. `TestLayoutTests` fails when the two disagree.

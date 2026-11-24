@@ -139,6 +139,13 @@ already have one and the row says which behaviours are already pinned.
   reason and pins the edge separately in
   `APhraseOfOneHundredStillMissesOnARollOfOneHundred`.
 - Never depend on hash-set or dictionary enumeration order for assertions.
+- Never wait for an outcome by sleeping. Await the signal the work itself produces:
+  `MudWorld.WaitForActionAsync` for work queued onto the pulse,
+  `CharacterSaver.WaitForWriteAsync` for a stored row, or a `TaskCompletionSource`
+  the fake fills. A `Task.Delay` is only legitimate when the delay *is* the
+  behaviour, such as `SilentReader` holding a login prompt open, and then the
+  remark says so. Polling for 200 ms two hundred times hides a race for the length
+  of the loop and slows every green run by that much.
 - Use `[Theory]` with `InlineData` for the letter and number tables rather than
   looping inside one test.
 - Assert exact bytes for ANSI output, not normalized strings.

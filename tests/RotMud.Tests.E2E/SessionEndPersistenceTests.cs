@@ -35,7 +35,6 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan SaveDeadline = TimeSpan.FromSeconds(20);
-    private static readonly TimeSpan SavePollInterval = TimeSpan.FromMilliseconds(25);
 
     private readonly PersistentLoginServerFactory _factory;
 
@@ -92,11 +91,14 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
         CancellationToken cancellationToken)
     {
         CharacterRepository repository = _factory.Services.GetRequiredService<CharacterRepository>();
+        CharacterSaver saver = _factory.Services.GetRequiredService<CharacterSaver>();
         string normalized = CharacterSaveData.NormalizeName(name);
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + SaveDeadline;
 
         while (true)
         {
+            // Taken before the row is read, so a write that lands in between still wakes the loop.
+            Task written = saver.WaitForWriteAsync(cancellationToken);
+
             CharacterSaveData? stored = await repository.LoadAsync(normalized);
 
             if (stored is not null && arrived(stored))
@@ -104,12 +106,14 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
                 return stored;
             }
 
-            if (DateTimeOffset.UtcNow >= deadline)
+            try
+            {
+                await written.WaitAsync(SaveDeadline, cancellationToken);
+            }
+            catch (TimeoutException)
             {
                 Assert.Fail($"No matching save for {name} arrived within {SaveDeadline}.");
             }
-
-            await Task.Delay(SavePollInterval, cancellationToken);
         }
     }
 

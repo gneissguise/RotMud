@@ -43,6 +43,9 @@ public class LoginFlowTests
     /// </summary>
     private sealed class TrackingPool : ArrayPool<char>
     {
+        private readonly object _gate = new();
+        private readonly List<(int Target, TaskCompletionSource Signal)> _returnWaiters = [];
+
         public int RentCount { get; private set; }
 
         public int ReturnCount { get; private set; }
@@ -55,7 +58,38 @@ public class LoginFlowTests
 
         public override void Return(char[] array, bool clearArray = false)
         {
-            ReturnCount++;
+            lock (_gate)
+            {
+                ReturnCount++;
+
+                for (int index = _returnWaiters.Count - 1; index >= 0; index--)
+                {
+                    if (_returnWaiters[index].Target > ReturnCount)
+                    {
+                        continue;
+                    }
+
+                    _returnWaiters[index].Signal.TrySetResult();
+                    _returnWaiters.RemoveAt(index);
+                }
+            }
+        }
+
+        /// <summary>Completes once the pool has been handed at least <paramref name="count"/> arrays.</summary>
+        public Task WaitForReturnsAsync(int count)
+        {
+            lock (_gate)
+            {
+                if (ReturnCount >= count)
+                {
+                    return Task.CompletedTask;
+                }
+
+                TaskCompletionSource signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                _returnWaiters.Add((count, signal));
+
+                return signal.Task;
+            }
         }
     }
 
@@ -246,11 +280,9 @@ public class LoginFlowTests
 
         harness.Flow.Handle(harness.Session, "hunter2");
 
-        // The continuation may settle on a pool thread, so give it a moment to run.
-        for (int attempt = 0; attempt < 200 && pool.ReturnCount == returns; attempt++)
-        {
-            await Task.Delay(10);
-        }
+        // The continuation settles on a pool thread, so wait for the second hand-back rather than
+        // sampling the counter.
+        await pool.WaitForReturnsAsync(returns + 1).WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal(rents + 1, pool.RentCount);
         Assert.Equal(returns + 1, pool.ReturnCount);
@@ -385,7 +417,9 @@ public class LoginFlowTests
         CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Probe"), DateTimeOffset.UnixEpoch);
         authenticator.Complete(LoginResult.Success(save));
 
-        await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
+        // The continuation of a deferred authenticator runs on a pool thread, so wait for it to
+        // queue the attach rather than sampling the queue.
+        await harness.World.WaitForActionAsync().WaitAsync(TimeSpan.FromSeconds(5));
         harness.World.DrainActions();
 
         Assert.NotNull(harness.Session.Character);
@@ -408,20 +442,12 @@ public class LoginFlowTests
         CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Probe"), DateTimeOffset.UnixEpoch);
         authenticator.Complete(LoginResult.Success(save));
 
-        await WaitUntilAsync(() => harness.World.PendingActionCount > 0);
+        // The continuation of a deferred authenticator runs on a pool thread, so wait for it to
+        // queue its teardown rather than sampling the queue.
+        await harness.World.WaitForActionAsync().WaitAsync(TimeSpan.FromSeconds(5));
         harness.World.DrainActions();
 
         Assert.Null(harness.Session.Character);
         Assert.Empty(harness.World.Characters);
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (int attempt = 0; attempt < 200 && !condition(); attempt++)
-        {
-            await Task.Delay(10);
-        }
-
-        Assert.True(condition());
     }
 }

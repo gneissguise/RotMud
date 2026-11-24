@@ -138,6 +138,37 @@ public class CharacterWorkerTests
     }
 
     [Fact]
+    public async Task WaitForWriteAsync_CompletesOnceTheWorkerStoresTheCharacter()
+    {
+        using TempDatabase database = new();
+        CharacterRepository repository = database.CreateRepository();
+        CharacterSaver saver = new(TimeProvider.System);
+
+        Assert.True(await repository.CreateAsync(
+            CharacterSaveData.FromCharacter(Player("Waiting", 1), DateTimeOffset.UnixEpoch),
+            "argon2-placeholder"));
+
+        Task written = saver.WaitForWriteAsync();
+        saver.Save(Player("Waiting", 42));
+
+        Assert.False(written.IsCompleted);
+
+        CharacterSaveWorker worker = new(
+            saver,
+            repository,
+            NullLogger<CharacterSaveWorker>.Instance);
+
+        await worker.StartAsync(CancellationToken.None);
+        await written.WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+
+        CharacterSaveData loaded = Assert.IsType<CharacterSaveData>(
+            await repository.LoadAsync("waiting"));
+
+        Assert.Equal(42, loaded.Level);
+    }
+
+    [Fact]
     public async Task AnExpiredShutdownTokenDoesNotFaultTheStop()
     {
         using TempDatabase database = new();

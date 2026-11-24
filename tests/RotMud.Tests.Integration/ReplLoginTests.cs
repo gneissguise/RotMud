@@ -287,8 +287,11 @@ public class ReplLoginTests
 
         login.Release(first.Value);
 
-        // The release is queued on the pulse, so the world catches up a beat later.
-        Assert.True(await SettleAsync(() => !fixture.World.Characters.Contains(first.Value.Character)));
+        // The release is queued, so drain it the way a pulse would instead of waiting for the
+        // fixture's pump to get there first.
+        fixture.Drain();
+
+        Assert.DoesNotContain(first.Value.Character, fixture.World.Characters);
         Assert.Null(first.Value.Character.InRoom);
 
         // The slot is free again, which is the other half of a release: a developer can log in twice
@@ -338,24 +341,6 @@ public class ReplLoginTests
         fixture.World.Characters.Where(character =>
             character.Name.Equals(DevelopmentAdmin.Name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Waits for a condition the pulse loop satisfies, so no case sleeps blindly.</summary>
-    private static async Task<bool> SettleAsync(Func<bool> condition)
-    {
-        DateTime deadline = DateTime.UtcNow.AddSeconds(5);
-
-        while (DateTime.UtcNow < deadline)
-        {
-            if (condition())
-            {
-                return true;
-            }
-
-            await Task.Delay(10);
-        }
-
-        return condition();
-    }
-
     private static async Task<(ReplOperator? Operator, string Output)> SignInAsync(
         ReplFixtures fixture,
         string input,
@@ -385,6 +370,10 @@ public class ReplLoginTests
     }
 
     /// <summary>A reader that never delivers a line, so the gate can be watched waiting.</summary>
+    /// <remarks>
+    /// The infinite delay is the point rather than a sleep waiting for an outcome: the gate is
+    /// being observed timing out, and a reader that answered would answer the wrong question.
+    /// </remarks>
     private sealed class SilentReader : TextReader
     {
         public override async ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)

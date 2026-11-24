@@ -95,6 +95,44 @@ public class MudWorldTests
     }
 
     [Fact]
+    public async Task WaitForActionAsync_CompletesWhenWorkIsQueued()
+    {
+        MudWorld world = new();
+
+        Task queued = world.WaitForActionAsync();
+
+        Assert.False(queued.IsCompleted);
+
+        world.EnqueueAction(() => { });
+
+        await queued.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task WaitForActionAsync_CompletesAtOnceWhenWorkIsAlreadyQueued()
+    {
+        MudWorld world = new();
+        world.EnqueueAction(() => { });
+
+        Task queued = world.WaitForActionAsync();
+
+        Assert.True(queued.IsCompleted);
+        await queued;
+    }
+
+    [Fact]
+    public async Task WaitForActionAsync_HonoursCancellation()
+    {
+        MudWorld world = new();
+        using CancellationTokenSource stopping = new();
+
+        Task queued = world.WaitForActionAsync(stopping.Token);
+        await stopping.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => queued);
+    }
+
+    [Fact]
     public void AddArea_RegistersEveryPrototypeKind()
     {
         MudWorld world = new();
