@@ -8,17 +8,13 @@ namespace RotMud.Tests.Unit;
 [Trait("Speed", "Fast")]
 public class CharacterSaverTests
 {
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 
     private static readonly DateTimeOffset Now = new(2026, 10, 25, 18, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Save_QueuesASnapshotOfAPlayer()
     {
-        CharacterSaver saver = new(new FixedClock(Now));
+        CharacterSaver saver = new(new FakeTimeProvider(Now));
         Character player = new(1, "Ameroth") { Level = 9 };
 
         saver.Save(player);
@@ -29,7 +25,7 @@ public class CharacterSaverTests
     [Fact]
     public void Save_IgnoresAMobile()
     {
-        CharacterSaver saver = new(new FixedClock(Now));
+        CharacterSaver saver = new(new FakeTimeProvider(Now));
         Character mobile = new(1, "guard city") { Act = Core.Flags.ActFlags.IsNpc };
 
         saver.Save(mobile);
@@ -40,7 +36,7 @@ public class CharacterSaverTests
     [Fact]
     public async Task SnapshotsCarryTheInjectedTimestampAndAreReadInOrder()
     {
-        CharacterSaver saver = new(new FixedClock(Now));
+        CharacterSaver saver = new(new FakeTimeProvider(Now));
         Character player = new(1, "Ameroth") { Level = 5 };
 
         saver.Save(player);

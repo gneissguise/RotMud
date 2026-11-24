@@ -14,6 +14,12 @@ public sealed class TempDirectory : IDisposable
     /// <summary>Absolute path of the directory.</summary>
     public string Path { get; }
 
+    /// <summary>Writes a file into the directory.</summary>
+    /// <param name="name">File name.</param>
+    /// <param name="content">Text to write.</param>
+    public void Write(string name, string content) =>
+        File.WriteAllText(System.IO.Path.Combine(Path, name), content);
+
     /// <inheritdoc/>
     public void Dispose()
     {

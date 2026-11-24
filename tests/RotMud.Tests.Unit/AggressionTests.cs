@@ -21,26 +21,6 @@ public class AggressionTests
         public override int Next(int minValue, int maxValue) => minValue;
     }
 
-    /// <summary>Always fails a one-in-two roll.</summary>
-    private sealed class UnwillingRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
-
-    private sealed class ScriptedRandom : Random
-    {
-        private readonly Queue<int> _values;
-
-        public ScriptedRandom(params int[] values) => _values = new Queue<int>(values);
-
-        public override int Next(int maxValue) => _values.Count > 0 ? _values.Dequeue() % maxValue : 0;
-
-        public override int Next(int minValue, int maxValue) =>
-            _values.Count > 0 ? minValue + (_values.Dequeue() % (maxValue - minValue)) : minValue;
-    }
-
     [Fact]
     public void IsSubject_APlayerInALiveAreaIsScanned()
     {
@@ -229,7 +209,7 @@ public class AggressionTests
     [Fact]
     public void ChooseVictim_WithNoCandidates_PicksNobody()
     {
-        Assert.Null(Aggression.ChooseVictim([], new ScriptedRandom()));
+        Assert.Null(Aggression.ChooseVictim([], new ScriptedSequence()));
     }
 
     [Fact]
@@ -238,7 +218,7 @@ public class AggressionTests
         (MudWorld world, Character player, Character mobile) = Setup();
         _ = world;
 
-        Assert.Same(player, Aggression.ChooseVictim([player], new ScriptedRandom()));
+        Assert.Same(player, Aggression.ChooseVictim([player], new ScriptedSequence()));
         _ = mobile;
     }
 
@@ -250,7 +230,7 @@ public class AggressionTests
         Character third = CommandFixtures.CreatePlayer(world, "Third", world.GetRoom(3001)!);
         Character[] candidates = [player, second, third];
 
-        Assert.Same(third, Aggression.ChooseVictim(candidates, new ScriptedRandom(0, 0)));
+        Assert.Same(third, Aggression.ChooseVictim(candidates, new ScriptedSequence(0, 0)));
         _ = mobile;
     }
 
@@ -262,7 +242,7 @@ public class AggressionTests
         Character third = CommandFixtures.CreatePlayer(world, "Third", world.GetRoom(3001)!);
         Character[] candidates = [player, second, third];
 
-        Assert.Same(player, Aggression.ChooseVictim(candidates, new ScriptedRandom(1, 1)));
+        Assert.Same(player, Aggression.ChooseVictim(candidates, new ScriptedSequence(1, 1)));
         _ = mobile;
     }
 
@@ -282,7 +262,7 @@ public class AggressionTests
     public void Handler_TheRollIsWhatKeepsTheRoomQuiet()
     {
         (MudWorld world, Character player, Character mobile) = Setup();
-        AggressionHandler handler = new(world, new RecordingSink(), new UnwillingRandom());
+        AggressionHandler handler = new(world, new RecordingSink(), new ScriptedRandom(0));
 
         handler.Execute();
 

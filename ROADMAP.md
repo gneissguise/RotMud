@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.30. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.31. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3836, Integration 265, E2E 56, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1648,8 +1648,8 @@ is gated per assembly, mutation has a scheduled baseline, the fuzz corpus is rep
 have zero-allocation budgets and a committed benchmark baseline, three k6 scenarios measure the
 real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
-diagnosed with counters, a trace, and a heap dump. Wave C is closed; Wave D starts with 12.30, the
-fixture deduplication.
+diagnosed with counters, a trace, and a heap dump. Wave C is closed; Wave D continues with 12.31,
+which replaces the remaining sleeps and polls.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2208,11 +2208,32 @@ the answer to "what do we modify in `src/` for this to be testable".
 
 ### Wave D: existing tests to change or remove
 
-- [ ] **12.30** Deduplicate fixtures. Delete the local `RecordingSink`, `FakeServerControl`,
+- [x] **12.30** Deduplicate fixtures. Delete the local `RecordingSink`, `FakeServerControl`,
   `ScriptedRandom`, `TempDatabase`, `TempDirectory`, `ReplFixtures`, and probe factory copies and
   use `RotMud.TestKit`. Files: `tests/RotMud.Tests.Unit` and `tests/RotMud.Tests.Integration` (the
   moved copies), `tests/RotMud.TestKit/*`. Namespace: each suite. Verify: no test file defines a
-  fixture type that the kit already owns; the suite count is unchanged. Depends: 12.15.
+  fixture type that the kit already owns; the suite count is unchanged. Depends: 12.15. Done: the
+  list was accurate for `ScriptedRandom` and `TempDirectory` and already closed for the rest: the
+  E2E suite used `RotMudServerFactory`, `PersistentLoginServerFactory`, and
+  `StaticSiteServerFactory` from the kit, and no test project defined `RecordingSink`,
+  `FakeServerControl`, `TempDatabase`, or `ReplFixtures`. The five Unit copies of
+  `ScriptedRandom` were not the kit's type at all: they answered a queue of values and then zero,
+  where the kit's answers one value forever, so deleting them and binding to the kit would have
+  changed `new ScriptedRandom(0)` from one draw to every draw. The kit gained
+  `ScriptedSequence` with the queue semantics and the five files now use it, which is a rename and
+  a binding rather than a behaviour change. `TempDirectory` gained the `Write` helper the local copy
+  had, and `DotEnvTests` uses the kit's. The sweep found five more copies of the same two shapes
+  under other names: `UnwillingRandom`, `QuietRandom`, `LowRoll`, and two `ZeroRandom` classes were
+  exactly the kit's `ScriptedRandom(0)` and are gone, and `FixedClock` in `CharacterSaverTests`,
+  `TickHousekeepingTests`, and `WeatherClockTests` plus `TestClock` in the heartbeat handler were
+  the kit's `FakeTimeProvider`. That last swap exposed a real difference: each local clock pinned
+  `LocalTimeZone` to UTC, and the kit's inherited the machine's zone, which failed the two cases
+  that format a local time. `FakeTimeProvider` now pins UTC by default and takes a zone when a test
+  is about the zone, so the determinism the local copies had is the default for everyone. Two
+  `WillingRandom` copies remain because the kit has no equivalent: they pass a one-in-two gate and
+  answer the low end of any other range, which `ScriptedRandom` cannot express. Verify: the build is
+  clean, the unit suite is 3836 and the integration suite 265, both unchanged, and
+  `dotnet format --verify-no-changes` passes.
 
 - [ ] **12.31** Replace the remaining sleeps and polls. Seven sites wait on a loop: `LoginFlowTests`
   lines 250 and 420, `LoginPersistenceTests` line 235, `ReplFixtures` line 117, `ReplLoginTests`

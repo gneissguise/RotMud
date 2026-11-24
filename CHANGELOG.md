@@ -1417,6 +1417,16 @@ notice, or tagged by anyone below their level.
   the counters, the CSV columns, and the healthy figures from a real run, a `dotnet-trace`
   `dotnet-sampled-thread-time` session with its `topN` report and why idle waits lead a healthy
   trace, a `dotnet-gcdump` heap report, and a table that maps each observed shape to the tool that
+- The test fixtures are deduplicated into `RotMud.TestKit`. The kit gained `ScriptedSequence`, which
+  answers a run of values and then zero, because the five local `ScriptedRandom` copies were not the
+  kit's type: the kit answers one value forever, and the locals answered a queue. Five more local
+  doubles that were exactly `ScriptedRandom(0)` (`UnwillingRandom`, `QuietRandom`, `LowRoll`, and
+  two `ZeroRandom` classes) are gone, and four local clock copies (`FixedClock` in three files and
+  `TestClock` in the heartbeat handler) became `FakeTimeProvider`. That swap found a real
+  difference: every local clock pinned the local zone to UTC and the kit's used the machine's zone,
+  so `FakeTimeProvider` now pins UTC by default and takes a zone when a test is about the zone.
+  `TempDirectory` gained the `Write` helper so `DotEnvTests` can drop its copy.
+
   fixes it. The tools are operator-installed, not vendored.
 
 ### Changed
@@ -6157,3 +6167,21 @@ unverified because one of them was not run. The change is recorded in `.github/c
 section 10 and step 1 of section 12, in `.github/instructions/tests.instructions.md`, in section 2
 of `docs/development/testing.md`, in the `README.md` test commands, in the `CONTRIBUTING.md` test section and pull request
 checklist, and in the Phase 12 note in `ROADMAP.md`. `tools/test-all.sh` remains the on-demand full sweep and is unchanged.
+
+2026-11-24: [Modified] - Closed milestone 12.30 by deduplicating the test fixtures into
+`tests/RotMud.TestKit`. The milestone listed seven fixtures; four were already only in the kit, and
+the E2E suite already used the kit's probe factories. The five Unit copies of `ScriptedRandom` were
+not the kit's `ScriptedRandom`: the kit answers one value forever and the locals consumed a queue
+and then answered zero, so binding them to the kit would have turned a single draw into every draw.
+The kit gained `ScriptedSequence` for that shape and the five files use it. `TempDirectory` gained
+the `Write` helper its local copy had, and `DotEnvTests` uses the kit's. The sweep also found five
+more copies of `ScriptedRandom(0)` under other names (`UnwillingRandom`, `QuietRandom`, `LowRoll`,
+and two `ZeroRandom` classes) and four copies of the kit's clock (`FixedClock` in
+`CharacterSaverTests`, `TickHousekeepingTests`, and `WeatherClockTests`, plus `TestClock` in
+`SessionHeartbeatHandlerTests`). Replacing the clocks exposed a real difference: each local clock
+pinned `LocalTimeZone` to UTC while the kit's inherited the machine zone, which failed the two
+cases that format a local time, so `FakeTimeProvider` now pins UTC by default and takes a zone when
+the zone is the subject. Two `WillingRandom` copies stay, because they pass a one-in-two gate and
+answer the low end of every other range, which `ScriptedRandom` cannot express. The kit's fakes are
+now described in `docs/development/testing.md`. Verify: build clean, unit suite 3836 and integration
+suite 265 unchanged, and `dotnet format --verify-no-changes` passes.

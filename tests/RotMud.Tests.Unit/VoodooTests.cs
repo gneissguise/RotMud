@@ -177,7 +177,7 @@ public class VoodooTests
 
         // Fifty one percent passes the one in four wall chance, and the low three bits of two
         // are two, which is south.
-        f.Run("voodoo throw", new ScriptedRandom(50, 2));
+        f.Run("voodoo throw", new ScriptedSequence(50, 2));
 
         Assert.Same(f.South, f.Victim.InRoom);
         Assert.Contains(
@@ -256,7 +256,7 @@ public class VoodooTests
     {
         Fixture f = Setup();
 
-        Fight fight = new(f.World, f.Sink, new ScriptedRandom(0));
+        Fight fight = new(f.World, f.Sink, new ScriptedSequence(0));
 
         // No doll: the clan rules refuse a player fight and say why.
         Assert.True(fight.IsSafe(f.Actor, f.Victim));
@@ -392,7 +392,7 @@ public class VoodooTests
             return shopkeeper;
         }
 
-        public string Run(string line) => Run(line, new ScriptedRandom(0));
+        public string Run(string line) => Run(line, new ScriptedSequence(0));
 
         public string Run(string line, Random random)
         {
@@ -404,14 +404,4 @@ public class VoodooTests
     }
 
     /// <summary>Answers each draw from a script, then zero, so a throw can be pinned.</summary>
-    private sealed class ScriptedRandom(params int[] values) : Random
-    {
-        private readonly Queue<int> _values = new(values);
-
-        public override int Next(int maxValue) =>
-            _values.Count > 0 ? _values.Dequeue() % maxValue : 0;
-
-        public override int Next(int minValue, int maxValue) =>
-            _values.Count > 0 ? minValue + (_values.Dequeue() % (maxValue - minValue)) : minValue;
-    }
 }

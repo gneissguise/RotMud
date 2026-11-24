@@ -21,14 +21,6 @@ public class AssistTests
         public override int Next(int minValue, int maxValue) => minValue;
     }
 
-    /// <summary>Fails every roll, so nothing joins unless the branch has no roll.</summary>
-    private sealed class QuietRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
-
     [Fact]
     public void Assist_AMobileGuardJoinsAFightAgainstAPlayer()
     {
@@ -42,7 +34,7 @@ public class AssistTests
         player.StartFighting(victim);
 
         RecordingSink sink = new();
-        new Fight(world, sink, new QuietRandom()).ViolenceUpdate();
+        new Fight(world, sink, new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Same(victim, guard.Fighting);
         Assert.Contains("screams and attacks", sink.TextFor(player));
@@ -60,7 +52,7 @@ public class AssistTests
         guard.Offense |= OffenseFlags.AssistPlayers;
         player.StartFighting(victim);
 
-        new Fight(world, new RecordingSink(), new QuietRandom()).ViolenceUpdate();
+        new Fight(world, new RecordingSink(), new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Null(guard.Fighting);
     }
@@ -78,7 +70,7 @@ public class AssistTests
         friend.Leader = player;
         player.StartFighting(victim);
 
-        new Fight(world, new RecordingSink(), new QuietRandom()).ViolenceUpdate();
+        new Fight(world, new RecordingSink(), new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Same(victim, friend.Fighting);
     }
@@ -96,7 +88,7 @@ public class AssistTests
         pet.Leader = player;
         player.StartFighting(victim);
 
-        new Fight(world, new RecordingSink(), new QuietRandom()).ViolenceUpdate();
+        new Fight(world, new RecordingSink(), new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Same(victim, pet.Fighting);
     }
@@ -117,7 +109,7 @@ public class AssistTests
         player.StartFighting(victim);
 
         RecordingSink sink = new();
-        new Fight(world, sink, new QuietRandom()).ViolenceUpdate();
+        new Fight(world, sink, new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Null(friend.Fighting);
         Assert.Contains("Not in this room.", sink.TextFor(friend));
@@ -226,7 +218,7 @@ public class AssistTests
 
         ally.Offense |= OffenseFlags.AssistAll;
 
-        new Fight(world, new RecordingSink(), new QuietRandom()).ViolenceUpdate();
+        new Fight(world, new RecordingSink(), new ScriptedRandom(0)).ViolenceUpdate();
 
         Assert.Null(ally.Fighting);
     }

@@ -363,6 +363,19 @@ the stored reset count is five rather than seven.
 
 `tests/RotMud.TestKit` holds the shared builders, fakes, and temporary resources;
 the five projects reference it and the production projects, never one another.
+
+The fakes are named for the shape they answer, not for the call site that first needed one.
+`ScriptedRandom` answers a single value forever, which is what a combat test wants.
+`ScriptedSequence` answers a run of values in order and then zero, which is what a test about the
+order of the draws wants, such as a miss followed by a hit or a wander direction followed by a
+scavenge roll. `FakeTimeProvider` answers one instant and pins the local zone to UTC, so a case
+that formats a local time reads the same on every machine; a test about the zone passes one.
+`RecordingSink` records what a command said, and the allocation budgets keep a no-op sink of their
+own because the recorder allocates by design. `TempDirectory` and `TempDatabase` own the throwaway
+files, `CapturingLogger`, `FaultingDatabase`, `FakeAuthenticator`, `FakeBanControl`,
+`FakeClientSocket`, and `FakeServerControl` cover the remaining seams, and `ProbeServerFactory` and
+its three subclasses host the pipeline in memory. A test file that defines one of these itself is a
+duplicate: use the kit's, and add the fixture to the kit if the shape is genuinely new.
 Wave A's production seams are in place, and `ArchitectureTests` plus `TestLayoutTests` guard the source
 boundaries and the test tree; the layout rules are written to hold before and
 after the split. `MudWorld` is already a 42-line

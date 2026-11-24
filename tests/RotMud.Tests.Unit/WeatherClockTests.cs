@@ -340,7 +340,7 @@ public class WeatherClockTests
     {
         (MudWorld world, Character ch) = Setup();
         world.BootTime = new DateTimeOffset(2026, 10, 26, 9, 30, 0, TimeSpan.Zero);
-        world.Clock = new FixedClock(new DateTimeOffset(2026, 10, 26, 11, 45, 0, TimeSpan.Zero));
+        world.Clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 26, 11, 45, 0, TimeSpan.Zero));
 
         string text = CommandFixtures.Run(world, ch, "time");
 
@@ -400,15 +400,5 @@ public class WeatherClockTests
         WeatherUpdate.Tick(world, sink, new ScriptedRandom(roll));
 
         return sink;
-    }
-
-    /// <summary>A clock stuck at one moment, so the <c>time</c> command prints a fixed line.</summary>
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        private readonly DateTimeOffset _now = now;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

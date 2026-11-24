@@ -139,7 +139,7 @@ public class MobProgRuntimeTests
         (MudWorld world, Room room, RecordingSink sink) = Fixtures();
         Character player = CommandFixtures.CreatePlayer(world, "tester", room);
         Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", room);
-        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ZeroRandom()))
+        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ScriptedRandom(0)))
         {
             Programs = set.Find,
         };
@@ -154,7 +154,7 @@ public class MobProgRuntimeTests
         (MudWorld world, Room room, RecordingSink sink) = Fixtures();
         Character player = CommandFixtures.CreatePlayer(world, "tester", room);
         Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", room);
-        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ZeroRandom()));
+        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ScriptedRandom(0)));
 
         Assert.Null(mobile.ProgTarget);
 
@@ -171,7 +171,7 @@ public class MobProgRuntimeTests
     {
         (MudWorld world, Room room, RecordingSink sink) = Fixtures();
         Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", room);
-        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ZeroRandom()));
+        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ScriptedRandom(0)));
 
         ProgContext bare = new() { Character = mobile, Room = room, Runtime = runtime };
 
@@ -203,7 +203,7 @@ public class MobProgRuntimeTests
         }
 
         using MobProgSet set = MobProgSet.Compile("test.are", [new MobProgData { Vnum = 500, Source = source }]);
-        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ZeroRandom()))
+        MobProgRuntime runtime = new(new CommandContext(mobile, world, sink, new ScriptedRandom(0)))
         {
             Programs = set.Find,
         };
@@ -224,7 +224,7 @@ public class MobProgRuntimeTests
             Victim = player,
             Room = room,
             Runtime = runtime,
-            Generator = new ZeroRandom(),
+            Generator = new ScriptedRandom(0),
         };
 
     private static (MudWorld World, Room Room, RecordingSink Sink) Fixtures()
@@ -232,13 +232,5 @@ public class MobProgRuntimeTests
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
 
         return (world, world.GetRoom(3001)!, new RecordingSink());
-    }
-
-    /// <summary>A generator that always answers the low end, so every roll is deterministic.</summary>
-    private sealed class ZeroRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
     }
 }

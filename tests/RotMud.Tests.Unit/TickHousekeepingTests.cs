@@ -43,14 +43,14 @@ public class TickHousekeepingTests
         (MudWorld world, Room room) = TickWorld();
         Character counter = CommandFixtures.CreatePlayer(world, "Counter", room);
 
-        FixedClock clock = new(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
 
         world.Clock = clock;
         world.IsPm = true;
         world.PeakPlayers = 9;
 
-        NoteEntry stale = Post(world, NoteKind.Note, clock.UtcNow.AddSeconds(-900_000), "a stale note");
-        NoteEntry fresh = Post(world, NoteKind.Note, clock.UtcNow.AddSeconds(-1), "a fresh note");
+        NoteEntry stale = Post(world, NoteKind.Note, clock.GetUtcNow().AddSeconds(-900_000), "a stale note");
+        NoteEntry fresh = Post(world, NoteKind.Note, clock.GetUtcNow().AddSeconds(-1), "a fresh note");
 
         RecordingSink sink = new();
 
@@ -69,12 +69,12 @@ public class TickHousekeepingTests
         (MudWorld world, Room room) = TickWorld();
         Character counter = CommandFixtures.CreatePlayer(world, "Counter", room);
 
-        FixedClock clock = new(new DateTimeOffset(2026, 10, 31, 15, 0, 0, TimeSpan.Zero));
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 10, 31, 15, 0, 0, TimeSpan.Zero));
 
         world.Clock = clock;
         world.PeakPlayers = 9;
 
-        NoteEntry stale = Post(world, NoteKind.Note, clock.UtcNow, "a stale note");
+        NoteEntry stale = Post(world, NoteKind.Note, clock.GetUtcNow(), "a stale note");
 
         RecordingSink sink = new();
 
@@ -92,7 +92,7 @@ public class TickHousekeepingTests
         (MudWorld world, Room room) = TickWorld();
         Character counter = CommandFixtures.CreatePlayer(world, "Counter", room);
 
-        FixedClock clock = new(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
 
         world.Clock = clock;
         world.IsPm = true;
@@ -104,7 +104,7 @@ public class TickHousekeepingTests
 
         // A note that is stale but posted after the rollover survives a second count, which is
         // what proves the housekeeping runs on the crossing rather than on every morning call.
-        NoteEntry stale = Post(world, NoteKind.Note, clock.UtcNow.AddSeconds(-900_000), "posted later");
+        NoteEntry stale = Post(world, NoteKind.Note, clock.GetUtcNow().AddSeconds(-900_000), "posted later");
 
         new Interpreter().Execute(context, "count");
 
@@ -160,7 +160,7 @@ public class TickHousekeepingTests
         MudWorld world = CommandFixtures.CreateWorld(
             CommandFixtures.CreateRoomData(3001, "The Hall", "A hall.\n\r", Sectors.Inside));
 
-        world.Clock = new FixedClock(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
+        world.Clock = new FakeTimeProvider(new DateTimeOffset(2026, 10, 31, 8, 0, 0, TimeSpan.Zero));
 
         return (world, world.GetRoom(3001)!);
     }
@@ -171,19 +171,5 @@ public class TickHousekeepingTests
 
         world.Boards.Board(kind).Add(note);
         return note;
-    }
-
-    /// <summary>A clock pinned to one instant, in UTC so local time is the same hour.</summary>
-    /// <param name="utcNow">Instant to report.</param>
-    private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
-    {
-        /// <summary>Instant the clock reports.</summary>
-        public DateTimeOffset UtcNow { get; } = utcNow;
-
-        /// <inheritdoc />
-        public override DateTimeOffset GetUtcNow() => UtcNow;
-
-        /// <inheritdoc />
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

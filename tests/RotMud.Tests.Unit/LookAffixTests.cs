@@ -266,7 +266,7 @@ public class LookAffixTests
         /// </summary>
         public string Run(string line)
         {
-            CommandContext context = new(Viewer, World, Sink, new LowRoll());
+            CommandContext context = new(Viewer, World, Sink, new ScriptedRandom(0));
 
             new Interpreter().Execute(context, line);
             return Sink.Text;
@@ -340,13 +340,5 @@ public class LookAffixTests
             World.AddGameObject(vest);
             return vest;
         }
-    }
-
-    /// <summary>A generator that always returns the bottom of the range.</summary>
-    private sealed class LowRoll : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
     }
 }

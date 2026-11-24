@@ -125,22 +125,6 @@ public class DotEnvTests
         Assert.Equal("", zeta.Value);
     }
 
-    /// <summary>A scratch directory holding one <c>.env</c>, removed on dispose.</summary>
-    private sealed class TempDirectory : IDisposable
-    {
-        public TempDirectory()
-        {
-            Path = Directory.CreateTempSubdirectory("rotmud-dotenv-").FullName;
-        }
-
-        public string Path { get; }
-
-        public void Write(string name, string content) =>
-            File.WriteAllText(System.IO.Path.Combine(Path, name), content);
-
-        public void Dispose() => Directory.Delete(Path, recursive: true);
-    }
-
     /// <summary>One process variable with a unique name, cleared on dispose.</summary>
     private sealed class Variable : IDisposable
     {

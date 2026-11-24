@@ -85,7 +85,7 @@ public class MockCommandTests
         Fixture f = Setup();
 
         // Nineteen is the one five bit roll that always hits, whatever thac0 and armour say.
-        string output = f.Run("mock victim", new ScriptedRandom(19));
+        string output = f.Run("mock victim", new ScriptedSequence(19));
 
         Assert.Contains("would have done {R", output, StringComparison.Ordinal);
         Assert.DoesNotContain("would have done {R0 hp", output, StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public class MockCommandTests
     {
         Fixture f = Setup();
 
-        string output = f.Run("mock victim", new ScriptedRandom(0));
+        string output = f.Run("mock victim", new ScriptedSequence(0));
 
         Assert.Contains("would have done {R0 hp", output, StringComparison.Ordinal);
         Assert.Equal(100, f.Victim.Vitals.Hit);
@@ -113,7 +113,7 @@ public class MockCommandTests
     {
         Fixture f = Setup();
 
-        string output = f.Run("mock actor", new ScriptedRandom(19));
+        string output = f.Run("mock actor", new ScriptedSequence(19));
 
         Assert.Contains("damage to {yyourself{g.{x", output, StringComparison.Ordinal);
     }
@@ -126,7 +126,7 @@ public class MockCommandTests
 
         f.Actor.Level = Levels.MaxLevel;
 
-        Assert.Contains("would have done {R", f.Run("mock guard", new ScriptedRandom(19)), StringComparison.Ordinal);
+        Assert.Contains("would have done {R", f.Run("mock guard", new ScriptedSequence(19)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,9 +149,9 @@ public class MockCommandTests
         realTarget.Vitals.MaxHit = 100;
         realTarget.Vitals.Hit = 100;
 
-        string report = mocked.Run("mock guard", new ScriptedRandom(19));
+        string report = mocked.Run("mock guard", new ScriptedSequence(19));
 
-        Fight fight = new(real.World, real.Sink, new ScriptedRandom(19));
+        Fight fight = new(real.World, real.Sink, new ScriptedSequence(19));
 
         fight.OneHit(real.Actor, realTarget, AttackTable.TypeUndefined, secondary: false);
 
@@ -195,7 +195,7 @@ public class MockCommandTests
 
         public RecordingSink Sink { get; } = new();
 
-        public string Run(string line) => Run(line, new ScriptedRandom(0));
+        public string Run(string line) => Run(line, new ScriptedSequence(0));
 
         public string Run(string line, Random random)
         {
@@ -207,14 +207,4 @@ public class MockCommandTests
     }
 
     /// <summary>Answers each draw from a script, then zero, so a swing can be pinned.</summary>
-    private sealed class ScriptedRandom(params int[] values) : Random
-    {
-        private readonly Queue<int> _values = new(values);
-
-        public override int Next(int maxValue) =>
-            _values.Count > 0 ? _values.Dequeue() % maxValue : 0;
-
-        public override int Next(int minValue, int maxValue) =>
-            _values.Count > 0 ? minValue + (_values.Dequeue() % (maxValue - minValue)) : minValue;
-    }
 }

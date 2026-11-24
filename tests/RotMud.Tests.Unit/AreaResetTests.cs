@@ -14,17 +14,6 @@ public class AreaResetTests
     /// A generator that answers from a script, so the reset and wander rules can be driven
     /// to an exact branch without hunting for a seed.
     /// </summary>
-    private sealed class ScriptedRandom : Random
-    {
-        private readonly Queue<int> _values;
-
-        public ScriptedRandom(params int[] values) => _values = new Queue<int>(values);
-
-        public override int Next(int maxValue) => _values.Count > 0 ? _values.Dequeue() % maxValue : 0;
-
-        public override int Next(int minValue, int maxValue) =>
-            _values.Count > 0 ? minValue + (_values.Dequeue() % (maxValue - minValue)) : minValue;
-    }
 
     private static MobileData Mobile(int vnum, int level = 10, ActFlags act = ActFlags.IsNpc) =>
         new()
@@ -75,7 +64,7 @@ public class AreaResetTests
 
         world.AddShop(world.Areas[0], new ShopData { Keeper = 3100 });
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         GameObject stock = world.GetRoom(3001)!.People!.Carrying!;
 
@@ -126,7 +115,7 @@ public class AreaResetTests
             [Mobile(3100)],
             []);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Character? spawned = world.GetRoom(3001)!.People;
 
@@ -144,8 +133,8 @@ public class AreaResetTests
             [Mobile(3100)],
             []);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Assert.Equal(1, world.CountMobiles(3100));
 
@@ -154,8 +143,8 @@ public class AreaResetTests
             [Mobile(3100)],
             []);
 
-        AreaReset.ResetRoom(capped, capped.GetRoom(3001)!, new ScriptedRandom());
-        AreaReset.ResetRoom(capped, capped.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(capped, capped.GetRoom(3001)!, new ScriptedSequence());
+        AreaReset.ResetRoom(capped, capped.GetRoom(3001)!, new ScriptedSequence());
 
         Assert.Equal(2, capped.CountMobiles(3100));
     }
@@ -168,7 +157,7 @@ public class AreaResetTests
             [],
             [Object(3200, cost: 500)]);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom(1));
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence(1));
 
         GameObject item = world.GetRoom(3001)!.Contents!;
 
@@ -187,7 +176,7 @@ public class AreaResetTests
 
         Character player = CommandFixtures.CreatePlayer(world, "Tester", world.GetRoom(3001)!);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Assert.Null(world.GetRoom(3001)!.Contents);
         Assert.Equal(1, world.GetRoom(3001)!.Area!.PlayerCount);
@@ -206,7 +195,7 @@ public class AreaResetTests
             [Mobile(3100)],
             [Object(3200), Object(3201, "vest", ItemTypes.Clothing, wear: WearFlags.Take | WearFlags.WearBody)]);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Character spawned = world.GetRoom(3001)!.People!;
         bool carried = false;
@@ -236,7 +225,7 @@ public class AreaResetTests
             [],
             [Object(3200)]);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Assert.Equal(0, world.CountObjects(3200));
     }
@@ -255,7 +244,7 @@ public class AreaResetTests
                 Object(3301, "bread", ItemTypes.Food),
             ]);
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         GameObject pack = world.GetRoom(3001)!.Contents!;
 
@@ -282,7 +271,7 @@ public class AreaResetTests
 
         Character player = CommandFixtures.CreatePlayer(world, "Tester", room);
 
-        AreaReset.ResetRoom(world, room, new ScriptedRandom());
+        AreaReset.ResetRoom(world, room, new ScriptedSequence());
 
         // The 'O' branch above it is frozen the same way, which is the pair the source guards.
         Assert.Equal(0, pack.ContentsCount);
@@ -303,7 +292,7 @@ public class AreaResetTests
 
         world.GetRoom(3001)!.Exits[Directions.North]!.Flags |= ExitFlags.Locked;
 
-        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedRandom());
+        AreaReset.ResetRoom(world, world.GetRoom(3001)!, new ScriptedSequence());
 
         Exit exit = world.GetRoom(3001)!.Exits[Directions.North]!;
 
@@ -322,7 +311,7 @@ public class AreaResetTests
 
         Exit?[] before = [.. room.Exits];
 
-        AreaReset.ResetRoom(world, room, new ScriptedRandom(2, 1, 0));
+        AreaReset.ResetRoom(world, room, new ScriptedSequence(2, 1, 0));
 
         Assert.Equal(before.Length, room.Exits.Length);
         Assert.Equal(before.Count(exit => exit is not null), room.Exits.Count(exit => exit is not null));
@@ -339,7 +328,7 @@ public class AreaResetTests
             3002);
         world.GetRoom(3002)!.Prototype.Resets.Add(new ResetData('M', 3100, 50, 3002, 1));
 
-        AreaReset.ResetArea(world, world.Areas[0], new ScriptedRandom());
+        AreaReset.ResetArea(world, world.Areas[0], new ScriptedSequence());
 
         Assert.Equal(2, world.CountMobiles(3100));
         Assert.NotNull(world.GetRoom(3002)!.People);
@@ -358,9 +347,9 @@ public class AreaResetTests
         // exercise the age ladder from scratch.
         area.Age = 0;
 
-        Assert.False(AreaUpdate.Tick(world, area, new ScriptedRandom(1)));
-        Assert.False(AreaUpdate.Tick(world, area, new ScriptedRandom(1)));
-        Assert.True(AreaUpdate.Tick(world, area, new ScriptedRandom(1)));
+        Assert.False(AreaUpdate.Tick(world, area, new ScriptedSequence(1)));
+        Assert.False(AreaUpdate.Tick(world, area, new ScriptedSequence(1)));
+        Assert.True(AreaUpdate.Tick(world, area, new ScriptedSequence(1)));
 
         // The reset spawned the mobile and then marked the empty area asleep.
         Assert.Equal(1, world.CountMobiles(3100));
@@ -385,7 +374,7 @@ public class AreaResetTests
         Assert.Equal(1, area.PlayerCount);
         Assert.False(area.IsEmpty);
 
-        ScriptedRandom random = new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        ScriptedSequence random = new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
 
         for (int tick = 0; tick < 14; tick++)
         {
@@ -404,7 +393,7 @@ public class AreaResetTests
         area.IsEmpty = true;
         area.Age = 30;
 
-        Assert.True(AreaUpdate.Tick(world, area, new ScriptedRandom(1)));
+        Assert.True(AreaUpdate.Tick(world, area, new ScriptedSequence(1)));
     }
 
     [Fact]
@@ -417,7 +406,7 @@ public class AreaResetTests
         int mobilesBefore = world.Characters.Count;
         int objectsBefore = world.GameObjects.Count;
 
-        ScriptedRandom random = new(1, 2, 1, 0, 1, 2, 3, 1, 0, 2, 1, 3, 0, 1, 2);
+        ScriptedSequence random = new(1, 2, 1, 0, 1, 2, 3, 1, 0, 2, 1, 3, 0, 1, 2);
 
         foreach (Area area in world.Areas)
         {

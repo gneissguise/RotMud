@@ -408,17 +408,9 @@ public class MobStatementTests
 
         Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", origin);
 
-        MobInterpreter.Execute(new CommandContext(mobile, world, sink, new ZeroRandom()), "flee");
+        MobInterpreter.Execute(new CommandContext(mobile, world, sink, new ScriptedRandom(0)), "flee");
 
         Assert.Same(beyond, mobile.InRoom);
-    }
-
-    /// <summary>A generator that always answers zero, so a door roll is the first direction.</summary>
-    private sealed class ZeroRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
     }
 
     private static (MudWorld World, Room Room, RecordingSink Sink) OneRoom()
