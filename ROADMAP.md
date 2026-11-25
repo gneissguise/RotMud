@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.45. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.46. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The two terminal journeys and the closing verification are the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The terminal REPL journey, the documentation pass, and the closing verification are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1659,7 +1659,8 @@ gating the run rather than only its numbers, and 12.42 closed the regression cor
 of committed goldens and a map from every Phase 11 entry to the case that guards it. 12.43 closed
 the smoke suite by timing the run and adding the release variant that migrates a copy before it
 boots. 12.44 closed the security suite, filed by boundary with four subjects that were a paragraph
-in a script before. Wave E continues with 12.45, the terminal WebSocket journey.
+in a script before, and 12.45 added the terminal WebSocket journey, whose transcript is the
+only probe record meant to be read. Wave E continues with 12.46, the terminal REPL journey.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2686,7 +2687,7 @@ advisory cases; relaxing the snapshot identifier rule to allow `.` and `/` faile
 assertion was strengthened, and then failed six rows. Security 233, unit 3885, integration 282, and
 `dotnet format --verify-no-changes` clean.
 
-- [ ] **12.45** Add a terminal WebSocket journey with `websocat`. The protocol has three
+- [x] **12.45** Add a terminal WebSocket journey with `websocat`. The protocol has three
   end-to-end probes and each is blind in a different place: the xUnit transport tests share the
   process, the k6 scenarios measure rather than narrate, and the browser journeys assert on xterm's
   buffer rather than on frames. A terminal client closes that gap, because a person can read the
@@ -2716,6 +2717,29 @@ assertion was strengthened, and then failed six rows. Security 233, unit 3885, i
   transport tests pin on the frame, and room contents, because mobiles wander and one probe run was
   interrupted by a mobile attacking the fresh character, so the journey asserts on command output
   and the prompt rather than on the room.
+
+`tools/ws-journey.sh` (driver) and `tests/ws/journey.steps` (the session) are that journey: twelve
+sends and twenty-seven waits against a real host in about seven seconds including the incremental
+Release build, with `artifacts/ws/transcript.log`, `server.log`, and `client.log` kept for reading.
+Writing it turned up five things worth recording. First, the driver's cursor has to advance to the
+end of the text that matched rather than to the end of the transcript: the licence banner and the
+name prompt arrive in one frame, so a file-wide cursor swallowed the second and the first run failed
+on a frame it had just read. Second, the server sends `server.state get-name` before the banner, so
+the steps follow the wire order rather than the order a reader imagines. Third, `help` prints its
+command table as a single long line, so it never pages at all; `help colours` is 49 lines and pages
+into 22, 22, and 5, which is what the pager steps use, and the proof that a word cancelled the last
+page is that the next command answers. Fourth, `say` colours its words individually, so the pattern
+is a fragment of the sentence rather than the whole line. Fifth, a `line-too-long` refusal carries no
+prompt, because nothing was written that could have moved the cursor, so the survival proof is the
+next command's output rather than a prompt straight after the error. Also settled by experiment: a
+`send:` with no payload still reaches the server as a line, so the step file needs no trailing
+whitespace to advance the pager. Verify, each observed by breaking it: `WEBSOCAT=/nonexistent` exits
+1 with the client named; a `wait:` that never matches exits 1 with the deadline and the pattern;
+pointing the driver at `/nope` exits 1 reporting the client's failure, its exit code, and the missing
+1000 close in one summary; replacing the SIGTERM with SIGKILL exits 1 with `the server did not stop
+cleanly (exit 137)`; a stray line and an unclosed bracket in the step file are both refused by
+`--check` with the line number. Unit 3885, integration 282, and `dotnet format --verify-no-changes`
+clean; no C# changed.
 
 - [ ] **12.46** Add a terminal REPL journey. `ReplServerTests`, `ReplLoginTests`, and the
   `ReplJourneyTests` planned in 12.40 all drive the listener in process. An operator does not: they
@@ -2812,3 +2836,4 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - API/web option to see who is online
 - Mapping system
 - Improve README.md
+- Containerize

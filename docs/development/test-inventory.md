@@ -831,6 +831,12 @@ invented one, and a renamed case are each a failure.
 
 ## Journeys
 
+One journey is a shell script rather than a class: `tools/ws-journey.sh` reads `tests/ws/journey.steps`
+and drives the server with `websocat` in another process, asserting the binary hello, the login
+state walk, the password masking, a prompt after every command, the pager advancing and cancelling,
+and the line-too-long refusal, then closing with 1000 and keeping the transcript under
+`artifacts/ws`. It is the only probe whose record is meant to be read rather than pass or fail.
+
 Four classes drive a client rather than a class under test, and they live under
 `tests/RotMud.Tests.E2E/Journeys` over the shared `BrowserJourney` fixture, which
 opens the page, logs in, submits a line, and reads xterm's buffer. `TerminalJourneyTests`

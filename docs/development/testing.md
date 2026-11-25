@@ -1151,6 +1151,66 @@ guard. Three rules keep it honest:
 - `EveryMappedCaseExists` reflects over the unit assembly for fact and theory names, so a renamed
   or deleted case fails here rather than leaving a mapping that reads as coverage.
 
+## 20. Terminal journeys
+
+`tools/ws-journey.sh` drives one session through the real endpoint with a client in a separate
+process and keeps what crossed the socket as a transcript a person can read. The other end-to-end
+probes are blind in different places: the xUnit transport tests share the process, the k6 scenarios
+measure rather than narrate, and the browser journeys assert on xterm's buffer rather than on frames.
+
+```bash
+tools/ws-journey.sh            # run it, keeping the transcript and the server log
+tools/ws-journey.sh --check    # print the websocat version and parse the step file, no server
+```
+
+A run boots the host on an ephemeral port with a temporary database and `AllowAnyLogin`, waits for
+`/healthz`, drives `tests/ws/journey.steps`, then stops the host with SIGTERM. Three files land in
+`artifacts/ws`: `transcript.log` (everything the client received), `server.log`, and `client.log`
+(stderr, so it is empty on a clean run). `MUD_WS_WAIT` is the seconds a pattern gets, 15 by default.
+
+### The step file
+
+`tests/ws/journey.steps` is an ordered list, one `send:` or one `wait:` per line:
+
+- `send: <text>` writes one frame. A payload beginning with `@BIN@` goes out as a binary frame with
+  the prefix stripped, which is how the `client.hello` control frame leaves. A `send:` with no
+  payload is the blank line the pager advances on.
+- `wait: <regex>` is an extended regular expression that has to appear before the deadline.
+
+The driver resumes reading after the text that matched, not after the end of the file, so two
+patterns in one frame are two waits. That matters from the first second: the licence banner and the
+name prompt arrive in the same frame, and a cursor that jumped to the end of the transcript would
+swallow the second. A failed wait ends the journey, because the remaining steps would only fail the
+same way.
+
+The journey narrates the whole protocol: the binary `server.hello` with protocol 1 and `maxLine`
+254, the `server.state` walk from `get-name` to `get-old-password` to `playing`, `server.echo` with
+`mask: true` and then `mask: false`, the licence banner, the name and password prompts,
+`Welcome, `, a prompt after every command, `look`, `say`, and `score`, the pager advancing on a
+blank line and a word cancelling it, and a `server.error` with `line-too-long` from a 300-character
+line. Two facts are named in the step file's header as out of scope: the prompt's missing trailing
+newline, which this transport cannot show because the client terminates what it receives, and the
+room's contents, because mobiles wander.
+
+### The mechanism
+
+One connection carries both frame types. `websocat --text --binary-prefix='@BIN@'` sends a line
+that starts with the prefix as a binary frame with the prefix stripped, and writes every binary
+frame it receives back with the prefix, so JSON control frames and game text are distinguishable in
+one file. A FIFO on the client's stdin, with the write end held open by the driver, keeps the socket
+alive while the driver polls the transcript; closing the write end closes the WebSocket with 1000,
+which the server logs as `closed with 1000` and which the run asserts.
+
+A run exits nonzero when the client is missing, when a `wait:` pattern never appears, when the
+client exits nonzero, when the server does not stop within 30 seconds of SIGTERM, when it stops with
+a nonzero status, or when the 1000 close never reached the log. The client is `WEBSOCAT` if that
+variable is set, which is how the missing-client path is exercised.
+
+Two behaviours worth knowing before editing the steps: `help` prints its command table as one long
+line, so it does not page, and `help colours` is 49 lines and does; and a `line-too-long` refusal
+carries no prompt, because nothing was written that could have moved the cursor, so the proof that
+the session survived is that the next command still answers.
+
 ## Related
 
 - [Operations runbook](../operations/runbook.md)

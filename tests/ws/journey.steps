@@ -1,0 +1,67 @@
+# A terminal session for tools/ws-journey.sh: one `send:` or one `wait:` per line, in order.
+#
+# A `send:` writes one frame. A payload beginning with @BIN@ goes out as a binary frame with the
+# prefix stripped, which is how the client.hello control frame leaves; a `send:` with no payload is
+# the blank line the pager advances on. A `wait:` is an extended regular expression that has to
+# appear in the transcript before the driver's deadline, and the driver resumes reading after the
+# text that matched, so two patterns in one frame are two waits.
+#
+# What this journey deliberately does not assert, and where each is covered instead:
+#
+#   - The prompt carries no trailing newline. Over this transport websocat terminates what it
+#     receives, so the distinction is invisible here; the browser journey pins it on the cursor row
+#     and PromptByteTests pins it on the frame.
+#   - The room title and its contents on entry. Mobiles wander, and one probe run was interrupted by
+#     a mobile attacking the fresh character, so the steps assert on command output and the prompt
+#     instead of on the room.
+#   - Anything about latency. That is the k6 scenarios' job.
+
+send: @BIN@{"type":"client.hello","protocol":1,"client":"websocat"}
+wait: "type":"server\.hello".*"maxLine":254
+wait: "state":"get-name"
+wait: Type 'credits' or 'help diku' for the full credits
+wait: By what name do you wish to be known\?
+send: Journeyman
+wait: "state":"get-old-password"
+wait: "type":"server\.echo".*"mask":true
+wait: Password:
+send: journey-secret-1
+wait: "type":"server\.echo".*"mask":false
+wait: "state":"playing"
+wait: Welcome, Journeyman
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+send: look
+wait: You are in the southern end of the temple hall
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+send: say hello from the terminal
+wait: hello from the terminal
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+send: score
+wait: Level
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+
+# The pager: help colours is 49 lines, so it arrives 22 at a time. The first page is the syntax table,
+# the second is the channel list, and a word cancels the rest.
+send: help colours
+wait: The following colors are available
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+send:
+wait: You may change the default color for the following channels
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+send: stop
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+
+# A word reached the pager and not the interpreter, so the next command has to work: this is what
+# proves the cancellation released the input rather than eating the session's next line.
+send: score
+wait: Level
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
+
+# One line over the 254-character limit. The server names the refusal in a control frame and sends
+# no prompt with it, because nothing was written that could have moved the cursor, so the proof that
+# the session survived is that the next command still answers: the score and its prompt below.
+send: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+wait: "code":"line-too-long"
+send: score
+wait: Level
+wait: <[0-9]+hp [0-9]+m [0-9]+mv>
