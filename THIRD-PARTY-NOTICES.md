@@ -372,7 +372,37 @@ that copies only the bundled files still carries both.
 
 The .NET runtime, ASP.NET Core, Roslyn, SQLite, Argon2, xUnit, and BenchmarkDotNet are consumed as
 packages rather than vendored, so their notices ship inside the packages themselves and their
-licences are recorded in the NuGet lock files.
+licences are recorded in the NuGet lock files. The same holds for the packages used only by the
+tests and the gates: `coverlet.collector` (MIT), `FsCheck.Xunit` (BSD-3-Clause), `Microsoft.Playwright`
+(Apache-2.0), and the three tools pinned in `.config/dotnet-tools.json`, `dotnet-reportgenerator-globaltool`
+5.6.1 (Apache-2.0), `dotnet-stryker` 5.1.0 (Apache-2.0), and `sharpfuzz.commandline` 2.3.0
+(Apache-2.0). None of them is modified, and each package's own licence file is authoritative over
+this list.
+
+## Development tools the scripts invoke
+
+The test scripts call some programs as separate processes. Nothing in this row is vendored,
+modified, or redistributed with RotMud: the repository holds no copy of any of them, a checkout runs
+whatever version is on `PATH`, and the licences below bind a distributor who chooses to bundle one
+alongside a copy of this code rather than RotMud itself.
+
+| Tool | Version seen here | Licence | What invokes it |
+| --- | --- | --- | --- |
+| Grafana k6 | v2.4.0 | AGPL-3.0-or-later, as distributed by Grafana Labs | `tools/k6.sh`, `tools/smoke.sh`: the performance, load, stress, and smoke scenarios |
+| websocat | 1.14.1 | MIT | `tools/ws-journey.sh`: the terminal WebSocket session |
+| socat | 1.8.1.3 | GPL-2.0 | `tools/repl-journey.sh`: the raw connection under the pty |
+| `script` (util-linux) | 2.42.4 | GPL-2.0-or-later | `tools/repl-journey.sh`: the pty and the typescript that becomes the transcript |
+| CPython | 3.14.10 | PSF-2.0 | Every script's JSON, CSV, socket, and SQLite work, including `tools/package_audit.py` |
+| .NET SDK | 10.0 | MIT | Every script: build and test |
+| gitleaks | optional | MIT | `tools/security-check.sh`, when it is installed |
+| AFL++ (`afl-fuzz`) | optional | Apache-2.0 | `tools/fuzz.sh`, when it is installed and `FUZZ_AFL_SECONDS` is set |
+| Chromium (Playwright build) | downloaded per machine | BSD-3-Clause and the licences of its components | `tools/playwright-install.sh`; the E2E suite drives it |
+
+k6 is the one worth reading twice. Its AGPL-3.0-or-later terms would reach a modified k6 offered to
+others over a network; RotMud runs it unmodified as a separate program and distributes no k6 binary,
+so no k6 code is part of this repository or of a RotMud image, and the obligation that travels with
+a RotMud distribution is the one in the table above rather than a source offer. An operator who
+packages k6 into an image carries those terms from Grafana Labs.
 
 ### xterm.js license (`vendor/xterm/LICENSE`)
 

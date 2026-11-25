@@ -2,11 +2,15 @@
 
 **Status:** Operator guide. The manual checks a person runs before a release, and the reason each one
 is manual: what automation already covers, what it cannot judge, and what to write down when a step
-fails. Checked against the suite on 2026-11-24.
+fails. Checked against the suite on 2026-11-25.
 
-Automation is the first gate. Run `tools/test-all.sh`, `tools/security-check.sh`, and
-`tools/test-perf.sh` before this list, because everything below is about judgement rather than about
-a machine finding a fault. [testing.md](testing.md) names the command behind each suite.
+Automation is the first gate. Before this list, run the five dotnet suites
+(`tools/test-all.sh`), the hygiene gate (`tools/security-check.sh`), the benchmark and allocation
+gates (`tools/test-perf.sh`), the smoke pass including the release variant
+(`tools/smoke.sh --release --database <a recent backup>`), and the two terminal journeys
+(`tools/ws-journey.sh`, `tools/repl-journey.sh`). Everything below is about judgement rather than
+about a machine finding a fault. [testing.md](testing.md) names the command behind each suite and
+what each one answers.
 
 ## What the suite already answers
 
@@ -20,6 +24,13 @@ a machine finding a fault. [testing.md](testing.md) names the command behind eac
 | Does a slow consumer, a bad frame, or a peer that never answers end a connection cleanly? | `CloseHandshakeTests`, `SessionConnectionLoopTests` |
 | Do the migrations apply and revert, and does a fault leave the store usable? | `MigrationTests`, `FaultTests` |
 | Is a hot path still allocation free and fast enough? | `AllocationBudgetTests`, `test-perf.sh`, `k6` scenarios |
+| Does the wire protocol answer a terminal client the way the protocol page says? | `tools/ws-journey.sh` and its transcript |
+| Does the C# session accept an operator over a pty, span a submission, and survive a compile error? | `tools/repl-journey.sh` and its transcript |
+| Does a built server boot, log in, play, and stop inside a minute, and does the upgrade of a database copy still serve a session? | `tools/smoke.sh`, and `--release` against a copy |
+| Can a mortal reach a staff command, and is a stored hash's cost ceiling enforced? | `StaffMatrixTests`, `PhcParsingTests` |
+| Can a name, a table argument, or a description do something other than read as data? | `InjectionTests`, `PathTraversalTests` |
+| Can a password or a hash reach a log line or a stored document? | `SecretLeakTests` |
+| Has a stored document, an area file, a prompt, or a colour table drifted? | `RegressionGoldenTests` with `tests/golden` |
 
 ## What only a person can judge
 

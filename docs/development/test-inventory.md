@@ -4,7 +4,8 @@
 whether a behaviour is already covered before writing a case, and to see which
 class owns an area. The rules and the commands live in
 [testing](testing.md); this page is the catalogue. Checked against the suite on
-2026-11-04.
+2026-11-25, at 4447 cases across five projects, eight classifications, two
+terminal journeys, and the gates that are not a suite.
 
 Search this page for a class name, or run one class on its own:
 
@@ -16,13 +17,33 @@ dotnet test RotMud.slnx \
 A class named in two places is deliberate: it gained cases when a later surface
 landed, and the row for that surface says which cases it added.
 
-Phase 12 rehomes this catalogue by verification classification. The five
-projects exist: `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and
-`.Performance`, with the shared kit in `RotMud.TestKit`. Every file's project is
-recorded in `tests/classification.json`, and `TestLayoutTests` fails when a file
-and the manifest disagree, so run one class with the filter command above rather
-than guessing the project. The Performance project stays empty until milestone
-12.24 adds the allocation budgets.
+## Where each classification lives
+
+Phase 12 rehomed the catalogue by verification classification: the five projects
+are `RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, and `.Performance`,
+with the shared kit in `RotMud.TestKit`, and every file's project is recorded in
+`tests/classification.json`. `TestLayoutTests` fails when a file and the manifest
+disagree, so run one class with the filter command above rather than guessing the
+project. The sections below this index are ordered by subject, because that is how
+a reader looking for "does anything pin the pager?" asks; this table is how a
+reader arrives from a classification, a project, or a folder.
+
+| Classification | Project and folders | Run it with | The sections below that cover it |
+| --- | --- | --- | --- |
+| Unit | `tests/RotMud.Tests.Unit`, flat plus `World/`, `Routing/`, `Loop/`, `Golden/`, and `Properties/` for the FsCheck classes | `tools/test-unit.sh` | Every subject section; `Test architecture` for the harness and the scans |
+| Integration | `tests/RotMud.Tests.Integration`, filed as `Boot/`, `Persistence/`, `Protocol/`, `Olc/`, `Hosting/`, `Site/` | `tools/test-integration.sh` | `Persistence, security, and session end`, `Configuration and clocks`, `Test architecture` |
+| End to end | `tests/RotMud.Tests.E2E` with `Journeys/` | `tools/test-e2e.sh` | `Journeys` |
+| QA | `tests/RotMud.Tests.E2E/Journeys` plus [the QA checklist](qa-checklist.md) | `tools/test-e2e.sh`, then the checklist by hand | `Journeys` |
+| Security | `tests/RotMud.Tests.Security`, filed as `Password/`, `Authorization/`, `Transport/`, `Input/`, `Logging/`, `SupplyChain/`, `Fuzz/`, `Account/` | `tools/test-security.sh` | `Persistence, security, and session end`, `Player verbs` for the ban and trust ranks, `Test architecture` |
+| Performance | `tests/RotMud.Tests.Performance` and `benchmarks/RotMud.Benchmarks` | `tools/test-perf.sh` | `Test architecture` for the budgets; [testing](testing.md#7-benchmarks-and-allocation-budgets) for the gates |
+| Regression | `tests/RotMud.Tests.Unit/Golden` with `tests/golden` | `tools/test-unit.sh` | `Test architecture` |
+| Smoke and load | `tests/k6` behind `tools/k6.sh` and `tools/smoke.sh` | `tools/smoke.sh`, `tools/k6.sh <scenario>` | [testing](testing.md#10-k6-performance-load-stress-and-smoke) |
+| Terminal journeys | `tests/ws/journey.steps` and `tests/repl/journey.steps` behind their scripts | `tools/ws-journey.sh`, `tools/repl-journey.sh` | `Journeys` |
+
+The Performance project holds the allocation budgets and the benchmark harness's
+floor checks; the measurements themselves are BenchmarkDotNet classes under
+`benchmarks/RotMud.Benchmarks`, which are not xUnit cases and so do not appear in
+this catalogue.
 
 ## Commands, help, and licensing
 

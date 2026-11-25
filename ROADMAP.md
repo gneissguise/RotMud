@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.47. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.48. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The documentation pass and the closing verification are the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The closing verification is the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1661,7 +1661,8 @@ the smoke suite by timing the run and adding the release variant that migrates a
 boots. 12.44 closed the security suite, filed by boundary with four subjects that were a paragraph
 in a script before, and 12.45 added the terminal WebSocket journey, whose transcript is the
 only probe record meant to be read, and 12.46 added the same for the C# session over a pty. Wave E
-continues with 12.47, the documentation pass.
+continues with 12.47, the documentation pass, which unified the testing pages, the notices, and the
+ignore rules around the eight classifications and the two journeys.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2789,7 +2790,7 @@ also asserts the default boot logged no listening line, the third failed login r
 attempts. Session closed.`, the fourth connection signs in normally, and the port is gone after
 SIGTERM. Unit 3885, integration 282, and `dotnet format --verify-no-changes` clean; no C# changed.
 
-- [ ] **12.47** Update the testing documentation and notices. Files:
+- [x] **12.47** Update the testing documentation and notices. Files:
   `docs/development/testing.md` (the five projects, eight classifications, tools, and commands,
   including the terminal journeys), `docs/development/test-inventory.md` (the catalogue rehomed by
   classification), `docs/development/qa-checklist.md`, `tests/k6/README.md` (scenario names,
@@ -2802,6 +2803,45 @@ SIGTERM. Unit 3885, integration 282, and `dotnet format --verify-no-changes` cle
   Playwright, websocat, REPL, and k6 summary and report artifacts), and `CHANGELOG.md`. Namespace:
   n/a. Verify: `DocumentationTests` passes, every new tool appears in the notices, and every
   command in the README runs. Depends: 12.38 through 12.46.
+
+Eleven files, and the pass found two things that were not documentation. The first is in the README
+itself: the C# session snippet told a reader to open `nc 127.0.0.1 4040`, and `nc` is not on this
+machine, so the one command in the file that a reader would try first was the one that could not run.
+It now uses `socat - TCP:127.0.0.1:4040`, which the REPL journey already depends on, and says that
+any TCP client works. The second was found while checking that every README command runs: a smoke run
+started *during* a mutation run boots a mutated world and reports `0 areas`, because Stryker rewrites
+production sources in place while it mutates. That is not a defect in either tool, but it is a rule
+worth knowing before reading a red gate, so the coverage-and-mutation section of the testing page
+says to run the build-dependent gates before or after a mutation run, never beside one. What changed,
+file by file: `testing.md` gained the status line for a finished phase, the block of scripts for the
+classifications that are not a dotnet suite, the Security row's real subject list, a tool table that
+names the journeys and the `curl` and SQLite work each wrapper does, and a present-tense list of
+every script; `test-inventory.md` gained "Where each classification lives", a table that takes a
+reader from a classification to its project, its folders, its command, and the catalogue section that
+answers the question, with the subject sections left in place because that is how a reader looking
+for "does anything pin the pager?" asks; `README.md` gained a per-classification command table and
+the two journeys; `docs/README.md` gained a five-step "Verify a change" path and the release gate
+that is its superset; `qa-checklist.md` now names the release gate list before its judging steps and
+seven more questions the suite already answers; `tests/k6/README.md` is new and holds the four
+scenarios with their ceilings, the ten `MUD_` variables and who reads each, and the note that the
+floors live in `lib/metrics.js` so the gate reads them from one place; `tests/ws/README.md` and
+`tests/repl/README.md` are new and hold their directives, placeholders, what each journey drives, and
+what the transcript contains; the tests instruction file gained the inventory-first rule, the
+filing-by-subject lists, the two step files with `--check` before a run, and the golden refresh
+procedure; `THIRD-PARTY-NOTICES.md` gained the test-only package list and nine tools the scripts
+invoke, with k6's AGPL paragraph saying plainly that RotMud runs it unmodified as a separate program
+and distributes no k6 binary; and `.gitignore` names what lands under `artifacts/` and adds the three
+paths a hand-started tool can leave in the tree. Verify, every command in the README run on this
+machine: `dotnet build` through `tools/test-all.sh`, which is 3885 unit, 282 integration, 43 E2E, 233
+security, and 4 performance cases; `dotnet tool restore`; `tools/playwright-install.sh --check`
+reporting the cached Chromium; `tools/fuzz.sh` at 2,000 inputs and no crash; `tools/test-perf.sh` with
+no slower or allocating line; `tools/coverage.sh` with all five assemblies above both floors;
+`tools/k6.sh performance` at p95 251 to 269 ms; `tools/smoke.sh` green after the mutation run
+finished; `tools/ws-journey.sh` and `tools/repl-journey.sh` green with their transcripts;
+`tools/security-check.sh` green; `dotnet run --project src/RotMud.Server` answering `/healthz` with
+62 areas and 4,072 rooms; and the benchmark harness starting on a dry job. `DocumentationTests` and
+`LicensingComplianceTests` pass at 252 cases. Unit 3885, integration 282, and `dotnet format
+--verify-no-changes` clean.
 
 - [ ] **12.48** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
   RotMud.slnx` clean; `tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`,

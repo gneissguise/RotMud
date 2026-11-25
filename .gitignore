@@ -46,8 +46,23 @@ ROT1_4Src/bin/
 .DS_Store
 Thumbs.db
 
-# Coverage and merged report output
+# Everything a gate writes: coverage and its merged report, the mutation reports, the k6 summaries
+# and server logs, the two terminal journeys' transcripts, the security reports, and the benchmark
+# results. tools/*.sh resolve this path from the repository root.
 artifacts/
+
+# Stryker's default output directory, for a run started by hand rather than through
+# tools/mutation.sh, which writes under artifacts/mutation instead.
+StrykerOutput/
+.stryker/
+
+# Playwright's browser download when PLAYWRIGHT_BROWSERS_PATH is pointed at the tree rather than the
+# user's cache, which is where tools/playwright-install.sh puts it by default.
+.playwright/
+
+# A typescript or k6 summary written by hand, outside the wrapper that keeps them under artifacts/.
+*.typescript
+k6-summary.json
 
 # Python tooling bytecode
 __pycache__/

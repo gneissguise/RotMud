@@ -2,8 +2,9 @@
 
 **Status:** Reference. The suite covers ingestion, the engine, commands,
 persistence, transport, and the static site, and it is deterministic and
-wall-clock free. The five verification projects exist as of milestone 12.17;
-the remaining Phase 12 tooling is described in section 9 and is still a plan.
+wall-clock free. The five verification projects, the eight classifications, and
+every tool the loop and the release gates use exist; section 9 is the map of
+which classification owns what, and section 20 has the two terminal journeys.
 
 ## 1. Projects and packages
 
@@ -96,6 +97,21 @@ tools/test-e2e.sh
 tools/test-security.sh
 tools/test-perf.sh
 tools/test-all.sh
+```
+
+The classifications that are not a dotnet suite have a script of their own, each of which prints what
+it found and exits nonzero on a failure rather than a number to interpret:
+
+```bash
+tools/smoke.sh                 # a built server boots, logs in, plays, and stops
+tools/ws-journey.sh            # the WebSocket protocol as a readable terminal session
+tools/repl-journey.sh          # the C# session as a readable terminal session, over a pty
+tools/k6.sh performance        # latency and throughput over the wire
+tools/security-check.sh        # vulnerable packages, formatting, secrets, and a hung test
+tools/fuzz.sh                  # the fuzz corpus, and an AFL pass when it is installed
+tools/coverage.sh              # line and branch coverage against the floors
+tools/mutation.sh              # mutation score against the floors
+tools/test-perf.sh             # the allocation budgets and the benchmark baseline
 ```
 
 Each script resolves the repository root from its own location, forwards every
@@ -369,7 +385,7 @@ than escaping unread.
 | End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |
 | Regression | `tests/RotMud.Tests.Unit` golden cases | Stored bytes and game data do not drift | Golden files |
 | Smoke | `tests/k6/smoke.js` behind `tools/smoke.sh` | A built server boots, logs in, plays, and stops | k6, shell |
-| Security | `tests/RotMud.Tests.Security` | Password policy, authorization, transport, input, supply chain | xUnit, SharpFuzz |
+| Security | `tests/RotMud.Tests.Security` | Password policy and the PHC ceilings, the four staff rank bands, transport limits, injection and traversal, log leaks, the package audit, and every fuzz regression | xUnit, SharpFuzz |
 
 Shared builders, fakes, and temporary resources move into `tests/RotMud.TestKit`.
 A test project references the kit and the production projects it needs, never
@@ -452,7 +468,7 @@ and the close handshake, so two classes drive them over the kit's
 command queue, and `CloseHandshakeTests` for who asks for the close and what
 happens when the socket or the peer never answers.
 
-Tooling, once Phase 12 lands:
+Tooling, in place:
 
 | Tool | Purpose |
 | --- | --- |
@@ -463,11 +479,15 @@ Tooling, once Phase 12 lands:
 | `BenchmarkDotNet` with committed baselines | In-process mean-time and allocation gates, because k6 cannot see them |
 | `Grafana k6` v2.4.0 | Performance, load, stress, and smoke runs over the real WebSocket endpoint |
 | `Microsoft.Playwright` | Browser QA for `terminal.js` |
-| `dotnet list package --vulnerable` and `dotnet format --verify-no-changes` | Supply-chain and hygiene gate |
+| `dotnet list package --vulnerable` and `dotnet format --verify-no-changes` | Supply-chain and hygiene gate, read by `tools/package_audit.py` and driven by `tools/security-check.sh` |
+| `websocat`, `socat` under `script`, and `python3` | The two terminal journeys, one socket or pty owned by a separate process |
+| `curl` and `sqlite3` through `python3` | The health wait each wrapper makes, and the database copy the smoke release variant migrates |
 
-Run each suite through its script once it exists: `tools/test-unit.sh`,
-`tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`,
-`tools/test-perf.sh`, `tools/test-all.sh`, `tools/k6.sh`, and `tools/smoke.sh`.
+Run each suite through its script: `tools/test-unit.sh`, `tools/test-integration.sh`,
+`tools/test-e2e.sh`, `tools/test-security.sh`, `tools/test-perf.sh`, `tools/test-all.sh`, `tools/k6.sh`,
+`tools/smoke.sh`, `tools/ws-journey.sh`, `tools/repl-journey.sh`, `tools/security-check.sh`,
+`tools/fuzz.sh`, `tools/coverage.sh`, and `tools/mutation.sh`. Only the first two run after a feature
+change; the rest are on demand, which section 2 states and the README repeats.
 
 ## 10. k6 performance, load, stress, and smoke
 
@@ -732,6 +752,13 @@ excluded.
 gating, because the committed floors describe the slice and a full score is not
 comparable. Run it from a schedule, not from a pre-commit loop. Raise a floor
 when the slice score improves; never lower one to make a change pass.
+
+A mutation run rewrites production sources in place while it works, one mutant
+at a time, and restores each afterwards. Nothing else may build during it: a
+smoke, k6, or journey run started beside a mutation run compiles whatever mutant
+happens to be in the tree and reports the result as a failure of the gate rather
+than of the timing. Run the build-dependent gates before or after a mutation run,
+never beside one.
 
 ## 14. Property-based tests
 

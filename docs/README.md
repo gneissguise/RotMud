@@ -41,6 +41,32 @@ phase is implemented.
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a
 fight, a shop, and a live C# session.
 
+### Verify a change
+
+Five steps, in this order, and the first is the only one a feature change has to
+do on its own:
+
+1. Run the automatic loop, `tools/test-unit.sh` and `tools/test-integration.sh`.
+   [Testing and benchmarking](development/testing.md#2-running-tests) says why
+   those two and nothing else.
+2. Run the classification the change belongs to: `tools/test-e2e.sh` for the
+   browser and the pipeline, `tools/test-security.sh` for a credential, a
+   command gate, or an input path, `tools/test-perf.sh` for a hot path. The
+   table in [the test inventory](development/test-inventory.md#where-each-classification-lives)
+   maps a classification to its project, its folders, its command, and the
+   catalogue section that says what is already pinned.
+3. Read the catalogue before writing a case, because most surfaces already have
+   one: [the test inventory](development/test-inventory.md).
+4. Walk [the QA checklist](development/qa-checklist.md) if the change is
+   something a person judges rather than a case, and the two terminal journeys
+   (`tools/ws-journey.sh`, `tools/repl-journey.sh`) if it touched the wire.
+5. Update `ROADMAP.md` and `CHANGELOG.md`, then propose the commit, as
+   [CONTRIBUTING](../CONTRIBUTING.md) states.
+
+The release gate is a superset: `tools/security-check.sh`, `tools/smoke.sh`
+including `--release` against a database copy, `tools/k6.sh` for performance,
+load, and stress, and the coverage and mutation floors.
+
 ## Architecture
 
 - [System topology](architecture/overview.md): network I/O, the deterministic

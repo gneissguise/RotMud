@@ -57,13 +57,26 @@ tools/test-unit.sh
 tools/test-integration.sh
 ```
 
-They are the automatic verification loop. The other classifications are on
-demand: `tools/test-e2e.sh` (including the browser journeys),
-`tools/test-security.sh`, and `tools/test-perf.sh`, with `tools/test-all.sh` as
-the full sweep when a release or a scheduled gate calls for it. The five
-projects split the old single suite by verification classification;
-`tests/classification.json` records the mapping, and `ROADMAP.md` lists the
-remaining Phase 12 tooling.
+They are the automatic verification loop. Every other classification is on
+demand: run one when it is asked for, or when a release gate calls for it. Each
+has a single command that prints what it found and exits nonzero on a failure.
+
+| Classification | Command | What it answers |
+| --- | --- | --- |
+| Unit | `tools/test-unit.sh` | Pure logic, parsers, commands, the world in memory, the source and layout scans, and the regression goldens |
+| Integration | `tools/test-integration.sh` | Boot, migrations, repositories, the frame-level protocol, the OLC round trip, and the served site |
+| End to end and QA | `tools/test-e2e.sh` | The browser, the loopback REPL, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
+| Security | `tools/test-security.sh` | Password policy and the PHC ceilings, the staff rank matrix, transport limits, injection and traversal, log leaks, the package audit, and the fuzz corpus |
+| Performance | `tools/test-perf.sh` | Allocation budgets in process and the benchmark baseline |
+| Smoke | `tools/smoke.sh` | A built server boots, logs in, plays, and stops; `--release` also migrates a database copy first |
+| Load | `tools/k6.sh performance`, `load`, `stress` | Latency, throughput, and the memory a staircase settles at, over the wire |
+| WebSocket journey | `tools/ws-journey.sh` | The protocol as one readable terminal session, socket in another process |
+| REPL journey | `tools/repl-journey.sh` | The C# session as one readable terminal session, over a pty |
+| Everything | `tools/test-all.sh` | The five dotnet suites in order, stopping at the first failure |
+
+The five projects split the old single suite by verification classification;
+`tests/classification.json` records the mapping and the class each file belongs
+to, and [the test inventory](docs/development/test-inventory.md) is the catalogue.
 
 Coverage is opt-in:
 
@@ -117,6 +130,20 @@ requires the ledger to agree that nothing is pending, counts the copy against th
 source, and only then runs the same smoke pass against it, so the upgrade is
 proven before a player meets it. The source file is read once and never written.
 
+Two journeys keep what crossed the wire, for a person to read rather than for a
+number to pass:
+
+```bash
+tools/ws-journey.sh
+tools/repl-journey.sh
+```
+
+The first drives one WebSocket session with `websocat` in another process and
+keeps `artifacts/ws/transcript.log`; the second drives the C# session over a pty
+with `socat` and keeps one transcript per connection under `artifacts/repl`. Both
+accept `--check`, which prints the client tools they found and parses the step
+file without booting a server.
+
 The browser journeys drive the served client in Chromium, so they need a browser
 once per machine:
 
@@ -168,8 +195,8 @@ ASPNETCORE_ENVIRONMENT=Development \
 RotMud__Repl__Enabled=true \
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 
-# other terminal
-nc 127.0.0.1 4040
+# other terminal; any TCP client works, ncat, netcat, or socat as here
+socat - TCP:127.0.0.1:4040
 Name: admin
 Password: <whatever ADMIN_PASS holds>
 > Self!.Level
