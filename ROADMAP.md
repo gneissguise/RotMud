@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.40. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 234 test classes and 4359 tests. Unit 3866, Integration 282, E2E 37, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.41. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 237 test classes and 4368 tests. Unit 3869, Integration 282, E2E 43, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1652,8 +1652,10 @@ diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 close
 sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
 12.34 replaced the assertions that pinned the replaced seams, 12.36 refreshed the four inventory
 tests, 12.37 removed the dead test support and made the compiler refuse more of it, and 12.38 closed
-the unit suite with one class per world collaborator, and 12.39 filed the integration suite by subject
-and added the OLC round trip. Wave E continues with 12.40, the QA and E2E suite.
+the unit suite with one class per world collaborator, 12.39 filed the integration suite by subject
+and added the OLC round trip, and 12.40 closed the end-to-end and QA suite with the creation, play,
+and operator journeys plus the manual checklist. Wave E continues with 12.41, the performance and
+load suite.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2504,12 +2506,39 @@ the answer to "what do we modify in `src/` for this to be testable".
   drawn. It waits for the text now, which is what every other journey already did, and it passed
   eight consecutive runs.
 
-- [ ] **12.40** QA and E2E suite. Files: the Playwright classes from 12.26,
+- [x] **12.40** QA and E2E suite. Files: the Playwright classes from 12.26,
   `tests/RotMud.Tests.E2E/Journeys/CharacterCreationTests.cs`, `PlayAndSaveTests.cs`,
   `ReplJourneyTests.cs`, and `docs/development/qa-checklist.md`. Namespace:
   `RotMud.Tests.E2E`. Verify: the browser journeys pass, the creation journey walks every state and
   survives a relog, the REPL journey uses an ephemeral port, and the manual checklist names what
-  automation cannot judge. Depends: 12.17, 12.26.
+  automation cannot judge. Depends: 12.17, 12.26. Done, with 4 corrections. First, the row's
+  namespace is one level off: the journeys live in `RotMud.Tests.E2E.Journeys`, and the Playwright
+  plumbing they all need became a fixture of its own, `Journeys/BrowserJourney`, holding the xterm
+  buffer reads, the state waits, the login walk, and the "assert no page error, console error, or
+  failed request" check, so a journey is only its own steps. Second, the browser host had to grow a
+  second shape: every existing journey logs in as a transient character, which is why the transport
+  probes never see a creation state, and creation plus a relog both need a stored row. `BrowserServer`
+  now takes `allowAnyLogin`, and `BrowserFixtureBase` has two subclasses, the transient
+  `BrowserFixture` and the stored `StoredLoginBrowserFixture`, which the two new classes use.
+  Third, the REPL journey needed the same treatment as 12.39's loop harness: `ReplServerTests`
+  carried a private 60-line client, so it became the kit's `ReplSessionHarness` and both classes use
+  it, with the listener still on port zero. Fourth, the checklist is a page of its own,
+  `docs/development/qa-checklist.md`, indexed from `docs/README.md`, and it leads with the table of
+  what the suite already answers so a reader can see which questions are left; ten steps follow,
+  each naming what to do, what to look at, and what wrong looks like, from reading twenty lines of
+  real output to playing a session with somebody else. Four findings came out of writing the new
+  cases, and all four are recorded in `testing.md` section 16 because the next journey will meet
+  them: nanny upper-cases the name before the prompts, so a case that waits for the lower-case form
+  waits for ever; the weapon menu is filtered by class, so a human mage is offered a dagger and
+  nothing else; a fresh `Character` sits at `POS_DEAD` and a document taken from one logs in dead,
+  where `quit` answers "You're not DEAD yet."; and a prompt is a preference, so a seeded row without
+  `CommFlags.Prompt` never draws the line a journey waits on. One flake was found and fixed: the two
+  relog journeys waited for `quit`'s farewell line, and under the full suite's load the client
+  sometimes saw the socket go without one and started its reconnect, so they now wait for
+  `WaitForSessionEndAsync`, which accepts either. Verify: E2E 43 (up 6: the two creation journeys,
+  the two play-and-save journeys, and the two REPL journeys) four consecutive runs of
+  `tools/test-e2e.sh` green, unit 3869 (up 3: the new page's link, dash, and status rows),
+  integration 282, and `dotnet format --verify-no-changes` passes.
 
 - [ ] **12.41** Performance and load suite. Files: the benchmarks and budgets from 12.24,
   `tests/k6/performance.js`, `tests/k6/load.js`, `tests/k6/stress.js`, and the shared protocol,

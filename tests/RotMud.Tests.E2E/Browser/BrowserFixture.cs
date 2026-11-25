@@ -154,9 +154,17 @@ public sealed class BrowserServer : IAsyncDisposable
     /// <summary>Address the server listens on, with a trailing slash.</summary>
     public string BaseAddress { get; }
 
+    /// <summary>The running host's services, for a journey that has to seed a row.</summary>
+    public IServiceProvider Services => _app.Services;
+
     /// <summary>Boots the server and waits until Kestrel has bound a port.</summary>
+    /// <param name="allowAnyLogin">
+    /// Whether a name nobody has taken is accepted as a transient character. A journey that has to
+    /// watch the creation states, or read a row back after a relog, passes false and gets the stored
+    /// authenticator instead.
+    /// </param>
     /// <returns>The running server.</returns>
-    public static async Task<BrowserServer> StartAsync()
+    public static async Task<BrowserServer> StartAsync(bool allowAnyLogin = true)
     {
         string databasePath = Path.Combine(Path.GetTempPath(), $"rotmud-browser-{Guid.NewGuid():N}.db");
         string contentRoot = Path.Combine(RepositoryRoot(), "src", "RotMud.Server");
@@ -170,7 +178,7 @@ public sealed class BrowserServer : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["RotMud:AreasEnabled"] = "true",
-            ["RotMud:AllowAnyLogin"] = "true",
+            ["RotMud:AllowAnyLogin"] = allowAnyLogin ? "true" : "false",
             ["RotMud:DatabasePath"] = databasePath,
             ["Logging:File:Enabled"] = "false",
             ["Logging:LogLevel:Default"] = "Warning",
@@ -229,8 +237,27 @@ public sealed class BrowserServer : IAsyncDisposable
 }
 
 /// <summary>One browser and one server for every journey in the class.</summary>
-public sealed class BrowserFixture : IAsyncLifetime
+/// <remarks>
+/// The host accepts any login, so a journey names a character and plays without touching the store.
+/// A journey that needs a stored row uses <see cref="StoredLoginBrowserFixture"/> instead.
+/// </remarks>
+public sealed class BrowserFixture : BrowserFixtureBase
 {
+}
+
+/// <summary>The same browser over a host with the stored authenticator, so creation and relog work.</summary>
+public sealed class StoredLoginBrowserFixture : BrowserFixtureBase
+{
+    /// <inheritdoc/>
+    protected override bool AllowAnyLogin => false;
+}
+
+/// <summary>One browser and one host, over an ephemeral loopback port.</summary>
+public abstract class BrowserFixtureBase : IAsyncLifetime
+{
+    /// <summary>Whether a name nobody has taken is accepted without the creation states.</summary>
+    protected virtual bool AllowAnyLogin => true;
+
     /// <summary>The host the browser dials.</summary>
     public BrowserServer Server { get; private set; } = null!;
 
@@ -243,7 +270,7 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// <inheritdoc/>
     public async Task InitializeAsync()
     {
-        Server = await BrowserServer.StartAsync().ConfigureAwait(false);
+        Server = await BrowserServer.StartAsync(AllowAnyLogin).ConfigureAwait(false);
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync().ConfigureAwait(false);
 
         Browser = await Playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions

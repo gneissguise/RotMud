@@ -336,7 +336,7 @@ than escaping unread.
 | --- | --- | --- | --- |
 | Unit | `tests/RotMud.Tests.Unit` | Pure functions, composition, routing stages, world collaborators, fake-timer scheduling | xUnit, FsCheck |
 | Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, static site, OLC, health | xUnit, SQLite |
-| QA | `tests/RotMud.Tests.E2E` plus a checklist | The browser at `wwwroot` behaves for a person | Playwright |
+| QA | `tests/RotMud.Tests.E2E` plus [the QA checklist](qa-checklist.md) | The browser at `wwwroot` behaves for a person, and what automation cannot judge is written down | Playwright |
 | Performance | `tests/RotMud.Tests.Performance` for allocation budgets, `tests/k6` for black-box runs | Mean time and allocations in process, plus latency, throughput, error rate, and memory under load | BenchmarkDotNet, k6 |
 | End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |
 | Regression | `tests/RotMud.Tests.Unit` golden cases | Stored bytes and game data do not drift | Golden files |
@@ -731,9 +731,11 @@ bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 ## 16. Browser journeys
 
 The client in `src/RotMud.Server/wwwroot` is the only code the other classifications do not
-execute, so it has its own end-to-end class. `tests/RotMud.Tests.E2E/Browser/TerminalJourneyTests.cs`
-loads the served page in Chromium through Playwright and asserts on xterm's buffer, which is the
-same text and colour a player sees rather than a screenshot of it.
+execute, so it has its own end-to-end classes, all under `tests/RotMud.Tests.E2E/Journeys`. They load
+the served page in Chromium through Playwright and assert on xterm's buffer, which is the same text
+and colour a player sees rather than a screenshot of it. `BrowserJourney` is the shared fixture: it
+opens the page, waits for a state or a line, logs in, submits a command, and reads the buffer, so a
+journey is only its own steps.
 
 Playwright ships the driver in the NuGet package and the browser separately:
 
@@ -751,11 +753,20 @@ script builds that project, then runs the bundled driver with the Node binary be
 marks the journeys skipped with the command that fixes it. A checkout without the browser keeps
 `dotnet test` green and says what to run; it does not pass an untested client.
 
-`BrowserFixture` boots the real application through `ServerComposition` on Kestrel at
-`http://127.0.0.1:0`, serving `wwwroot` and `/ws` with the shipped areas and the transient
-development login, and launches one headless Chromium for the class. The `Browser` collection is
-serialized, because a browser and a listening socket competing for the same cores make a
-latency-shaped failure point at whichever case drew the short straw.
+`BrowserFixtureBase` boots the real application through `ServerComposition` on Kestrel at
+`http://127.0.0.1:0`, serving `wwwroot` and `/ws` with the shipped areas, and launches one headless
+Chromium for the class. Two hosts come out of it: `BrowserFixture` keeps the transient development
+login, so a journey names a character and plays without touching the store, and
+`StoredLoginBrowserFixture` keeps the stored authenticator, which is what a journey that walks the
+creation states or reads a row back after a relog needs. The `Browser` collection is serialized,
+because a browser and a listening socket competing for the same cores make a latency-shaped failure
+point at whichever case drew the short straw.
+
+The REPL has a journey of its own, `Journeys/ReplJourneyTests`, over the kit's
+`ReplSessionHarness`: one operator session that signs in, evaluates, carries a variable, reads the
+world, survives a fault, and leaves. `ReplServerTests` covers one behaviour per connection, which is
+what a behavioural test should do; the journey exists because the state carried between two
+submissions is the part that breaks.
 
 | Journey | What it pins |
 | --- | --- |
@@ -766,11 +777,24 @@ latency-shaped failure point at whichever case drew the short straw.
 | `ResizeRefitsTheTerminal` | A narrower window shrinks the grid and the terminal stays inside the viewport |
 | `ReconnectRestoresTheLoginPrompt` | `disconnect` and `reconnect` swap the controls, and the new session's prompt arrives at the cursor |
 | `MobileViewportKeepsTheTerminalUsable` | A 390x844 touch viewport does not scroll sideways, keeps a usable grid, and can log in |
+| `CharacterCreationTests` | Every creation state answers a prompt in the client, the sheet reads back the class and sex chosen, and the character returns after `quit` |
+| `PlayAndSaveTests` | A title set in the client, saved and relogged, is read back by the next session, and a refused command leaves the session playing |
+| `ReplJourneyTests` | One operator session signs in on an ephemeral port, keeps a variable, reads the world, survives a fault, and leaves; a refusal costs the attempt, not the listener |
 
 The pager journey is also the regression test for a client defect it found: `submit()` used to drop
 a completed blank line, so Enter did nothing at the pager and the only way forward was to type a
 space. The client now sends the blank line when the socket is open, and never queues one for a
 socket that is still opening, because an empty name closes the new session.
+
+Two things a journey has learned the hard way, both recorded because the next one will meet them:
+
+- A prompt is a player preference, and a fresh `Character` sits at `POS_DEAD`. A seeded row without
+  `CommFlags.Prompt` never draws the line a journey waits on, and one built from a default
+  `Character` logs in dead, where `quit` answers "You're not DEAD yet.".
+- `quit` normally arrives as the farewell line and a normal close, and on a loaded machine the
+  client can instead see the socket go without one and start its reconnect. A journey that only
+  needs the session to have ended waits for either (`WaitForSessionEndAsync`), and one that means to
+  pin the polite path belongs in `CloseHandshakeTests` instead.
 
 The browser cache, the driver, and `playwright.ps1` are build output and stay out of git.
 

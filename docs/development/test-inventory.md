@@ -789,6 +789,22 @@ references, every test project listed in `RotMud.slnx`, every test project
 non-packable with the xUnit runner, every project under `tests/` named in the
 classification manifest, and every file under `tests/` classified in it.
 
+## Journeys
+
+Four classes drive a client rather than a class under test, and they live under
+`tests/RotMud.Tests.E2E/Journeys` over the shared `BrowserJourney` fixture, which
+opens the page, logs in, submits a line, and reads xterm's buffer. `TerminalJourneyTests`
+is the seven browser journeys from 12.26. `CharacterCreationTests` walks every
+creation state by typing, checks that the password never reaches the buffer, and
+relogs to prove the character persisted; it also pins that a short password is
+asked for again. `PlayAndSaveTests` seeds a stored character, sets a title in the
+client, saves, quits and relogs to read it back, and checks that a refused command
+leaves the session playing. `ReplJourneyTests` is one operator session over the
+kit's `ReplSessionHarness` on an ephemeral port: sign in, evaluate, keep a
+variable, read the world, survive a fault, leave, and prove a refusal costs the
+attempt rather than the listener. What none of them judges is
+[the QA checklist](qa-checklist.md).
+
 ## Related
 
 - [Testing](testing.md): how to run the suite, the layer table, the determinism

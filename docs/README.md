@@ -35,7 +35,7 @@ phase is implemented.
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
-| Verify a change | [Testing and benchmarking](development/testing.md), [test inventory](development/test-inventory.md), [documents](development/documentation.md) |
+| Verify a change | [Testing and benchmarking](development/testing.md), [test inventory](development/test-inventory.md), [QA checklist](development/qa-checklist.md), [documents](development/documentation.md) |
 | Write documentation | [Documentation style](development/documentation.md) |
 
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a
@@ -244,6 +244,8 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   determinism, corpus tests, and the BenchmarkDotNet harness.
 - [Test inventory](development/test-inventory.md): what each test class pins,
   layer by layer.
+- [QA checklist](development/qa-checklist.md): the manual checks a person runs before
+  a release, and what automation already answers.
 - [Documentation style](development/documentation.md): status lines, voice,
   example rules, and the checks to run before committing a doc change.
 
