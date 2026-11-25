@@ -1,0 +1,84 @@
+# A REPL session for tools/repl-journey.sh: one directive per line, in order, over a real pty.
+#
+#   session: <name>   open a fresh connection; its transcript is artifacts/repl/<name>.log
+#   send: <text>      write one line
+#   wait: <regex>     an extended regular expression that has to appear before the deadline
+#   close:            close the session's input and require the client to exit 0
+#
+# The driver resumes reading after the text that matched, so two patterns in one line are two waits,
+# which matters from the first second: Name: and Password: arrive on one line because neither ends
+# with a terminator. A pattern ends in [[:space:]]* where the pty has turned the server's line break
+# into a carriage return.
+#
+# @password@ is the password the run booted the development admin account with, so the file names it
+# rather than holding it. @rooms@ is the room total from docs/items/areas.csv, so the live world's
+# answer is checked against the table the repository keeps in step with the corpus rather than
+# against a number written down twice.
+
+# The signed-in session: the two prompts, the banner, the prompt, an answer, the ambient world, a
+# submission that spans lines, a compile error the session survives, the session commands, and the
+# farewell.
+session: admin
+wait: Name:
+send: admin
+wait: Password:
+send: @password@
+wait: RotMud C# session over the live world
+wait: ^> 
+send: 2 + 2
+wait: ^4[[:space:]]*$
+wait: ^> 
+send: Self.Name
+wait: "admin"
+wait: ^> 
+send: World.Rooms.Count
+wait: ^@rooms@[[:space:]]*$
+wait: ^> 
+send: var places = new List<string> {
+wait: ^\.\.\. 
+send: "one", "two" };
+wait: ^> 
+send: places.Count
+wait: ^2[[:space:]]*$
+wait: ^> 
+send: nope()
+wait: error CS0103
+wait: ^> 
+send: :help
+wait: Session commands:
+wait: ^> 
+send: :quit
+wait: Session closed.
+close:
+
+# The gate: three refusals in one connection, and the third one ends the session. The order matters,
+# because the limit counts attempts rather than names.
+session: refused
+wait: Name:
+send: admin
+wait: Password:
+send: wrong-password
+wait: Login refused.
+wait: Name:
+send: admin
+wait: Password:
+send: wrong-password-again
+wait: Login refused.
+wait: Name:
+send: admin
+wait: Password:
+send: wrong-password-once-more
+wait: Login refused.
+wait: Too many attempts. Session closed.
+close:
+
+# What the refusal must not have done: stopped the listener. A fresh connection signs in normally.
+session: after-refusal
+wait: Name:
+send: admin
+wait: Password:
+send: @password@
+wait: RotMud C# session over the live world
+send: :quit
+wait: Session closed.
+close:

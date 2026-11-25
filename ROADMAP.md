@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.46. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.47. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The terminal REPL journey, the documentation pass, and the closing verification are the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The documentation pass and the closing verification are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1660,7 +1660,8 @@ of committed goldens and a map from every Phase 11 entry to the case that guards
 the smoke suite by timing the run and adding the release variant that migrates a copy before it
 boots. 12.44 closed the security suite, filed by boundary with four subjects that were a paragraph
 in a script before, and 12.45 added the terminal WebSocket journey, whose transcript is the
-only probe record meant to be read. Wave E continues with 12.46, the terminal REPL journey.
+only probe record meant to be read, and 12.46 added the same for the C# session over a pty. Wave E
+continues with 12.47, the documentation pass.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2741,7 +2742,7 @@ cleanly (exit 137)`; a stray line and an unclosed bracket in the step file are b
 `--check` with the line number. Unit 3885, integration 282, and `dotnet format --verify-no-changes`
 clean; no C# changed.
 
-- [ ] **12.46** Add a terminal REPL journey. `ReplServerTests`, `ReplLoginTests`, and the
+- [x] **12.46** Add a terminal REPL journey. `ReplServerTests`, `ReplLoginTests`, and the
   `ReplJourneyTests` planned in 12.40 all drive the listener in process. An operator does not: they
   open a terminal, type a name and a password, and paste C# into a prompt that spans lines. Files:
   `tools/repl-journey.sh`, `tests/repl/journey.steps`. Namespace: n/a. Verify:
@@ -2763,6 +2764,30 @@ clean; no C# changed.
   password, asserts `Login refused.`, and asserts that the third failure closes the session while
   the listener keeps serving. The REPL stays off by default, so the journey also boots once without
   the option and asserts the log holds no `REPL listening` line.
+
+`tools/repl-journey.sh` and `tests/repl/journey.steps` are that journey, and it runs in about twelve
+seconds including the Release build and two boots of the host. Five things were found by writing it.
+First, the session is on by default in this checkout only because the developer's `.env` sets
+`RotMud__Repl__Enabled=true`; the shipped settings and the options default are off, so the
+default-checking boot points `--contentRoot` at a directory with no `.env` beside it, which is the
+honest way to check a default in a tree where one may exist. Second, `script` writes its typescript
+block-buffered, so the first run watched an empty file for twenty seconds and timed out on `Name:`;
+the `-f` flag is what makes a transcript readable while it is being written. Third, the pty echoes
+input and turns the server's line breaks into carriage returns, so a whole-line pattern ends in
+`[[:space:]]*`. Fourth, `if (true)` is a *complete* submission to the completeness scan, since its
+parentheses balance, and comes back as two compile errors; the continuation needs an unbalanced
+bracket, which is why the steps open a brace on its own line, the same rule the guide's section 2.2.1
+states. Fifth, `World.Rooms.Count` answered 4072, exactly the sum of `docs/items/areas.csv`, so the
+step checks the live world against the table the repository keeps in step with the corpus rather than
+against a number written down twice. Verify, each observed by breaking it: an erroring submission
+(`2 +`) fails its wait with the pattern named; a `:quit` where the compile error should be fails with
+`the client exited before line 45`, which is what a session that closed instead of returning a prompt
+looks like; the right password in the refusal session never produces `Login refused.`; a stray
+directive, an unclosed bracket, and a nameless `session:` are all refused by `--check` with their
+line numbers; and the port probe connects when a listener is up and refuses when it is down. The run
+also asserts the default boot logged no listening line, the third failed login reaches `Too many
+attempts. Session closed.`, the fourth connection signs in normally, and the port is gone after
+SIGTERM. Unit 3885, integration 282, and `dotnet format --verify-no-changes` clean; no C# changed.
 
 - [ ] **12.47** Update the testing documentation and notices. Files:
   `docs/development/testing.md` (the five projects, eight classifications, tools, and commands,

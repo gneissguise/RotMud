@@ -473,6 +473,14 @@ Rules:
   the listener, which is the queued broadcast working; the id comparison itself
   proved nothing, because the live loop is pool-hosted and migrates between
   pulses, which is why the affinity claims live in the unit tests.
+- `tools/repl-journey.sh` (12.46): the same session as a person has it, over a pty and a separate
+  process, with the transcript kept. It signs in as `admin`, evaluates `2 + 2`, `Self.Name`, and
+  `World.Rooms.Count` (checked against the room total in `docs/items/areas.csv`), completes a
+  submission that opened a brace on its own line, survives a compile error, reads `:help`, and
+  leaves with `:quit`; then it fails a login three times to reach `Too many attempts. Session
+  closed.`, and connects once more to prove the listener kept serving. It also boots the host once
+  without the option and asserts no listening line, because the session is off by default. The
+  steps are `tests/repl/journey.steps` and `docs/development/testing.md` describes the format.
 - Guide sweep (2026-11-02): every `csharp` block in this file, fifty-three of
   them, was pasted into a session on a server holding the full corpus, one line at
   a time, and checked for a compile error, a thrown exception, or a missing

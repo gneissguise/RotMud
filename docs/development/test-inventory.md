@@ -836,6 +836,11 @@ and drives the server with `websocat` in another process, asserting the binary h
 state walk, the password masking, a prompt after every command, the pager advancing and cancelling,
 and the line-too-long refusal, then closing with 1000 and keeping the transcript under
 `artifacts/ws`. It is the only probe whose record is meant to be read rather than pass or fail.
+`tools/repl-journey.sh` does the same for the C# session over a pty: `tests/repl/journey.steps` signs
+in as `admin`, evaluates against the live world, spans a submission over two lines, survives a
+compile error, and leaves with `:quit`, then fails three logins to reach the attempt limit and
+reconnects to prove the listener still serves. It boots the host once without the option to assert
+the session is off by default.
 
 Four classes drive a client rather than a class under test, and they live under
 `tests/RotMud.Tests.E2E/Journeys` over the shared `BrowserJourney` fixture, which
