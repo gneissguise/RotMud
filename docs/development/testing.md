@@ -28,6 +28,7 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Traits | `Suite` and `Speed` on every test class, enforced by `TestLayoutTests` |
 | Collections | `Collections.cs` in Unit, Integration, E2E, and Security |
 | Hang deadline | `VSTestBlameHangTimeout` 2 minutes from `Directory.Build.props` |
+| Dead support | `.editorconfig` promotes `IDE0051` and `IDE0052` to errors under `tests/`, with `EnforceCodeStyleInBuild` on for the test projects and the kit |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
 
@@ -318,7 +319,12 @@ named project or sits in a project the manifest does not name, so a move is a
 deliberate edit to `tests/classification.json` rather than a `git mv` that
 nobody notices. The manifest covers every C# file under `tests/`, the kit and the
 fuzz harness included, and every project directory there, so a new support file
-or a new project fails until it is named on purpose. Each inventory the layout
+or a new project fails until it is named on purpose. A helper that nothing calls
+is the other kind of stale inventory, and the compiler does not report one, so
+`tests/` builds with the code-style analyzers on and `.editorconfig` promotes
+`IDE0051` (a private member nothing calls) and `IDE0052` (a private field nothing
+reads) to errors. Both are dead support by definition rather than a matter of
+taste, which is why they are the only two promoted. Each inventory the layout
 tests keep is checked from both ends: a namespace prefix and an
 `InternalsVisibleTo` allowance have to resolve to a project that exists, and the
 write audit names its scanned roots so a project placed outside them fails rather

@@ -330,17 +330,6 @@ public class ConsumeCommandTests
             Value = [capacity, amount, liquid, poisoned ? 1 : 0, 0],
         };
 
-    private static ObjectData Fountain(int vnum, int liquid) =>
-        new()
-        {
-            Vnum = vnum,
-            Name = "fountain",
-            ShortDescription = "a fountain",
-            Description = "",
-            ItemType = ItemTypes.Fountain,
-            Value = [0, 0, liquid, 0, 0],
-        };
-
     private static ObjectData Pill(int vnum, string name, int skill) =>
         new()
         {

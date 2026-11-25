@@ -61,7 +61,6 @@
     "RotMud.Tests.Integration/MigrationVerbsTests.cs": "Integration",
     "RotMud.Tests.Integration/NoteRepositoryTests.cs": "Integration",
     "RotMud.Tests.Integration/ReplLoginTests.cs": "Integration",
-    "RotMud.Tests.Integration/RetiredSchemaScript.cs": "Integration",
     "RotMud.Tests.Integration/SessionConnectionLoopTests.cs": "Integration",
     "RotMud.Tests.Integration/SessionHeartbeatHandlerTests.cs": "Integration",
     "RotMud.Tests.Integration/SqliteDatabaseTests.cs": "Integration",

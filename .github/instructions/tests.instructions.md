@@ -20,4 +20,5 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Mutation testing is scheduled rather than part of any loop: `tools/mutation.sh` gates the Core and Commands baseline slice, and `--full` reports without gating.
 - Fuzz seeds live in `tests/RotMud.Tests.Security/Fuzz/Corpus`. Copy a crash from `artifacts/fuzz/crashes` there in the same change, so `FuzzCorpusTests` keeps replaying it.
 - Test names describe behavior, not implementation.
+- A private helper nothing calls, or a private field nothing reads, is a build error in the test tree (`IDE0051` and `IDE0052` are errors under `tests/`). Delete the member rather than suppressing the diagnostic, and keep a fixture constant next to the case that needs it.
 - Browser journeys use `[BrowserFact]`, which xUnit evaluates at discovery: it skips when Playwright's Chromium is missing, and `tools/playwright-install.sh` installs it.

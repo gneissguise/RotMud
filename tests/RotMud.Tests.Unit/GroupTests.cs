@@ -16,8 +16,6 @@ namespace RotMud.Tests.Unit;
 [Trait("Speed", "Fast")]
 public sealed class GroupTests
 {
-    private const string RoomName = "The Test Room";
-
     [Fact]
     public void Follow_SetsTheMasterAndClearsTheLeader()
     {

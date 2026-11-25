@@ -1,0 +1,14 @@
+root = true
+
+# Style diagnostics are off by default so a production build stays about the code rather than about
+# formatting preferences. The two that are promoted below are not preferences: they report a private
+# member nothing calls and a private field nothing reads, which is dead test support.
+[*.cs]
+dotnet_diagnostic.IDE0051.severity = none
+dotnet_diagnostic.IDE0052.severity = none
+
+# The test tree, the kit included, treats both as errors. The compiler reports neither on its own, so
+# without a severity here a helper left behind by a moved case stays until somebody notices it.
+[tests/**/*.cs]
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error

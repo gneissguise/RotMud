@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.37. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.38. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4343 tests. Unit 3852, Integration 280, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1650,8 +1650,9 @@ real endpoint and a fourth is the smoke pass, seven Playwright journeys drive th
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
 diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
 sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
-12.34 replaced the assertions that pinned the replaced seams, and 12.36 refreshed the four inventory
-tests; Wave D continues with 12.37, which removes the dead test support.
+12.34 replaced the assertions that pinned the replaced seams, 12.36 refreshed the four inventory
+tests, and 12.37 removed the dead test support and made the compiler refuse more of it. Wave E
+continues with 12.38, the unit suite additions.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2394,11 +2395,33 @@ the answer to "what do we modify in `src/` for this to be testable".
   and `EveryTestProjectIsANonPackableXunitProject`. Unit 3852, integration 280, and
   `dotnet format --verify-no-changes` clean.
 
-- [ ] **12.37** Remove dead test support. Verify whether `RetiredSchemaScript` is still needed after
+- [x] **12.37** Remove dead test support. Verify whether `RetiredSchemaScript` is still needed after
   the migration fixture, fold it into the fixture if so, and remove helpers reachable only from a
   moved class. Files: `tests/RotMud.Tests.Security/Migrations/RetiredSchemaScript.cs` and any
   orphan. Namespace: each suite. Verify: the compiler finds no unused test helper and the migration
-  suite is unchanged. Depends: 12.17.
+  suite is unchanged. Depends: 12.17. Done, with 3 corrections. First, the row's file path was a
+  milestone behind: the class had already moved to `tests/RotMud.Tests.Integration` with its suite,
+  so the work is a deletion there. Second, `RetiredSchemaScript` is still needed, so it is folded
+  rather than removed: `CreateLegacyDatabase` is its only caller and it needs the DDL verbatim,
+  indentation included, because a file built from the retired constant has a `sqlite_master` that
+  differs from the shipped script's byte for byte and that is the quirk the adoption cases compare
+  structure rather than text to survive. It is now `MigrationRunnerTests.RetiredSchema`, beside the
+  one case that uses it, and the file is gone along with its manifest entry. Third, and the part
+  worth keeping: "the compiler finds no unused test helper" needed a compiler that looks. Neither
+  `CS0169` nor any other compiler warning reports a private method nothing calls, so a scan of the
+  tree was the only available proof, and a scan is not a gate. `tests/` and the kit now build with
+  `EnforceCodeStyleInBuild`, and a new `.editorconfig` promotes exactly two style diagnostics to
+  errors there, `IDE0051` (private member nothing calls) and `IDE0052` (private field nothing
+  reads), leaving every other style rule at its default so a production build is not asked about
+  formatting taste. Turning it on found two orphans on the first build, both left by earlier moves:
+  `ConsumeCommandTests.Fountain`, since the fountain cases build their object inline and the helper
+  had no caller, and `GroupTests.RoomName`, a constant from before the suite used
+  `CommandFixtures.CreateRoomData`. Both are deleted. A sweep for what the analyzer cannot see, an
+  unused `internal` or `public` kit member and a test file with no case, found nothing: the four
+  one-mention kit members are `override`s of a base type, which is not dead support. Verify: the
+  build is clean with the gate on, a probe file with one unused private helper in the kit fails it,
+  the migration suite is 25 cases and unchanged, unit 3852 and integration 280 are unchanged because
+  only dead names went, and `dotnet format --verify-no-changes` passes.
 
 ### Wave E: new tests by classification
 
