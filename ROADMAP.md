@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.41. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.42. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 237 test classes and 4368 tests. Unit 3869, Integration 282, E2E 43, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1654,8 +1654,8 @@ sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class tha
 tests, 12.37 removed the dead test support and made the compiler refuse more of it, and 12.38 closed
 the unit suite with one class per world collaborator, 12.39 filed the integration suite by subject
 and added the OLC round trip, and 12.40 closed the end-to-end and QA suite with the creation, play,
-and operator journeys plus the manual checklist. Wave E continues with 12.41, the performance and
-load suite.
+and operator journeys plus the manual checklist. 12.41 closed the performance and load suite by
+gating the run rather than only its numbers. Wave E continues with 12.42, the regression goldens.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2540,14 +2540,42 @@ the answer to "what do we modify in `src/` for this to be testable".
   `tools/test-e2e.sh` green, unit 3869 (up 3: the new page's link, dash, and status rows),
   integration 282, and `dotnet format --verify-no-changes` passes.
 
-- [ ] **12.41** Performance and load suite. Files: the benchmarks and budgets from 12.24,
+- [x] **12.41** Performance and load suite. Files: the benchmarks and budgets from 12.24,
   `tests/k6/performance.js`, `tests/k6/load.js`, `tests/k6/stress.js`, and the shared protocol,
   metrics, and thresholds from 12.25. Namespace: `RotMud.Tests.Performance` for the C# budgets;
   n/a for the k6 scripts. Verify: every measured hot path has a baseline and an allocation budget;
   every k6 scenario declares p95, p99, and error-rate thresholds, the load scenario enforces
   them, and the stress scenario reports the highest rate that held them; the load ceiling covers
   62 areas, 1000 mobiles, and 200 simulated sessions without a latency knee or a memory climb in
-  the server metrics. Depends: 12.17, 12.24, 12.25.
+  the server metrics. Depends: 12.17, 12.24, 12.25. Done, with 3 corrections. First, most of the
+  row already existed, and the verification found where the gaps actually were: four allocation
+  budgets (dispatch, lexing, prompt, ANSI) each paired with a benchmark, seventeen committed
+  baselines across nine benchmark classes, four k6 scenarios with ceilings in one file, a stress
+  staircase that reports the highest rate that held, and a two-run heap-climb gate. What none of it
+  did was check the run rather than its numbers. Second, the three new gates are programs rather
+  than shell: `tools/k6_gates.py` holds `thresholds`, `world`, and `load`. `thresholds` reads
+  `k6 inspect` output, so `tools/k6.sh --check` now fails when a scenario declares no checks or
+  connection-error threshold, or, apart from the documented smoke exemption, no p95, no p99, and no
+  command-error threshold, because a scenario nobody gated reports numbers nothing fails on.
+  `world` reads `/healthz` before the scenario and refuses to measure a server that booted fewer
+  than 62 areas or fewer than 1,000 live characters, printing `k6: world 62 areas, 2803 live
+  characters` so a report says what it measured; the floors live in `tests/k6/lib/metrics.js` beside
+  the ceilings. `load` reads the summary afterwards and requires 200 sessions and 250 commands a
+  second on the plateau, which is the only way to see a knee: latency inside its ceiling while
+  throughput sags passes every latency threshold. Third, the baseline gate had one direction, so
+  `tools/bench_compare.py` now also fails on a benchmark the baseline has never seen, reported as
+  `has no baseline`: a hot path measured by a number nothing fails on is the same as one nobody
+  measures, and the direction that was missing is exactly the one a new hot path arrives through.
+  The 62 areas the row names are the 62 files `area.lst` lists, helper files included, which is what
+  the boot registers and what `/healthz` reports; the 1,000 mobiles are the live character count,
+  measured at 2,803 here. Verify, each observed rather than assumed: `--check` prints the four
+  scenarios' threshold counts; `performance` passed with `world 62 areas, 2803 live characters` and
+  p95 254.8 ms; `load` passed at 6,743 sessions and 403.0 commands a second with the new gate, and
+  the same summary shape at 90.2/s fails it; a staircase of 2/s and 10/s reports the highest rate
+  that held; the world gate refuses a floor raised above the boot count; `tools/test-perf.sh` passed
+  with no `SLOWER`, `ALLOCATED`, or `has no baseline` line; and `tools/smoke.sh` still passes
+  through the same wrapper. Unit 3869, integration 282, and `dotnet format --verify-no-changes`
+  clean.
 
 - [ ] **12.42** Regression suite. Files: `tests/golden/characters/*.json`,
   `tests/golden/areas/*.are`, `tests/golden/prompts/*.txt`, `tests/golden/ansi/*.txt`,
@@ -2680,3 +2708,22 @@ Moved to [`CHANGELOG.md`](CHANGELOG.md#development-log) on 2026-10-31, so the pr
 log instead of two. That file holds the dated entries, the architectural decisions, and the
 versioned release notes; this one holds the plan. New history entries go there, never here.
 
+## Ideas for Future Improvement
+
+- Improved login system
+- Improved logging
+- Ctrl-R/Ctrl-S search
+- Command history
+- Macros
+- Extend command aliases
+- Movement shorthand
+- Bots (PvP)
+- Mask terminal socket password
+- New 3rd tier classes
+- Script to import/replace areas from base game for customization
+- New spells and skills
+- New areas
+- Improve/balance classes and races
+- API/web option to see who is online
+- Mapping system
+- Improve README.md

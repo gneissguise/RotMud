@@ -9,6 +9,23 @@ import { Counter, Rate, Trend } from 'k6/metrics';
 
 export const CommandNames = ['look', 'say', 'score', 'who'];
 
+// The world every scenario is required to be measuring. A run against a server that booted half the
+// corpus would report beautiful latency for a world nobody plays, so tools/k6.sh reads /healthz
+// before it starts and refuses to go on when these floors are not met.
+export const world = {
+  // area.lst lists 62 files and a boot registers every one of them, helper files included.
+  minAreas: 62,
+
+  // Bodies instanced by #RESETS, a playable world rather than an empty one. The health payload
+  // reports them as `characters`, which also counts the players a run adds.
+  minCharacters: 1000,
+
+  // The load scenario's plateau, and the command rate the plateau must still reach: a run that
+  // plateaus in latency rather than in throughput is a knee, and the floor is what catches it.
+  loadSessions: 200,
+  loadCommandRate: 250,
+};
+
 export const ceilings = {
   // One connection, four commands a pass: the server is idle apart from the pulse it waits for.
   performance: { p95: 400, p99: 600 },

@@ -242,8 +242,10 @@ python3 tools/bench_compare.py benchmarks/baselines/benchmarks.json     artifact
 the job and tolerance beside them. The comparer fails when a mean is more than 30 % slower than
 baseline, when a path that allocated a known amount allocates more than 20 % beyond it, when a
 baseline allocated zero and the fresh run allocates anything, or when a benchmark in the baseline
-is missing from the run. A renamed or removed benchmark therefore needs a deliberate baseline
-refresh, which is the reviewable edit:
+is missing from the run. The other direction fails too: a benchmark the baseline has never seen is
+reported as `has no baseline`, because a hot path measured by a number nothing fails on is the same
+as a hot path nobody measures. A renamed, added, or removed benchmark therefore needs a deliberate
+baseline refresh, which is the reviewable edit:
 
 ```bash
 python3 tools/bench_compare.py --save benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
@@ -452,7 +454,7 @@ method-level time; `BenchmarkDotNet` and `AllocationBudgetTests` keep that job (
 | Scenario | File | Shape | Ceiling |
 | --- | --- | --- | --- |
 | Performance | `tests/k6/performance.js` | Two sessions at a time for 30 s, one pass of every command | p95 400 ms, p99 600 ms per command |
-| Load | `tests/k6/load.js` | Ramped to 200 concurrent sessions over 2 m 45 s, ten commands a session | p95 500 ms, p99 900 ms, command and connection errors under 1 % |
+| Load | `tests/k6/load.js` | Ramped to 200 concurrent sessions over 2 m 45 s, ten commands a session | p95 500 ms, p99 900 ms, command and connection errors under 1 %, at least 200 sessions and 250 commands a second on the plateau |
 | Stress | `tests/k6/stress.js` | Arrival-rate staircase from 2 to 320 sessions a second, one step at a time | Every ceiling above, per step; the highest rate that held is reported |
 | Smoke | `tests/k6/smoke.js` | One session, one pass, through `tools/smoke.sh` | Every check passes and the run finishes under 60 seconds |
 
@@ -491,6 +493,19 @@ every script, which accepts a script without a running server. It then boots the
 ephemeral port with a temporary database, waits for `/healthz`, runs the scenario with its summary
 exported, samples the process for a memory climb, stops the server with SIGTERM, and fails on a
 non-clean exit. The server log and the summaries land in `artifacts/k6`.
+
+Three of the checks are about the run rather than about its numbers, and they live in
+`tools/k6_gates.py` so each one is a small program rather than a paragraph of shell:
+
+| Gate | When it runs | Fails when |
+| --- | --- | --- |
+| `thresholds` | `--check`, and before any scenario | a script declares no checks threshold, no connection-error threshold, or, apart from the smoke pass, no p95 and p99 ceiling and no command-error threshold. A scenario nobody gated reports numbers nothing fails on |
+| `world` | after `/healthz`, before the scenario | the server booted fewer than 62 areas or fewer than 1,000 live characters, which are the floors in `tests/k6/lib/metrics.js`. A run against half a corpus reports beautiful latency for a world nobody plays, and it prints `k6: world 62 areas, 2803 live characters` so a report says what it measured |
+| `load` | after the load scenario | fewer than 200 sessions ran, or the plateau produced under 250 commands a second. A knee is latency inside its ceiling while throughput sags, which no latency threshold can see |
+
+The thresholds gate exists because the ceilings are exported data: `k6 inspect` prints a script's
+`options` without running it, so the check reads the same JSON the runner would. The smoke pass is
+the one exemption from the latency ceilings, because a cold start can be slow without being wrong.
 
 The host runs as Development with `RotMud:AllowAnyLogin`, the same transient login the probe hosts
 use, so a session costs no Argon2id hash and no database write. That is what lets one run churn

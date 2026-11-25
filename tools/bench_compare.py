@@ -7,7 +7,8 @@ Usage:
 
 The baseline stores, for each benchmark, `mean_ns` and `allocated` from a BenchmarkDotNet short
 job. A fresh run fails when a mean is more than the tolerance slower, when an allocation-budget
-path starts allocating, or when a baseline benchmark is missing. The tolerance and job live in the
+path starts allocating, when a baseline benchmark is missing from the run, or when the run holds a
+benchmark the baseline has never seen: a hot path without a baseline is measured by nobody. The tolerance and job live in the
 baseline file so a refresh is a deliberate, reviewable edit.
 """
 
@@ -89,6 +90,16 @@ def main() -> int:
             + ("  SLOWER" if slow else "")
             + ("  ALLOCATED" if allocating else "")
         )
+
+    # The other direction: a benchmark the baseline has never seen. Adding a hot path without
+    # recording it leaves a number that no run fails on, which is the same as not measuring it.
+    unrecorded = sorted(name for name in benchmarks if name not in baseline["benchmarks"])
+
+    for name in unrecorded:
+        print(f"{short(name):60} has no baseline; record it with --save")
+
+    if unrecorded:
+        failed = True
 
     return 1 if failed else 0
 

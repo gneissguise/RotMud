@@ -61,11 +61,15 @@ fi
 
 echo "k6: $(k6 version)"
 
+# Every scenario declares the ceilings it is judged by, and this asserts that rather than trusting
+# the file: a scenario nobody gated reports numbers nothing fails on. The smoke run is the one
+# exemption from the latency ceilings, because a cold start can be slow without being wrong.
 for name in "${scripts[@]}"; do
-    K6_NO_USAGE_REPORT=true k6 inspect "$root/tests/k6/$name.js" >/dev/null
+    K6_NO_USAGE_REPORT=true k6 inspect "$root/tests/k6/$name.js" \
+        | python3 "$root/tools/k6_gates.py" thresholds "$name"
 done
 
-echo "k6: inspected ${#scripts[@]} scripts"
+echo "k6: ${#scripts[@]} scripts declare their checks, error rates, and ceilings"
 
 if [[ $scenario == --check ]]; then
     exit 0
@@ -139,6 +143,11 @@ if [[ -z $ready ]]; then
 fi
 
 echo "k6: server $host, log $log"
+
+# A run is worth reporting only if it measured a playable world, so the area count and the live
+# character count are asserted before the scenario starts rather than assumed.
+python3 "$root/tools/k6_gates.py" world "$(curl -fsS --max-time 5 "$host/healthz")" \
+    | sed 's/^/k6: /'
 
 rss_kb() {
     awk '/^VmRSS:/ { print $2 }' "/proc/$server_pid/status" 2>/dev/null || echo 0
@@ -279,6 +288,13 @@ else
     status=$?
     set -e
     exit_code=$status
+
+    # The load scenario has a shape to prove beyond its thresholds: two hundred sessions ran, and
+    # the plateau still produced commands at a rate a queue would not. A knee shows up as latency
+    # inside its ceiling while throughput sags, which no latency threshold can see.
+    if [[ $scenario == load && $status -eq 0 ]]; then
+        python3 "$root/tools/k6_gates.py" load "$out/load.json" | sed 's/^/k6: /' || exit_code=1
+    fi
 fi
 
 sleep "$settle"
