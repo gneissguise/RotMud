@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.34. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3840, Integration 280, E2E 37, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.36. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4333 tests. Unit 3842, Integration 280, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1649,8 +1649,9 @@ have zero-allocation budgets and a committed benchmark baseline, three k6 scenar
 real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
 diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
-sleeps and polls, 12.32 gave every probe one home, and 12.33 split the one class that mixed
-fixtures; Wave D continues with 12.34, which retires the assertions that pin the replaced seams.
+sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
+and 12.34 replaced the assertions that pinned the replaced seams; Wave D continues with 12.36, which
+refreshes the inventory tests.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2322,11 +2323,34 @@ the answer to "what do we modify in `src/` for this to be testable".
   databases. Verify: unit 3840 and integration 280, both unchanged because five cases moved rather
   than changed suite, and `dotnet format --verify-no-changes` clean.
 
-- [ ] **12.34** Retire assertions that pin the replaced seams. The `MOBtrigger` thread-static cases
+- [x] **12.34** Retire assertions that pin the replaced seams. The `MOBtrigger` thread-static cases
   in `MobProgTriggerTests` and `MobStatementTests` and any case that depends on `Random.Shared`
   become world-scoped and generator-explicit cases. Files: the two classes and
   `CommandFixtures.Run`. Namespace: each suite. Verify: the replacement cases fail if the old
-  process-wide behaviour returns. Depends: 12.2, 12.4.
+  process-wide behaviour returns. Depends: 12.2, 12.4. Done, with 3 corrections. First, the dice
+  seam needed a home before the cases could be world-scoped: `CommandContext` fell back to
+  `GameplayRandom.Shared`, so omitting the argument was a process-wide draw no matter which world
+  the line ran in. `MudWorld.Generator` now holds the world's dice, defaulting to the shared
+  generator, and the context falls back to it, which is the same shape as
+  `MudWorld.MobTriggerEnabled` and means two worlds in one process never roll from each other's
+  generator. `ProgContext` keeps the process-wide default it was given in 12.2, because every
+  caller sets it from the context. Files beyond the row's list: `WorldState.cs` and
+  `CommandContext.cs`. Second, both thread-spawning pins are gone. `TheActSwitchIsPerWorld` reads
+  both worlds on one thread, and that pair is enough: a process-wide switch would clear the second
+  world too, and a thread-static one would clear it as well, because one thread is the only
+  address either world sees. `MobStatementTests` loses
+  `AsoundReachesTheNeighbouringRoomAndClearsTheTriggerGuard`, which asserted the flag, and gains a
+  pair: an act line written into the room really does start a listener's program, and the same
+  words arriving through `asound` reach the room without starting it. The first half is the
+  control that makes the second meaningful, and the old case would have passed with the guard
+  removed entirely. Third, the two `give silver` cases in `MobProgTriggerTests` now pass their
+  `Scene.Generator` like the other seventeen, and `ThePercentRollComesFromTheWorldGenerator` seeds
+  each world's generator with a counting script and passes no argument, so the rolls can only come
+  from the world. Verify, each probed by breaking the seam on purpose and restoring it: the
+  percent case fails when the context falls back to `GameplayRandom.Shared` again; the two-world
+  switch case fails when the switch is a `[ThreadStatic]` again; the asound case fails when
+  `Act.Write` stops consulting the guard, which is the check the old flag assertion never made.
+  Unit 3842, integration 280, and `dotnet format --verify-no-changes` clean.
 
 - [x] **12.35** Move setup hashing to the cheap profile. `LoginFlowTests`, `LoginPersistenceTests`,
   `LoginTakeoverTests`, `PersistentAuthenticatorTests`, `MigrationRunnerTests`, and

@@ -128,10 +128,14 @@ already have one and the row says which behaviours are already pinned.
   drive the loop with a fake timer.
 - Never use `Random.Shared` in tests that assert exact outcomes. Inject a
   seeded `Random` or a small deterministic source.
-- A command test gets its generator from `CommandFixtures.Run`, whose fourth
-  argument is the `Random` the `CommandContext` rolls from. Leave it out and the
-  context falls back to `Random.Shared`, which is only safe when the command
-  under test does not roll, or rolls against a zero skill.
+- A command test either passes its generator as `CommandFixtures.Run`'s fourth
+  argument or seeds the world before it runs: leave the argument out and the
+  context rolls from `MudWorld.Generator`, which belongs to that world and
+  defaults to the shared gameplay generator. Seeding (`world.Generator = new
+  ScriptedRandom(0)`) is what lets a case be explicit without threading the
+  argument through every call it makes. The generator is world-scoped for the
+  same reason `MobTriggerEnabled` is, so two worlds in one process never share
+  dice and a process-wide fallback would leave both worlds' dice untouched.
 - The percentage triggers are the case that catches people. `Roll.Percent`
   answers 1 to 100 and `Triggers.Percent` fires only when the roll is below the
   binding's phrase, so a phrase of 100 fires 99 times in 100 in the source too.
@@ -346,9 +350,9 @@ Implemented in the first pass, with the tests that pin them:
 | Seam | Test |
 | --- | --- |
 | Composition root, option binding, path resolution, `/healthz` handler | `CompositionTests` |
-| `GameplayRandom` and the no-`Random.Shared` boundary | `ArchitectureTests` |
+| `GameplayRandom`, the world-scoped generator, and the no-`Random.Shared` boundary | `ArchitectureTests`, `MobProgTriggerTests` |
 | Injected clocks in the area store, reports, file log, and boot stamp | `ClockInjectionTests` |
-| World-scoped `MOBtrigger` | `MobProgTriggerTests` |
+| World-scoped `MOBtrigger`, asserted through the programs it suppresses | `MobProgTriggerTests`, `MobStatementTests` |
 | `OriginPolicy` | `OriginPolicyTests` |
 | `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
 | Pulse timer factory | `PulseTimerTests` |

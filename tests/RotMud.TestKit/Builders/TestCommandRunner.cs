@@ -10,7 +10,10 @@ public static class TestCommandRunner
     /// <param name="world">World to run in.</param>
     /// <param name="character">Acting character.</param>
     /// <param name="line">Command line.</param>
-    /// <param name="generator">Gameplay generator, or null for the shared one.</param>
+    /// <param name="generator">
+    /// Gameplay generator, or null to roll from the world's own, so two worlds in one process never
+    /// share dice and a case can seed its world instead of passing an argument at every call.
+    /// </param>
     /// <returns>Recorded output text.</returns>
     public static string Run(MudWorld world, Character character, string line, Random? generator = null)
     {

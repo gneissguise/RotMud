@@ -1,5 +1,4 @@
 using RotMud.Commands.Olc;
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Interp;
@@ -20,8 +19,8 @@ public readonly struct CommandContext
     /// <param name="world">Live world.</param>
     /// <param name="sink">Text sink.</param>
     /// <param name="random">
-    /// Gameplay generator, or null to use <see cref="GameplayRandom.Shared"/>. Combat needs it,
-    /// and a test passes a seeded one so a swing is reproducible.
+    /// Gameplay generator, or null to use the world's own, <see cref="MudWorld.Generator"/>.
+    /// Combat needs it, and a test seeds the world or passes one so a swing is reproducible.
     /// </param>
     /// <param name="connections">
     /// Live connection view, or null when the caller has no transport. Only the staff
@@ -72,7 +71,7 @@ public readonly struct CommandContext
         Character = character;
         World = world;
         Sink = sink;
-        Generator = random ?? GameplayRandom.Shared;
+        Generator = random ?? world.Generator;
         Connections = connections;
         ServerControl = serverControl;
         Bans = bans;
@@ -92,7 +91,8 @@ public readonly struct CommandContext
     public ICommandSink Sink { get; }
 
     /// <summary>
-    /// Gameplay generator for the commands that roll, which is only combat so far.
+    /// Gameplay generator for the commands that roll, which is only combat so far. It is the one
+    /// the caller passed, or the world's own, so two worlds in one process never share dice.
     /// Secrets never come from here: those go through
     /// <see cref="System.Security.Cryptography.RandomNumberGenerator"/>.
     /// </summary>

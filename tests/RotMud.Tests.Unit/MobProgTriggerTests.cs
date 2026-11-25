@@ -27,15 +27,12 @@ public class MobProgTriggerTests
 
         try
         {
-            bool seenElsewhere = false;
-            Thread other = new(() => seenElsewhere = MobTriggerGuard.Enabled(second));
-            other.Start();
-            other.Join();
-
-            // Two worlds in one process do not share the switch, which is what lets the suite
-            // drive them in parallel.
+            // Both worlds are read on this thread on purpose. A process-wide switch would clear
+            // the second world too, and a thread-static one would clear it as well, because this
+            // thread is the only one addressing either of them. The pair of assertions is what
+            // fails if either of those comes back, so no second thread is needed to see it.
             Assert.False(MobTriggerGuard.Enabled(first));
-            Assert.True(seenElsewhere);
+            Assert.True(MobTriggerGuard.Enabled(second));
         }
         finally
         {
@@ -43,6 +40,7 @@ public class MobProgTriggerTests
         }
 
         Assert.True(MobTriggerGuard.Enabled(first));
+        Assert.True(MobTriggerGuard.Enabled(second));
     }
 
     [Fact]
@@ -223,8 +221,8 @@ public class MobProgTriggerTests
         small.Player.Currency = new Core.Money.Currency(0, 10, 0);
         large.Player.Currency = new Core.Money.Currency(0, 10, 0);
 
-        string stingy = CommandFixtures.Run(small.World, small.Player, "give 50 silver guard");
-        string generous = CommandFixtures.Run(large.World, large.Player, "give 200 silver guard");
+        string stingy = CommandFixtures.Run(small.World, small.Player, "give 50 silver guard", small.Generator);
+        string generous = CommandFixtures.Run(large.World, large.Player, "give 200 silver guard", large.Generator);
 
         Assert.DoesNotContain("The guard pockets the coins.", stingy, StringComparison.Ordinal);
         Assert.Contains("The guard pockets the coins.", generous, StringComparison.Ordinal);
@@ -350,12 +348,59 @@ public class MobProgTriggerTests
         Assert.Contains("The guard arrives.", ninetynine, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ThePercentRollComesFromTheWorldGenerator()
+    {
+        Scene fires = Scene.Build("entry", "100", "mob echo The guard arrives.");
+        Scene misses = Scene.Build("entry", "100", "mob echo The guard arrives.");
+
+        CommandFixtures.CreatePlayer(fires.World, "witness", fires.Beyond);
+        CommandFixtures.CreatePlayer(misses.World, "witness", misses.Beyond);
+
+        CountingRandom firing = new(98);
+        CountingRandom missing = new(99);
+
+        fires.World.Generator = firing;
+        misses.World.Generator = missing;
+
+        // Neither call passes a generator, so both draw from the world they run in.
+        string under = CommandFixtures.Run(fires.World, fires.Mobile, "north");
+        string over = CommandFixtures.Run(misses.World, misses.Mobile, "north");
+
+        Assert.Contains("The guard arrives.", under, StringComparison.Ordinal);
+        Assert.DoesNotContain("The guard arrives.", over, StringComparison.Ordinal);
+
+        // The count is the part that cannot pass by luck: a process-wide fallback would roll from
+        // the shared generator and leave both worlds' dice untouched.
+        Assert.True(firing.Rolls > 0, "the entry roll did not come from the world's generator");
+        Assert.True(missing.Rolls > 0, "the entry roll did not come from the world's generator");
+    }
+
+    /// <summary>A generator that counts its draws and answers like a fixed script.</summary>
+    private sealed class CountingRandom(int value) : Random
+    {
+        public int Rolls { get; private set; }
+
+        public override int Next(int maxValue)
+        {
+            Rolls++;
+            return maxValue <= 0 ? 0 : value % maxValue;
+        }
+
+        public override int Next(int minValue, int maxValue)
+        {
+            Rolls++;
+            return maxValue <= minValue ? minValue : minValue + (value % (maxValue - minValue));
+        }
+    }
+
     /// <summary>One room with a guard whose prototype carries one program and one binding.</summary>
     /// <remarks>
     /// <para>
     /// <see cref="Generator"/> is a scripted zero, so every percentage trigger answers a roll of
-    /// 1 and fires. The alternative is <see cref="Random.Shared"/>, which the command context falls
-    /// back to, and that made these tests a lottery: <c>number_percent</c> is 1 to 100 and
+    /// 1 and fires, and every case here passes it rather than letting the context fall back to the
+    /// world's generator. That fallback is the one the shipped server uses, and it made these tests
+    /// a lottery while it was process-wide: <c>number_percent</c> is 1 to 100 and
     /// <c>mp_percent_trigger</c> fires only on a roll below the phrase, so a phrase of 100 misses
     /// one time in a hundred in the source too. A test that proves the wiring should not inherit
     /// that one percent, and <see cref="APhraseOfOneHundredStillMissesOnARollOfOneHundred"/> is

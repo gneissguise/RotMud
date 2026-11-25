@@ -10,7 +10,10 @@ public static class CommandFixtures
     /// <param name="world">World to run in.</param>
     /// <param name="character">Acting character.</param>
     /// <param name="line">Command line.</param>
-    /// <param name="generator">Gameplay generator, or null for the shared one.</param>
+    /// <param name="generator">
+    /// Gameplay generator, or null for the world's own, <see cref="MudWorld.Generator"/>. A case
+    /// that leaves it out can still be deterministic by seeding the world first.
+    /// </param>
     /// <returns>Recorded output text.</returns>
     public static string Run(MudWorld world, Character character, string line, Random? generator = null) =>
         TestCommandRunner.Run(world, character, line, generator);

@@ -1,7 +1,9 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.MobCmds;
+using RotMud.Commands.MobProg;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Scripting.MobProg;
 
 namespace RotMud.Tests.Unit;
 
@@ -14,16 +16,33 @@ namespace RotMud.Tests.Unit;
 public class MobStatementTests
 {
     [Fact]
-    public void AsoundReachesTheNeighbouringRoomAndClearsTheTriggerGuard()
+    public void AnActLineInTheRoomStartsTheWatchersProgram()
     {
-        (MudWorld world, Room origin, Room beyond, RecordingSink sink) = TwoRooms();
+        (MudWorld world, _, _, _, Character bystander, _) = WatchedRooms();
 
-        Character bystander = CommandFixtures.CreatePlayer(world, "bystander", beyond);
+        // The control for the asound case: the same line written to the same room by an ordinary
+        // emote does start the program, so what follows is about the switch rather than about a
+        // program that would never have run.
+        string text = CommandFixtures.Run(world, bystander, "emote shouts", new ScriptedRandom(0));
+
+        // The program's own line goes to the room the watcher stands in, and `to room` never
+        // includes the mobile that spoke it, so the bystander is the reader that proves it ran.
+        Assert.Contains("The watcher answers.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AsoundReachesTheNeighbouringRoomWithoutStartingItsPrograms()
+    {
+        (MudWorld world, Room origin, _, RecordingSink sink, Character bystander, _) = WatchedRooms();
+
         Character mobile = CommandFixtures.CreateMobile(world, "guard", "the guard", origin);
 
-        MobInterpreter.Execute(new CommandContext(mobile, world, sink), "asound The guard shouts.");
+        MobInterpreter.Execute(new CommandContext(mobile, world, sink, new ScriptedRandom(0)), "asound The guard shouts.");
 
+        // The echo arrives, and the listener whose program matches its every word does not answer,
+        // which is the whole reason the source clears MOBtrigger around the six echoes.
         Assert.Contains("The guard shouts.", sink.TextFor(bystander), StringComparison.Ordinal);
+        Assert.DoesNotContain("The watcher answers.", sink.TextFor(bystander), StringComparison.Ordinal);
         Assert.True(MobTriggerGuard.Enabled(world));
     }
 
@@ -418,6 +437,64 @@ public class MobStatementTests
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
 
         return (world, world.GetRoom(3001)!, new RecordingSink());
+    }
+
+    /// <summary>
+    /// Two linked rooms with a player and a program-bearing listener in the far one.
+    /// </summary>
+    /// <returns>The pieces the two asound cases assert on.</returns>
+    private static (
+        MudWorld World,
+        Room Origin,
+        Room Beyond,
+        RecordingSink Sink,
+        Character Bystander,
+        Character Watcher) WatchedRooms()
+    {
+        (MudWorld world, Room origin, Room beyond, RecordingSink sink) = TwoRooms();
+
+        Character bystander = CommandFixtures.CreatePlayer(world, "bystander", beyond);
+
+        MobileData prototype = new()
+        {
+            Vnum = 3006,
+            PlayerName = "watcher",
+            ShortDescription = "the watcher",
+            LongDescription = "A watcher stands here.",
+            Description = "It misses nothing.",
+            DefaultPosition = Positions.Standing,
+            MobProgFlags = MobProgTrigger.Act,
+        };
+
+        prototype.MobProgs.Add(new MobProgBinding
+        {
+            Trigger = MobProgTrigger.Act,
+            Vnum = 3600,
+            Phrase = "shouts",
+        });
+
+        world.AddMobile(world.Areas[0], prototype);
+
+        Character watcher = new(world.NewCharacterId(), "watcher")
+        {
+            Act = ActFlags.IsNpc,
+            ShortDescription = "the watcher",
+            Prototype = prototype,
+            Position = Positions.Standing,
+            DefaultPosition = Positions.Standing,
+        };
+
+        world.AddCharacter(watcher);
+        beyond.AddCharacter(watcher);
+
+        world.Areas[0].MobProgs.Add(new MobProgData { Vnum = 3600, Source = "mob echo The watcher answers.\n" });
+
+        MobProgSet programs = MobProgSet.Compile("test.are", world.Areas[0].MobProgs);
+
+        Assert.Empty(programs.Failures);
+        world.Programs = programs.Find;
+
+        return (world, origin, beyond, sink, bystander, watcher);
     }
 
     private static (MudWorld World, Room Origin, Room Beyond, RecordingSink Sink) TwoRooms()

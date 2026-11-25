@@ -54,6 +54,7 @@ The commands themselves (`Fight`, `Spells`, `CastCommand`, the OLC editors) are 
 | `MobilePrototypeCount`, `ObjectPrototypeCount`, `ShopCount` | How much the corpus loaded |
 | `Time`, `Weather`, `Sunlight`, `BootTime`, `NowSeconds`, `Clock` | The clock and the sky |
 | `GlobalQuest`, `PeakPlayers`, `IsPm`, `ChainRoom` | World flags |
+| `Generator`, `MobTriggerEnabled` | The world's dice and its `MOBtrigger` switch, both per world |
 | `Boards`, `Wizards`, `Songs`, `Channel`, `Mayor` | Notes, the wizlist, the jukebox, and the mayor's route |
 | `Diagnostics`, `Helps`, `Socials`, `Programs` | Load-time warnings, the help index, the socials, and the mob program resolver |
 | `FollowersOf(leader)` | The characters following somebody |

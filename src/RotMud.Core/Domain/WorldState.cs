@@ -1,3 +1,4 @@
+using RotMud.Core.Dice;
 using RotMud.Core.Domain.Notes;
 
 namespace RotMud.Core.Domain;
@@ -90,6 +91,19 @@ public sealed partial class MudWorld
     /// worlds in one process do not share it; on the pulse thread the two behave the same way.
     /// </remarks>
     public bool MobTriggerEnabled { get; set; } = true;
+
+    /// <summary>
+    /// The gameplay generator this world rolls from, which a command context without one of its own
+    /// falls back to.
+    /// </summary>
+    /// <remarks>
+    /// Gameplay dice are not a secret, so the default is the shared generator the whole simulation
+    /// may use. It lives on the world for the same reason <see cref="MobTriggerEnabled"/> does: two
+    /// worlds in one process must not share state, and a test that seeds this one gets determinism
+    /// without threading a generator through every call it makes. Nothing here ever produces
+    /// secret material; that is <c>RandomNumberGenerator</c>'s job.
+    /// </remarks>
+    public Random Generator { get; set; } = GameplayRandom.Shared;
 
     /// <summary>
     /// Whether a global quest is running, the <c>global_quest</c> flag the <c>quest</c> command
