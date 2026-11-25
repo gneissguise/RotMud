@@ -70,7 +70,7 @@ case rests on. `PersistentAuthenticatorTests` covers both login outcomes over a 
 `LoginPersistenceTests` carries the end-to-end case: a future-version row is refused with its own
 line and a 4003 close, and the stored JSON is byte-identical afterwards.
 
-The shutdown and session-end contract adds two classes. `CharacterWorkerTests` queues
+The shutdown and session-end contract adds two classes. `WorkerDrainTests` queues
 forty saves with nobody reading before it starts the worker, the one order where a
 cancelled read provably loses every row, then stops the worker and asserts all forty
 rows carry the new level, repeats the shape for the delete queue, and pins that a
@@ -766,9 +766,18 @@ handshake, plus the origin check that runs before there is a socket at all.
 because the pipeline is in memory: it pins what a browser cannot tell the suite,
 the script order, each asset's media type, and the client's message names, and
 leaves the load-connect-banner journey to `TerminalJourneyTests`.
-`DatabaseSeamTests` covers the `IDatabase` seam: delegation by
+`FaultTests` covers the `IDatabase` seam: delegation by
 default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
-corrupt character document. `Properties` adds six FsCheck classes for flags, dice, currency,
+corrupt character document. `RoundTripTests` is the one class that follows a
+builder's edit the whole way, and it exists because neither half could see the
+join: the unit editors stop at the prototype and `AreaSaveTests` starts from a
+prototype it built itself. It edits a room's title, rates, description, extra
+description, and a flag, and an object's short description and a value slot,
+writes each through `AreaWriter`, loads the text back with `AreaLoader`, and
+asserts the reloaded prototype carries the change; the last case opens the editor
+on the reloaded area and reads the edit back out of `show`. `HealthEndpointTests`
+calls the handler with a temporary database and pins the document a probe reads,
+including a second case that publishes room and area counts first. `Properties` adds six FsCheck classes for flags, dice, currency,
 keywords, ANSI, and the area lexer; `Bounded` holds their shared generators. `FixtureCorpusTests`
 covers the checked-in corpus:
 the boot budget and the known counts with empty diagnostics and one imported

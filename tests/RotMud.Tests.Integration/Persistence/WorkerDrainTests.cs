@@ -18,7 +18,7 @@ namespace RotMud.Tests.Integration;
 [Collection("Sqlite")]
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Fast")]
-public class CharacterWorkerTests
+public class WorkerDrainTests
 {
     private const int Queued = 40;
 

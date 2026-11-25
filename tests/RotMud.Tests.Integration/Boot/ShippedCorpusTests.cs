@@ -12,7 +12,7 @@ namespace RotMud.Tests.Integration;
 /// </summary>
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Slow")]
-public sealed class AreaLoaderFullCorpusTests(ITestOutputHelper output)
+public sealed class ShippedCorpusTests(ITestOutputHelper output)
 {
     private static bool IsHelperFile(string file)
         => file is "help.are" or "social.are" or "rot.are" or "group.are" or "olc.hlp";

@@ -20,7 +20,7 @@ namespace RotMud.Tests.Integration;
 [Collection("Sqlite")]
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Slow")]
-public class MigrationRunnerTests
+public class MigrationTests
 {
     [Fact]
     public void AnEmptyFileTakesEveryScriptInOrder()

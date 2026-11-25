@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.39. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 231 test classes and 4352 tests. Unit 3866, Integration 275, E2E 37, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.40. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 234 test classes and 4359 tests. Unit 3866, Integration 282, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1652,8 +1652,8 @@ diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 close
 sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
 12.34 replaced the assertions that pinned the replaced seams, 12.36 refreshed the four inventory
 tests, 12.37 removed the dead test support and made the compiler refuse more of it, and 12.38 closed
-the unit suite with one class per world collaborator. Wave E continues with 12.39, the integration
-suite.
+the unit suite with one class per world collaborator, and 12.39 filed the integration suite by subject
+and added the OLC round trip. Wave E continues with 12.40, the QA and E2E suite.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2460,14 +2460,49 @@ the answer to "what do we modify in `src/` for this to be testable".
   and five that are now covered in Unit), the properties from 12.22 are untouched at six classes, and
   `dotnet format --verify-no-changes` passes.
 
-- [ ] **12.39** Integration suite. Files: `tests/RotMud.Tests.Integration/Boot/FixtureCorpusTests.cs`,
+- [x] **12.39** Integration suite. Files: `tests/RotMud.Tests.Integration/Boot/FixtureCorpusTests.cs`,
   `Boot/ShippedCorpusTests.cs`, `Persistence/MigrationTests.cs`, `Persistence/FaultTests.cs`,
   `Persistence/RepositoryRoundTripTests.cs`, `Persistence/WorkerDrainTests.cs`,
   `Protocol/SessionConnectionLoopTests.cs`, `Protocol/CloseHandshakeTests.cs`,
   `Olc/RoundTripTests.cs`, `Hosting/HealthEndpointTests.cs`, `Site/StaticSiteTests.cs`.
   Namespace: `RotMud.Tests.Integration`. Verify: fixture and shipped boot, migrations up and down,
   fault injection, repository and worker round trips, frame-level protocol over a fake socket, OLC
-  round trip, and the health payload. Depends: 12.11, 12.16, 12.17.
+  round trip, and the health payload. Depends: 12.11, 12.16, 12.17. Done, with 3 corrections.
+  First, eleven of the row's files are moves and renames of classes that already existed, so the
+  suite now reads by subject: `Boot/` (fixture corpus, shipped corpus, world boot, in-memory source),
+  `Persistence/` (migrations and verbs, the faulting database, the repository and worker round trips,
+  the notes, the roster, the database itself, the area writer), `Protocol/` (the connection loop, the
+  close handshake, the heartbeat, both login flows), `Olc/`, `Hosting/` (settings, clock and log
+  seams, extra help, the health payload), and `Site/`. Four renames say what the class actually
+  pins: `AreaLoaderFullCorpusTests` is `ShippedCorpusTests`, `MigrationRunnerTests` is
+  `MigrationTests`, `DatabaseSeamTests` is `FaultTests`, `CharacterRepositoryTests` is
+  `RepositoryRoundTripTests`, and `CharacterWorkerTests` is `WorkerDrainTests`. Second,
+  `CloseHandshakeTests` is a split rather than a rename: the three cases about who asks for the
+  close, a send that never drains, and a peer that never answers moved out of the receive-loop class,
+  because two of them run against millisecond deadlines and a socket that blocks, which is a
+  different subject from what a text frame does to the command queue. The private harness both
+  classes needed is now the kit's `SessionLoopHarness`, with the five-second run deadline inside it,
+  so the split added a shared fixture rather than a copy. Third, `Olc/RoundTripTests` is the one
+  class here that closes a real gap, and it found the shape of the gap as it went. Every half already
+  had a test that could not see the join: the unit editors stop at the prototype, and `AreaSaveTests`
+  writes a prototype it built itself, so a field the editor sets and the writer drops was invisible
+  to both. The new class edits a room's title, rates, description, extra description, and flags, and
+  an object's short description and a weapon value slot, writes each through `AreaWriter`, reads the
+  text back with `AreaLoader` into a second world, and asserts the reloaded prototype carries the
+  change; its last cases open the editor on the reloaded area and read the edit back out of `show`,
+  and check that an edit marks the area changed so `asave` would write it. Two of those cases failed
+  on their first run for a reason worth recording: the words are the editor's, not the command
+  table's, so a room flag is toggled by the flag word itself (`dark`) rather than by `roomflag dark`,
+  and an object's value slot is `v1`, not `value 1`. `Hosting/HealthEndpointTests` moved out of
+  `HostWiringTests`, which keeps the shipped-settings agreement and needed its database collection
+  and JSON reader dropped with it. Verify: integration 282 (up 7: three close-handshake cases moved
+  rather than added, and `RoundTripTests` contributes six new ones plus the second endpoint case),
+  unit 3866 unchanged, and `dotnet format --verify-no-changes` passes. One fix came out of the
+  close-out run rather than out of the row: the browser journey `ShellLoadsConnectsAndShowsTheBanner`
+  failed about one run in five, because it read the terminal buffer once after the connection state
+  said `online`, and that state is set when the socket opens rather than when the server's banner is
+  drawn. It waits for the text now, which is what every other journey already did, and it passed
+  eight consecutive runs.
 
 - [ ] **12.40** QA and E2E suite. Files: the Playwright classes from 12.26,
   `tests/RotMud.Tests.E2E/Journeys/CharacterCreationTests.cs`, `PlayAndSaveTests.cs`,

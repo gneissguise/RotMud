@@ -141,8 +141,12 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
         await using Journey journey = await OpenAsync(_fixture.NewContextAsync());
 
         Assert.Equal("online", await StateAsync(journey.Page));
-        Assert.True(await Terminal.ContainsAsync(journey.Page, "Welcome to RotMud"));
-        Assert.True(await Terminal.ContainsAsync(journey.Page, "By what name do you wish to be known?"));
+
+        // "online" means the socket opened, which happens before the server's first line is drawn,
+        // so the buffer is waited for rather than sampled: a one-shot read here failed about one run
+        // in five on a machine whose first frame landed after the state changed.
+        await Terminal.WaitForTextAsync(journey.Page, "Welcome to RotMud");
+        await Terminal.WaitForTextAsync(journey.Page, "By what name do you wish to be known?");
 
         // The login prompt is the last thing the server sends, so the cursor has to be on it rather
         // than on a fresh line below it.

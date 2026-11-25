@@ -162,7 +162,7 @@ matters, and pair it with a benchmark for statistical confidence.
 
 ## 5. Corpus test
 
-Milestone 1.7 is implemented by `AreaLoaderFullCorpusTests`:
+Milestone 1.7 is implemented by `ShippedCorpusTests`:
 
 1. Read `ROT1_4Src/area/area.lst` and stop at the `$` terminator.
 2. Load every listed file in order (62 files in the shipped list).
@@ -182,7 +182,7 @@ Run it with:
 
 ```bash
 dotnet test RotMud.slnx \
-  --filter "FullyQualifiedName~AreaLoaderFullCorpusTests"
+  --filter "FullyQualifiedName~ShippedCorpusTests"
 ```
 
 Run it in CI too. It is the cheapest guard against a loader regression.
@@ -299,10 +299,12 @@ new test by its fixture and runtime, not by the noun in its name:
   documentation, and licence scans.
 - **Integration** reads or writes a real file or SQLite database, or runs an
   assembled boot, or drives a seam that needs neither a listener nor a player. It
-  owns `WorldBoot`, `AreaStore`, the repositories, the migrations, the full area
-  corpus, the composition root, the connection channel and game loop, the login
-  flow over fake sockets, the frame-level protocol over a scripted socket, and the
-  static site through an in-memory Kestrel host.
+  is filed by subject rather than flat: `Boot/` for the corpus, the world boot,
+  and the in-memory area source, `Persistence/` for the repositories, the
+  migrations, the writer, and the faulting database, `Protocol/` for the
+  connection loop, the close handshake, the heartbeat, and the login flows,
+  `Olc/` for the editor round trip, `Hosting/` for the settings, the clock and log
+  seams, and the health payload, and `Site/` for the served shell.
 - **E2E** drives the real pipeline end to end: a WebSocket client over the
   in-memory Kestrel host, the loopback REPL listener, and the browser at
   `wwwroot`. A case belongs here only when a scripted socket or a source scan
@@ -370,7 +372,7 @@ Implemented in the first pass, with the tests that pin them:
 | `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
 | Pulse timer factory, including the violence and tick periods a fake timer reaches | `FakeTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
-| `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
+| `IDatabase` and the faulting decorator | `FaultTests` |
 | Shared builders, fakes, and temporary resources | `tests/RotMud.TestKit` |
 | Checked-in fixture corpus with known counts | `FixtureCorpusTests` |
 
@@ -417,8 +419,10 @@ test that forgets one fails to compile rather than rolling from `Random.Shared`.
 `IPasswordGate`, and `ILoginGate` keep each stage testable without a socket. The
 WebSocket transport is split the same way: `IClientSocket` and
 `SessionConnectionLoop` carry frame assembly, the limits, both drain deadlines,
-and the close handshake, so `SessionConnectionLoopTests` drives them with a
-scripted socket.
+and the close handshake, so two classes drive them over the kit's
+`SessionLoopHarness`: `SessionConnectionLoopTests` for what a frame does to the
+command queue, and `CloseHandshakeTests` for who asks for the close and what
+happens when the socket or the peer never answers.
 
 Tooling, once Phase 12 lands:
 
@@ -567,7 +571,7 @@ holds the file, or when a file is missing from `tests/classification.json`.
 execution time on 2026-11-22 was at least two seconds, which today means the
 Argon2 cases in Security, the probe journeys in E2E, the Roslyn compilation and
 source-scan classes in Unit, and the migration runner in Integration.
-`AreaLoaderFullCorpusTests` is also `Slow` even though the load itself is fast,
+`ShippedCorpusTests` is also `Slow` even though the load itself is fast,
 because milestone 12.32 requires the full-corpus case to stay out of the fast
 loop. A class that crosses the line is re-tagged in the same change that makes
 it slow, and the layout rule keeps the tags from drifting.

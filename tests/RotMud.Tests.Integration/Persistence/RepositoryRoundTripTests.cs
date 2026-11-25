@@ -13,7 +13,7 @@ namespace RotMud.Tests.Integration;
 [Collection("Sqlite")]
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Fast")]
-public class CharacterRepositoryTests
+public class RepositoryRoundTripTests
 {
     private static CharacterSaveData Document(string name = "Ameroth", short level = 1) =>
         CharacterSaveData.FromCharacter(new Character(1, name) { Level = level }, DateTimeOffset.UnixEpoch);

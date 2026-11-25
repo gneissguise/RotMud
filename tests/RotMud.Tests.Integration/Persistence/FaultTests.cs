@@ -13,7 +13,7 @@ namespace RotMud.Tests.Integration;
 [Collection("Sqlite")]
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Fast")]
-public class DatabaseSeamTests
+public class FaultTests
 {
     [Fact]
     public void FaultingDatabase_DelegatesEveryCallByDefault()
