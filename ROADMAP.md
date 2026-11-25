@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.36. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4333 tests. Unit 3842, Integration 280, E2E 37, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.37. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4343 tests. Unit 3852, Integration 280, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1650,8 +1650,8 @@ real endpoint and a fourth is the smoke pass, seven Playwright journeys drive th
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
 diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
 sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
-and 12.34 replaced the assertions that pinned the replaced seams; Wave D continues with 12.36, which
-refreshes the inventory tests.
+12.34 replaced the assertions that pinned the replaced seams, and 12.36 refreshed the four inventory
+tests; Wave D continues with 12.37, which removes the dead test support.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2360,12 +2360,39 @@ the answer to "what do we modify in `src/` for this to be testable".
   still proves the production configuration. Done: the six classes and the probe factory use the
   cheap profile, while `Argon2OptionsTests` keeps the floor. Depends: 12.10.
 
-- [ ] **12.36** Refresh the inventory-style tests. `FileSystemWriteAuditTests` allowlist and scan
+- [x] **12.36** Refresh the inventory-style tests. `FileSystemWriteAuditTests` allowlist and scan
   roots, `DocumentationTests` index and theory data, `TestLayoutTests`, and `ArchitectureTests`
   must describe the new layout, including dropping `RotMud.LoadTests` from the namespace and
   `InternalsVisibleTo` allowlists now that the load harness is JavaScript. Files: those four
   classes. Namespace: each suite. Verify: a new source writer, a new documentation page, or a new
-  test project fails until the inventory is updated on purpose. Depends: 12.17.
+  test project fails until the inventory is updated on purpose. Depends: 12.17. Done, with 4
+  corrections, and the pattern is the finding: every one of the four inventories had drifted
+  silently, in the exact way the rule it enforces exists to catch. The classification manifest
+  listed 233 of the 255 C# files under `tests/`, because it was written for the five test projects
+  and the kit and fuzz harness arrived later, so twenty kit files and the two fuzz files answered
+  to nothing. The manifest now names every file, carries a `Fuzz` suite, and the rule covers every
+  file rather than the ones whose directory starts with `RotMud.Tests.`; a second rule fails when a
+  project directory under `tests/` has no suite entry, which is what makes the eight projects
+  add up to 255 files. Second, `DocumentationTests` audited four root documents and the repository
+  has five: `THIRD-PARTY-NOTICES.md` escaped the link, dash, and status rules, which is the worst
+  one to lose because it is the page a reader is told to consult before touching upstream code. It
+  is audited now, through a named `RootDocuments` list rather than a scan, and two new rules keep
+  that list honest in both directions: every Markdown file at the root has to be on it, and every
+  name on it has to exist. Third, `RotMud.LoadTests` was the `[ThreadStatic]` of this milestone: an
+  allowance left behind by an assembly that never existed as a .NET project, since the load harness
+  is `tests/k6` and has no assembly at all. It is gone from the namespace prefixes and from
+  `InternalsVisibleTo`, and both lists now fail when a name does not resolve to a project, which is
+  the check that would have caught it in the first place. Fourth, the write audit's allowlist was
+  exact but its scan roots were implied: it read `src/` and said so in prose, so a host placed
+  anywhere else would have been written by nobody's test. `ScannedRoots` and `ExemptRoots` are data
+  now, every project in the repository has to sit under one of them, and an exemption for a
+  directory that is gone fails. Verify, each probed on purpose and reverted: a new
+  `File.WriteAllText` file under `src/` fails `OnlyTheLogSinkAndTheDatabaseOpenAnythingForWriting`;
+  a new page under `docs/` fails `EveryReferencePageIsIndexed` and a new root document fails
+  `EveryRootDocumentIsAudited`; and a new project under `tests/` fails
+  `EveryProjectUnderTestsIsInTheClassificationManifest`, `EveryTestProjectIsRegisteredInTheSolution`,
+  and `EveryTestProjectIsANonPackableXunitProject`. Unit 3852, integration 280, and
+  `dotnet format --verify-no-changes` clean.
 
 - [ ] **12.37** Remove dead test support. Verify whether `RetiredSchemaScript` is still needed after
   the migration fixture, fold it into the fixture if so, and remove helpers reachable only from a

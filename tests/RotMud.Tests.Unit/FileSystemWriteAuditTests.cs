@@ -15,8 +15,10 @@ namespace RotMud.Tests.Unit;
 /// is no longer the truth.
 /// </para>
 /// <para>
-/// The scan covers <c>src/</c> only. Tests write temporary files on purpose, and the tools under
-/// <c>benchmarks/</c> and <c>tools/</c> are not part of the server image.
+/// The scan covers <c>src/</c> only. Tests write temporary files on purpose, and the harnesses
+/// under <c>benchmarks/</c> measure in process and are never part of the server image. Both
+/// boundaries are named below rather than implied, and a project outside the scanned roots has to
+/// be added to the exempt list on purpose, so a second host cannot quietly escape the rule.
 /// </para>
 /// <para>
 /// The pattern matches the shapes a path-taking call actually takes: the <see cref="File"/> and
@@ -51,6 +53,22 @@ public class FileSystemWriteAuditTests
         "src/RotMud.Server/Persistence/SqliteDatabase.cs",
     ];
 
+    /// <summary>
+    /// The directories whose projects must obey the rule. A new top-level project has to be placed
+    /// under one of these or added to <see cref="ExemptRoots"/> with its reason.
+    /// </summary>
+    private static readonly string[] ScannedRoots = ["src"];
+
+    /// <summary>Directories whose projects are outside the rule, and why.</summary>
+    private static readonly (string Root, string Reason)[] ExemptRoots =
+    [
+        // A test writes a temporary file by design: the database, the log line, the crash input.
+        ("tests", "test code writes temporary files on purpose"),
+
+        // The benchmark harness runs in process against the libraries and never hosts a server.
+        ("benchmarks", "the benchmark harness is not part of the server image"),
+    ];
+
     private static readonly Regex WriteCalls = new(
         """
         \bFile\.(WriteAllText|WriteAllBytes|WriteAllLines|AppendAllText|AppendAllLines|AppendText|CreateText|Create|Copy|Move|Delete|Replace|OpenWrite|SetUnixFileMode|SetAttributes|SetLastWriteTime|SetCreationTime)\b
@@ -66,19 +84,64 @@ public class FileSystemWriteAuditTests
     public void OnlyTheLogSinkAndTheDatabaseOpenAnythingForWriting()
     {
         string root = RepositoryRoot();
-        string source = Path.Combine(root, "src");
+        List<string> writers = [];
 
-        Assert.True(Directory.Exists(source), $"Expected the source tree at {source}.");
+        foreach (string scanned in ScannedRoots)
+        {
+            string source = Path.Combine(root, scanned);
 
-        List<string> writers =
+            Assert.True(Directory.Exists(source), $"Expected the source tree at {source}.");
+
+            writers.AddRange(
+                Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories)
+                    .Where(IsSourceFile)
+                    .Where(CallsAWrite)
+                    .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/')));
+        }
+
+        Assert.Equal(Allowed, writers.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void EveryProjectIsUnderAScannedOrAnExemptRoot()
+    {
+        string root = RepositoryRoot();
+
+        List<string> unplaced =
         [
-            .. Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories)
-                .Where(CallsAWrite)
-                .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+            .. Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
+                .Where(IsSourceFile)
+                .Select(project => Path.GetRelativePath(root, project).Replace('\\', '/'))
+                .Where(project =>
+                {
+                    string top = project.Split('/')[0];
+
+                    return !ScannedRoots.Contains(top, StringComparer.Ordinal)
+                        && !ExemptRoots.Any(exempt => exempt.Root.Equals(top, StringComparison.Ordinal));
+                })
                 .Order(StringComparer.Ordinal),
         ];
 
-        Assert.Equal(Allowed, writers);
+        Assert.True(
+            unplaced.Count == 0,
+            $"A project outside the scanned roots has to be listed in ExemptRoots with its reason, or the write audit will never look at it. Found: {string.Join(", ", unplaced)}.");
+    }
+
+    [Fact]
+    public void EveryExemptRootExists()
+    {
+        string root = RepositoryRoot();
+
+        List<string> ghosts =
+        [
+            .. ExemptRoots
+                .Where(exempt => !Directory.Exists(Path.Combine(root, exempt.Root)))
+                .Select(exempt => exempt.Root),
+        ];
+
+        Assert.True(
+            ghosts.Count == 0,
+            $"An exemption for a directory that is gone reads as if the boundary were still in use. Found: {string.Join(", ", ghosts)}.");
     }
 
     /// <summary>Reads one source file, skipping comment lines.</summary>
@@ -104,6 +167,14 @@ public class FileSystemWriteAuditTests
         }
 
         return false;
+    }
+
+    private static bool IsSourceFile(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+
+        return !normalized.Contains("/obj/", StringComparison.Ordinal)
+            && !normalized.Contains("/bin/", StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

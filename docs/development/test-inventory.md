@@ -754,8 +754,9 @@ note, the three licence help entries below player level, and the fixture
 migration pair applying and reverting. `TestLayoutTests` guards the test tree
 itself: no test attributes outside `tests/`, a test namespace on every file, one
 uniquely named `*Tests` class per file with tests, no test-to-test project
-references, every test project listed in `RotMud.slnx`, and every test project
-non-packable with the xUnit runner.
+references, every test project listed in `RotMud.slnx`, every test project
+non-packable with the xUnit runner, every project under `tests/` named in the
+classification manifest, and every file under `tests/` classified in it.
 
 ## Related
 

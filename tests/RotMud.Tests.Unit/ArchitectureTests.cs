@@ -152,11 +152,38 @@ public class ArchitectureTests
         }
     }
 
+    /// <summary>
+    /// The non-test assemblies that may see internals: the two harnesses built from this repository
+    /// that are not xUnit projects. The load harness is JavaScript, so there is no third name.
+    /// </summary>
+    private static readonly string[] AllowedInternalsTargets = ["RotMud.Benchmarks", "RotMud.Fuzz"];
+
+    [Fact]
+    public void EveryAllowedInternalsTargetIsAProject()
+    {
+        HashSet<string> projects = new(
+            Directory.GetFiles(Root, "*.csproj", SearchOption.AllDirectories)
+                .Where(IsRepositoryProject)
+                .Select(project => Path.GetFileNameWithoutExtension(project)),
+            StringComparer.Ordinal);
+
+        // An allowance for an assembly that no longer exists reads as if the boundary were still in
+        // use, and it hides the moment somebody grants internals to nothing.
+        List<string> orphans =
+        [
+            .. AllowedInternalsTargets.Where(target => !projects.Contains(target)),
+        ];
+
+        Assert.True(
+            orphans.Count == 0,
+            $"Internals may be granted only to a project in this repository. Found: {string.Join(", ", orphans)}.");
+    }
+
     [Fact]
     public void InternalsVisibleToNamesOnlyTestAssemblies()
     {
         Regex declaration = new(@"InternalsVisibleTo\s*\(?\s*(?:Include\s*=\s*)?""([^""]+)""", RegexOptions.CultureInvariant);
-        string[] allowed = ["RotMud.Benchmarks", "RotMud.Fuzz", "RotMud.LoadTests"];
+        string[] allowed = AllowedInternalsTargets;
 
         List<string> offenders = [];
 
@@ -241,6 +268,14 @@ public class ArchitectureTests
                 yield return (relative, line);
             }
         }
+    }
+
+    private static bool IsRepositoryProject(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+
+        return !normalized.Contains("/obj/", StringComparison.Ordinal)
+            && !normalized.Contains("/bin/", StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

@@ -22,7 +22,8 @@ the remaining Phase 12 tooling is described in section 9 and is still a plan.
 | Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
-| Classification | `tests/classification.json`, enforced by `TestLayoutTests` |
+| Harnesses | `tests/RotMud.Fuzz` for the SharpFuzz pass; `tests/k6` for the black-box load, which is JavaScript and has no assembly |
+| Classification | `tests/classification.json`, one entry per C# file under `tests/` and one per project, enforced by `TestLayoutTests` |
 | Runner config | `xunit.runner.json` in each project, copied to the output directory |
 | Traits | `Suite` and `Speed` on every test class, enforced by `TestLayoutTests` |
 | Collections | `Collections.cs` in Unit, Integration, E2E, and Security |
@@ -315,7 +316,13 @@ new test by its fixture and runtime, not by the noun in its name:
 `TestLayoutTests` reads the manifest and fails when a file is missing from its
 named project or sits in a project the manifest does not name, so a move is a
 deliberate edit to `tests/classification.json` rather than a `git mv` that
-nobody notices.
+nobody notices. The manifest covers every C# file under `tests/`, the kit and the
+fuzz harness included, and every project directory there, so a new support file
+or a new project fails until it is named on purpose. Each inventory the layout
+tests keep is checked from both ends: a namespace prefix and an
+`InternalsVisibleTo` allowance have to resolve to a project that exists, and the
+write audit names its scanned roots so a project placed outside them fails rather
+than escaping unread.
 
 | Classification | Owner project | What it proves | Primary tool |
 | --- | --- | --- | --- |

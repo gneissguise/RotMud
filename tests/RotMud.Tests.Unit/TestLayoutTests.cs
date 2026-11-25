@@ -9,12 +9,21 @@ namespace RotMud.Tests.Unit;
 /// which project each file belongs to.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Seven layout rules hold before and after the five-project split, which is why they land with
 /// 12.14 rather than 12.17: the split depends on this milestone, so a layout test that waited for
 /// the split would be a cycle. The eighth rule reads the classification manifest the split
 /// committed, so a file that drifts to another suite fails here rather than quietly changing what a
 /// suite measures. The ninth keeps every class's <c>Suite</c> and <c>Speed</c> traits tied to the
 /// project and the tags the runner filters depend on.
+/// </para>
+/// <para>
+/// The inventories are exact in both directions, because either half going stale is the same
+/// failure: the manifest covers every C# file under <c>tests/</c> and every project there, so a new
+/// support file or a new project fails until it is named on purpose, and every namespace prefix
+/// allowed below has to resolve to a project that exists, so an allowance left behind by a deleted
+/// harness fails too.
+/// </para>
 /// </remarks>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
@@ -49,7 +58,6 @@ public class TestLayoutTests
         "RotMud.Tests",
         "RotMud.TestKit",
         "RotMud.Fuzz",
-        "RotMud.LoadTests",
     ];
 
     [Fact]
@@ -99,6 +107,28 @@ public class TestLayoutTests
         Assert.True(
             offenders.Count == 0,
             $"Every test file names a namespace under {string.Join(", ", AllowedNamespacePrefixes)}. Found: {string.Join(", ", offenders)}.");
+    }
+
+    [Fact]
+    public void EveryAllowedNamespacePrefixNamesAProject()
+    {
+        HashSet<string> projects = new(
+            TestProjects().Select(project => Path.GetFileNameWithoutExtension(project)),
+            StringComparer.Ordinal);
+
+        // An allowance outlives the harness it was written for unless something checks it: the
+        // namespace rule above would keep accepting "RotMud.LoadTests" long after the load harness
+        // became a k6 script with no assembly at all.
+        List<string> orphans =
+        [
+            .. AllowedNamespacePrefixes.Where(prefix => !projects.Any(project =>
+                project.Equals(prefix, StringComparison.Ordinal)
+                || project.StartsWith(prefix + ".", StringComparison.Ordinal))),
+        ];
+
+        Assert.True(
+            orphans.Count == 0,
+            $"A namespace prefix is allowed only for a project that exists. Found: {string.Join(", ", orphans)}.");
     }
 
     [Fact]
@@ -199,7 +229,7 @@ public class TestLayoutTests
                 bool allowed = referencedName.StartsWith("RotMud.", StringComparison.Ordinal)
                     ? referencedName == "RotMud.TestKit"
                         || (!referencedName.StartsWith("RotMud.Tests", StringComparison.Ordinal)
-                            && referencedName is not ("RotMud.Benchmarks" or "RotMud.Fuzz" or "RotMud.LoadTests"))
+                            && referencedName is not ("RotMud.Benchmarks" or "RotMud.Fuzz"))
                     : true;
 
                 if (!allowed)
@@ -321,16 +351,14 @@ public class TestLayoutTests
             expected.Add(path);
         }
 
+        // Every file under tests/ is inventoried, not only the ones in a test project: the kit and
+        // the fuzz harness are part of the layout, and a new support file that nobody classified is
+        // exactly the drift this rule exists to catch.
         string projects = Path.Combine(Root, "tests");
 
         foreach (string file in TestSourceFiles())
         {
             string relative = Path.GetRelativePath(projects, file).Replace('\\', '/');
-
-            if (!relative.StartsWith("RotMud.Tests.", StringComparison.Ordinal))
-            {
-                continue;
-            }
 
             if (!expected.Contains(Path.GetFullPath(file)))
             {
@@ -340,7 +368,31 @@ public class TestLayoutTests
 
         Assert.True(
             offenders.Count == 0,
-            $"Every test file sits in the project the classification manifest names. Found: {string.Join(", ", offenders)}.");
+            $"Every C# file under tests/ is listed in the classification manifest under its own project. Found: {string.Join(", ", offenders)}.");
+    }
+
+    [Fact]
+    public void EveryProjectUnderTestsIsInTheClassificationManifest()
+    {
+        string manifestPath = Path.Combine(Root, "tests", "classification.json");
+        using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+
+        HashSet<string> named = new(
+            manifest.RootElement.GetProperty("suites").EnumerateObject()
+                .Select(entry => Path.GetFullPath(Path.Combine(Root, entry.Value.GetString()!))),
+            StringComparer.Ordinal);
+
+        List<string> missing =
+        [
+            .. TestProjects()
+                .Select(project => Path.GetFullPath(Path.GetDirectoryName(project)!))
+                .Where(directory => !named.Contains(directory))
+                .Select(directory => Path.GetRelativePath(Root, directory).Replace('\\', '/')),
+        ];
+
+        Assert.True(
+            missing.Count == 0,
+            $"A new project under tests/ has to be added to the classification manifest before its files can be classified. Missing: {string.Join(", ", missing)}.");
     }
 
     [Fact]

@@ -20,6 +20,24 @@ public class DocumentationTests
 
     private static readonly string Docs = Path.Combine(Root, "docs");
 
+    /// <summary>
+    /// The Markdown files at the repository root, which the rules apply to along with every page
+    /// under <c>docs/</c>.
+    /// </summary>
+    /// <remarks>
+    /// Written out rather than scanned, so a new root document is a deliberate edit here. The
+    /// licensing notice belongs on the list for the obvious reason: it is the page a reader is told
+    /// to consult before touching upstream code, so a dead link in it is worse than anywhere else.
+    /// </remarks>
+    private static readonly string[] RootDocuments =
+    [
+        "README.md",
+        "ROADMAP.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "THIRD-PARTY-NOTICES.md",
+    ];
+
     /// <summary>Every Markdown file the rules apply to, as a path relative to the repository.</summary>
     public static TheoryData<string> Documents { get; } = new(EnumerateDocuments());
 
@@ -91,6 +109,37 @@ public class DocumentationTests
     }
 
     [Fact]
+    public void EveryRootDocumentIsAudited()
+    {
+        HashSet<string> audited = new(RootDocuments, StringComparer.Ordinal);
+
+        List<string> missing =
+        [
+            .. Directory.EnumerateFiles(Root, "*.md")
+                .Select(file => Path.GetFileName(file))
+                .Where(name => !audited.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            missing.Count == 0,
+            $"A Markdown file at the repository root has to be added to RootDocuments so the link, dash, and status rules reach it. Missing: {string.Join(", ", missing)}.");
+    }
+
+    [Fact]
+    public void EveryNamedRootDocumentExists()
+    {
+        List<string> gone =
+        [
+            .. RootDocuments.Where(name => !File.Exists(Path.Combine(Root, name))),
+        ];
+
+        Assert.True(
+            gone.Count == 0,
+            $"RootDocuments names a file that is not there, so the rules audit nothing. Missing: {string.Join(", ", gone)}.");
+    }
+
+    [Fact]
     public void EveryReferencePageIsIndexed()
     {
         string index = File.ReadAllText(Path.Combine(Docs, "README.md"));
@@ -109,19 +158,11 @@ public class DocumentationTests
 
     private static string[] EnumerateDocuments()
     {
-        string[] roots =
-        [
-            "README.md",
-            "ROADMAP.md",
-            "CHANGELOG.md",
-            "CONTRIBUTING.md",
-        ];
-
         IEnumerable<string> docs = Directory
             .EnumerateFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(Root, file).Replace('\\', '/'));
 
-        return [.. roots, .. docs.Order(StringComparer.Ordinal)];
+        return [.. RootDocuments, .. docs.Order(StringComparer.Ordinal)];
     }
 
     private static string FindRepositoryRoot()
