@@ -132,6 +132,20 @@ what an operator wants to know before a downgrade. A failure names the version a
 back, and there are two things to look for: a shape that did not return, and a table whose row count
 did not, which means a down script did not remove what its up script inserted.
 
+`verify` proves the scripts round trip. The other half of a release check proves that the server
+which ships them serves the upgraded file, and that is the smoke gate's release variant:
+
+```bash
+tools/smoke.sh --release --database rotmud.db
+```
+
+It copies the file with SQLite's backup, applies the pending versions to the copy, requires `status`
+to report `0 pending`, counts the copy against the source so a migration that dropped rows fails
+before the server is allowed to serve it, and then boots the server against the copy and plays one
+session. It reads the live file once and never writes it, so it is as safe against production as
+`verify` is. The pass itself, its budgets, and what it does not prove are in
+[testing](../development/testing.md#the-smoke-pass).
+
 ## 6. In a container
 
 `migrations/` is an image input, like the corpus: baked into the image, opened read only, and never

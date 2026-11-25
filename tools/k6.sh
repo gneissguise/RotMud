@@ -13,6 +13,10 @@
 # and are removed with it. tools/smoke.sh uses it, because a smoke run is a confidence check rather
 # than a record.
 #
+# Add --database P to boot against the database at P instead of a fresh one inside the temporary
+# directory. The file belongs to the caller: this script never writes to it beyond what the server
+# does, and never deletes it. tools/smoke.sh --release uses it to run against a copy it migrated.
+#
 # The host runs as Development with RotMud:AllowAnyLogin, the same transient login the probe hosts
 # use, so a session costs no Argon2id hash and no database write. Point this at a throwaway server
 # only: the scenarios churn connections and commands.
@@ -31,6 +35,7 @@ out=$root/artifacts/k6
 scripts=(performance load stress smoke)
 ephemeral=0
 scenario=""
+database=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -38,19 +43,33 @@ while [[ $# -gt 0 ]]; do
             ephemeral=1
             shift
             ;;
+        --database)
+            if [[ $# -lt 2 ]]; then
+                echo "k6: --database needs a path" >&2
+                exit 2
+            fi
+
+            database=$2
+            shift 2
+            ;;
         performance | load | stress | smoke | --check)
             scenario=$1
             shift
             ;;
         *)
-            echo "usage: tools/k6.sh [--ephemeral] performance|load|stress|smoke|--check" >&2
+            echo "usage: tools/k6.sh [--ephemeral] [--database PATH] performance|load|stress|smoke|--check" >&2
             exit 2
             ;;
     esac
 done
 
 if [[ -z $scenario ]]; then
-    echo "usage: tools/k6.sh [--ephemeral] performance|load|stress|smoke|--check" >&2
+    echo "usage: tools/k6.sh [--ephemeral] [--database PATH] performance|load|stress|smoke|--check" >&2
+    exit 2
+fi
+
+if [[ -n $database && ! -f $database ]]; then
+    echo "k6: no database at $database" >&2
     exit 2
 fi
 
@@ -109,10 +128,15 @@ trap cleanup EXIT
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
 host=http://127.0.0.1:$port
 log=$out/server-$scenario.log
+db=${database:-$work/rotmud.db}
+
+if [[ -n $database ]]; then
+    echo "k6: using the database at $database, which this script does not keep or remove"
+fi
 
 ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AllowAnyLogin=true \
-    RotMud__DatabasePath="$work/rotmud.db" \
+    RotMud__DatabasePath="$db" \
     Logging__File__Enabled=false \
     "$dotnet" "$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll" \
     --urls "$host" >"$log" 2>&1 &

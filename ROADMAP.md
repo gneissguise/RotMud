@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.43. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.44. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 239 test classes and 4384 tests. Unit 3885, Integration 282, E2E 43, Security 170, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The smoke and security suites, the two terminal journeys, and the closing verification are the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The security suite, the two terminal journeys, and the closing verification are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1656,8 +1656,9 @@ the unit suite with one class per world collaborator, 12.39 filed the integratio
 and added the OLC round trip, and 12.40 closed the end-to-end and QA suite with the creation, play,
 and operator journeys plus the manual checklist. 12.41 closed the performance and load suite by
 gating the run rather than only its numbers, and 12.42 closed the regression corpus with six families
-of committed goldens and a map from every Phase 11 entry to the case that guards it. Wave E
-continues with 12.43, the smoke suite.
+of committed goldens and a map from every Phase 11 entry to the case that guards it. 12.43 closed
+the smoke suite by timing the run and adding the release variant that migrates a copy before it
+boots. Wave E continues with 12.44, the security suite.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2606,10 +2607,37 @@ and both sides quoted; a stray file under `tests/golden` fails `EveryGoldenFileH
 `FindLocation_CountsTheSecondCharacter` each fail a different `LedgerMapTests` rule and name the
 entry. Unit 3885, integration 282, and `dotnet format --verify-no-changes` clean.
 
-- [ ] **12.43** Smoke suite. Files: `tests/k6/smoke.js` and the release variant in
+- [x] **12.43** Smoke suite. Files: `tests/k6/smoke.js` and the release variant in
   `tools/smoke.sh`. Namespace: n/a. Verify: the smoke run finishes in under 60 seconds with every
   check passing, and the release variant also applies the shipped migrations to a copy of a
   database before the run. Depends: 12.28.
+
+The gate now measures the claim the docs already made. `tools/smoke.sh` times the boot, the
+scenario, and the teardown against `MUD_SMOKE_BUDGET`, 60 seconds by default, and fails when the run
+takes longer; the Release build is timed and printed separately and is not in the budget, because a
+cold build would otherwise fail a release gate for a reason that `dotnet build RotMud.slnx` already
+gates. The release variant is the upgrade a deploy makes before it serves a player:
+`tools/smoke.sh --release [--database P]` copies the file with SQLite's own backup rather than `cp`
+(a live file's latest commits can still be in its write ahead log), applies `--migrate up` to the
+copy, requires `--migrate status` to report `0 pending`, counts the copy's characters against the
+source so a migration that dropped rows fails here rather than in play, and only then boots the
+server against the copy through the new `tools/k6.sh --database` option, which hands the runner a
+file it neither keeps nor removes. Without `--database` the copy starts empty and the whole shipped
+chain applies to it. Three things observed rather than assumed. The first is that a version 1 source
+holds no characters and the copy gains the three the seed version inserts, which is why the row gate
+is "at least as many" rather than "the same". The second is that the source file is still at version 1
+with one version pending after a release run, which is the proof the migration touched the copy and
+not the original. The third is a limit worth writing down: the session is transient because
+`AllowAnyLogin` is on, so the gate proves the migrated copy boots and serves a session rather than
+that every stored document hydrates, which stays the operator's first real login. Verify, each
+observed by running it: `--check` still inspects four scripts; a plain run passed in 9 s of a 60 s
+budget and a release run against a version 1 copy in 10 s, the latter printing `Applied 1 version(s)`
+and `Version 2 of 2, 0 pending`; `MUD_SMOKE_BUDGET=3` failed with the run's own figure; the row gate
+failed by hand on a copy holding 1 character against a source of 3 and passed on a copy holding 3;
+`--database` without `--release`, a missing path, a `--database` with no value, and an unknown option
+each exit 2 with their own message; and a smoke run still leaves no `artifacts` directory, no
+temporary directory, and no listener. Unit 3885, integration 282, `dotnet format
+--verify-no-changes` clean.
 
 - [ ] **12.44** Security suite. Files: `tests/RotMud.Tests.Security/Password/PolicyTests.cs`,
   `Password/PhcParsingTests.cs`, `Authorization/StaffMatrixTests.cs`,

@@ -483,6 +483,7 @@ behind the pulse, not jitter, which is why the numbers look large next to an in-
 
 ```bash
 tools/smoke.sh
+tools/smoke.sh --release --database data/rotmud.db
 tools/k6.sh performance
 tools/k6.sh load
 tools/k6.sh stress
@@ -518,7 +519,7 @@ a `q` prefix, so every name passes `check_parse_name` and no two live sessions c
 
 ### The smoke pass
 
-`tools/smoke.sh` is the one command to run after a build. It drives `test/k6/smoke.js` through
+`tools/smoke.sh` is the one command to run after a build. It drives `tests/k6/smoke.js` through
 `tools/k6.sh --ephemeral smoke`: one session, the login exchange, `look`, `say`, and `score`, then a
 clean close, with every shared check asserted, each command's frame ending in the prompt with no
 trailing newline, and the `score` line naming the level. It is a liveness gate rather than a
@@ -527,9 +528,39 @@ start can make the first command slower than any performance ceiling without any
 
 `--ephemeral` is what makes it repeatable: the server log and the k6 summary go to the temporary
 directory, the database lives there too, and the trap removes all of it, so a smoke run leaves no
-database, log, summary, or listener behind. The run takes about twenty seconds, most of it the
-incremental Release build, and it exits 99 when a check fails because `checks` is gated at 100 %.
-`tools/smoke.sh --check` only verifies that k6 is installed and that every script inspects.
+database, log, summary, or listener behind. It exits 99 when a check fails because `checks` is gated
+at 100 %. `tools/smoke.sh --check` only verifies that k6 is installed and that every script
+inspects.
+
+The run has a wall-clock budget. `MUD_SMOKE_BUDGET` is 60 seconds by default, and the boot, the
+scenario, and the teardown have to fit inside it, because a liveness check that takes a minute is
+waiting on something rather than checking anything. The Release build runs first and is timed
+separately (`smoke: built the host in 2s`) and is not part of the budget, since `dotnet build
+RotMud.slnx` is the gate for that; a cold build would otherwise fail a release gate for the wrong
+reason. A passing run ends with `smoke: passed in 9s of a 60s run budget`.
+
+#### The release variant
+
+`tools/smoke.sh --release` is the upgrade a deploy makes before it serves a player, and it is the
+same pass against a database that went through it:
+
+1. The database is copied with SQLite's own backup API rather than `cp`, because a live file's
+   latest commits can still be in its write ahead log and the gate has to migrate the database
+   rather than the tail of it. `--database P` seeds the copy from `P`; without it the copy starts
+   empty and the whole shipped chain applies to it, which is what a fresh deployment does.
+2. `--migrate up` applies whatever the shipped scripts add to the copy, printing what it applied.
+3. `--migrate status` has to report `0 pending`, which is the same ledger-and-stamp pair the next
+   boot checks. A copy that is not at the newest shipped version stops the run here.
+4. The copy is counted against the source: a migration that dropped rows boots a fresh session
+   happily, so `smoke: the copy holds 3 characters, 0 of them in the source` is asserted before the
+   server is allowed to serve it.
+5. `tools/k6.sh --database <copy> smoke` boots the server against the copy and runs the same
+   scenario.
+
+The source file is never handed to the server and never written, so pointing this at a production
+backup is safe. What it does not prove is that every stored document hydrates, because the session
+is transient: `AllowAnyLogin` is on so a run costs no Argon2id hash, and reading a stored character
+back is what the operator's first real login does.
 
 ### The stress staircase
 

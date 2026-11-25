@@ -111,6 +111,12 @@ scenarios write their summaries under `artifacts/k6`; `tools/smoke.sh` keeps
 nothing, so it can be run after every build. `tools/k6.sh --check` only verifies
 the k6 binary and that every script inspects.
 
+`tools/smoke.sh --release --database <backup>` is the deploy gate. It copies the
+database with SQLite's own backup, applies the shipped migrations to the copy,
+requires the ledger to agree that nothing is pending, counts the copy against the
+source, and only then runs the same smoke pass against it, so the upgrade is
+proven before a player meets it. The source file is read once and never written.
+
 The browser journeys drive the served client in Chromium, so they need a browser
 once per machine:
 
