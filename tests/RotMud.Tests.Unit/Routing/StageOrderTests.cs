@@ -15,7 +15,7 @@ namespace RotMud.Tests.Unit;
 /// </remarks>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
-public class RoutingStageTests
+public class StageOrderTests
 {
     [Fact]
     public void StandardStages_RunInTheSourceOrder()

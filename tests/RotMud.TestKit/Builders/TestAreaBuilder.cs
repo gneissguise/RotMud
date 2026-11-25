@@ -40,6 +40,46 @@ public static class TestAreaBuilder
     public static Area CreateArea(params RoomData[] rooms) =>
         CreateArea("test.are", "Test", 3000, 3999, rooms);
 
+    /// <summary>Builds an area that holds one room, one mobile, and one object per vnum.</summary>
+    /// <param name="minVnum">Lowest vnum the area declares.</param>
+    /// <param name="maxVnum">Highest vnum the area declares.</param>
+    /// <returns>An unregistered area covering the range with every prototype kind.</returns>
+    /// <remarks>
+    /// The shape a world test needs to see all three registries and all three vnum indexes filled at
+    /// once. The names are the same at every vnum on purpose: the cases that use it are about the
+    /// indexes rather than about what a room is called.
+    /// </remarks>
+    public static Area CreateRange(int minVnum, int maxVnum)
+    {
+        Area area = CreateArea(
+            $"test{minVnum}.are",
+            $"Test {minVnum}",
+            minVnum,
+            maxVnum);
+
+        for (int vnum = minVnum; vnum <= maxVnum; vnum++)
+        {
+            area.Rooms.Add(new RoomData { Vnum = vnum, Name = "A room", Description = "" });
+            area.Mobiles.Add(new MobileData
+            {
+                Vnum = vnum,
+                PlayerName = "mob",
+                ShortDescription = "a mob",
+                LongDescription = "A mob stands here.",
+                Description = "",
+            });
+            area.Objects.Add(new ObjectData
+            {
+                Vnum = vnum,
+                Name = "obj",
+                ShortDescription = "an object",
+                Description = "",
+            });
+        }
+
+        return area;
+    }
+
     /// <summary>Builds a named area and its rooms.</summary>
     /// <param name="fileName">Area file name.</param>
     /// <param name="name">Area name.</param>

@@ -362,13 +362,13 @@ Implemented in the first pass, with the tests that pin them:
 
 | Seam | Test |
 | --- | --- |
-| Composition root, option binding, path resolution, `/healthz` handler | `CompositionTests` |
+| Composition root, option binding, path resolution, `/healthz` handler | `CompositionTests`, `ConfigurationTests`, `ContentPathTests` in Unit; `HostWiringTests` for the shipped settings file and the endpoint |
 | `GameplayRandom`, the world-scoped generator, and the no-`Random.Shared` boundary | `ArchitectureTests`, `MobProgTriggerTests` |
 | Injected clocks in the area store, reports, file log, and boot stamp | `ClockInjectionTests` |
 | World-scoped `MOBtrigger`, asserted through the programs it suppresses | `MobProgTriggerTests`, `MobStatementTests` |
 | `OriginPolicy` | `OriginPolicyTests` |
 | `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
-| Pulse timer factory | `PulseTimerTests` |
+| Pulse timer factory, including the violence and tick periods a fake timer reaches | `FakeTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 | `IDatabase` and the faulting decorator | `DatabaseSeamTests` |
 | Shared builders, fakes, and temporary resources | `tests/RotMud.TestKit` |

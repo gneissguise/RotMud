@@ -683,6 +683,23 @@ prompt is the only thing on the line. The settings rows add cases to `Preference
 exchange to the sink and being silent for a mobile) and to `StaffRecordCommandTests` (`wedpost` in
 both directions, the syntax line, an absent name, and that the flag is not persisted).
 
+## The world's collaborators
+
+`MudWorld` is one type split into five partials, and the unit suite has one class per
+partial rather than one class for the whole world. `RegistryTests` covers the content
+lists: an area registering every prototype kind, the follower scan over the
+character list, and the character-id counter. `IndexTests` covers the vnum lookups
+and the corpus that defines a vnum twice, where the first definition wins and the
+diagnostics record the rest, plus the oldest-live-copy rule for objects.
+`ActionQueueTests` covers the cross-thread queue: order, the drain limit, a
+negative limit, a null action, and the three cases of `WaitForActionAsync`.
+`StateTests` covers the ambient state and its ownership: the source defaults a new
+world starts with, `Sunlight` reading through to `Weather`, `NowSeconds` from an
+injected clock, two worlds keeping their own flags and clock, and two worlds
+rolling from their own generators. The prompt and paging bytes are
+`PromptByteTests`, which compares exact strings including the `\r\n` a non-compact
+prompt begins with.
+
 ## The game help manual
 
 `HelpManualTests` is the gate on `docs/game`, and it is the one class in the
@@ -725,12 +742,17 @@ source scan: `Random.Shared` only in `GameplayRandom`, no local wall clock, no
 `Console` outside host wiring and the last-resort log line, no project-reference
 cycle, no LINQ or substring work in the Core and IO hot paths, and
 `InternalsVisibleTo` only for test assemblies. `CompositionTests` builds the
-service graph with `ValidateOnBuild` and `ValidateScopes`, pins the shipped option
-defaults, checks path resolution, and executes the health handler. The seam tests
-are `ClockInjectionTests` (area and report stamps), `OriginPolicyTests` (the
-upgrade decision), `Argon2OptionsTests` (the production floor and the cheap test
-profile), `PulseTimerTests` (a scripted pulse loop), and `AreaFileSourceTests`
-(a world booted from in-memory text). `RoutingStageTests` pins the six-stage
+service graph with `ValidateOnBuild` and `ValidateScopes` and reads the health
+snapshot; `ConfigurationTests` pins the option binder from memory, including the
+compiled defaults an empty configuration yields; and `ContentPathTests` pins the
+path resolver and the repository-root search. `HostWiringTests` is the integration
+half of the same subject: it reads the shipped `appsettings.json` and calls the
+health endpoint over a temporary database. The seam tests are `ClockInjectionTests`
+(area and report stamps), `OriginPolicyTests` (the upgrade decision),
+`Argon2OptionsTests` (the production floor and the cheap test profile),
+`FakeTimerTests` (a scripted pulse loop, and the 3 s violence and 60 s tick
+periods reached from 250 ms pulses), and `AreaFileSourceTests` (a world booted
+from in-memory text). `StageOrderTests` pins the six-stage
 command chain: the source order, each stage's consume and continue branches, the
 first-consumer stop, and the OLC literal fallback. `SessionConnectionLoopTests`
 drives the transport over a scripted `IClientSocket`: fragment reassembly, the

@@ -7,9 +7,18 @@ using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
 
+/// <summary>
+/// The prompt and the paging lines as bytes rather than as text: what the socket receives, in order,
+/// for every token a player can write.
+/// </summary>
+/// <remarks>
+/// The comparison is exact on purpose. The prompt is the one line the server sends without a
+/// trailing break, so a byte of drift changes whether a client shows it on the active line, and a
+/// normalising assertion would not notice.
+/// </remarks>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
-public class PromptWriterTests
+public class PromptByteTests
 {
     private static (DescriptorData Session, Character Character) CreatePlayingSession()
     {

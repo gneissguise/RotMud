@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.38. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4343 tests. Unit 3852, Integration 280, E2E 37, Security 170, and Performance 4 |
+| Open milestones | Phase 12 is open at 12.39. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 231 test classes and 4352 tests. Unit 3866, Integration 275, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
@@ -1651,8 +1651,9 @@ script gates a vulnerable package, formatting, secrets, and a hung test, and a f
 diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
 sleeps and polls, 12.32 gave every probe one home, 12.33 split the one class that mixed fixtures,
 12.34 replaced the assertions that pinned the replaced seams, 12.36 refreshed the four inventory
-tests, and 12.37 removed the dead test support and made the compiler refuse more of it. Wave E
-continues with 12.38, the unit suite additions.
+tests, 12.37 removed the dead test support and made the compiler refuse more of it, and 12.38 closed
+the unit suite with one class per world collaborator. Wave E continues with 12.39, the integration
+suite.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2425,13 +2426,39 @@ the answer to "what do we modify in `src/` for this to be testable".
 
 ### Wave E: new tests by classification
 
-- [ ] **12.38** Unit suite. Files: `tests/RotMud.Tests.Unit/CompositionTests.cs`,
+- [x] **12.38** Unit suite. Files: `tests/RotMud.Tests.Unit/CompositionTests.cs`,
   `ConfigurationTests.cs`, `ContentPathTests.cs`, `Routing/StageOrderTests.cs`,
   `Loop/FakeTimerTests.cs`, `World/RegistryTests.cs`, `World/IndexTests.cs`,
   `World/StateTests.cs`, `World/ActionQueueTests.cs`, `PromptByteTests.cs`, plus the properties in
   12.22. Namespace: `RotMud.Tests.Unit`. Verify: composition and DI validation, every path
   resolution, the stage order and OLC bypass, a fake-timer violence and tick period, each world
-  collaborator, and exact prompt bytes. Depends: 12.17, 12.22.
+  collaborator, and exact prompt bytes. Depends: 12.17, 12.22. Done, with 3 corrections. First, the
+  row is mostly a split rather than a set of new files: `RoutingStageTests`, `PulseTimerTests`, and
+  `PromptWriterTests` already pinned the stage order and the OLC bypass, the scripted pulse loop, and
+  the exact prompt bytes, so they moved to `Routing/StageOrderTests.cs`, `Loop/FakeTimerTests.cs`,
+  and `PromptByteTests.cs` with their class names following, and `MudWorldTests` became the four
+  world classes the row names. That split needed one new kit builder, `TestAreaBuilder.CreateRange`,
+  because a range area with a room, a mobile, and an object at every vnum is what both the registry
+  and the index cases need and a third copy of it in a test file is the drift 12.30 removed.
+  Second, two of the files carry cases that did not exist rather than cases that moved.
+  `FakeTimerTests` gained the period test the row asks for, and it is the only case in the suite
+  that ties the two constants together: a scripted timer feeds the loop 240 pulses of 250 ms each
+  and the loop must run the violence phase `PulseTick / PulseViolence` times, which is 20 rounds in
+  60 s, with the confirmation that the loop asked for exactly one pulse. `StateTests` is new
+  throughout, because nothing tested the ambient half of the world: the defaults a new world starts
+  with, `Sunlight` reading through to `Weather` (which is where it surprised this milestone: the port
+  starts at hour 6, so a fresh world is daylight, not dark), `NowSeconds` from an injected clock, two
+  worlds keeping their own flags and clock, and two worlds rolling from their own generators, which
+  is the continuation of 12.34. Third, `CompositionTests` had to be split across projects rather than
+  moved: the row puts it in Unit, and the class named itself "tested without a host" while reading
+  `src/RotMud.Server/appsettings.json` and opening a `TempDatabase`. The graph and the health
+  snapshot are Unit `CompositionTests` now, the binder from memory and from an empty configuration is
+  `ConfigurationTests`, the resolver and the root search are `ContentPathTests`, and the two cases
+  that need a file or a database stayed together in Integration as `HostWiringTests`, which is a
+  rename rather than a new class, because two classes may not share a name. Verify: unit 3866 (up 14:
+  six cases moved in from Integration and eight are new), integration 275 (down 5: the two that moved
+  and five that are now covered in Unit), the properties from 12.22 are untouched at six classes, and
+  `dotnet format --verify-no-changes` passes.
 
 - [ ] **12.39** Integration suite. Files: `tests/RotMud.Tests.Integration/Boot/FixtureCorpusTests.cs`,
   `Boot/ShippedCorpusTests.cs`, `Persistence/MigrationTests.cs`, `Persistence/FaultTests.cs`,
