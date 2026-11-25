@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.42. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 237 test classes and 4368 tests. Unit 3869, Integration 282, E2E 43, Security 170, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
+| Open milestones | Phase 12 is open at 12.43. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 239 test classes and 4384 tests. Unit 3885, Integration 282, E2E 43, Security 170, and Performance 4 |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The smoke and security suites, the two terminal journeys, and the closing verification are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1655,7 +1655,9 @@ tests, 12.37 removed the dead test support and made the compiler refuse more of 
 the unit suite with one class per world collaborator, 12.39 filed the integration suite by subject
 and added the OLC round trip, and 12.40 closed the end-to-end and QA suite with the creation, play,
 and operator journeys plus the manual checklist. 12.41 closed the performance and load suite by
-gating the run rather than only its numbers. Wave E continues with 12.42, the regression goldens.
+gating the run rather than only its numbers, and 12.42 closed the regression corpus with six families
+of committed goldens and a map from every Phase 11 entry to the case that guards it. Wave E
+continues with 12.43, the smoke suite.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2577,7 +2579,7 @@ the answer to "what do we modify in `src/` for this to be testable".
   through the same wrapper. Unit 3869, integration 282, and `dotnet format --verify-no-changes`
   clean.
 
-- [ ] **12.42** Regression suite. Files: `tests/golden/characters/*.json`,
+- [x] **12.42** Regression suite. Files: `tests/golden/characters/*.json`,
   `tests/golden/areas/*.are`, `tests/golden/prompts/*.txt`, `tests/golden/ansi/*.txt`,
   `tests/golden/commands/command-table.txt`, `tests/golden/help/index.txt`,
   `tests/RotMud.Tests.Unit/Golden/RegressionGoldenTests.cs`, and
@@ -2585,6 +2587,24 @@ the answer to "what do we modify in `src/` for this to be testable".
   Namespace: `RotMud.Tests.Unit.Golden`. Verify: a deliberate formatting change fails the golden
   case with a readable diff; every Phase 11 entry names its regression case, and a missing mapping
   fails. Depends: 12.16, 12.17.
+
+Eleven committed goldens across the six families the milestone names, with the character document
+stored as the one-line stored JSON re-indented through the context's own options, because a diff of
+one line says nothing, and the ANSI rows writing the escape byte as `\e`, because a control byte in
+a text file is invisible in review. Three things the corpus found rather than assumed. The first is
+that every prompt golden starts with a blank line: `write_to_buffer` prefixes the first output of an
+idle session with a break, so the file records it. The second is that `AreaWriter` writes a literal
+`0` for the level field of an `O`, `G`, or `E` reset, dropping the argument the area file carried;
+`save_resets` writes `"O 0 %d 0 %d\n"` at `olc_save.c:810`, so the writer is faithful and the golden
+pins it, which is the point of writing the loaded fixture back in one case. The third is that Phase
+11's 11.5 names its guard by class rather than by case, so the ledger map lists all four of its
+counted-argument cases; `EveryEntryNamesOneOfItsGuards` still passes because the entry names one of
+them, and that is what anchors the rest of the group. Verify, each observed by breaking it: editing
+one character of `prompts/default.txt` fails with `tests/golden/prompts/default.txt drifted at line 2`
+and both sides quoted; a stray file under `tests/golden` fails `EveryGoldenFileHasASubject`; deleting
+11.18 from the map, mapping 11.1 to the surrender case, and renaming
+`FindLocation_CountsTheSecondCharacter` each fail a different `LedgerMapTests` rule and name the
+entry. Unit 3885, integration 282, and `dotnet format --verify-no-changes` clean.
 
 - [ ] **12.43** Smoke suite. Files: `tests/k6/smoke.js` and the release variant in
   `tools/smoke.sh`. Namespace: n/a. Verify: the smoke run finishes in under 60 seconds with every

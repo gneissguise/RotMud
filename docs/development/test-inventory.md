@@ -789,6 +789,21 @@ references, every test project listed in `RotMud.slnx`, every test project
 non-packable with the xUnit runner, every project under `tests/` named in the
 classification manifest, and every file under `tests/` classified in it.
 
+Two classes hold the regression corpus in `tests/golden`. `RegressionGoldenTests`
+reproduces six families of committed documents and compares each one exactly: a
+levelled character's save document and a new character's, the fixture area loaded
+and written back, five prompt cases (the default, the AFK override, a colour
+prompt, and the mortal and immortal token sets), one row per ANSI transform case,
+every ordered command-table row with its gate fields, and the help keyword index a
+boot builds from `help.are` and `content/licensing.are`. A differing line is
+reported with both sides and the lines around it, `ROTMUD_GOLDEN_REFRESH=1`
+rewrites the files so a deliberate change is a reviewed diff, and
+`EveryGoldenFileHasASubject` fails on a golden with no case and a case with no
+golden. `LedgerMapTests` maps each closed Phase 11 entry to the case that would
+fail if the defect returned, and checks the map against the roadmap's entries, the
+entries' own words, and the fact names in the assembly, so a missing mapping, an
+invented one, and a renamed case are each a failure.
+
 ## Journeys
 
 Four classes drive a client rather than a class under test, and they live under

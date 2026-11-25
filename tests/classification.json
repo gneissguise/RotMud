@@ -155,6 +155,8 @@
     "RotMud.Tests.Unit/FlagVectorTests.cs": "Unit",
     "RotMud.Tests.Unit/FollowerMovementTests.cs": "Unit",
     "RotMud.Tests.Unit/GhostVisibilityTests.cs": "Unit",
+    "RotMud.Tests.Unit/Golden/LedgerMapTests.cs": "Unit",
+    "RotMud.Tests.Unit/Golden/RegressionGoldenTests.cs": "Unit",
     "RotMud.Tests.Unit/GroupTests.cs": "Unit",
     "RotMud.Tests.Unit/HelpCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/IdentifyTests.cs": "Unit",

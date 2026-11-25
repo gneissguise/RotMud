@@ -119,6 +119,7 @@ commands, and `rotmud: test unit` and its siblings run the scripts.
 | Domain | Cyclic graph, vitals, stun, world indexes | Safe traversal, GC of cycles, cap clamping, action queue bounds |
 | Integration | Loop, channels, boot assembly | `GameLoop.Step()`, `ConnectionChannel`, full corpus `WorldAssembler.Run` |
 | Probe | Live server behavior | `WebApplicationFactory<Program>` plus `WebSocketClient` over the real pipeline |
+| Golden | A whole committed document, compared exactly | Save JSON, area text, prompt bytes, ANSI rows, the command table, the help index |
 
 What each class pins, layer by layer, is in [the test inventory](test-inventory.md).
 Search that page for a class name before writing a case, because most surfaces
@@ -1029,6 +1030,63 @@ a server you booted yourself and stop it when the session is done:
 kill -TERM "$pid"
 rm -f /tmp/rotmud-diagnose.db /tmp/rotmud-diagnose.db-wal /tmp/rotmud-diagnose.db-shm
 ```
+
+## 19. Regression goldens
+
+A golden is a whole document, committed, that the suite reproduces and compares exactly. It catches
+the change no behaviour case names: a field added to a save document, an SGR code that shifts by
+one, a section the area writer reorders, a prompt token that loses a space. `tests/golden` holds six
+families and `RegressionGoldenTests` owns every case.
+
+| Family | File | Subject |
+| --- | --- | --- |
+| Characters | `characters/rich.json`, `characters/fresh.json` | `CharacterSaveData` of a levelled character wearing a vest and carrying a pack with a loaf in it, and of a new character |
+| Areas | `areas/fixture.are` | `tests/fixtures/area/test.are` loaded by `AreaLoader` and written back by `AreaWriter`, so the load and the write are pinned together |
+| Prompts | `prompts/default.txt`, `prompts/afk.txt`, `prompts/coloured.txt`, `prompts/mortal-tokens.txt`, `prompts/immortal-tokens.txt` | the prompt output exactly, down to the `\r\n` break ROT writes before the first output and the missing trailing break |
+| ANSI | `ansi/colours.txt` | one row per case: the source, then the transform |
+| Commands | `commands/command-table.txt` | every `CommandTable` row in order with its position, level, tier, log, and show flags |
+| Help | `help/index.txt` | the keyword index a boot builds from `help.are` and `content/licensing.are` |
+
+Rules the suite follows:
+
+- Compare exactly, report the first difference. The failure names the file, the line, both sides,
+  and the lines either side of it. A line count alone would not say what changed.
+- Line endings are normalised before the comparison, so a checkout with CRLF does not fail the
+  suite. The byte-level contract for a prompt's missing break is `PromptByteTests`' job; the goldens
+  are about the text.
+- Write what a reviewer can read. The stored character document is one line of JSON, so the golden
+  is the same document with the context's own options and indentation on; `ansi/colours.txt` writes
+  the escape byte as `\e` and a backslash as `\\`, so an SGR change is visible in a text diff. Both
+  choices are stated in the case that produces the file.
+- No orphans, either way round. `EveryGoldenFileHasASubject` compares the directory against the
+  subject table in the test, so a file with no case and a case with no file both fail.
+
+To accept a deliberate change, run the suite once with the refresh variable, read the diff, and
+commit the rewritten files:
+
+```bash
+ROTMUD_GOLDEN_REFRESH=1 dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj \
+  --filter "FullyQualifiedName~RegressionGoldenTests"
+git diff --stat tests/golden
+```
+
+The variable rewrites every golden it compares and leaves the case passing, so the review is the
+diff rather than the run. It is a release-time tool, not a way to make a red run green: a golden is
+the output somebody decided was correct.
+
+### The bug ledger map
+
+`LedgerMapTests` ties each closed Phase 11 entry to the case that would fail if the defect came
+back. The map is written out in the class rather than parsed from the roadmap's prose, because a
+sentence can name a file, a constant, or a group of cases, and only a reader can say which one is the
+guard. Three rules keep it honest:
+
+- `TheMapCoversExactlyTheEntriesInTheLedger` reads the `- [x] **11.N**` headings out of
+  `ROADMAP.md`, so a new entry with no mapping and a deleted entry with a stale mapping both fail.
+- `EveryEntryNamesOneOfItsGuards` requires the entry's own text to name at least one of its mapped
+  cases, so the map cannot invent a guard the ledger never claimed.
+- `EveryMappedCaseExists` reflects over the unit assembly for fact and theory names, so a renamed
+  or deleted case fails here rather than leaving a mapping that reads as coverage.
 
 ## Related
 

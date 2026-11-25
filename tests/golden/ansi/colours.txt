@@ -1,0 +1,13 @@
+# case	source	transformed, with \e for the escape byte and \\ for a backslash
+base	{rred{x	\e[0;31mred\e[0m
+bright	{Rred{x	\e[1;31mred\e[0m
+alias	{1one{7seven{x	\e[0;31mone\e[0;37mseven\e[0m
+dark	{Dgrey{x	\e[1;30mgrey\e[0m
+blink	{zblink{x	\e[5mblink\e[0m
+literal-brace	{{not a token{x	{not a token\e[0m
+unknown	{qzap{x	\e[0mzap\e[0m
+channel	{Ssay{x{Tshout{x	\e[0;35msay\e[0m\e[0;31mshout\e[0m
+witness	{kwitness{x	\e[0mwitness\e[0m
+default-foreground	{qred{x	\e[0m\e[0;37mred\e[0m
+plain	{rred{x	{rred{x
+no-tokens	nothing to transform	nothing to transform
