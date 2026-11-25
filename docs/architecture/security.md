@@ -237,6 +237,12 @@ and a stalled pulse counter.
 - Does it write to disk or the network? Do it off-loop, with a timeout.
 - Does it log? Ensure no secret or password can reach the line.
 
+Each answer has a case in `tests/RotMud.Tests.Security`, filed by the boundary it guards, and the map
+from question to class is in [testing](../development/testing.md#6-security-tests). Two of them are
+worth knowing before adding a staff command or a dependency: `StaffMatrixTests` fails when a new row
+changes what a rank can reach, because the count of reachable rows is written down for each of the
+four bands, and `PackageAuditTests` fails when a reference stops naming an exact version.
+
 ## Related
 
 - [WebSocket protocol](../protocol/websocket.md)

@@ -113,41 +113,10 @@ check_packages() {
 
     local audit=0
 
-    python3 - "$out/vulnerable-packages.json" <<'PY' >"$out/vulnerable-packages.txt" || audit=$?
-import json
-import sys
-
-try:
-    data = json.load(open(sys.argv[1]))
-except (OSError, ValueError):
-    print("the audit output is not readable JSON")
-    sys.exit(2)
-
-sources = data.get("sources") or []
-
-if not sources:
-    print("the audit had no advisory source, so nothing was checked")
-    sys.exit(2)
-
-found = []
-
-for project in data.get("projects", []):
-    name = project.get("path", "").rsplit("/", 1)[-1]
-
-    for framework in project.get("frameworks", []):
-        for group in ("topLevelPackages", "transitivePackages"):
-            for package in framework.get(group, []):
-                for advisory in package.get("vulnerabilities", []):
-                    found.append(
-                        f"{name}: {package.get('id')} {package.get('resolvedVersion')} "
-                        f"{advisory.get('severity')} {advisory.get('advisoryurl')}"
-                    )
-
-for line in found:
-    print(line)
-
-sys.exit(1 if found else 0)
-PY
+    # The parsing is its own program rather than a heredoc, so the gate has a case in
+    # PackageAuditTests instead of a paragraph nobody can run by itself.
+    python3 "$root/tools/package_audit.py" "$out/vulnerable-packages.json" \
+        >"$out/vulnerable-packages.txt" || audit=$?
 
     case $audit in
         0)

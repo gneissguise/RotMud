@@ -9,7 +9,7 @@ namespace RotMud.Tests.Security;
 /// </summary>
 [Trait("Suite", "Security")]
 [Trait("Speed", "Fast")]
-public class FuzzCorpusTests
+public class CorpusTests
 {
     private const int MaxInputBytes = 8 * 1024;
     private const long AllocationBound = 2 * 1024 * 1024;

@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.44. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 239 test classes and 4384 tests. Unit 3885, Integration 282, E2E 43, Security 170, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The security suite, the two terminal journeys, and the closing verification are the remaining Phase 12 work |
+| Open milestones | Phase 12 is open at 12.45. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The two terminal journeys and the closing verification are the remaining Phase 12 work |
 
 Three commands check that rather than trust it:
 
@@ -1658,7 +1658,8 @@ and operator journeys plus the manual checklist. 12.41 closed the performance an
 gating the run rather than only its numbers, and 12.42 closed the regression corpus with six families
 of committed goldens and a map from every Phase 11 entry to the case that guards it. 12.43 closed
 the smoke suite by timing the run and adding the release variant that migrates a copy before it
-boots. Wave E continues with 12.44, the security suite.
+boots. 12.44 closed the security suite, filed by boundary with four subjects that were a paragraph
+in a script before. Wave E continues with 12.45, the terminal WebSocket journey.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2639,7 +2640,7 @@ each exit 2 with their own message; and a smoke run still leaves no `artifacts` 
 temporary directory, and no listener. Unit 3885, integration 282, `dotnet format
 --verify-no-changes` clean.
 
-- [ ] **12.44** Security suite. Files: `tests/RotMud.Tests.Security/Password/PolicyTests.cs`,
+- [x] **12.44** Security suite. Files: `tests/RotMud.Tests.Security/Password/PolicyTests.cs`,
   `Password/PhcParsingTests.cs`, `Authorization/StaffMatrixTests.cs`,
   `Transport/OriginPolicyTests.cs`, `Transport/LimitsTests.cs`,
   `Input/InjectionTests.cs`, `Input/PathTraversalTests.cs`, `Logging/SecretLeakTests.cs`,
@@ -2648,6 +2649,42 @@ temporary directory, and no listener. Unit 3885, integration 282, `dotnet format
   every staff command at four rank bands, the origin table, payload limits, injection and traversal
   attempts, no secret in logs, the vulnerable-package gate, and every fuzz regression.
   Depends: 12.9, 12.10, 12.17, 12.23.
+
+The suite is filed by the boundary it guards, one folder per subject, and four of the nine subjects
+are new classes rather than a move. `Password/` splits the old pair into the policy (the floor, the
+refusal of a cheaper profile, the hashing behaviour) and `PhcParsingTests` (a stored hash is data
+read back out of a row, so the header, all three cost ceilings, and both base64 fields are refused
+rather than attempted); `Transport/LimitsTests` merges the two frame readers into one class, because
+the control-frame cap and the 64-line cap are the pair a client has to stay inside and a case that
+moved one without the other would read as covered. `StaffMatrixTests` names the four bands as levels
+and pins the rows each reaches: 199, 215, 247, and 306, which are two short of the gates' own
+arithmetic at the first three bands for a reason worth recording. `go` resolves to `gossip` and
+`qui` to `quiet`, because the source's first-match prefix scan reaches an earlier longer name, so
+two rows in the table can never be reached by their own name; the matrix names them rather than
+pretending the count is the gate count. The same scan explains the other direction and has its own
+case: at the immortal mark `go` resolves to `goto`, so an abbreviation's meaning is a function of
+rank. `InjectionTests` sends statement characters through a name, a `--migrate dump` table
+argument, and a description, and pins that a `~` in a room description cannot end the record early
+because `fix_string` drops it. `PathTraversalTests` pins that a snapshot's table name is a short
+lowercase identifier and that an area's file name is a row key that creates no file; writing it
+turned up that `SnapshotWriter.Write` had no coverage anywhere, so the class also carries the happy
+path, built on a one-version history in a temporary directory. `SecretLeakTests` captures a real
+`ILogger` through the boot's seeded-account warning, the login path's only log line, and the `.env`
+reader, and reads the stored document, asserting that neither the plaintext nor the hash appears in
+any of them. `PackageAuditTests` runs `tools/package_audit.py`, which is the audit parser lifted out
+of `tools/security-check.sh` so the three exit codes have cases: an advisory, a clean audit, and an
+audit with no advisory source or unreadable output, which has to fail rather than pass. One case was
+prose until this milestone and is now a decision with fixtures. Two corrections worth recording.
+`TempDatabase` clears the seeded rows a store test counts, so the boot-warning case builds a fresh
+path and lets the boot apply the shipped versions itself. And the traversal theory originally
+asserted only that the writer threw, which passed even with the identifier rules removed, because a
+missing database refuses everything; it now creates the database first, asserts the message names
+the table, and fails on six of its rows under that probe. Verify, each by running it: a widened
+`stat` gate failed the band counts and both behavioural cases; a log line carrying the password
+failed `TheDocumentRefusalNamesTheCharacterAndNotTheCredential`; making the audit exit 0 failed both
+advisory cases; relaxing the snapshot identifier rule to allow `.` and `/` failed nothing until the
+assertion was strengthened, and then failed six rows. Security 233, unit 3885, integration 282, and
+`dotnet format --verify-no-changes` clean.
 
 - [ ] **12.45** Add a terminal WebSocket journey with `websocat`. The protocol has three
   end-to-end probes and each is blind in a different place: the xUnit transport tests share the

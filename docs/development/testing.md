@@ -190,13 +190,38 @@ Run it in CI too. It is the cheapest guard against a loader regression.
 
 ## 6. Security tests
 
-- Salt generation uses `RandomNumberGenerator`, never `System.Random`.
-- Argon2id roundtrip: hash, verify true, verify false for a wrong password.
-- Parameter rehash on login when policy changes.
-- Constant-time comparison used for tokens and hashes.
-- Password values never appear in log output.
-- Fuzzed area input does not throw unhandled exceptions or allocate unbounded
-  strings.
+`tests/RotMud.Tests.Security` is filed by the boundary it guards, one folder per subject, and
+`tools/test-security.sh` runs it. Nothing here needs a browser, a listener, or a network: the cases
+drive the classes a request passes through, and the classes that do need a file get the kit's
+throwaway SQLite database.
+
+| Folder | Files | What it pins |
+| --- | --- | --- |
+| `Password` | `PolicyTests`, `PhcParsingTests`, `TokenComparerTests` | The floor (64 MiB, 3 iterations, 2 lanes, 16-byte salt), the refusal of a cheaper profile, the three ceilings a stored PHC string may not exceed, the grammar of that string, and constant-time comparison |
+| `Authorization` | `StaffMatrixTests`, `TrustResolverTests`, `BanTests` | Which command-table rows four rank bands reach, the trust a character carries, and the ban table including the trust ladder for setting and lifting one |
+| `Transport` | `OriginPolicyTests`, `LimitsTests` | The origin table, the 8 KiB control frame, the 64-line text frame, empty and truncated payloads, and the NUL a session closes 1007 on |
+| `Input` | `NameRulesTests`, `InjectionTests`, `PathTraversalTests` | The name a player types, statement characters that have to read as data, and the two names that decide where something is written |
+| `Logging` | `SecretLeakTests` | The boot warning, the login refusal, the `.env` reader, and the stored document, captured through a real logger |
+| `SupplyChain` | `PackageAuditTests` | The vulnerable-package gate's three exit codes, and that every `PackageReference` names an exact version |
+| `Fuzz` | `CorpusTests` | Every seed in the committed corpus, including every input that once crashed |
+| `Account` | `PersistentAuthenticatorTests`, `LoginPersistenceTests`, `LoginTakeoverTests` | The credential check, creation through every prompt, and the second session that has to ask before it takes a character over |
+
+Salt generation uses `RandomNumberGenerator`, never `System.Random`; `ArchitectureTests` in the unit
+suite is what enforces that, because the scan is about every call site rather than about this
+suite's subject.
+
+Three of the newer cases are worth reading before adding one:
+
+- `TheDocumentRefusalNamesTheCharacterAndNotTheCredential` captures a real `ILogger` and asserts the
+  plaintext and the hash are absent from every line. A case that greps the source for
+  `LogInformation` would pass whatever the call prints; this one fails the day somebody adds the
+  value.
+- `AnAdvisoryFailsTheGate` and its siblings run `tools/package_audit.py` on committed JSON. The gate
+  moved out of `tools/security-check.sh` for exactly this: three exit codes are a decision, and a
+  decision nobody can hand a fixture to is a decision nobody has tested.
+- `ASnapshotNameMustBeASafeIdentifier` creates the database file first, so the only thing that can
+  refuse the name is the name. Without that, a missing database refuses everything and the case
+  passes for the wrong reason.
 
 ## 7. Benchmarks and allocation budgets
 
@@ -372,7 +397,7 @@ Implemented in the first pass, with the tests that pin them:
 | Injected clocks in the area store, reports, file log, and boot stamp | `ClockInjectionTests` |
 | World-scoped `MOBtrigger`, asserted through the programs it suppresses | `MobProgTriggerTests`, `MobStatementTests` |
 | `OriginPolicy` | `OriginPolicyTests` |
-| `Argon2Options` floor and cheap profile | `Argon2OptionsTests`, `PasswordHasherTests` |
+| `Argon2Options` floor and cheap profile | `PolicyTests`, `PhcParsingTests` |
 | Pulse timer factory, including the violence and tick periods a fake timer reaches | `FakeTimerTests` |
 | `IAreaFileSource` and an in-memory boot | `AreaFileSourceTests` |
 | `IDatabase` and the faulting decorator | `FaultTests` |
@@ -765,14 +790,14 @@ an AFL run when `afl-fuzz` is installed; without it the script says so and exits
 requested fuzzing run that did not happen is not a pass. Crash files are written to
 `artifacts/fuzz/crashes`.
 
-The corpus at `tests/RotMud.Tests.Security/Fuzz/Corpus` is the regression set. `FuzzCorpusTests`
+The corpus at `tests/RotMud.Tests.Security/Fuzz/Corpus` is the regression set. `CorpusTests`
 replays every file through every target and asserts the allocation bound, so a crash becomes a
 permanent case as soon as its bytes are copied in. Never delete a corpus file.
 
 The first seeded run found a real crash: a control frame whose `client` string ended in a
 truncated UTF-8 sequence made `Utf8JsonReader.GetString` throw `InvalidOperationException`, which
 the reader did not catch. `ControlMessageReader` now rejects invalid UTF-8 with `Utf8.IsValid`
-before parsing, `ControlMessageReaderTests.RejectsATruncatedUtf8String` pins it, and the exact
+before parsing, `LimitsTests.RejectsATruncatedUtf8String` pins it, and the exact
 bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 
 ## 16. Browser journeys
@@ -863,6 +888,13 @@ when it found something. One advisory is enough, and the line names the project,
 severity, and advisory URL. A production project treats warnings as errors, so NuGet's own audit
 turns an advisory into a restore error before `dotnet list` runs; the check recognises `NU1901` to
 `NU1904` in the restore log and fails with that instead of a bare restore failure.
+
+The parsing itself is `tools/package_audit.py`, which exits 0 for a clean audit, 1 for an advisory,
+and 2 for an audit that could not answer, and the script reads those three codes. It is a program of
+its own so the gate has cases: `PackageAuditTests` feeds it committed JSON for each code, including
+the "no advisory source" case a booted check has to treat as a failure rather than a pass. That
+suite also asserts the script is the one the check calls, so a second copy of the parsing cannot
+creep back into the shell, and that every `PackageReference` in the tree names an exact version.
 
 The test check is what makes the hang deadline written in `Directory.Build.props` a gate. The
 collector reports `Collecting hang dumps` when it ends a run, and the script names that case rather

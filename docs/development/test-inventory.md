@@ -53,8 +53,9 @@ name with its enchant, the prototype values a version 3 body falls back to, and
 the object dropped when its prototype is gone; `SqliteDatabaseTests` covers the WAL
 pragmas, the schema version, and repository create/load/save/refusals;
 `CharacterSaverTests` covers the snapshot queue and the mobile guard;
-`PasswordHasherTests` covers Argon2id round trips, salt freshness, empty and
-malformed input; `TokenComparerTests` covers constant-time comparison. `SaveCommandTests` pins the `do_save` message
+`PolicyTests` covers Argon2id round trips, salt freshness, empty and non-ASCII
+input, and the profile floor; `PhcParsingTests` covers the stored PHC string and
+its three ceilings; `TokenComparerTests` covers constant-time comparison. `SaveCommandTests` pins the `do_save` message
 and the interpreter wiring, and `LoginPersistenceTests` drives the real login
 flow over a temporary SQLite file: first login registers, a second session
 restores level, currency, and room, a wrong password stays at the name prompt,
@@ -69,6 +70,30 @@ source-generated reader's treatment of an absent member, which is the fact the m
 case rests on. `PersistentAuthenticatorTests` covers both login outcomes over a real store, and
 `LoginPersistenceTests` carries the end-to-end case: a future-version row is refused with its own
 line and a 4003 close, and the stored JSON is byte-identical afterwards.
+
+Phase 12 files the security suite by the boundary each class guards, and adds the classes that were
+only a paragraph in a script. `Password/` holds `PolicyTests` (the 64 MiB, three-iteration,
+two-lane floor, the refusal of a cheaper profile, and the hashing behaviour) and `PhcParsingTests`
+(a stored hash is data, so the header, the three cost ceilings, and the base64 fields are all
+refused rather than attempted); `Authorization/` holds `StaffMatrixTests`, `TrustResolverTests`, and
+`BanTests`; `Transport/` holds `OriginPolicyTests` and `LimitsTests`, the control-frame and
+text-frame readers in one class because the two caps are the pair a client has to stay inside;
+`Input/` holds `NameRulesTests`, `InjectionTests`, and `PathTraversalTests`; `Logging/` holds
+`SecretLeakTests`; `SupplyChain/` holds `PackageAuditTests`; `Fuzz/CorpusTests` replays the corpus;
+and `Account/` holds the three login classes. `StaffMatrixTests` names the four rank bands as
+levels and pins what each reaches (199, 215, 247, and 306 rows), that no staff row resolves below
+its own band, that a tier row opens at `MAX_CLASS / 2` or the hero mark, and two facts the table
+cannot state: `go` and `qui` are shadowed by `gossip` and `quiet`, and `go` means `goto` once the
+immortal gate opens. `InjectionTests` sends statement characters through a name, a dump table
+argument, and a description, and pins that a `~` cannot end an area record early.
+`PathTraversalTests` pins that a snapshot name is a short lowercase identifier, probing it with a
+database present so only the name can refuse, and that an area's file name is a row key that
+creates no file. `SecretLeakTests` captures a real logger through the boot, the login refusal, and
+the `.env` reader, and reads the stored document, asserting neither the plaintext nor the hash is
+in any of them. `PackageAuditTests` runs `tools/package_audit.py`, the program the security check
+now calls, on committed JSON: an advisory exits 1, a clean audit exits 0, and an audit with no
+advisory source or unreadable output exits 2, because a check that could not answer has checked
+nothing. Its last case pins that every `PackageReference` in the tree names an exact version.
 
 The shutdown and session-end contract adds two classes. `WorkerDrainTests` queues
 forty saves with nobody reading before it starts the worker, the one order where a
@@ -749,7 +774,7 @@ path resolver and the repository-root search. `HostWiringTests` is the integrati
 half of the same subject: it reads the shipped `appsettings.json` and calls the
 health endpoint over a temporary database. The seam tests are `ClockInjectionTests`
 (area and report stamps), `OriginPolicyTests` (the upgrade decision),
-`Argon2OptionsTests` (the production floor and the cheap test profile),
+`PolicyTests` (the production floor and the cheap test profile),
 `FakeTimerTests` (a scripted pulse loop, and the 3 s violence and 60 s tick
 periods reached from 250 ms pulses), and `AreaFileSourceTests` (a world booted
 from in-memory text). `StageOrderTests` pins the six-stage
