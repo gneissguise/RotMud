@@ -47,11 +47,14 @@ that runs the real `GameLoop` for a full violence period.
 
 Persistence and security add five classes. `CharacterSaveDataTests` pins the
 field mapping, the stun reset, the armour-class guard, and the source-generated
-JSON round trip; `SqliteDatabaseTests` covers the WAL pragmas, the schema
-version, and repository create/load/save/refusals; `CharacterSaverTests` covers
-the snapshot queue and the mobile guard; `PasswordHasherTests` covers Argon2id
-round trips, salt freshness, empty and malformed input; `TokenComparerTests`
-covers constant-time comparison. `SaveCommandTests` pins the `do_save` message
+JSON round trip, and the carried tree that comes back out of a stored body: the
+nested container, the worn slot, the instance half of every field, the restringed
+name with its enchant, the prototype values a version 3 body falls back to, and
+the object dropped when its prototype is gone; `SqliteDatabaseTests` covers the WAL
+pragmas, the schema version, and repository create/load/save/refusals;
+`CharacterSaverTests` covers the snapshot queue and the mobile guard;
+`PasswordHasherTests` covers Argon2id round trips, salt freshness, empty and
+malformed input; `TokenComparerTests` covers constant-time comparison. `SaveCommandTests` pins the `do_save` message
 and the interpreter wiring, and `LoginPersistenceTests` drives the real login
 flow over a temporary SQLite file: first login registers, a second session
 restores level, currency, and room, a wrong password stays at the name prompt,
@@ -115,11 +118,12 @@ container, the `from` keyword, the closed-lid and not-a-container refusals,
 `get all`, the take and capacity rules, `drop` single and `all` with the
 `ITEM_NODROP` refusal, the whole `wear` slot ladder with replacement and the
 wield-weight check, `remove` single and `all` with `ITEM_NOREMOVE`, the
-`equipment` display order, `look in`, the carry-capacity formulas, and a save and
-restore round trip of a worn vest and a pack holding a loaf. `ActTests` gained the
-`$p`/`$P` cases, including an invisible object reading as `something`.
-`LoginPersistenceTests` drives a created character through the pack grant, a save,
-and a relog, and checks the pack comes back with its contents.
+`equipment` display order, `look in`, and the carry-capacity formulas. The save and
+restore round trip of a worn vest and a pack holding a loaf moved to the document,
+`CharacterSaveDataTests`, because it is a `CharacterSaveData` question rather than a
+command one. `ActTests` gained the `$p`/`$P` cases, including an invisible object
+reading as `something`. `LoginPersistenceTests` drives a created character through
+the pack grant, a save, and a relog, and checks the pack comes back with its contents.
 
 The position and door layer adds two classes. `PositionCommandTests` walks the five verbs from
 both sides of each position: sleeping to standing, resting and sitting and standing to resting,

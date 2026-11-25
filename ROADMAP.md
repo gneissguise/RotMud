@@ -62,7 +62,7 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.33. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 is open at 12.34. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 225 test classes and 4331 tests. Unit 3840, Integration 280, E2E 37, Security 170, and Performance 4 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The QA checklist, regression goldens, and smoke are the remaining Phase 12 work |
 
@@ -1649,8 +1649,8 @@ have zero-allocation budgets and a committed benchmark baseline, three k6 scenar
 real endpoint and a fourth is the smoke pass, seven Playwright journeys drive the served client, one
 script gates a vulnerable package, formatting, secrets, and a hung test, and a failed run can be
 diagnosed with counters, a trace, and a heap dump. Wave C is closed, 12.31 closed the last of the
-sleeps and polls, and 12.32 gave every probe one home; Wave D continues with 12.33, which splits the
-classes that mix classifications.
+sleeps and polls, 12.32 gave every probe one home, and 12.33 split the one class that mixed
+fixtures; Wave D continues with 12.34, which retires the assertions that pin the replaced seams.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2296,12 +2296,31 @@ the answer to "what do we modify in `src/` for this to be testable".
   `dotnet format --verify-no-changes` clean. `docs/protocol/websocket.md` and the test inventory now
   name the class that owns each row.
 
-- [ ] **12.33** Split only the mixed-classification test classes. `ObjectCommandTests`,
+- [x] **12.33** Split only the mixed-classification test classes. `ObjectCommandTests`,
   `PlayerUtilityCommandTests`, `StaffWorldCommandTests`, `RoomEditorTests`, `ObjectEditorTests`, and
   `LoginPersistenceTests` each mix pure command cases with probe or database cases. Move the probe
   and database cases out. Files: those classes. Namespace: each suite. Verify: each resulting class
   belongs to one suite and one fixture kind; no class is split for line count alone. Depends:
-  12.17.
+  12.17. Done, with 2 corrections. First, the row's premise held for one class of the six. Each was
+  measured against the criterion, a case that needs a database, a host, a socket, a file, or a
+  clock the command fixture does not have, and only `ObjectCommandTests` failed it: it ended with
+  five `CarriedObjects` cases that are `CharacterSaveData` behaviour through `ApplyTo`, with the
+  command fixture built first and then discarded. They moved to `CharacterSaveDataTests`, where the
+  document lives and where the JSON half of the same object was already pinned, taking a small
+  helper set (`CarriedWorld`, `Carrier`, `Spawn`, `CarriedCopy`) with them. `ObjectCommandTests` is
+  now 70 cases with one fixture and no persistence in it. The other four are uniform: no database,
+  host, socket, file, `Path`, `Environment`, `Console`, `Stopwatch`, or `async` case in
+  `PlayerUtilityCommandTests`, `StaffWorldCommandTests`, `RoomEditorTests`, or `ObjectEditorTests`,
+  and every case drives the class's own in-memory fixture. Second, `LoginPersistenceTests` is
+  uniformly database-shaped rather than mixed: all 19 cases construct the `TempDatabase` harness,
+  because the production authenticator reads the row before the flow can advance, so the four
+  cases that assert only prompts or refusals still go through it and are not pure cases wearing a
+  database. Moving any of them out would have been a split for line count, which the row forbids,
+  so the class stays whole. The same measurement over the whole Unit project found no database,
+  host, socket, or temporary-file case anywhere, the only hit being a path string in the
+  `FileSystemWriteAuditTests` allowlist, which extends 12.32's socket and file result to
+  databases. Verify: unit 3840 and integration 280, both unchanged because five cases moved rather
+  than changed suite, and `dotnet format --verify-no-changes` clean.
 
 - [ ] **12.34** Retire assertions that pin the replaced seams. The `MOBtrigger` thread-static cases
   in `MobProgTriggerTests` and `MobStatementTests` and any case that depends on `Random.Shared`

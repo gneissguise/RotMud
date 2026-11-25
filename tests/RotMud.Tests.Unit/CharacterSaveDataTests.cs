@@ -82,7 +82,7 @@ public class CharacterSaveDataTests
     /// <summary>One room and one object prototype, which is all an item restore needs.</summary>
     /// <param name="prototype">Object the world should load.</param>
     /// <returns>The assembled world.</returns>
-    private static MudWorld CreateWorldWith(ObjectData prototype)
+    private static MudWorld CreateWorldWith(params ObjectData[] prototypes)
     {
         MudWorld world = new();
 
@@ -95,11 +95,78 @@ public class CharacterSaveDataTests
         })
         {
             Rooms = [CommandFixtures.CreateRoomData(3001)],
-            Objects = [prototype],
+            Objects = [.. prototypes],
         };
 
         world.AddArea(area);
         return world;
+    }
+
+    /// <summary>The world the carried-tree cases read back: a vest, a pack, and a loaf inside it.</summary>
+    /// <returns>A world with the three prototypes.</returns>
+    private static MudWorld CarriedWorld() => CreateWorldWith(
+        new ObjectData
+        {
+            Vnum = 3101,
+            Name = "vest leather",
+            ShortDescription = "a leather vest",
+            Description = "A leather vest lies here.",
+            ItemType = ItemTypes.Clothing,
+            WearFlags = WearFlags.Take | WearFlags.WearBody,
+        },
+        new ObjectData
+        {
+            Vnum = 3102,
+            Name = "pack backpack",
+            ShortDescription = "a backpack",
+            Description = "A backpack lies here.",
+            ItemType = ItemTypes.Container,
+            WearFlags = WearFlags.Take,
+        },
+        new ObjectData
+        {
+            Vnum = 3103,
+            Name = "bread loaf",
+            ShortDescription = "a loaf of bread",
+            Description = "A loaf of bread lies here.",
+            ItemType = ItemTypes.Food,
+            WearFlags = WearFlags.Take,
+        });
+
+    private static GameObject Spawn(MudWorld world, int vnum)
+    {
+        GameObject item = GameObject.FromPrototype(world.GetObjectPrototype(vnum)!);
+        world.AddGameObject(item);
+        return item;
+    }
+
+    /// <summary>A character carrying a vest and a pack, with the vest worn.</summary>
+    /// <returns>The world and the character.</returns>
+    private static (MudWorld World, Character Actor, GameObject Vest, GameObject Pack) Carrier()
+    {
+        MudWorld world = CarriedWorld();
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", world.GetRoom(3001)!);
+        GameObject vest = Spawn(world, 3101);
+        GameObject pack = Spawn(world, 3102);
+
+        actor.AddCarried(vest);
+        actor.AddCarried(pack);
+        actor.Wear(vest, WearSlots.Body);
+
+        return (world, actor, vest, pack);
+    }
+
+    private static GameObject? CarriedCopy(Character character, int vnum)
+    {
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            if (item.Vnum == vnum)
+            {
+                return item;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>A food prototype, which the death cry is the only thing that reclassifies.</summary>
@@ -747,5 +814,158 @@ public class CharacterSaveDataTests
         Assert.Equal(SkillTable.Lookup("armor"), affect.Type);
         Assert.Equal(7, affect.Duration);
         Assert.Equal(-5, affect.Modifier);
+    }
+
+    [Fact]
+    public void ApplyTo_RestoresTheCarriedTree()
+    {
+        (MudWorld world, Character actor, GameObject vest, GameObject pack) = Carrier();
+        pack.AddContent(Spawn(world, 3103));
+        pack.Level = 5;
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        Assert.Equal(2, save.Items.Count);
+
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        GameObject restoredPack = Assert.IsType<GameObject>(CarriedCopy(restored, 3102));
+        GameObject restoredVest = Assert.IsType<GameObject>(CarriedCopy(restored, 3101));
+
+        Assert.Equal(5, restoredPack.Level);
+        Assert.Equal(1, restoredPack.ContentsCount);
+        Assert.Equal(3103, restoredPack.Contains!.Vnum);
+        Assert.Equal(WearSlots.Body, restoredVest.WearLoc);
+        Assert.NotSame(vest, restoredVest);
+    }
+
+    [Fact]
+    public void ApplyTo_RestoresTheInstanceHalfOfACarriedObject()
+    {
+        (MudWorld world, Character actor, GameObject vest, _) = Carrier();
+
+        vest.Keywords = "jerkin leather stitched";
+        vest.ShortDescription = "a stitched leather jerkin";
+        vest.Description = "A stitched leather jerkin lies here.";
+        vest.Weight = 4;
+        vest.Cost = 275;
+        vest.ExtraFlags = ExtraFlags.Glow | ExtraFlags.Hum;
+        vest.WearFlags = WearFlags.Take | WearFlags.WearBody;
+        vest.Clan = 3;
+        vest.Class = 2;
+        vest.ExtraDescriptions.Add(new ExtraDescription
+        {
+            Keywords = "stitching leather",
+            Description = "The stitching is fine work.",
+        });
+        vest.Affects.Add(new Affect
+        {
+            Where = AffectWhere.Object,
+            Type = 0,
+            Level = 12,
+            Duration = -1,
+            Location = ApplyLocations.HitRoll,
+            Modifier = 2,
+        });
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        GameObject reloaded = Assert.IsType<GameObject>(CarriedCopy(restored, 3101));
+
+        Assert.Equal("jerkin leather stitched", reloaded.Keywords);
+        Assert.Equal("a stitched leather jerkin", reloaded.ShortDescription);
+        Assert.Equal("A stitched leather jerkin lies here.", reloaded.Description);
+        Assert.Equal(4, reloaded.Weight);
+        Assert.Equal(275, reloaded.Cost);
+        Assert.Equal(ExtraFlags.Glow | ExtraFlags.Hum, reloaded.ExtraFlags);
+        Assert.Equal(WearFlags.Take | WearFlags.WearBody, reloaded.WearFlags);
+        Assert.Equal(3, reloaded.Clan);
+        Assert.Equal(2, reloaded.Class);
+        Assert.Equal("stitching leather", Assert.Single(reloaded.ExtraDescriptions).Keywords);
+
+        Affect affect = Assert.Single(reloaded.Affects);
+        Assert.Equal(AffectWhere.Object, affect.Where);
+        Assert.Equal(ApplyLocations.HitRoll, affect.Location);
+        Assert.Equal(2, affect.Modifier);
+        Assert.Equal(-1, affect.Duration);
+    }
+
+    [Fact]
+    public void ApplyTo_KeepsARestringedNameAndAnEnchant()
+    {
+        (MudWorld world, Character actor, GameObject vest, _) = Carrier();
+
+        // What `restring` and the two enchantments leave behind: one rewritten string, the enchant
+        // flag, and the instance affect the spell lifted off the prototype.
+        vest.ShortDescription = "an enchanted jerkin{x";
+        vest.Enchanted = true;
+        vest.Affects.Add(new Affect
+        {
+            Where = AffectWhere.Object,
+            Type = 0,
+            Level = 20,
+            Duration = -1,
+            Location = ApplyLocations.ArmorClass,
+            Modifier = -4,
+        });
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        GameObject reloaded = Assert.IsType<GameObject>(CarriedCopy(restored, 3101));
+
+        Assert.Equal("an enchanted jerkin{x", reloaded.ShortDescription);
+        Assert.True(reloaded.Enchanted);
+        Assert.Equal(ApplyLocations.ArmorClass, Assert.Single(reloaded.Affects).Location);
+    }
+
+    [Fact]
+    public void ApplyTo_TakesThePrototypeValuesForABodyWithoutTheInstanceKeys()
+    {
+        (MudWorld world, Character actor, _, _) = Carrier();
+        ObjectData prototype = world.GetObjectPrototype(3101)!;
+
+        // A version 3 body: the six keys the document used to carry, and nothing else.
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt) with
+        {
+            Items = [new ItemSaveData { Vnum = 3101, Level = 1 }],
+        };
+
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        GameObject reloaded = Assert.IsType<GameObject>(restored.Carrying);
+
+        Assert.Equal(prototype.Name, reloaded.Keywords);
+        Assert.Equal(prototype.ShortDescription, reloaded.ShortDescription);
+        Assert.Equal(prototype.Description, reloaded.Description);
+        Assert.Equal(prototype.Weight, reloaded.Weight);
+        Assert.Equal(prototype.Cost, reloaded.Cost);
+        Assert.Equal(prototype.ExtraFlags, reloaded.ExtraFlags);
+        Assert.Equal(prototype.WearFlags, reloaded.WearFlags);
+        Assert.Equal(prototype.Clan, reloaded.Clan);
+        Assert.Equal(prototype.Class, reloaded.Class);
+        Assert.Empty(reloaded.ExtraDescriptions);
+        Assert.Empty(reloaded.Affects);
+    }
+
+    [Fact]
+    public void ApplyTo_DropsACarriedObjectWhosePrototypeIsGone()
+    {
+        (MudWorld world, Character actor, _, _) = Carrier();
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        MudWorld empty = CreateWorldWith();
+        Character restored = new(empty.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, empty);
+
+        Assert.Null(restored.Carrying);
     }
 }
