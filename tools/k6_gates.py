@@ -4,6 +4,7 @@
     tools/k6_gates.py thresholds <scenario>   # reads `k6 inspect` output on stdin
     tools/k6_gates.py world <healthz-json>    # prints the area and character counts
     tools/k6_gates.py load <summary-json>     # prints sessions and command rate
+    tools/k6_gates.py stress <summary> <rate> # was the step's rate actually launched?
 
 Each subcommand prints what it found and exits nonzero when the run is not the run the scenario was
 written for. The floors live in tests/k6/lib/metrics.js, so a ceiling is changed in one place.
@@ -133,10 +134,52 @@ def load(summary):
     return 0
 
 
+def stress(summary, rate):
+    """Assert that a staircase step launched the rate it named.
+
+    A constant-arrival-rate scenario cannot launch more sessions than its virtual users allow, so a
+    step whose executor dropped a large share of its iterations did not measure the rate it printed
+    on the label. That matters for the knee: a run that reports "320/s held" while launching 400
+    sessions a second has measured the harness, not the server, and the ceiling it claims belongs to
+    MUD_MAX_VUS. A tenth of the offered sessions is the line, because a step inside the pool's reach
+    drops a few while it scales up and a step outside it drops most of what it was asked for.
+    """
+    with open(summary, encoding='utf-8') as handle:
+        metrics = json.load(handle).get('metrics', {})
+
+    def value(name, stat):
+        return metrics.get(name, {}).get('values', {}).get(stat, 0)
+
+    served = int(value('iterations', 'count'))
+    dropped = int(value('dropped_iterations', 'count'))
+    offered = served + dropped
+    share = dropped / offered if offered else 0.0
+
+    print(f'stress {rate}/s offered {offered} sessions and served {served}, dropping {dropped} ({share:.0%})')
+
+    if share > 0.1:
+        print(
+            f'the executor dropped {share:.0%} of the sessions it was asked to launch, so this step '
+            'measured the virtual-user pool rather than the rate: raise MUD_MAX_VUS, or read the '
+            'knee as being at or below this rate',
+            file=sys.stderr,
+        )
+        return 1
+
+    return 0
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__, file=sys.stderr)
         return 2
+
+    if argv[1] == 'stress':
+        if len(argv) != 4:
+            print(__doc__, file=sys.stderr)
+            return 2
+
+        return stress(argv[2], argv[3])
 
     command, argument = argv[1], argv[2]
 

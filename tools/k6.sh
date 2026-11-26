@@ -239,6 +239,7 @@ if [[ $scenario == stress ]]; then
     duration=${MUD_STRESS_DURATION:-20s}
     held=none
     stopped=""
+    saturated=""
 
     for rate in $steps; do
         echo "k6: stress step ${rate}/s for $duration"
@@ -256,9 +257,23 @@ if [[ $scenario == stress ]]; then
         echo "k6: ${rate}/s served ${sessions} sessions, settled at $((current_kb / 1024)) MiB"
 
         if [[ $status -eq 0 && $kind == healthy ]]; then
-            held=$rate
-            held_kb=$current_kb
-            continue
+            # A step inside the ceilings can still have measured the pool rather than the server: a
+            # constant-arrival-rate executor that could not launch its rate reports good latency for
+            # the sessions it managed. Only a step that launched what it named counts as held.
+            set +e
+            python3 "$root/tools/k6_gates.py" stress "$out/stress-$rate.json" "$rate" | sed 's/^/k6: /'
+            launch=$?
+            set -e
+
+            if [[ $launch -eq 0 ]]; then
+                held=$rate
+                held_kb=$current_kb
+                continue
+            fi
+
+            echo "k6: the harness ran out of room at ${rate}/s, so the knee is at or below it"
+            saturated=$rate
+            break
         fi
 
         if [[ $status -eq 99 && $kind == healthy ]]; then
@@ -277,6 +292,8 @@ if [[ $scenario == stress ]]; then
 
     if [[ -n $stopped ]]; then
         echo "k6: staircase stopped at ${stopped}/s"
+    elif [[ -n $saturated ]]; then
+        echo "k6: staircase stopped at ${saturated}/s, where the virtual-user pool ran out before the server did"
     elif [[ $exit_code -eq 0 ]]; then
         echo "k6: the top step held; raise MUD_STRESS_STEPS to look for the ceiling"
     fi

@@ -616,6 +616,17 @@ rate that held" a measurement rather than an inference from a single ramp. A ste
 reason other than a ceiling, a failed check or a `server.error` frame, fails the run: that is a
 defect, not capacity. `k6: highest arrival rate that held the thresholds` names the result.
 
+A step also has to have *launched* the rate it names. A `constant-arrival-rate` executor cannot start
+more sessions than `MUD_MAX_VUS` (500 here) allows, and when it runs out it reports the latency of
+the sessions it did start, which passes every ceiling while measuring the pool rather than the
+server. So after a step inside its ceilings the wrapper reads `dropped_iterations` through
+`tools/k6_gates.py stress` and stops the staircase when more than a tenth of the offered sessions
+were dropped, with `k6: the harness ran out of room at <rate>/s, so the knee is at or below it`.
+Ten per cent is the line because a step within the pool's reach drops a few while it scales up
+(3 to 7 per cent at 80 and 320 a second here) and a step outside it drops most of what it asked for
+(40 per cent at 640, 69 per cent at 1,280). Raise `MUD_MAX_VUS` to push the measurement further out;
+the dropped count is printed for every step, so a report says what was actually served.
+
 ### The memory ceiling
 
 A scenario that churns sessions must not leave the heap behind, and the first run of any shape

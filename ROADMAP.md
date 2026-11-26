@@ -62,9 +62,9 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 is open at 12.48. Phase 9 closed with 9.5, Phase 11 closed with 11.18, and milestone 0.9 remains optional |
+| Open milestones | Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.18. Milestone 0.9 remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. The closing verification is the remaining Phase 12 work |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands check that rather than trust it:
 
@@ -1618,7 +1618,7 @@ reproduction asserted the faulty answer, so neither is a guess from reading.
 
 ## Phase 12: Test Architecture & Verification
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 The port is complete through Phase 11 and the suite is green, but it grew as one project with one
 fixture style. Phase 12 reshapes the production seams and the harness around eight verification
@@ -1630,7 +1630,7 @@ WebSocket endpoint. k6 observes client-side latency, throughput, error rate, and
 It cannot see server allocations or method-level time, so the zero-allocation rule keeps its
 in-process BenchmarkDotNet gate in 12.24 and k6 owns everything measured over the wire.
 
-Shape of the working tree on 2026-11-22:
+Shape of the working tree when the phase opened on 2026-11-22, and on the day it closed:
 
 | Measure | Value |
 | --- | --- |
@@ -1640,7 +1640,11 @@ Shape of the working tree on 2026-11-22:
 | Test projects | Five suites plus `RotMud.TestKit` |
 | CI workflows | 0. Milestone 0.9 remains optional and open |
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
-| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, four k6 scenarios with an ephemeral smoke pass, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist is the remaining Phase 12 work |
+| Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, four k6 scenarios with an ephemeral smoke pass, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist |
+
+Where it closed on 2026-11-25: 243 test classes and 4,447 tests (Unit 3885, Integration 282, E2E 43,
+Security 233, Performance 4), every suite under 55 s, eight classifications with one command each,
+two terminal journeys with transcripts, and every gate a script that names what it found.
 
 Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.29 are closed, and
 12.35 is also closed. The suite is at 4331 across five projects, every suite has a script, coverage
@@ -1660,9 +1664,11 @@ of committed goldens and a map from every Phase 11 entry to the case that guards
 the smoke suite by timing the run and adding the release variant that migrates a copy before it
 boots. 12.44 closed the security suite, filed by boundary with four subjects that were a paragraph
 in a script before, and 12.45 added the terminal WebSocket journey, whose transcript is the
-only probe record meant to be read, and 12.46 added the same for the C# session over a pty. Wave E
-continues with 12.47, the documentation pass, which unified the testing pages, the notices, and the
-ignore rules around the eight classifications and the two journeys.
+only probe record meant to be read, and 12.46 added the same for the C# session over a pty. 12.47
+unified the testing pages, the notices, and the ignore rules around the eight classifications and the
+two journeys, and 12.48 ran the phase gate: every suite, both journeys, the four k6 scenarios, the
+smoke pass, coverage, mutation, and the benchmark comparer green, with two corrections to the gate
+itself along the way. Phase 12 is complete, and the suite is 4,447 cases across five projects.
 
 Verification loop. After a feature change the unit and integration suites are the automatic check:
 `tools/test-unit.sh` and `tools/test-integration.sh`. Every other classification and gate, the E2E
@@ -2843,7 +2849,7 @@ finished; `tools/ws-journey.sh` and `tools/repl-journey.sh` green with their tra
 `LicensingComplianceTests` pass at 252 cases. Unit 3885, integration 282, and `dotnet format
 --verify-no-changes` clean.
 
-- [ ] **12.48** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
+- [x] **12.48** Verify Phase 12. Files: all of the above. Namespace: n/a. Verify: `dotnet build
   RotMud.slnx` clean; `tools/test-unit.sh`, `test-integration.sh`, `test-e2e.sh`,
   `test-security.sh`, and `test-perf.sh` green; `tools/ws-journey.sh` and `tools/repl-journey.sh`
   green with their transcripts kept; `tools/k6.sh performance` and `load` green with
@@ -2854,6 +2860,53 @@ finished; `tools/ws-journey.sh` and `tools/repl-journey.sh` green with their tra
 
 Phase 12 verification: the checks in 12.48 are the phase gate. A milestone is not closed until
 its own `Verify` line passes and the full suite plus the benchmark smoke still pass.
+
+The gate, run in this order on 2026-11-25 and recorded under `artifacts/phase12`:
+
+| Check | Result |
+| --- | --- |
+| `dotnet build RotMud.slnx` | clean, 0 warnings, 0 errors, 50 s |
+| `tools/test-unit.sh` | 3885 passed |
+| `tools/test-integration.sh` | 282 passed |
+| `tools/test-e2e.sh` | 43 passed, 53 s |
+| `tools/test-security.sh` | 233 passed, 52 s |
+| `tools/test-perf.sh` | 4 passed, and all 16 benchmarks compared with no slower, allocating, or unbaselined row |
+| `tools/ws-journey.sh` | passed, 18 transcript lines kept |
+| `tools/repl-journey.sh` | passed, eight transcripts and the server log kept |
+| `tools/smoke.sh` | passed in 8 s of a 60 s budget, `world 62 areas, 2803 live characters` |
+| `tools/k6.sh performance` | passed, p95 254.0 ms, p99 264.7 ms, 100 % checks |
+| `tools/k6.sh load` | passed, 6,743 sessions at 403.0 commands a second, p95 265.0 ms |
+| `tools/k6.sh stress` | passed; 2 through 320 a second all held, 320 the highest, repeat climbed -9 MiB of 32 |
+| `tools/coverage.sh` | Commands 78.73 / 71.28, Core 93.53 / 81.63, IO 91.59 / 85.43, Scripting 90.55 / 86.18, Server 86.00 / 78.36, every one above both floors |
+| `tools/mutation.sh` | Core 55.19 % against a 52 % floor, Commands 80.00 % against 77 % |
+| `dotnet format RotMud.slnx --verify-no-changes` | clean |
+| `tools/security-check.sh --fast` | packages and formatting ok, secrets skipped because gitleaks is not installed |
+| `DocumentationTests`, `LicensingComplianceTests`, `LedgerMapTests`, `RegressionGoldenTests` | 268 passed |
+
+Four things the gate found, three of them fixed here and one recorded as a limit. The first is real
+and was fixed: the staircase could report a rate that held while the executor never launched it.
+`constant-arrival-rate` stops starting sessions when it runs out of virtual users and then reports
+the latency of the sessions it did start, so a step at 1,280 a second passed every ceiling while
+serving 8,004 of 25,601 sessions, and the run said "the highest arrival rate that held: 1280/s"
+from about 400 a second of real traffic. `tools/k6_gates.py` gained a `stress` subcommand that reads
+`dropped_iterations` and the wrapper now stops the staircase when more than a tenth of a step's
+offered sessions were dropped, printing `the harness ran out of room at 640/s, so the knee is at or
+below it`. Ten per cent, because a step inside the pool's reach drops 3 to 7 percent while it scales
+and a step outside it drops 40 to 69. Probed four ways: the 160 a second summary passes the gate and the
+640 a second summary fails it; the wrapper's own pipeline propagates that verdict; a live step with a
+five-user pool reported `offered 401 sessions and served 44, dropping 357 (89%)` and stopped as
+saturated rather than held; and the default staircase still reports the top step held at 320 a
+second, now with the dropped count printed beside it. The second is the reason the
+gate exists at all: the load run's settle figure, 228 MiB, is only meaningful beside the stress
+repeat's climb, and both were needed to say the heap settles. The third is that `nc` is not
+installed and the REPL's own README snippet used it, corrected in 12.47. The fourth is a limit
+rather than a defect: the stress staircase's top step is a property of the machine, so this run's
+knee at 640 a second is not a promise about any other host, and `MUD_MAX_VUS` is the knob that
+moves the harness's own ceiling rather than the server's.
+
+Phase 12 is complete. The suite is 4,447 cases across five projects and 243 classes, the eight
+classifications each have a command and a home, and every gate above is a script that prints what it
+found and exits nonzero on a failure.
 
 ## Cross-Phase Dependencies
 

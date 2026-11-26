@@ -29,6 +29,7 @@ Environment variables, all prefixed `MUD_`:
 | `MUD_RATE` | `stress` | Sessions a second for this step |
 | `MUD_DURATION` | `stress` | How long a step runs, 20 s by default |
 | `MUD_STRESS_STEPS` | `tools/k6.sh` | The staircase, `2 5 10 20 40 80 160 320` by default |
+| `MUD_MAX_VUS` | `stress` | Virtual-user ceiling for one step, 500 by default; a step that drops more than a tenth of its sessions through this ceiling is reported as the harness running out of room rather than as a rate that held |
 | `MUD_RSS_GROWTH_MB` | `tools/k6.sh` | Settled-heap ceiling between two identical runs, 32 MiB by default |
 | `MUD_SETTLE_SECONDS` | `tools/k6.sh` | Pause before the settled sample, 3 s by default |
 | `MUD_SMOKE_BUDGET` | `tools/smoke.sh` | The smoke run's wall-clock budget, 60 s by default |
