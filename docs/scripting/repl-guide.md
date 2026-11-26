@@ -73,18 +73,36 @@ not cost an outage.
 ## 2.1 Signing in
 
 The listener asks for the same credentials the game checks, before it writes
-anything else:
+anything else. What the transcript looks like depends on the client, and the
+difference matters:
 
 ```
+# the server writes, for any client
+Name: Password: RotMud C# session over the live world. :help lists the session commands, :quit closes it.
+> 
+
+# what a person at a terminal sees, because their own terminal echoes the typing
 Name: tester
-Password: ********
+Password: correct horse
 RotMud C# session over the live world. :help lists the session commands, :quit closes it.
 > 
 ```
 
 Both prompts are written without a line terminator, so a client sees them as they
-arrive rather than after a newline. The password is not echoed back, because the
-socket is not a terminal and there is no echo to switch off.
+arrive rather than after a newline. The listener never writes the password back
+and never echoes it, and `ThePasswordIsNeverWrittenBack` pins that half: the
+server's output holds only the two prompts and the banner.
+
+What the server cannot do is hide what the operator types. There is no echo to
+switch off, because a raw socket is not a terminal, and masking in this project is
+a WebSocket control frame the game sends its browser; a REPL client over TCP has
+nothing equivalent. So a terminal client's own line discipline echoes every
+character, which means the password is on the screen and in anything recording it:
+a `script` typescript, a terminal scrollback, a shared screen. Treat the REPL
+credential as one chosen for that exposure rather than as a secret that stays
+hidden, and sign in with a development account or a staff password used nowhere
+else. `tests/repl/journey.steps` records a real session for exactly this reason,
+and its transcript shows the password in the clear.
 
 Rules the gate keeps:
 

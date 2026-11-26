@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.RegularExpressions;
 using RotMud.Server.Configuration;
 
@@ -18,8 +17,8 @@ namespace RotMud.Tests.Unit.Golden;
 /// </para>
 /// <para>
 /// The map is checked against the roadmap in three directions: it covers every closed entry and no
-/// other, each entry's own words name at least one of its guards, and every named case is found in
-/// the unit assembly. Together they make a missing mapping, a stale mapping, and a renamed case the
+/// other, each entry's own words name at least one of its guards, and every named case is declared
+/// under <c>tests/</c>. Together they make a missing mapping, a stale mapping, and a renamed case the
 /// same kind of failure.
 /// </para>
 /// </remarks>
@@ -78,6 +77,30 @@ public class LedgerMapTests
         ["11.16"] = ["LookIn_CountsTheInventoryBeforeTheFloor"],
         ["11.17"] = ["FindLocation_CountsTheSecondCharacter", "FindLocation_CountsTheSecondObject"],
         ["11.18"] = ["FindObject_CountsTheNewestMatchFirst", "FindCharacter_CountsTheNewestMatchFirst"],
+
+        // The entries found while Phase 12 was built, where the fault was in the harness rather than
+        // in the game: a gate that reported a rate it never launched, a gate whose parsing had no
+        // case, a case that passed with its guard removed, and two journeys that read an outcome
+        // before it existed.
+        ["11.19"] =
+        [
+            "AStepThatLaunchedItsRateHolds",
+            "AStepTheExecutorCouldNotLaunchIsNotARateThatHeld",
+            "AnAbsentDroppedCountReadsAsZero",
+        ],
+        ["11.20"] = ["AnAuditThatCouldNotAnswerIsNotAPass", "TheGateIsWiredIntoTheSecurityCheck"],
+        ["11.21"] = ["ASnapshotNameMustBeASafeIdentifier", "AValidSnapshotNameStillWritesOneVersion"],
+        ["11.22"] = ["ShellLoadsConnectsAndShowsTheBanner"],
+        ["11.23"] =
+        [
+            "APlayedChangeIsSavedAndReadBackByTheNextLogin",
+            "EveryCreationStateIsAnsweredAndTheCharacterSurvivesARelog",
+        ],
+
+        // Documentation rather than code, but the same test: a page promised the credential was
+        // hidden and the only thing that is true is the listener's silence, which is what the case
+        // named here pins.
+        ["11.24"] = ["ThePasswordIsNeverWrittenBack", "ACorrectPasswordAndAnImmortalNameOpensTheSession"],
     };
 
     private static readonly Regex LedgerEntry = new(
@@ -151,17 +174,42 @@ public class LedgerMapTests
         return entries;
     }
 
-    /// <summary>Every fact and theory in the unit assembly, by the name its runner reports.</summary>
+    /// <summary>
+    /// Every fact in the test tree, by the name its runner reports.
+    /// </summary>
+    /// <remarks>
+    /// Read from the sources rather than reflected from this assembly, because a guard belongs in
+    /// whichever classification the fault showed up in: a flaky journey is watched by an E2E case and
+    /// a gate's verdict by a Performance one, and neither assembly is loaded here. A name counts when
+    /// it declares a method, so a mention in a comment does not satisfy the map.
+    /// </remarks>
     private static IEnumerable<string> TestCaseNames()
     {
-        foreach (Type type in typeof(LedgerMapTests).Assembly.GetTypes())
+        Regex declaration = new(
+            @"\b(?:void|Task|ValueTask)\s+([A-Za-z0-9_]+)\s*\(",
+            RegexOptions.CultureInvariant);
+
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(Root, "tests"), "*.cs", SearchOption.AllDirectories))
         {
-            foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             {
-                if (method.GetCustomAttributes<Xunit.FactAttribute>(inherit: true).Any())
-                {
-                    yield return method.Name;
-                }
+                continue;
+            }
+
+            string text = File.ReadAllText(file);
+
+            // [BrowserFact] wraps a fact in another attribute name, so the test is on the word
+            // rather than on the attribute spelling.
+            if (!text.Contains("Fact", StringComparison.Ordinal)
+                && !text.Contains("Theory", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (Match match in declaration.Matches(text))
+            {
+                yield return match.Groups[1].Value;
             }
         }
     }

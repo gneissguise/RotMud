@@ -78,6 +78,7 @@
     "RotMud.Tests.Integration/Site/StaticSiteTests.cs": "Integration",
     "RotMud.Tests.Integration/WorldAssemblerTests.cs": "Integration",
     "RotMud.Tests.Performance/AllocationBudgetTests.cs": "Performance",
+    "RotMud.Tests.Performance/K6GateTests.cs": "Performance",
     "RotMud.Tests.Security/Account/LoginPersistenceTests.cs": "Security",
     "RotMud.Tests.Security/Account/LoginTakeoverTests.cs": "Security",
     "RotMud.Tests.Security/Account/PersistentAuthenticatorTests.cs": "Security",

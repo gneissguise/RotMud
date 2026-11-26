@@ -65,7 +65,11 @@ Rules the gate keeps:
 - Three failures close the connection and a login that has not finished in thirty
   seconds is closed. A blank name or password counts as an attempt.
 - Refusals are logged with the peer, the name, and the attempt number. The
-  password is never logged, echoed, or written back.
+  password is never logged, echoed, or written back by the listener; a terminal
+  client echoes what the operator types, so the credential is visible on their
+  screen and in any recording, and
+  [the REPL guide](../scripting/repl-guide.md#21-signing-in) says to choose one
+  that can stand that.
 
 One exception exists, and it is narrow on purpose: when `ADMIN_PASS` is set and
 `IHostEnvironment.IsDevelopment()` is true, the name `admin` opens a session with

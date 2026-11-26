@@ -1186,8 +1186,11 @@ guard. Three rules keep it honest:
   `ROADMAP.md`, so a new entry with no mapping and a deleted entry with a stale mapping both fail.
 - `EveryEntryNamesOneOfItsGuards` requires the entry's own text to name at least one of its mapped
   cases, so the map cannot invent a guard the ledger never claimed.
-- `EveryMappedCaseExists` reflects over the unit assembly for fact and theory names, so a renamed
-  or deleted case fails here rather than leaving a mapping that reads as coverage.
+- `EveryMappedCaseExists` reads the method names declared under `tests/`, every project included, so
+  a renamed or deleted case fails here rather than leaving a mapping that reads as coverage. It is a
+  scan rather than a reflection because a guard belongs to whichever classification the fault showed
+  up in: the ledger's last five entries were harness faults, watched by E2E journeys and a
+  Performance gate case, and no single assembly holds them all.
 
 ## 20. Terminal journeys
 

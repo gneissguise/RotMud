@@ -62,8 +62,8 @@ The port is complete through Phase 11. This is the current scoreboard, counted f
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.18. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 243 test classes and 4447 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 4 |
+| Open milestones | Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.24, its last six entries being faults found while Phase 12 was built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 244 test classes and 4452 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 9 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands check that rather than trust it:
@@ -1616,6 +1616,131 @@ argument, so all of them inherit the split and the one fix in `FindHere` covers 
 Both defects were reproduced with a focused case before the entry was written, and the
 reproduction asserted the faulty answer, so neither is a guess from reading.
 
+### Found while Phase 12 was built and verified
+
+The ledger opened with player reports and with sweeps over the verbs. Building the suite found a
+third kind: faults in the harness itself, where a gate or a case reported something that was not
+true. They belong here for the same reason as the rest, because each one let a real fault look
+handled. Every entry below was fixed in the Phase 12 milestone named beside it, so the fix shipped
+with the milestone that found it rather than reopening a closed phase, and the phase's own status
+line is unchanged for the same reason: nothing regressed, and Phase 11's [STATUS: COMPLETE] still
+describes the entries above it.
+
+- [x] **11.19** The stress staircase reported an arrival rate it never launched. Files:
+  `tools/k6.sh`, `tools/k6_gates.py`, `tests/RotMud.Tests.Performance/K6GateTests.cs`. Namespace:
+  n/a (a shell wrapper and a Python gate). Symptom: a staircase step could pass every ceiling while
+  the executor had dropped most of its sessions, and the run announced `the highest arrival rate
+  that held the thresholds: 1280/s` from roughly 400 sessions a second of real traffic; a probe at
+  1,280 a second served 8,004 of 25,601 offered and 69 % were dropped. Cause: k6's
+  `constant-arrival-rate` executor stops starting sessions once it reaches `maxVUs` (500 in
+  `tests/k6/stress.js`) and then reports the latency of the sessions it did start, so the metric the
+  wrapper read described the pool rather than the server, and the ladder's "held" answer was a
+  statement about virtual users. Ground truth: none, because ROT 1.4 has no load harness; the
+  contract is `docs/development/testing.md` section 10, which said the staircase measures the server.
+  Fix: `tools/k6_gates.py` gained a `stress` subcommand that reads `dropped_iterations` and refuses a
+  step whose executor dropped more than a tenth of its offered sessions, and `tools/k6.sh` stops the
+  staircase there with its own line, `the harness ran out of room at <rate>/s, so the knee is at or
+  below it`, instead of counting the step as held; the memory repeat now runs at the last rate that
+  did launch. Ten per cent is the line because a step inside the pool's reach drops 3 to 7 % while it
+  scales up and a step outside it drops 40 to 69 %. Verify: `K6GateTests` asserts both verdicts on
+  built summaries (`AStepThatLaunchedItsRateHolds`, `AStepTheExecutorCouldNotLaunchIsNotARateThatHeld`)
+  and that an absent counter reads as zero, and the live probe with a five-user pool reported
+  `offered 401 sessions and served 44, dropping 357 (89%)` and stopped as saturated. Found in 12.48.
+  Depends: nothing.
+
+- [x] **11.20** The vulnerable-package gate's parsing had no case, so its three verdicts were held by
+  a heredoc. Files: `tools/package_audit.py` (new), `tools/security-check.sh`,
+  `tests/RotMud.Tests.Security/SupplyChain/PackageAuditTests.cs`. Namespace: `RotMud.Tests.Security`.
+  Symptom: none visible, which is the fault: the parsing that decides whether a dependency carries an
+  advisory lived inside `tools/security-check.sh` as an embedded Python block, so no case could feed
+  it a document and a change that made it pass everything would have shipped green. Cause: the block
+  was written where it was first needed, and a shell script's heredoc is not addressable by a test.
+  Ground truth: none; the contract is the gate's own summary, which must name an advisory with its
+  project, package, version, severity, and URL. Fix: the block became `tools/package_audit.py`,
+  invoked by the script, with its three exit codes kept (0 clean, 1 advisory, 2 could not answer) and
+  the "no advisory source is not a pass" rule intact. Verify:
+  `PackageAuditTests.AnAuditThatCouldNotAnswerIsNotAPass` exercises the two-source failure modes and
+  `TheGateIsWiredIntoTheSecurityCheck` fails if a second copy of the parsing reappears in the shell.
+  Found in 12.44. Depends: nothing.
+
+- [x] **11.21** A path-traversal case passed with the guard it was written for removed, and the guard
+  had no other case. Files: `tests/RotMud.Tests.Security/Input/PathTraversalTests.cs`,
+  `src/RotMud.Server/Migrations/SnapshotWriter.cs`. Namespace: `RotMud.Tests.Security`. Symptom: with
+  `SnapshotWriter.IsTableName` relaxed to accept `.` and `/`, the theory stayed green, because it
+  asserted only that the writer threw and a missing database refuses every name for a different
+  reason; and no case anywhere mentioned `SnapshotWriter.Write`, so the guard's own behaviour was
+  unobserved. Cause: `Assert.Throws` without a message assertion is satisfied by any refusal, and the
+  only mention of the writer in the suite was `FileSystemWriteAuditTests` scanning it for file writes.
+  Ground truth: n/a; the contract is that a table name becomes a directory name under the migrations
+  directory. Fix: the theory creates the database first so the only thing left that can refuse is the
+  name, asserts the message names the table, and gained a happy-path case on a one-version history
+  that proves a valid name still writes `up.sql` and `down.sql` beside it. Verify:
+  `ASnapshotNameMustBeASafeIdentifier` failed six of its rows with the identifier rules relaxed and
+  passes with them restored; `AValidSnapshotNameStillWritesOneVersion` covers the other direction.
+  Found in 12.44. Depends: nothing.
+
+- [x] **11.22** The banner journey read the terminal buffer once, so it failed about one run in five.
+  Files: `tests/RotMud.Tests.E2E/Journeys/TerminalJourneyTests.cs`. Namespace: `RotMud.Tests.E2E`.
+  Symptom: `ShellLoadsConnectsAndShowsTheBanner` failed intermittently with an empty buffer on a run
+  where the client had connected. Cause: it read the buffer once after the connection state said
+  `online`, and that state is set when the socket opens rather than when the banner is drawn, so the
+  read could land between the two. Ground truth: n/a; the contract is the determinism rule that a
+  test never reads an outcome once and hopes. Fix: it waits for the banner text, as every other
+  journey does. Verify: `ShellLoadsConnectsAndShowsTheBanner` passed four consecutive suite runs
+  after the change, and it is the case the following journeys were written against. Found in 12.39.
+  Depends: nothing.
+
+- [x] **11.23** The relog journeys could see the socket close before `quit` had said goodbye. Files:
+  `tests/RotMud.Tests.E2E/Journeys/PlayAndSaveTests.cs`,
+  `tests/RotMud.Tests.E2E/Journeys/CharacterCreationTests.cs`. Namespace: `RotMud.Tests.E2E`.
+  Symptom: a relog journey failed under load, because the client started its reconnect before the
+  farewell line arrived and the second login met its own first session. Cause: the journey waited for
+  the socket to close rather than for the server to finish writing, and the two are a race by
+  construction. Ground truth: n/a. Fix: both journeys wait for `WaitForSessionEndAsync`, which is the
+  signal the work itself produces. Verify: `APlayedChangeIsSavedAndReadBackByTheNextLogin` and
+  `EveryCreationStateIsAnsweredAndTheCharacterSurvivesARelog` are the two cases that relog, and the
+  E2E suite passed four consecutive runs after the change. Found in 12.40. Depends: nothing.
+
+- [x] **11.24** The REPL guide showed the password masked, and nothing masks it. Files:
+  `docs/scripting/repl-guide.md`, `docs/architecture/security.md`,
+  `tests/RotMud.Tests.Integration/Protocol/ReplLoginTests.cs`. Namespace: n/a (documentation).
+  Symptom: the guide's sign-in example read `Password: ********`, and the sentence beside it said
+  the password "is not echoed back, because the socket is not a terminal and there is no echo to
+  switch off"; the security model said the password is "never logged, echoed, or written back". A
+  person reading either would conclude that the credential is hidden. It is not: over a real pty the
+  operator's own line discipline echoes every character, so the password is on the screen and in
+  anything recording it. The terminal journey showed this on its first run, because it was the first
+  place the session met a pty: `tests/repl/journey.steps` records `Password: repl-journey-secret` in
+  `artifacts/repl/admin.log` and `artifacts/repl/after-refusal.log`, and the three wrong attempts in
+  `refused.log`, while `artifacts/repl/server.log` holds no password at all. Cause: masking
+  in this project is a WebSocket control frame (`server.echo`, `mask: true`) the game sends its
+  browser, and a raw TCP client has nothing equivalent, so the only true statement is about the
+  listener's silence and the example was written as though it were about the screen. Ground truth:
+  none, because ROT 1.4 has no REPL; the contract is the case that does hold,
+  `ThePasswordIsNeverWrittenBack`, which asserts the server's output never contains the credential.
+  Fix: the guide's example now shows both what the server writes and what a person sees, the
+  paragraph says what the listener guarantees and what it cannot, and it tells the reader to choose
+  a credential that can stand being on screen; the security model's line names the listener as the
+  subject and links the guide. Verify: `ThePasswordIsNeverWrittenBack` is the case the corrected
+  text defers to, and `ACorrectPasswordAndAnImmortalNameOpensTheSession` pins the other half, that
+  the prompts are the only thing a client sees before a credential is accepted. Found in 12.46, and
+  corrected with the ledger entry rather than in the milestone, because the milestone's own note
+  recorded the transcript without noticing what it showed.
+  Depends: nothing.
+
+Three further findings from the same two journeys were not defects and are recorded where they bite
+instead. A smoke, k6, or journey run started beside `tools/mutation.sh` boots a mutated tree, because
+Stryker rewrites production sources in place; the fix is the rule in `docs/development/testing.md`
+section 13. The README's session snippet told a reader to open `nc 127.0.0.1 4040`, a program this
+machine does not have, corrected in 12.47 to `socat`, which the REPL journey requires and which
+`tests/repl/README.md` names. And four findings from the REPL journey were properties of the tools
+rather than faults: `script` buffers its typescript without `-f`, a pty turns the server's line
+breaks into carriage returns, `if (true)` is a complete submission to the completeness scan because
+its parentheses balance, and the live world's room count matched its own documentation. Each is
+written down where a person writing the next step file will meet it, in
+`docs/development/testing.md` section 20 and `tests/repl/README.md`, so none of them can be mistaken
+for the ledger's business.
+
 ## Phase 12: Test Architecture & Verification
 
 [STATUS: COMPLETE]
@@ -1642,8 +1767,8 @@ Shape of the working tree when the phase opened on 2026-11-22, and on the day it
 | Benchmark classes | 9, with a committed baseline and the `tools/test-perf.sh` gate |
 | Suite traits, fuzz, load, browser, mutation | Traits, coverage floors, a mutation baseline, the fuzz corpus, allocation budgets, a benchmark gate, four k6 scenarios with an ephemeral smoke pass, seven Playwright journeys, and the vulnerable-package, format, secret, and hang gate exist; the QA checklist |
 
-Where it closed on 2026-11-25: 243 test classes and 4,447 tests (Unit 3885, Integration 282, E2E 43,
-Security 233, Performance 4), every suite under 55 s, eight classifications with one command each,
+Where it closed on 2026-11-25: 244 test classes and 4,452 tests (Unit 3885, Integration 282, E2E 43,
+Security 233, Performance 9), every suite under 55 s, eight classifications with one command each,
 two terminal journeys with transcripts, and every gate a script that names what it found.
 
 Progress on 2026-11-23: Wave A is closed (12.1 through 12.14), 12.15 through 12.29 are closed, and

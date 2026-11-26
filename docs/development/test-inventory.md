@@ -847,8 +847,12 @@ rewrites the files so a deliberate change is a reviewed diff, and
 `EveryGoldenFileHasASubject` fails on a golden with no case and a case with no
 golden. `LedgerMapTests` maps each closed Phase 11 entry to the case that would
 fail if the defect returned, and checks the map against the roadmap's entries, the
-entries' own words, and the fact names in the assembly, so a missing mapping, an
-invented one, and a renamed case are each a failure.
+entries' own words, and the fact names declared under `tests/`, so a missing
+mapping, an invented one, and a renamed case are each a failure. The names are
+read from the sources rather than reflected from the unit assembly, because a
+guard belongs to whichever classification the fault showed up in: the ledger's
+last five entries were harness faults, and their cases are E2E journeys and a
+Performance gate test.
 
 ## Journeys
 
