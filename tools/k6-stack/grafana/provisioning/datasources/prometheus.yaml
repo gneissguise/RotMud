@@ -1,0 +1,13 @@
+# The one datasource, with a fixed uid so the provisioned dashboard's panels do not have to guess.
+apiVersion: 1
+
+datasources:
+  - name: k6 Prometheus
+    uid: k6-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 10s

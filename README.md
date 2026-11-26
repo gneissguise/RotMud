@@ -124,6 +124,12 @@ scenarios write their summaries under `artifacts/k6`; `tools/smoke.sh` keeps
 nothing, so it can be run after every build. `tools/k6.sh --check` only verifies
 the k6 binary and that every script inspects.
 
+`tools/k6-stack.sh up` starts Prometheus and Grafana on loopback for the runs
+that want history rather than one summary: `tools/k6-stack.sh run load` pushes a
+run and prints the same paragraph as `tools/k6.sh load`, and a provisioned
+dashboard draws throughput, latency, and check rates across runs. The stack is
+optional, so every scenario still passes with nothing running.
+
 `tools/smoke.sh --release --database <backup>` is the deploy gate. It copies the
 database with SQLite's own backup, applies the shipped migrations to the copy,
 requires the ledger to agree that nothing is pending, counts the copy against the

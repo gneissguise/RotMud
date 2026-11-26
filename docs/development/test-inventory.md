@@ -37,7 +37,7 @@ reader arrives from a classification, a project, or a folder.
 | Security | `tests/RotMud.Tests.Security`, filed as `Password/`, `Authorization/`, `Transport/`, `Input/`, `Logging/`, `SupplyChain/`, `Fuzz/`, `Account/` | `tools/test-security.sh` | `Persistence, security, and session end`, `Player verbs` for the ban and trust ranks, `Test architecture` |
 | Performance | `tests/RotMud.Tests.Performance` and `benchmarks/RotMud.Benchmarks` | `tools/test-perf.sh` | `Test architecture` for the budgets; [testing](testing.md#7-benchmarks-and-allocation-budgets) for the gates |
 | Regression | `tests/RotMud.Tests.Unit/Golden` with `tests/golden` | `tools/test-unit.sh` | `Test architecture` |
-| Smoke and load | `tests/k6` behind `tools/k6.sh` and `tools/smoke.sh` | `tools/smoke.sh`, `tools/k6.sh <scenario>` | [testing](testing.md#10-k6-performance-load-stress-and-smoke) |
+| Smoke and load | `tests/k6` behind `tools/k6.sh` and `tools/smoke.sh`, with `tools/k6-stack` holding the store and the dashboard a run can be pushed to | `tools/smoke.sh`, `tools/k6.sh <scenario>`, `tools/k6-stack.sh run <scenario>` | [testing](testing.md#10-k6-performance-load-stress-and-smoke) |
 | Terminal journeys | `tests/ws/journey.steps` and `tests/repl/journey.steps` behind their scripts | `tools/ws-journey.sh`, `tools/repl-journey.sh` | `Journeys` |
 
 The Performance project holds the allocation budgets and the benchmark harness's

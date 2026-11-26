@@ -562,6 +562,58 @@ Point the wrapper at a throwaway server only.
 The harness names its sessions from the virtual-user and iteration numbers, spelled as letters under
 a `q` prefix, so every name passes `check_parse_name` and no two live sessions collide.
 
+### The store and the dashboard
+
+The harness keeps each run's summary and prints a paragraph, which is the right shape for a gate and
+the wrong shape for a question about two runs. `tools/k6-stack.sh` adds a store and a dashboard
+beside it, with no change to any gate.
+
+```bash
+tools/k6-stack.sh --check                        # docker, the compose plugin, and the compose file
+tools/k6-stack.sh up                             # start the pair, print the URLs
+tools/k6-stack.sh run performance                # start them if needed, then push the run's metrics
+tools/k6-stack.sh status                         # what is running, and whether both answer
+tools/k6-stack.sh logs                           # follow both services
+tools/k6-stack.sh down                           # stop it, keeping the samples
+tools/k6-stack.sh down --purge                   # stop it and delete the samples
+tools/k6.sh --prometheus http://127.0.0.1:9090/api/v1/write load
+tools/k6.sh --web-dashboard load                 # k6's own live UI, no container needed
+```
+
+`tools/k6-stack/compose.yaml` runs two containers: Prometheus v3.9.1 with the remote-write receiver
+that k6's `experimental-prometheus-rw` output talks to, and Grafana v12.4.9 with the dashboard
+provisioned from `tools/k6-stack/grafana/provisioning/dashboards/k6.json`. Both published ports name
+`127.0.0.1` explicitly, so the pair is unreachable from the network; Grafana's update check, usage
+reporting, and news feed are off, anonymous access is view-only, and the only traffic is the two
+containers plus whatever k6 writes. Samples are kept for seven days in two named volumes, so
+`down` keeps the history and `down --purge` is the deliberate reset.
+
+`tools/k6.sh --prometheus <url>` adds the remote-write output beside the summary. The summary, the
+gates, the exit code, and the server boot are unchanged, which is what keeps the stack an addition
+rather than a dependency: every scenario still passes or fails with no container running. It also
+tags the run, because a dashboard has to filter history into a run. The tag is `suite`, not
+`scenario`, because k6 reserves `scenario` for its executor's own name and a `--tag scenario=load`
+arrives as `default`.
+
+The dashboard has fifteen panels in three rows: throughput (sessions a second, commands a second by
+command, virtual users against the users the executors were willing to start), latency (command round
+trip p95, p99, and max, the same p95 per command, login, WebSocket connect and session duration, and
+the whole iteration), and correctness (the lowest check pass rate, the two error rates, the three
+counters that should never move, and a table of every check with its rate). A `suite` variable
+filters the whole page.
+
+Two properties of the output are worth knowing before reading a panel. k6 writes durations to
+Prometheus in seconds, so the 267 ms round trip the summary prints is stored as `0.267`; the duration
+panels therefore use the seconds unit and let Grafana scale the axis, because a millisecond label on
+that value printed `0.267 ms` for a quarter of a second. And a counter nothing incremented has no
+series at all, so the two panels for signals that should never occur add `or vector(0)` and read zero
+rather than blank.
+
+`tests/RotMud.Tests.Unit/Tooling/K6StackTests.cs` holds the five rules that are configuration rather
+than code, each of which was a fault found by hand: both ports bound to loopback, every panel asking
+the datasource the provisioning file declares, every duration panel in the unit the receiver stores,
+every panel with its own id, and the world gate polled rather than read once.
+
 ### The smoke pass
 
 `tools/smoke.sh` is the one command to run after a build. It drives `tests/k6/smoke.js` through

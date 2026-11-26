@@ -216,7 +216,7 @@ public static class ServerComposition
                     }
                 },
                 reportError: (message, exception) => logger.LogError(exception, "{Message}", message),
-                stepCompleted: () => metrics.Publish(world, registry),
+                countsPublished: () => metrics.Publish(world, registry),
                 clock: sp.GetRequiredService<TimeProvider>());
         });
 

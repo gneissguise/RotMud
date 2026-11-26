@@ -101,6 +101,12 @@ public class LedgerMapTests
         // hidden and the only thing that is true is the listener's silence, which is what the case
         // named here pins.
         ["11.24"] = ["ThePasswordIsNeverWrittenBack", "ACorrectPasswordAndAnImmortalNameOpensTheSession"],
+
+        // The two the dashboard work found, on the first run that read the host's own payload rather
+        // than a summary: a server that answered before it had published its world, and a wrapper
+        // that judged that answer once.
+        ["11.25"] = ["RunAsync_PublishesTheCountsBeforeTheFirstPulse"],
+        ["11.26"] = ["TheWorldGateIsPolledRatherThanReadOnce"],
     };
 
     private static readonly Regex LedgerEntry = new(

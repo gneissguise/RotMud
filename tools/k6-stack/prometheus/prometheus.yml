@@ -1,0 +1,12 @@
+# Prometheus for the k6 runs: it stores what a scenario pushes to it and nothing else. The remote
+# write receiver is what k6's `experimental-prometheus-rw` output talks to, and it is a flag on the
+# command line rather than a line here because it is a receiver rather than a scrape target.
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  # Prometheus scrapes itself so the dashboard can show that the store is alive; the RotMud host is
+  # not scraped, because its numbers come from the k6 client rather than from the server.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

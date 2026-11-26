@@ -65,7 +65,9 @@ do on its own:
 
 The release gate is a superset: `tools/security-check.sh`, `tools/smoke.sh`
 including `--release` against a database copy, `tools/k6.sh` for performance,
-load, and stress, and the coverage and mutation floors.
+load, and stress, and the coverage and mutation floors. `tools/k6-stack.sh up`
+adds a Prometheus and Grafana pair on loopback for reading the load numbers
+across runs, which no gate depends on.
 
 ## Architecture
 

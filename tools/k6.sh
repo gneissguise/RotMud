@@ -9,6 +9,13 @@
 #   tools/k6.sh smoke         one session, one pass, for tools/smoke.sh
 #   tools/k6.sh --check       only verify that k6 is installed and every script inspects
 #
+# Add --prometheus <url> to push the run's metrics to a remote-write receiver as well as printing
+# them, which is what tools/k6-stack.sh starts and what the provisioned Grafana dashboard reads. The
+# summary, the gates, and the exit code are unchanged; the stack is an addition, never a dependency.
+#
+# Add --web-dashboard to serve k6's own live UI for the length of the run, which needs no container
+# and shows the run while it is happening rather than after it.
+#
 # Add --ephemeral to keep nothing: the server log and the k6 summary go to the temporary directory
 # and are removed with it. tools/smoke.sh uses it, because a smoke run is a confidence check rather
 # than a record.
@@ -36,11 +43,26 @@ scripts=(performance load stress smoke)
 ephemeral=0
 scenario=""
 database=""
+prometheus=""
+dashboard=0
 
 while [[ $# -gt 0 ]]; do
     case $1 in
         --ephemeral)
             ephemeral=1
+            shift
+            ;;
+        --prometheus)
+            if [[ $# -lt 2 ]]; then
+                echo "k6: --prometheus needs a URL" >&2
+                exit 2
+            fi
+
+            prometheus=$2
+            shift 2
+            ;;
+        --web-dashboard)
+            dashboard=1
             shift
             ;;
         --database)
@@ -57,14 +79,14 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         *)
-            echo "usage: tools/k6.sh [--ephemeral] [--database PATH] performance|load|stress|smoke|--check" >&2
+            echo "usage: tools/k6.sh [--ephemeral] [--database PATH] [--prometheus URL] [--web-dashboard] performance|load|stress|smoke|--check" >&2
             exit 2
             ;;
     esac
 done
 
 if [[ -z $scenario ]]; then
-    echo "usage: tools/k6.sh [--ephemeral] [--database PATH] performance|load|stress|smoke|--check" >&2
+    echo "usage: tools/k6.sh [--ephemeral] [--database PATH] [--prometheus URL] [--web-dashboard] performance|load|stress|smoke|--check" >&2
     exit 2
 fi
 
@@ -170,8 +192,42 @@ echo "k6: server $host, log $log"
 
 # A run is worth reporting only if it measured a playable world, so the area count and the live
 # character count are asserted before the scenario starts rather than assumed.
-python3 "$root/tools/k6_gates.py" world "$(curl -fsS --max-time 5 "$host/healthz")" \
-    | sed 's/^/k6: /'
+#
+# The check is polled rather than read once, because the first pulse is what instances the mobiles:
+# an area resets on the pulse after boot, so the health payload can describe a booted world with no
+# bodies in it for a moment. Reading once made that moment a failed run, which is a fault in this
+# script rather than in the server.
+world_snapshot=""
+world_verdict=""
+world_ok=0
+
+for _ in $(seq 1 40); do
+    world_snapshot=$(curl -fsS --max-time 5 "$host/healthz" 2>/dev/null || true)
+
+    if [[ -z $world_snapshot ]]; then
+        sleep 0.25
+        continue
+    fi
+
+    set +e
+    world_verdict=$(python3 "$root/tools/k6_gates.py" world "$world_snapshot" 2>&1)
+    world_status=$?
+    set -e
+
+    if [[ $world_status -eq 0 ]]; then
+        world_ok=1
+        break
+    fi
+
+    sleep 0.25
+done
+
+echo "$world_verdict" | sed 's/^/k6: /'
+
+if [[ $world_ok -eq 0 ]]; then
+    echo "k6: the world was not playable within 10 seconds of the health check answering" >&2
+    exit 1
+fi
 
 rss_kb() {
     awk '/^VmRSS:/ { print $2 }' "/proc/$server_pid/status" 2>/dev/null || echo 0
@@ -201,11 +257,30 @@ run_scenario() {
     local step=$1
     shift
 
+    local outputs=()
+
+    if [[ -n $prometheus ]]; then
+        outputs+=(-o experimental-prometheus-rw)
+    fi
+
+    if [[ $dashboard -eq 1 ]]; then
+        outputs+=(-o web-dashboard)
+    fi
+
+    # The run is tagged so a dashboard can filter it without parsing a metric name. The tag is
+    # `suite` rather than `scenario` because k6 already reserves `scenario` for its executor's own
+    # name, which would overwrite the label with `default` on every run.
+    # The trend stats are asked for explicitly, because the remote-write output sends the ones it
+    # is told to rather than every percentile k6 computes.
     K6_NO_USAGE_REPORT=true \
         MUD_BASE_URL="ws://127.0.0.1:$port/ws" \
         MUD_SCENARIO="$scenario" \
         MUD_SUMMARY_PATH="$out/$step.json" \
-        k6 run "$root/tests/k6/$scenario.js" "$@"
+        K6_PROMETHEUS_RW_SERVER_URL="$prometheus" \
+        K6_PROMETHEUS_RW_TREND_STATS="p(95),p(99),min,max" \
+        K6_PROMETHEUS_RW_PUSH_INTERVAL="5s" \
+        k6 run "${outputs[@]}" --tag "suite=$scenario" --tag "step=$step" \
+        "$root/tests/k6/$scenario.js" "$@"
 }
 
 # Prints "<healthy|breach|broken> <iterations>" for one exported summary. A failed check, a

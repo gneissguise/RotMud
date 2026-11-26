@@ -190,7 +190,7 @@ public class GameLoopTests
     {
         MudWorld world = new();
         int completed = 0;
-        GameLoop loop = new(world, stepCompleted: () => completed++);
+        GameLoop loop = new(world, countsPublished: () => completed++);
 
         loop.Step();
         loop.Step();

@@ -1,0 +1,67 @@
+# The load-test store and dashboard: Prometheus keeps what a k6 run pushes, Grafana draws it.
+#
+# Both listen on 127.0.0.1 only, the same boundary the REPL holds. Nothing here is phone-home:
+# Grafana's update check, usage reporting, and news feed are off, and the only network traffic is
+# the two containers and whatever k6 writes to the receiver.
+#
+#   docker compose -f tools/k6-stack/compose.yaml up -d
+#
+# tools/k6-stack.sh is the wrapper that owns this: it decides the project name, waits for both
+# services to answer, and prints the URLs. Run it rather than this file directly.
+name: rotmud-k6
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      # What k6's remote-write output needs, and the one reason this container exists.
+      - --web.enable-remote-write-receiver
+    ports:
+      # Bound to loopback explicitly: a bare "9090:9090" publishes on every interface, which would
+      # put a remote-write receiver open to the network.
+      - "127.0.0.1:${MUD_K6_PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/bin/promtool", "check", "healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:12.4.9
+    environment:
+      # Anonymous viewing, no anonymous editing: the dashboard is provisioned from a file, so
+      # there is nothing to edit in the browser.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_SECURITY_ADMIN_PASSWORD: "${MUD_K6_GRAFANA_PASSWORD:-rotmud-k6}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # No outbound traffic the operator did not ask for.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${MUD_K6_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  prometheus-data:
+  grafana-data:

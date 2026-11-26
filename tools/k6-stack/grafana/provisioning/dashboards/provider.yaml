@@ -1,0 +1,15 @@
+# Dashboards are files rather than database rows, so a fresh volume shows them and a change to one
+# is a diff rather than an edit nobody can review.
+apiVersion: 1
+
+providers:
+  - name: k6
+    orgId: 1
+    folder: ""
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

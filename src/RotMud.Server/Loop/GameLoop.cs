@@ -45,7 +45,7 @@ public sealed class GameLoop
     private readonly Action<ConnectionChannel, string>? _dispatcher;
     private readonly Action<ConnectionChannel>? _flush;
     private readonly Action<string, Exception?>? _reportError;
-    private readonly Action? _stepCompleted;
+    private readonly Action? _countsPublished;
     private readonly TimeProvider _clock;
     private readonly IPulseTimerFactory _timers;
 
@@ -64,9 +64,11 @@ public sealed class GameLoop
     /// <param name="dispatcher">Command interpreter entry point, wired in Phase 4.</param>
     /// <param name="flush">Outbound flush hook, wired in Phase 3.3.</param>
     /// <param name="reportError">Sink for tolerated errors, wired to the server log in Phase 3.4.</param>
-    /// <param name="stepCompleted">
-    /// Runs after every pulse, on the loop thread, with the world's counts. Wired to the metrics a
-    /// request thread reads, so nothing outside the loop ever walks a live collection.
+    /// <param name="countsPublished">
+    /// Runs once before the first pulse and after every pulse, on the loop thread, with the world's
+    /// counts. Wired to the metrics a request thread reads, so nothing outside the loop ever walks a
+    /// live collection. The call before the first pulse is what keeps <c>/healthz</c> from answering
+    /// "no areas" for the up-to-250 ms between the host listening and the first tick.
     /// </param>
     /// <param name="clock">Clock for the drain window, or null for the system clock.</param>
     /// <param name="timers">Timer factory, or null for one over <paramref name="clock"/>.</param>
@@ -77,7 +79,7 @@ public sealed class GameLoop
         Action<ConnectionChannel, string>? dispatcher = null,
         Action<ConnectionChannel>? flush = null,
         Action<string, Exception?>? reportError = null,
-        Action? stepCompleted = null,
+        Action? countsPublished = null,
         TimeProvider? clock = null,
         IPulseTimerFactory? timers = null)
     {
@@ -89,7 +91,7 @@ public sealed class GameLoop
         _dispatcher = dispatcher;
         _flush = flush;
         _reportError = reportError;
-        _stepCompleted = stepCompleted;
+        _countsPublished = countsPublished;
 
         if (handlers is null)
         {
@@ -200,7 +202,7 @@ public sealed class GameLoop
             }
         }
 
-        _stepCompleted?.Invoke();
+        _countsPublished?.Invoke();
     }
 
     /// <summary>Runs pulses on a 250 ms timer until cancelled.</summary>
@@ -209,6 +211,12 @@ public sealed class GameLoop
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         using IPulseTimer timer = _timers.Create(TimeSpan.FromMilliseconds(PulseConstants.PulseMilliseconds));
+
+        // Publish the counts before the first wait. The world is fully built by the time the loop
+        // starts, and the host begins answering /healthz at the same moment, so waiting a pulse
+        // first would let a probe read a zeroed snapshot of a world that is already there: the
+        // health check answers "ok, no areas" for up to 250 ms after a boot.
+        _countsPublished?.Invoke();
 
         try
         {

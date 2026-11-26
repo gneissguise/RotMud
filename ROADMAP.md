@@ -59,7 +59,7 @@ Hot-path rules, from `copilot-instructions.md`:
 ## Remaining Work Ledger
 
 The port is complete through Phase 11. The table below is counted from the source on 2026-11-04 and
-updated for Phase 12 on 2026-11-22; it is not carried forward from an earlier scan.
+updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an earlier scan.
 
 | Surface | State |
 | --- | --- |
@@ -68,9 +68,9 @@ updated for Phase 12 on 2026-11-22; it is not carried forward from an earlier sc
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.24, its last six entries being faults found while Phase 12 was built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 244 test classes and 4452 tests. Unit 3885, Integration 282, E2E 43, Security 233, and Performance 9 |
-| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
+| Open milestones | Phase 13 closed with 13.1, Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.26, its last eight entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 245 test classes and 4458 tests. Unit 3891, Integration 282, E2E 43, Security 233, and Performance 9 |
+| Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
 
@@ -88,7 +88,7 @@ The remaining work is one optional milestone:
 - Milestone 0.9: CI.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
-family. Phase 11, the closing ledger for defects found after a phase shipped, is empty again.
+family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.26.
 Milestone 0.9 is the only open Phase 0 item.
 
 **Correction (2026-11-04): `RemoveCarried` order.** `obj_from_char` (`handler.c:1583`) calls
@@ -3256,6 +3256,26 @@ describes the entries above it.
   - **Verify:** `ThePasswordIsNeverWrittenBack` is the case the corrected text defers to, and `ACorrectPasswordAndAnImmortalNameOpensTheSession` pins the other half, that the prompts are the only thing a client sees before a credential is accepted. Found in 12.46, and corrected with the ledger entry rather than in the milestone, because the milestone's own note recorded the transcript without noticing what it showed.
   - **Depends:** nothing.
 
+- [x] **11.25** The health payload described an empty world until the first pulse, so a reader could not tell a booting host from a broken one
+  - **Files:** `src/RotMud.Server/Loop/GameLoop.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `tests/RotMud.Tests.Unit/Loop/FakeTimerTests.cs`.
+  - **Namespace:** `RotMud.Server.Loop`.
+  - **Symptom:** `/healthz` answered as soon as Kestrel listened and described `areas: 0, rooms: 0, characters: 0` until the loop had run its first pulse, so anything that read it on the way up saw a host with no world. `tools/k6.sh` refused four runs out of four with `the server booted 0 areas`, which is its `world` gate doing its job on a payload that was not yet true.
+  - **Cause:** `GameLoop` published the counts after `Step()`, and the loop waits out the first 250 ms interval before stepping at all; nothing published between the listen and that first pulse, so `ServerMetrics` held its initial zeroes for a window that a fast reader lands inside.
+  - **Ground truth:** none, because ROT 1.4 has no health endpoint; the contract is that the payload a host answers with describes the world it has booted, and a booted world has its areas and rooms before it has bodies.
+  - **Fix:** the hook that publishes the counts runs once before the first timer wait as well as after every step, so the payload is truthful the moment the port is open; `characters` stays zero until the first area reset instances the mobiles, which is what it means rather than a second fault.
+  - **Verify:** `RunAsync_PublishesTheCountsBeforeTheFirstPulse` fails when the early publish is removed, and with the publish reverted `tools/k6.sh smoke` reported a zeroed world four runs of four. Found in the dashboard work after 12.48, while instrumenting a run for the first time.
+  - **Depends:** nothing.
+
+- [x] **11.26** A run asked the world gate once, so a host that was still starting counted as a broken one
+  - **Files:** `tools/k6.sh`, `tests/RotMud.Tests.Unit/Tooling/K6StackTests.cs`.
+  - **Namespace:** n/a (a shell wrapper).
+  - **Symptom:** a smoke run failed with `the server booted 0 areas` against a host that booted 62 areas and 2,803 characters a quarter of a second later, and the same run passed on the second attempt.
+  - **Cause:** the wrapper read `/healthz` once after the health wait and judged the world by that single answer, so 11.25's window became a failed run; the health wait itself is satisfied by the port being open, which is earlier than the payload being complete.
+  - **Ground truth:** none, because ROT 1.4 has no load harness; the contract is `docs/development/testing.md` section 10, which says a run reports what it measured.
+  - **Fix:** the gate is polled for up to ten seconds before the scenario starts, so a host that is starting is waited for and a host that never boots a playable world still fails, with the last answer printed.
+  - **Verify:** `TheWorldGateIsPolledRatherThanReadOnce` refuses a single read and a poll bounded at one attempt, and `tools/k6.sh smoke` passed with the server fix reverted and the poll in place, which is what separates this fault from 11.25. Found in the dashboard work after 12.48.
+  - **Depends:** nothing.
+
 Three further findings from the same two journeys were not defects. They are recorded where they
 bite:
 
@@ -4116,6 +4136,48 @@ Phase 12 is complete. The suite is 4,447 cases across five projects and 243 clas
 classifications each have a command and a home; and every gate above is a script that prints what it
 found and exits nonzero on failure.
 
+## Phase 13: Load-Test Observability
+
+[STATUS: COMPLETE]
+
+Phase 12 made every scenario a verdict. It kept the summary of each run and printed a paragraph, and
+that is the right shape for a gate: one command, one answer, nothing standing between the run and
+the person reading it. What it could not do is answer a question about two runs, because the only
+comparison available was between two reports a person had to hold in their head.
+
+Phase 13 adds a store and a dashboard beside the harness rather than inside it. A run pushes its
+metrics to Prometheus, Grafana draws them from the provisioned dashboard, and the same run still
+prints the same summary and exits with the same code. Nothing in the gate depends on either
+container being present, which is what keeps the dashboard an operator's instrument rather than a
+dependency of the suite.
+
+| Measure | Value |
+| --- | --- |
+| Containers | Two: Prometheus v3.9.1 and Grafana v12.4.9, both published on `127.0.0.1` only |
+| Samples kept | Seven days, in two named volumes |
+| Dashboard panels | 15, across throughput, latency, and correctness, filtered by a `suite` variable |
+| Gate changes | None. `tools/k6.sh` prints and exits as before, and the push is an added output |
+| Outbound traffic | None. Grafana's update check, usage reporting, and news feed are off, and access is anonymous read-only |
+
+- [x] **13.1** Store what a run measured and draw it
+  - **Files:** `tools/k6-stack/compose.yaml`, `tools/k6-stack/prometheus/prometheus.yml`, `tools/k6-stack/grafana/provisioning/datasources/prometheus.yaml`, `tools/k6-stack/grafana/provisioning/dashboards/provider.yaml`, `tools/k6-stack/grafana/provisioning/dashboards/k6.json`, `tools/k6-stack.sh`, `tools/k6.sh`, `tests/RotMud.Tests.Unit/Tooling/K6StackTests.cs`.
+  - **Namespace:** n/a (tooling and configuration), with the guards in `RotMud.Tests.Unit.Tooling`.
+  - **Change:** `tools/k6.sh --prometheus <url>` adds k6's `experimental-prometheus-rw` output beside the summary, tags each run so a dashboard can filter it, and asks for p95, p99, min, and max trends, because the remote-write output sends only the statistics it is told to. `tools/k6-stack.sh` starts the pair, waits for both to answer, prints the URLs, and can run a scenario, tail the logs, report status, and stop with or without the samples. The dashboard is a file rather than a database row, so a fresh volume shows it and a change to it is a diff. `--web-dashboard` remains for the run a person wants to watch live, which needs no container.
+  - **Verify:** a load run pushed 2 m 45 s of samples and every one of the fifteen panels answered from Prometheus through Grafana's own query API; the run itself passed at 6,743 sessions and 403.0 commands a second with p95 265.0 ms. Four guards refuse the four faults the stack was built around: a port published on every interface, a panel asking a datasource uid nothing provisions, a duration panel labelled in a unit the receiver does not store, and a world gate read once. Each was proved by restoring the fault and watching the case fail, and a fifth case refuses two panels sharing an id, which Grafana accepts and then draws as one.
+  - **Depends:** 12.48.
+
+Two faults were found on the first instrumented run, both recorded in the Phase 11 ledger: 11.25, the
+health payload describing an empty world until the first pulse, and 11.26, a wrapper that judged that
+payload once. Neither could have been seen from a summary, because a summary reports the scenario and
+the scenario never started.
+
+Two properties of the output are worth knowing before reading a panel. k6 writes durations to
+Prometheus in seconds, so a 267 ms round trip is stored as `0.267` and a panel labelled in
+milliseconds would report a quarter of a second as `0.267 ms`; every duration panel therefore uses
+the seconds unit and lets Grafana scale the axis. And k6 reserves the `scenario` tag for its
+executor's own name, so a `--tag scenario=load` is overwritten with `default`; the runs are tagged
+`suite` instead, which is the label the dashboard's variable filters on.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -4129,6 +4191,7 @@ found and exits nonzero on failure.
 - Phase 10 depends on Phase 2 (the help corpus and `HelpCommand`) and Phase 6 (the boot). It adds no gameplay behaviour beyond five help topics that were previously unreachable.
 - Phase 11 has no dependencies. It records defects in work that already shipped.
 - Phase 12 depends on every shipped phase, because it reshapes seams in Core, IO, Commands, Scripting, and Server and moves the suite that covers them.
+- Phase 13 depends on Phase 12, because it instruments the k6 harness that phase built. It changes no gate: a scenario passes or fails whether or not the stack is running.
   - Inside the phase, Wave B depends on Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory it uses.
   - Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
   - Grafana k6 is invoked as an external binary, never as a package or project reference: `tools/k6.sh` checks that it is on `PATH` and records the version it ran.

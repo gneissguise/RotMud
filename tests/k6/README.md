@@ -45,5 +45,20 @@ tools/k6.sh performance      # one scenario against a throwaway server
 tools/smoke.sh               # the smoke pass, keeping nothing
 ```
 
+A run can also be pushed to a store and read back from a dashboard, which is what
+`tools/k6-stack.sh` is for and what the numbers in these summaries look like over time:
+
+```bash
+tools/k6-stack.sh up                     # Prometheus and Grafana on 127.0.0.1, URLs printed
+tools/k6-stack.sh run load               # start them if needed, then push this run
+tools/k6-stack.sh down --purge           # stop, and delete the samples
+```
+
+`tools/k6.sh --prometheus <url>` is the flag underneath `run`, and `tools/k6.sh --web-dashboard` is
+k6's own live UI for a run somebody wants to watch, which needs no container. Each pushed run is
+tagged `suite` and `step`: `suite` is the scenario name, spelled that way because k6 reserves
+`scenario` for its executor. Nothing here changes a summary, a gate, or an exit code, and the stack
+does not have to be running for any scenario to pass.
+
 A run leaves its summary and the server log under `artifacts/k6` unless
 `--ephemeral` is given, which is what `tools/smoke.sh` uses.

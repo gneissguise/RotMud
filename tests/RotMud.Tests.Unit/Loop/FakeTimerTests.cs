@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using RotMud.Core.Domain;
 using RotMud.Server.Loop;
+using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
 
@@ -25,18 +26,14 @@ public class FakeTimerTests
         MudWorld world = new();
         ScriptedPulseTimerFactory timers = new();
         TaskCompletionSource threeSteps = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        int steps = 0;
+        CountingHandler counter = new();
 
         GameLoop loop = new(
             world,
-            stepCompleted: () =>
-            {
-                if (Interlocked.Increment(ref steps) == 3)
-                {
-                    threeSteps.TrySetResult();
-                }
-            },
+            handlers: [counter],
             timers: timers);
+
+        counter.Reached(3, threeSteps);
 
         using CancellationTokenSource stopping = new();
         Task run = loop.RunAsync(stopping.Token);
@@ -50,7 +47,41 @@ public class FakeTimerTests
         stopping.Cancel();
         await run.WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.Equal(3, steps);
+        Assert.Equal(3, counter.Runs);
+    }
+
+    [Fact]
+    public async Task RunAsync_PublishesTheCountsBeforeTheFirstPulse()
+    {
+        // The host answers /healthz as soon as it is listening, which is before the first 250 ms
+        // tick, so a reader that waited for a pulse would see a zeroed snapshot of a world that was
+        // already built. A probe catching that window reported a booted server as under-populated.
+        MudWorld world = new();
+        world.AddArea(TestAreaBuilder.CreateRange(3000, 3000));
+
+        ServerMetrics metrics = new();
+        ScriptedPulseTimerFactory timers = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        GameLoop loop = new(
+            world,
+            countsPublished: () =>
+            {
+                metrics.Publish(world, new SessionRegistry());
+                started.TrySetResult();
+            },
+            timers: timers);
+
+        using CancellationTokenSource stopping = new();
+        Task run = loop.RunAsync(stopping.Token);
+
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        stopping.Cancel();
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // No timer tick was written, so nothing but the loop's own start could have published.
+        Assert.Equal(1, metrics.Areas);
+        Assert.Equal(1, metrics.Rooms);
     }
 
     [Fact]
@@ -88,7 +119,7 @@ public class FakeTimerTests
         GameLoop loop = new(
             world,
             handlers: [violence, tick],
-            stepCompleted: () =>
+            countsPublished: () =>
             {
                 // The last pulse of the run is the one that owes both phases, so the await below
                 // needs no timeout of its own.
@@ -130,6 +161,39 @@ public class FakeTimerTests
         public int Runs => Volatile.Read(ref _runs);
 
         public void Execute() => Interlocked.Increment(ref _runs);
+    }
+
+    /// <summary>A handler that counts the pulses it ran in, for the cases that count steps.</summary>
+    /// <remarks>
+    /// A pulse is counted by a handler rather than by the publish hook, because the hook also runs
+    /// once before the first tick: the counts a request thread reads are published when the loop
+    /// starts so that <c>/healthz</c> never answers with a zeroed world.
+    /// </remarks>
+    private sealed class CountingHandler : IPulseHandler
+    {
+        private TaskCompletionSource? _target;
+        private int _targetRuns;
+        private int _runs;
+
+        public PulsePhase Phase => PulsePhase.Every;
+
+        public int Runs => Volatile.Read(ref _runs);
+
+        public void Reached(int runs, TaskCompletionSource target)
+        {
+            _targetRuns = runs;
+            _target = target;
+        }
+
+        public void Execute()
+        {
+            int runs = Interlocked.Increment(ref _runs);
+
+            if (_target is { } target && runs == _targetRuns)
+            {
+                target.TrySetResult();
+            }
+        }
     }
 
     private sealed class ScriptedPulseTimerFactory : IPulseTimerFactory

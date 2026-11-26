@@ -389,6 +389,8 @@ alongside a copy of this code rather than RotMud itself.
 | Tool | Version seen here | Licence | What invokes it |
 | --- | --- | --- | --- |
 | Grafana k6 | v2.4.0 | AGPL-3.0-or-later, as distributed by Grafana Labs | `tools/k6.sh`, `tools/smoke.sh`: the performance, load, stress, and smoke scenarios |
+| Prometheus | v3.9.1 | Apache-2.0 | `tools/k6-stack.sh`: the store that receives a run's metrics |
+| Grafana | v12.4.9 | AGPL-3.0-or-later, as distributed by Grafana Labs | `tools/k6-stack.sh`: the dashboard over that store |
 | websocat | 1.14.1 | MIT | `tools/ws-journey.sh`: the terminal WebSocket session |
 | socat | 1.8.1.3 | GPL-2.0 | `tools/repl-journey.sh`: the raw connection under the pty |
 | `script` (util-linux) | 2.42.4 | GPL-2.0-or-later | `tools/repl-journey.sh`: the pty and the typescript that becomes the transcript |
@@ -403,6 +405,14 @@ others over a network; RotMud runs it unmodified as a separate program and distr
 so no k6 code is part of this repository or of a RotMud image, and the obligation that travels with
 a RotMud distribution is the one in the table above rather than a source offer. An operator who
 packages k6 into an image carries those terms from Grafana Labs.
+
+Grafana reaches the same question from the other side. Its AGPL-3.0-or-later terms would reach a
+modified Grafana offered to others over a network, and `tools/k6-stack.sh` runs it unmodified from
+the image `compose.yaml` names, holding nothing of its own but a provisioned datasource and a
+dashboard file, so no Grafana code is part of this repository and the file is configuration rather
+than a derived work. Both containers are development tooling on loopback: RotMud does not serve a
+dashboard to players, and an operator who puts one in front of others carries Grafana's terms from
+Grafana Labs. Prometheus is Apache-2.0 and imposes no such condition beyond its notice.
 
 ### xterm.js license (`vendor/xterm/LICENSE`)
 
