@@ -141,6 +141,13 @@ What each class pins, layer by layer, is in [the test inventory](test-inventory.
 Search that page for a class name before writing a case, because most surfaces
 already have one and the row says which behaviours are already pinned.
 
+**Test the crowd, not the pair.** Two characters say nothing about a collection: a loop that walks a
+room of two hundred is where an off-by-one lives, and it lives harmlessly at two. Every surface whose
+cost or correctness depends on how many recipients it has gets a case at the size a busy evening
+reaches, with a wall-clock ceiling beside the count so a walk that became quadratic fails with a
+number rather than a timeout. `SessionFleet` registers the sessions the way the loop's attach path
+does and leaves the wire to `ConcurrentPlayerTests`, which is the same claim over fifty real sockets.
+
 **Test the real collaborator, not only the fake.** A command case that hands its verb a private fake
 proves the command. It says nothing about the class the fake stands in for, and that is how
 `SessionDirectory` reached five per cent coverage while four staff verbs were "covered": the policy

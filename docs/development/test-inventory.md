@@ -59,6 +59,24 @@ it stands in. The shared fixture is `CorpusWorld` in `RotMud.TestKit`, which boo
 into a throwaway database through `WorldBoot`, so a case measures the world a player meets rather than
 a built room.
 
+The second sweep is a crowd rather than a table. `PlayerScaleTests` (Integration, under `Session/`)
+puts two hundred players in one process through `SessionFleet`, the harness that registers a session
+per character the way the loop's attach path does, and asserts on recipients rather than on wording:
+`who` lists all two hundred and its count line agrees, `sockets` reports all of them to an
+implementor, `say` reaches the other hundred and ninety-nine exactly once, `tell` reaches one, and a
+forty member group has its kill divided so a member takes home a fraction of the solo award. The
+group is built by setting `Leader`, because `group` refuses a follower who is not following and
+`follow` refuses a player following a player; the pointer is what `is_same_group` reads, so it is the
+state the server reaches when a charmed follower joins. Every case carries a wall-clock ceiling, so a
+walk that became quadratic fails with a number instead of a timeout.
+
+`ConcurrentPlayerTests` (E2E) is the same question over the wire: fifty clients log in at once, one of
+them reads a `who` that names all fifty, all fifty quit, and the registry and the world are polled
+until they are empty again. `ColourText` in the kit is what the assertions read captured output
+through, because the same sentence reaches a case as ROT brace tokens in a sink and as ANSI SGR on the
+wire; it has its own four cases, since a helper that silently removes too much would make every
+assertion that goes through it pass.
+
 Two details of the sweep are worth remembering when writing the next one. A room-directed statement
 (`mob echo`) writes to the room and not to the speaker, so the documented-argument pass puts a witness
 in the room; without one, a working handler reports silence. And a probe planted in a helper the row
