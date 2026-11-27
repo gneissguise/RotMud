@@ -68,8 +68,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 13 closed with 13.1, Phase 12 closed with 12.48, Phase 9 closed with 9.5, and Phase 11 closed with 11.26, its last eight entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 245 test classes and 4458 tests. Unit 3891, Integration 282, E2E 43, Security 233, and Performance 9 |
+| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.49 and its first gate, 12.48, still stands. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.26, its last eight entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 246 test classes and 5412 tests. Unit 3891, Integration 1236, E2E 43, Security 233, and Performance 9 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -3289,7 +3289,7 @@ ledger's business.
 
 ## Phase 12: Test Architecture & Verification
 
-[STATUS: COMPLETE]
+[STATUS: IN PROGRESS]
 
 Phase 12 reshaped the production seams and the test harness around eight verification
 classifications: unit, integration, QA, performance, end to end, regression, smoke, and security. It
@@ -4136,6 +4136,148 @@ Phase 12 is complete. The suite is 4,447 cases across five projects and 243 clas
 classifications each have a command and a home; and every gate above is a script that prints what it
 found and exits nonzero on failure.
 
+### Capability coverage (reopened 2026-11-27)
+
+The paragraph above describes 12.48, and it stays true of that date. What it did not claim is that
+every capability is covered, and a coverage audit taken on 2026-11-27 (`tools/coverage.sh`, read
+class by class rather than by assembly total) found whole surfaces the suite never reaches. The
+phase reopens for those, under the same rules: a case is proved by breaking it, a sweep enumerates a
+table rather than a sample, and no milestone is closed until its own Verify line passes.
+
+The audit, as it stood when this section was written:
+
+| Surface | Line / branch | What the number means |
+| --- | --- | --- |
+| `SessionDirectory` (`snoop`, `switch`, `return`, `disconnect`, `sockets`) | 5.05 / 0.00 % | no test file names the class; `StaffControlCommandTests` drives a fake directory, so the real cross-session logic never runs |
+| `PasswordFlow` (`password`: old, new, confirm, 40-pulse lockout, store failure) | 16.79 / 2.27 % | the three `Password_*` cases assert only that the sink was handed the exchange |
+| `MobProgramText` (the `$` expansion, `expand_arg`) | 29.08 / 10.70 % | the MobProg argument expansion is nearly unexercised |
+| `MobStatements` / `MobProgRuntime` | 49.45 / 42.00 %, 49.48 / 27.70 % | the parser is pinned; the runtime half is half-pinned |
+| `OlcEditors` / `OlcState` / `ModalInterpreters` / `SaveCommands` | 40.20 / 30.90 %, 22.22 / 8.30 %, 62.20 / 49.00 %, 68.13 / 62.50 % | editors are tested field by field; the entry path and the save path are not |
+| `PositionCommands` / `EnterExitCommand` / `EnterCommand` | 54.21 / 58.40 %, 56.58 / 44.80 %, 68.31 / 63.30 % | posture transitions and the entry and exit corners |
+| `Fight.Skills` | 68.10 / 61.90 % | the combat skill residual branches (rescue, assist, parry, taunt) |
+| `SpecProcs` | 61.21 / 52.50 % | 6 of 25 procedures have no case: Boaz, the five named breaths, CastCleric, CastMage, CastUndead, OgreMember |
+| Assembly totals | Commands 78.74 / 71.30, Server 85.99 / 78.38, Core 93.53 / 81.63, IO 91.59 / 85.43, Scripting 90.55 / 86.18 | floors are 76/68, 83/75, 90/78, 89/83, 88/84 |
+
+Three gaps are structural rather than a line count:
+
+- **Nothing sweeps a table.** No case runs the 308 `CommandDef` rows, the `SkillTable` rows, or the
+  spell slots as a group, so a handler that throws on an unusual world stays invisible until a player
+  finds it. `ImplementedRowsCarryHandlers` proves a delegate exists, not that it survives a call.
+- **Scale is measured only over the wire.** k6 covers 200 sessions for latency and throughput. Nothing
+  in process exercises hundreds of players, hundreds of objects on one floor, a hundred mobiles in one
+  room, or a fight with eight combatants, which is where the cyclic-graph invariants the engine rests
+  on are actually stressed.
+- **A parity trap reads like a bug.** `MobProgTrigger.Random` parses, stores, and is never dispatched.
+  ROT 1.4 is the same (`tables.c:438` names `random`; no `mp_random_trigger` exists in the source), so
+  the gap is deliberate and 12.57 pins it.
+
+| Measure | Value at reopening |
+| --- | --- |
+| Cases | 4,458 across five projects when the audit was taken: Unit 3,891, Integration 282, E2E 43, Security 233, Performance 9 |
+| Classes | 245 |
+| Sweeps over a table | 0 |
+| Scale cases in process | 0. The only scale is k6, on demand |
+| Milestones added | 14, numbered 12.49 to 12.62 |
+
+- [x] **12.49** Sweep every command row
+  - **Files:** `tests/RotMud.Tests.Integration/Commands/CommandSweepTests.cs` (new), and the corpus boot helper it shares through `tests/RotMud.TestKit`.
+  - **Namespace:** `RotMud.Tests.Integration`.
+  - **Change:** a theory over `CommandTable.Entries` types each of the 308 rows into a booted corpus world as an immortal at security 9, with a documented argument per row, and classifies the outcome as own text, refusal, or documented-silent (a short table with a justification each). Two shorter passes follow: a mortal, which exercises the level and tier gates, and a resting character, which exercises the position gate. A row that throws fails the case with the row named.
+  - **Verify:** a handler made to throw fails the sweep and names the row; the silent table is asserted to hold only rows that print nothing by design; `RotMud.Commands` coverage rises from 78.74 / 71.30.
+  - **Outcome:** 954 cases, all green: 308 immortal probes, 308 mortal probes, 308 resting probes, and 30 documented arguments. Two rows answer nothing and are recorded with their source reason, `mob` (`do_mob` returns without a statement word, and refuses a trust below `MAX_LEVEL`, so an immortal at 102 is refused exactly as the C refuses them) and `sign` (`do_sign`'s own `if (!*argument) return`). Three things the sweep taught: the documented-argument pass needs a witness, because `mob echo` writes to the room rather than the speaker and an empty room reports silence for a working handler; the `mob` row is reachable only at `MAX_LEVEL`; and a probe planted in the wrong `Say` (the furniture helper rather than `SayCommand.Execute`) passes, which showed the sweep cannot cover a helper that only a furniture path calls. Measured after the sweep: `RotMud.Commands` 79.31 / 71.40, up from 78.74 / 71.30; the rise is small on purpose, because a no-throw sweep proves the rows run and the percentage belongs to the milestones that exercise them. Integration is 1,236 cases.
+  - **Depends:** nothing.
+
+- [ ] **12.50** Test the live session directory as itself
+  - **Files:** `tests/RotMud.Tests.Unit/Net/SessionDirectoryTests.cs` (new), over the real `SessionRegistry`.
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** `Snapshot()` at 1, 10, and 500 sessions; `HasSession`; `Disconnect`; `Snoop` chains (A to B to C with back-pointers), self-snoop, the loop refusal, the busy refusal, a target with no session, and a snoop-proof target; `ClearSnoops`; `SwitchInto` for a player body, a mobile above the speaker, a body in use, and an already puppeting speaker; `ReturnToBody` with no body and through a chain. The class is at 5.05 % because every staff case drives a private fake; the fake stays for the transport half.
+  - **Verify:** removing the loop refusal makes the chain case recurse and fail; emptying `ClearSnoops` fails the back-pointer case.
+  - **Depends:** nothing.
+
+- [ ] **12.51** Test many players at once
+  - **Files:** `tests/RotMud.Tests.Integration/Session/PlayerScaleTests.cs` (new), `tests/RotMud.Tests.E2E/ConcurrentPlayerTests.cs` (new), and a multi-session harness in `tests/RotMud.TestKit`.
+  - **Namespace:** `RotMud.Tests.Integration` and `RotMud.Tests.E2E`.
+  - **Change:** in process, 200 sessions in the registry with `who` and `sockets` listings, `say` fan-out to all 200, `tell` to one, and a 40-member group splitting a kill. Over the wire, 50 concurrent WebSocket clients that log in, each see all 50 in `who`, then all quit with the registry empty and the loop drained. Both cases assert a wall-clock ceiling.
+  - **Verify:** a session left in the directory after `quit` fails the count; a `say` that skips the last occupant fails the fan-out.
+  - **Depends:** 12.50.
+
+- [ ] **12.52** Test bulk objects and mobiles
+  - **Files:** `tests/RotMud.Tests.Unit/World/BulkEntityTests.cs` (new), `tests/RotMud.Tests.Unit/Verbs/ObjectValueLayoutTests.cs` (new).
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** 1,000 objects on one floor (the `look` order and count line, `get all`, `purge`, and the decay pass), 500 pieces in one container and 10-deep nesting, the value layout of every item type through `ObjectValues`, 200 mobiles in one room (reset limits, the `look` line, the mobile update over all 200, and one death leaving the rest standing), and a 1,000-character `who` sort.
+  - **Verify:** the room object cap moved by one fails the count case; the nesting guard removed makes the deep-container case recurse.
+  - **Depends:** nothing.
+
+- [ ] **12.53** Test room movement across the world
+  - **Files:** `tests/RotMud.Tests.Unit/Verbs/MovementMatrixTests.cs` (new), plus cases in `MovementCommandTests`, `DoorCommandTests`, and the entry and exit classes.
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** the direction matrix (n, s, e, w, u, d and their abbreviations), doors closed, locked, and pickproof with keys, `open`, `close`, `lock`, `unlock`, and `pick`, movement cost and the standing requirement, water and air sectors with and without swim and fly, the area-boundary text, `exits` and `scan`, `enter` on a portal and on a nexus, `recall` per alignment, and 100 characters walking through one door in one pulse.
+  - **Verify:** swapping the `d` and `down` mapping fails the matrix; the stampede case fails when the exit capacity check is bypassed.
+  - **Depends:** nothing.
+
+- [ ] **12.54** Test battles at size
+  - **Files:** `tests/RotMud.Tests.Unit/Combat/MultiCombatantTests.cs` (new), `tests/RotMud.Tests.Performance/CombatSoakTests.cs` (new, on demand only).
+  - **Namespace:** `RotMud.Tests.Unit` and `RotMud.Tests.Performance`.
+  - **Change:** four grouped players against four mobiles for 200 rounds with a seeded generator, asserting that rounds advance on PULSE_VIOLENCE, damage lands, death removes a fighter, the group XP splits, loot lands on the floor, and no `Fighting` or `Leader` back-pointer is left dangling. A rescue, assist, parry, and taunt pass closes the `Fight.Skills` branches, and a 1,000-round run is digested twice from the same seed to prove determinism.
+  - **Verify:** the digest differs when the seed or a damage formula changes; dropping the `Fighting` clear on death fails the back-pointer assertion.
+  - **Depends:** nothing.
+
+- [ ] **12.55** Test every skill row
+  - **Files:** `tests/RotMud.Tests.Unit/Progression/SkillSweepTests.cs` (new).
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** a theory over every non-spell `SkillTable` row sends its verb as a character that knows it at 100 %, and reads a message rather than an exception; the class, level, and position gates are table rows; a guard fails when a row that owns a verb is missing from the theory.
+  - **Verify:** a row added without a case fails the guard; deleting bash's daze fails its row.
+  - **Depends:** nothing.
+
+- [ ] **12.56** Test every spell slot and every item path
+  - **Files:** `tests/RotMud.Tests.Unit/Spells/SpellSweepTests.cs` (new), plus cases in `ItemCastTests`.
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** a theory over every `SkillTable` row where `IsSpell` is true has an immortal caster cast it at a monster victim, and at an object where the slot targets one, asserting a message and no exception; then the scroll, wand, staff, potion, and pill paths for every slot that can be item-cast; then the `affects` listing showing each landed affect.
+  - **Verify:** a routine made to throw fails its row; dropping a slot from the item table fails the item sweep.
+  - **Depends:** nothing.
+
+- [ ] **12.57** Test MobProg expansion, statements, and the dead trigger
+  - **Files:** `tests/RotMud.Tests.Unit/MobProg/MobArgumentExpansionTests.cs` (new), plus cases in `MobStatementTests` and `MobProgTriggerTests`.
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** every `$` token in every context with and without its actor (`$n $N $i $I $o $O $p $P $r $R $t $T $a $A $e $E $m $M $q $Q $j $J $k $K $l $L $s $S $d $D $x $X $z $Z` and a literal `$`), every mob command the dispatcher accepts driven once, the delay and remember branches, and a case that pins the `random` trigger kind as parsed, stored, and never dispatched, because ROT 1.4 has no `mp_random_trigger` either.
+  - **Verify:** removing the `$J` branch fails its row; a statement made to throw fails its row; the dead-trigger case fails if a dispatch site is ever added without a decision.
+  - **Depends:** nothing.
+
+- [ ] **12.58** Test every special procedure
+  - **Files:** `tests/RotMud.Tests.Unit/Specials/SpecProcSweepTests.cs` (new), plus cases in `SpecProcTests`.
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** a theory over `Enum.GetValues<SpecFun>()` asserts `Find` returns a delegate for each value and that `Run` on a bare context does not throw, so a twenty-sixth procedure cannot arrive without a case; then behaviour cases for the six that have none: Boaz, each of the five named breaths, CastCleric, CastMage, CastUndead, and OgreMember.
+  - **Verify:** a new enum member without a case fails the theory; `Find` losing a case fails it too.
+  - **Depends:** nothing.
+
+- [ ] **12.59** Test every OLC editor as a builder drives it
+  - **Files:** `tests/RotMud.Tests.Integration/Olc/EditorSweepTests.cs` (new), plus mobile, mprog, and area round trips in `RoundTripTests`.
+  - **Namespace:** `RotMud.Tests.Integration`.
+  - **Change:** `aedit`, `redit`, `oedit`, `medit`, and `mpedit` entered through the interpreter at security 9; every command word each editor accepts (`show`, `list`, `commands`, `goto`, `dig`, `link`, `unlink`, `delete`, `clone`, `renumber`, `done`) and the string editor (`@`, `.c`, `.s`, `.r`, `.f`, `~`); each field set once per editor; `done`, then `asave area`, then a reload from disk and a comparison; and the refusals at security 8 and below with the `OlcNames.InsufficientSecurity` messages.
+  - **Verify:** removing the save call fails the reload comparison; relaxing the security gate fails the refusal cases.
+  - **Depends:** nothing.
+
+- [ ] **12.60** Test immortal tools at scale
+  - **Files:** `tests/RotMud.Tests.Unit/Staff/StaffScaleTests.cs` (new).
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** `stat` over 1,000 objects and 200 mobiles, `where` across 500 rooms, `purge` on a populated room, `restore`, `advance`, `set`, and `flag` over 100 characters, `ban` and `unban` over 100 entries, `transfer`, `at`, and `force` over a crowd, `sockets` over 200 sessions, and the shutdown and reboot refusals.
+  - **Verify:** a `where` scan that stops at the first match fails its count; `force` over a crowd fails when the audience filter is inverted.
+  - **Depends:** 12.50.
+
+- [ ] **12.61** Test the password and account lifecycle
+  - **Files:** `tests/RotMud.Tests.Unit/Net/PasswordFlowTests.cs` (new), `tests/RotMud.Tests.E2E/PasswordChangeTests.cs` (new), and a case in `tests/RotMud.Tests.Security`.
+  - **Namespace:** `RotMud.Tests.Unit`, `RotMud.Tests.E2E`, and `RotMud.Tests.Security`.
+  - **Change:** `PasswordFlow.Begin` and `Handle` over a real store: a wrong old password and the 40-pulse lockout, a new password under five characters, the confirmation mismatch, success replacing the stored verifier, the store failure line, and cancellation. End to end, a player changes the password over the socket, logs in with the new one, and is refused with the old. The security case asserts the stored hash changed and the comparison stays constant time.
+  - **Verify:** removing the lockout counter fails the lockout case; storing the plaintext fails the security case.
+  - **Depends:** nothing.
+
+- [ ] **12.62** Verify capability coverage and lock the floors
+  - **Files:** `tools/coverage-floors.json`, `ROADMAP.md`, `CHANGELOG.md`, and the pages under `docs/development/`.
+  - **Namespace:** n/a.
+  - **Change:** the reopening closes the way the phase did: `dotnet build RotMud.slnx` clean, five suites green, `tools/coverage.sh` recorded before and after, `tools/coverage-floors.json` raised to the achieved value minus two points so the gain is a gate rather than a memory, mutation re-run if any production code moved, `dotnet format --verify-no-changes`, and `tools/security-check.sh --fast`. Any fault a sweep turns up goes into the Phase 11 ledger with the case that guards it, and the phase returns to `[STATUS: COMPLETE]`.
+  - **Verify:** the gate table below 12.62 records each command and its result; a floor set one point above the achieved value fails, which proves the floor is live.
+  - **Depends:** 12.49 through 12.61.
+
 ## Phase 13: Load-Test Observability
 
 [STATUS: COMPLETE]
@@ -4208,6 +4350,7 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Improved login system
 - Improved logging
 - Ctrl-R/Ctrl-S search
+- Tab auto complete
 - Command history
 - Macros
 - Extend command aliases
@@ -4223,3 +4366,4 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Mapping system
 - Improve README.md
 - Containerize
+- Self contained executable

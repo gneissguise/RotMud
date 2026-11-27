@@ -141,6 +141,16 @@ What each class pins, layer by layer, is in [the test inventory](test-inventory.
 Search that page for a class name before writing a case, because most surfaces
 already have one and the row says which behaviours are already pinned.
 
+**Sweep a table rather than a sample.** Where the source holds a table (the command table, the
+`SkillTable` rows, the spell slots, the spec procedures, the MobProg statement words, the `$` tokens,
+an editor's command words), a theory enumerates it, so a new row cannot arrive without a case and a
+broken row cannot hide behind the rows around it. `CommandSweepTests` is the pattern: every
+`CommandDef` row typed into a booted corpus world as an immortal, a mortal, a resting character, and
+an immortal with a documented argument. Two rules come with it. A row that answers with nothing is
+listed with the C function that returns silently, and a row that prints anything is refused a place
+in that list, so a sweep cannot pass by asserting nothing. And a sweep is only proved by breaking the
+handler the row actually binds to: a probe planted in a helper the row never reaches passes.
+
 ## 4. Determinism rules
 
 - Never read wall-clock time in a test or in code under test. Inject a clock or

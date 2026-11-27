@@ -45,6 +45,26 @@ floor checks; the measurements themselves are BenchmarkDotNet classes under
 `benchmarks/RotMud.Benchmarks`, which are not xUnit cases and so do not appear in
 this catalogue.
 
+## Capability sweeps
+
+Phase 12 reopened for the surfaces its coverage audit found unexercised, and a sweep is the shape most
+of that work takes: a theory enumerates a table so a row cannot arrive without a case. The first is
+`CommandSweepTests` (Integration), which types every one of the 308 `CommandDef` rows into a booted
+corpus world four times: as an immortal with no argument, as a mortal, as a resting immortal, and as an
+immortal with a documented argument. The tables it keeps are the interesting part. `Silent` lists the
+rows that answer with nothing, each with the source reason, and a row that prints anything is refused a
+place in it, so the sweep cannot pass by asserting nothing. `Arguments` holds one self-contained line
+per row that has a happy path without world content, using the actor's own name or the vnum of the room
+it stands in. The shared fixture is `CorpusWorld` in `RotMud.TestKit`, which boots the shipped corpus
+into a throwaway database through `WorldBoot`, so a case measures the world a player meets rather than
+a built room.
+
+Two details of the sweep are worth remembering when writing the next one. A room-directed statement
+(`mob echo`) writes to the room and not to the speaker, so the documented-argument pass puts a witness
+in the room; without one, a working handler reports silence. And a probe planted in a helper the row
+does not reach passes, which is why every sweep is proved by breaking the handler the row actually
+binds to.
+
 ## Commands, help, and licensing
 
 Name test classes after the unit under test, for example `AreaSpanLexerTests`,
