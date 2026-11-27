@@ -141,6 +141,13 @@ What each class pins, layer by layer, is in [the test inventory](test-inventory.
 Search that page for a class name before writing a case, because most surfaces
 already have one and the row says which behaviours are already pinned.
 
+**Test the real collaborator, not only the fake.** A command case that hands its verb a private fake
+proves the command. It says nothing about the class the fake stands in for, and that is how
+`SessionDirectory` reached five per cent coverage while four staff verbs were "covered": the policy
+half of `do_snoop` and `do_switch` lives in the commands and the session half lives in the directory,
+so both need cases and neither can stand in for the other. The split is worth writing down when a
+fake is introduced, because the fake is what makes the gap invisible.
+
 **Sweep a table rather than a sample.** Where the source holds a table (the command table, the
 `SkillTable` rows, the spell slots, the spec procedures, the MobProg statement words, the `$` tokens,
 an editor's command words), a theory enumerates it, so a new row cannot arrive without a case and a

@@ -198,6 +198,7 @@
     "RotMud.Tests.Unit/MockCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/MovementCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/MpEditorTests.cs": "Unit",
+    "RotMud.Tests.Unit/Net/SessionDirectoryTests.cs": "Unit",
     "RotMud.Tests.Unit/NewbieEquipmentTests.cs": "Unit",
     "RotMud.Tests.Unit/NoteCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/ObjectCommandTests.cs": "Unit",

@@ -143,10 +143,11 @@ public sealed class SessionDirectory : IConnectionDirectory
             return false;
         }
 
-        _registry.UnbindCharacter(session);
+        // Rebound rather than unbound: the descriptor stays, so the snoops it holds stay with it the
+        // way do_switch leaves snoop_by alone.
         session.Character = mobile;
         mobile.Original = staff;
-        _registry.BindCharacter(session);
+        _registry.RebindCharacter(session, staff);
 
         // The next prompt belongs to the new body.
         session.PromptPending = false;
@@ -168,10 +169,10 @@ public sealed class SessionDirectory : IConnectionDirectory
             return false;
         }
 
-        _registry.UnbindCharacter(session);
+        // Same as the switch: do_return swaps the pointers back and leaves snoop_by alone.
         session.Character = staff;
         body.Original = null;
-        _registry.BindCharacter(session);
+        _registry.RebindCharacter(session, body);
         session.PromptPending = false;
         return true;
     }

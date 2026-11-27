@@ -68,8 +68,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.49 and its first gate, 12.48, still stands. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.26, its last eight entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 246 test classes and 5412 tests. Unit 3891, Integration 1236, E2E 43, Security 233, and Performance 9 |
+| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.51 and its first gate, 12.48, still stands. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.27, its last nine entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 247 test classes and 5448 tests. Unit 3927, Integration 1236, E2E 43, Security 233, and Performance 9 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -88,7 +88,7 @@ The remaining work is one optional milestone:
 - Milestone 0.9: CI.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
-family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.26.
+family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.27.
 Milestone 0.9 is the only open Phase 0 item.
 
 **Correction (2026-11-04): `RemoveCarried` order.** `obj_from_char` (`handler.c:1583`) calls
@@ -3276,6 +3276,16 @@ describes the entries above it.
   - **Verify:** `TheWorldGateIsPolledRatherThanReadOnce` refuses a single read and a poll bounded at one attempt, and `tools/k6.sh smoke` passed with the server fix reverted and the poll in place, which is what separates this fault from 11.25. Found in the dashboard work after 12.48.
   - **Depends:** nothing.
 
+- [x] **11.27** A staff member lost their snoop the moment they switched bodies
+  - **Files:** `src/RotMud.Server/Net/SessionDirectory.cs`, `src/RotMud.Server/Net/SessionRegistry.cs`, `tests/RotMud.Tests.Unit/Net/SessionDirectoryTests.cs`.
+  - **Namespace:** `RotMud.Server.Net`.
+  - **Symptom:** an immortal reading a player with `snoop` kept the read until they used `switch` or `return`, at which point the player's output stopped arriving with no message on either side. The reader had to snoop again after every body change.
+  - **Cause:** `SwitchInto` and `ReturnToBody` moved the session by calling `SessionRegistry.UnbindCharacter`, and that method does two jobs: it drops the character index entry, and it sweeps the descriptor out of every victim's `snoop_by` back-pointer. The sweep is right for a departing connection and wrong for a swap, because the descriptor is the same object before and after. `DescriptorData.SnoopBy`'s own docs said the pointer is held "so a staff member who switches bodies keeps the snoop, which is what the C pointer does", so the code disagreed with the comment beside it.
+  - **Ground truth:** `do_switch` (`act_wiz.c:2800-2805`) rewrites `ch->desc->character` and `ch->desc->original` and touches no `snoop_by`; `do_return` (`act_wiz.c:2844-2849`) does the same in the other direction. Because the C links descriptors rather than characters, a snoop survives a body change there by construction.
+  - **Fix:** `SessionRegistry.RebindCharacter(session, previous)` moves the index entry and leaves the snoops alone, and both swaps use it. It removes only the entry it owns, by key and value, so a character who has already reconnected to a newer descriptor keeps that descriptor rather than being left with none. `UnbindCharacter` keeps the sweep, and the two departure paths that need it (`SessionConnectionLoop`'s teardown and `LoginFlow`'s takeover) still call it.
+  - **Verify:** `SwitchInto_KeepsTheSnoopTheStaffHeld` and `ReturnToBody_KeepsTheSnoopTheStaffHeld` fail with the swaps reverted to `UnbindCharacter`, and `RebindCharacterKeepsTheSnoopsTheSessionHolds` and `RebindCharacterLeavesAnEntryItDoesNotOwn` pin the registry's half. Found in 12.50, the milestone that first drove the real directory instead of a fake.
+  - **Depends:** nothing.
+
 Three further findings from the same two journeys were not defects. They are recorded where they
 bite:
 
@@ -4187,11 +4197,12 @@ Three gaps are structural rather than a line count:
   - **Outcome:** 954 cases, all green: 308 immortal probes, 308 mortal probes, 308 resting probes, and 30 documented arguments. Two rows answer nothing and are recorded with their source reason, `mob` (`do_mob` returns without a statement word, and refuses a trust below `MAX_LEVEL`, so an immortal at 102 is refused exactly as the C refuses them) and `sign` (`do_sign`'s own `if (!*argument) return`). Three things the sweep taught: the documented-argument pass needs a witness, because `mob echo` writes to the room rather than the speaker and an empty room reports silence for a working handler; the `mob` row is reachable only at `MAX_LEVEL`; and a probe planted in the wrong `Say` (the furniture helper rather than `SayCommand.Execute`) passes, which showed the sweep cannot cover a helper that only a furniture path calls. Measured after the sweep: `RotMud.Commands` 79.31 / 71.40, up from 78.74 / 71.30; the rise is small on purpose, because a no-throw sweep proves the rows run and the percentage belongs to the milestones that exercise them. Integration is 1,236 cases.
   - **Depends:** nothing.
 
-- [ ] **12.50** Test the live session directory as itself
-  - **Files:** `tests/RotMud.Tests.Unit/Net/SessionDirectoryTests.cs` (new), over the real `SessionRegistry`.
-  - **Namespace:** `RotMud.Tests.Unit`.
+- [x] **12.50** Test the live session directory as itself
+  - **Files:** `tests/RotMud.Tests.Unit/Net/SessionDirectoryTests.cs` (new), over the real `SessionRegistry`; `tests/RotMud.Tests.Unit/SessionRegistryTests.cs`, `src/RotMud.Server/Net/SessionDirectory.cs`, and `src/RotMud.Server/Net/SessionRegistry.cs` for the fault the class found.
+  - **Namespace:** `RotMud.Tests.Unit` and `RotMud.Server.Net`.
   - **Change:** `Snapshot()` at 1, 10, and 500 sessions; `HasSession`; `Disconnect`; `Snoop` chains (A to B to C with back-pointers), self-snoop, the loop refusal, the busy refusal, a target with no session, and a snoop-proof target; `ClearSnoops`; `SwitchInto` for a player body, a mobile above the speaker, a body in use, and an already puppeting speaker; `ReturnToBody` with no body and through a chain. The class is at 5.05 % because every staff case drives a private fake; the fake stays for the transport half.
   - **Verify:** removing the loop refusal makes the chain case recurse and fail; emptying `ClearSnoops` fails the back-pointer case.
+  - **Outcome:** 34 cases over the real registry, all green, and the class moves from 5.05 / 0.00 to 100.00 / 97.20 with `SessionRegistry` at 100.00 / 90.90. The last statement to close was the snoop walk's own loop exit, which needed a chain three readers deep that the snoop matches nobody in: `Snoop_WalksALongChainToItsEndAndStarts`. Three probes: deleting the loop walk fails both loop cases (the target in the chain, and a puppeted body standing for its puppeteer); emptying `ClearSnoops` fails the back-pointer case; reverting either swap to `UnbindCharacter` fails the two snoop cases. The milestone found a fault, recorded as 11.27: both body swaps routed through `UnbindCharacter`, whose other job is sweeping a departing descriptor out of every victim's `snoop_by`, so a staff member lost their read on `switch` and on `return` while `do_switch` and `do_return` never touch the pointer and the `SnoopBy` docs claimed the read survived. `SessionRegistry.RebindCharacter` now moves the index entry and leaves the snoops, and it removes only the entry it owns so a reconnected character keeps the newer descriptor. Two cases were wrong before the class was green and are worth remembering: the loop refusal leaves the *victim's* reader in place, because that snoop succeeded, and unbinding the puppet body before asserting "body in use" made the body look free.
   - **Depends:** nothing.
 
 - [ ] **12.51** Test many players at once
@@ -4354,7 +4365,7 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Command history
 - Macros
 - Extend command aliases
-- Movement shorthand
+- Movement shorthand / fast travel
 - Bots (PvP)
 - Mask terminal socket password
 - New 3rd tier classes

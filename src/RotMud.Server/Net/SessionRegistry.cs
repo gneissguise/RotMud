@@ -98,6 +98,32 @@ public sealed class SessionRegistry
         }
     }
 
+    /// <summary>
+    /// Moves a session's character index entry to whatever <see cref="DescriptorData.Character"/> holds
+    /// now, leaving the snoops it holds in place. Pulse thread only.
+    /// </summary>
+    /// <param name="session">Session whose character changed.</param>
+    /// <param name="previous">Character it was indexed under before the change.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="session"/> or <paramref name="previous"/> is null.</exception>
+    /// <remarks>
+    /// The difference from <see cref="UnbindCharacter"/> is the reason both exist. Unbinding is what a
+    /// departing connection does, so it sweeps the descriptor out of every victim's back-pointer, which
+    /// is what stops a dead session keeping its characters alive. A puppeteer changing bodies keeps
+    /// their descriptor: <c>do_switch</c> and <c>do_return</c> rewrite <c>d-&gt;character</c> and
+    /// <c>d-&gt;original</c> and never touch <c>snoop_by</c>, so a staff member who switches keeps
+    /// reading whoever they were reading.
+    /// </remarks>
+    public void RebindCharacter(DescriptorData session, Character previous)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(previous);
+
+        // Only the entry this session owns is dropped: the previous character may already belong to a
+        // newer connection, and taking that one would leave the character unreachable.
+        _sessionsByCharacter.TryRemove(new KeyValuePair<long, DescriptorData>(previous.Id, session));
+        BindCharacter(session);
+    }
+
     /// <summary>Drops the character index for a session. Pulse thread only.</summary>
     /// <param name="session">Session being torn down.</param>
     /// <exception cref="ArgumentNullException"><paramref name="session"/> is null.</exception>

@@ -317,7 +317,9 @@ the reader's trust, an unknown word, and for each echo the audience, the bracket
 above the speaker's level sees, and the empty-argument refusal.
 `StaffControlCommandTests` covers the five cross-session verbs. A private fake directory records the
 snoop, switch, and return calls and can be told to answer `Busy` or `Loop`, which is how the
-transport half is asserted without a socket. `force` is tested on a chosen line, on themselves, on a
+transport half is asserted without a socket; `SessionDirectoryTests` below is the other side of that
+line, and the two together are what makes the pair complete rather than the fake standing in for the
+whole surface. `force` is tested on a chosen line, on themselves, on a
 target that outranks the speaker, on the three audience words with their separate trust floors, and
 for the two words it refuses outright; the effect is read from a field the forced line writes
 rather than from text, because a forced `say` also echoes into the room. `snoop` covers a missing
@@ -334,6 +336,22 @@ and floor forms and the puppeteer line, and `string` for the mobile fields, the 
 exit-object refusal, and the usage. The `who` card assertion pins the exact ten-column result,
 including the `{0` reset and the padding spaces, because that card is what makes a `who` listing
 line up.
+`SessionDirectoryTests` (Unit, under `Net/`) drives the live connection view as itself, over the real
+`SessionRegistry` and with only the socket absent: a snapshot of one, ten, and five hundred
+connections with their id, character, state, and host, and the copy that a later connection cannot
+change; `HasSession` for an indexed and an unindexed character; `Disconnect` for a named connection, an
+unknown number, and one already closing, where the first close code has to survive; the snoop chain two
+hops deep with the back-pointer on the victim, the three refusals, and the loop walk in both of its
+forms, one where the target itself sits in the chain and one where a puppeted body stands for its
+puppeteer; `ClearSnoops` dropping every pointer the reader holds and nobody else's; the switch as a
+three-way swap with the body remembering its puppeteer, the puppet body `switch` cannot take, and the
+puppeteer who is left with no session of their own so a second switch is refused; and the return,
+including twice and then switching again, which is the loop a builder runs all evening. Two cases pin a
+fault the class found: a swap keeps the snoop the staff member held, which is what the C does by
+linking descriptors. The split from the command cases is deliberate: the private room, the trust
+comparison, the snoop-proof flag, mobile-only, and the level ceiling belong to `do_snoop` and
+`do_switch` and are covered there, never here.
+
 `SocketsCommandTests` covers the staff session listing. The fixture takes a level and a flag for
 whether a directory is present, because both settings are the point of a case: a context with no
 directory must say so rather than print an empty table, and the row is immortal at the table so a

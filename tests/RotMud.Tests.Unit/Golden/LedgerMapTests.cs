@@ -107,6 +107,16 @@ public class LedgerMapTests
         // that judged that answer once.
         ["11.25"] = ["RunAsync_PublishesTheCountsBeforeTheFirstPulse"],
         ["11.26"] = ["TheWorldGateIsPolledRatherThanReadOnce"],
+
+        // The one the directory cases found: a swap that swept the snoops a live descriptor holds,
+        // which the comment beside the pointer said it kept.
+        ["11.27"] =
+        [
+            "SwitchInto_KeepsTheSnoopTheStaffHeld",
+            "ReturnToBody_KeepsTheSnoopTheStaffHeld",
+            "RebindCharacterKeepsTheSnoopsTheSessionHolds",
+            "RebindCharacterLeavesAnEntryItDoesNotOwn",
+        ],
     };
 
     private static readonly Regex LedgerEntry = new(
