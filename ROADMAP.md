@@ -69,7 +69,7 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
 | Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.53 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.27, its last nine entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 252 test classes and 5504 tests. Unit 3973, Integration 1242, E2E 44, Security 233, and Performance 9 |
+| Test projects | Five suites plus `RotMud.TestKit` hold 253 test classes and 5518 tests. Unit 3987, Integration 1242, E2E 44, Security 233, and Performance 9 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -4285,11 +4285,12 @@ Three gaps are structural rather than a line count:
   - **Verify:** removing the lockout counter fails the lockout case; storing the plaintext fails the security case.
   - **Depends:** nothing.
 
-- [ ] **12.62** Test the counted-match syntax
+- [x] **12.62** Test the counted-match syntax
   - **Files:** `tests/RotMud.Tests.Unit/Verbs/CountedMatchTests.cs` (new).
   - **Namespace:** `RotMud.Tests.Unit`.
   - **Change:** the `count.name` form a player types when a list holds several things that answer to one keyword, the `number_argument` port from `interp.c:750`, swept across every list it can address: the floor (`get 3.elven` out of five, the refusal past the end, the refusal at zero), the inventory (`drop`, `wear`, `put`, `give`), the worn list only (`remove` counts worn pieces, so a partly worn set numbers what is left), a container (`get 3.elven bag`), and the parser's own edges (a non-numeric prefix, a count of zero, a saturating digit run, and a second period that belongs to the name). The cases use one keyword list of five pieces so the third match is the one that proves the count is positional rather than first-match.
   - **Verify:** making `ScanList` return the first match regardless of `number` fails the third-match case; making `NumberArgument` return 1 for every argument fails the zero and past-the-end cases; and numbering the worn list together with the carried one fails the `remove` case.
+  - **Outcome:** fourteen cases, all green, over five pieces that all answer to `elven`. Floor: `get 3.elven` takes the third and names it, `get 5.elven` takes the last, `get 6.elven` refuses and repeats the argument as typed, and `0.elven` and `x.elven` both refuse because `atoi` reads an empty or non-numeric prefix as zero. Inventory: `drop 3.elven` drops the third carried piece. Worn list: `wear 1.elven` reaches the third piece when the first two are already on, and `remove 2.elven` takes the second *worn* piece out of five carried. Container: `get 3.elven bag` takes the third inside it and `get 6.elven bag` refuses in the bag's own words. Parser: only the first period splits, so `1.brass.horn` asks for a name with a period in it and matches nothing, and a twenty-digit count saturates rather than wrapping into a negative. Three probes, each run: `ScanList` returning the first match whatever the count fails six cases, `NumberArgument` returning 1 always fails twelve, and dropping the worn-only filter from `FindWorn` fails the `remove` case. Two of my own first assertions were wrong and are worth recording: the per-list case counted six pieces on the floor rather than five, because the dropped piece joins them, and clothing needs a wear flag before `wear` will take it, so the piece stayed unworn and the case read like a matching fault.
   - **Depends:** nothing.
 
 - [ ] **12.63** Verify capability coverage and lock the floors

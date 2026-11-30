@@ -80,6 +80,15 @@ and a thousand-player `who`. Nothing asserts an order the source never promised,
 recorded why: the first draft of it named a per-room object cap and a `who` sort, and ROT 1.4 has
 neither.
 
+`CountedMatchTests` (Unit, under `Verbs/`) is the `count.name` form, the `number_argument` port: five
+pieces that all answer to one keyword, so the third match is a piece in the middle rather than an end.
+`get 3.elven` on the floor and `get 2.elven bag` inside a container take the match the count names;
+`drop 3.elven` numbers the carried list; `wear 1.elven` numbers only the pieces not already worn and
+`remove 2.elven` only the worn ones, which is the distinction that makes the two verbs disagree about
+what "the second elven" is; and the parser's edges are pinned where a player would meet them, so
+`0.elven` and `x.elven` refuse rather than falling back to the first match, `1.brass.horn` asks for a
+name holding a period, and a twenty-digit count saturates instead of wrapping into a negative.
+
 `ObjectValueLayoutTests` (Unit, under `Verbs/`) sweeps every settable item type through the editor's
 dump, asserting the labels each type's block carries and their slot order, with the types that have no
 vocabulary listed as such. The theory enumerates the flag table, so a new type arrives with a case

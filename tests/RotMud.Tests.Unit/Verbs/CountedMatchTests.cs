@@ -416,16 +416,16 @@ public class CountedMatchTests
             string name,
             string shortDescription,
             int itemType = ItemTypes.Clothing) => new()
-        {
-            Vnum = vnum,
-            Name = name,
-            ShortDescription = shortDescription,
-            Description = "Something is here.",
-            ItemType = itemType,
-            WearFlags = WearFlags.Take | WearFlags.WearBody,
-            Weight = 1,
-            Level = 1,
-            Value = new int[ObjectData.ValueCount],
-        };
+            {
+                Vnum = vnum,
+                Name = name,
+                ShortDescription = shortDescription,
+                Description = "Something is here.",
+                ItemType = itemType,
+                WearFlags = WearFlags.Take | WearFlags.WearBody,
+                Weight = 1,
+                Level = 1,
+                Value = new int[ObjectData.ValueCount],
+            };
     }
 }
