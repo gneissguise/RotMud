@@ -89,6 +89,15 @@ what "the second elven" is; and the parser's edges are pinned where a player wou
 `0.elven` and `x.elven` refuse rather than falling back to the first match, `1.brass.horn` asks for a
 name holding a period, and a twenty-digit count saturates instead of wrapping into a negative.
 
+`AllMatchTests` (Unit, under `Verbs/`) is the `all.keyword` form, `act_obj.c:306`. A floor holding a
+sword, a dagger, an axe and three pizzas loses the pizzas to `get all.pizza` and nothing else, which is
+the case that proves the loop selected rather than merely ran; a container is swept the same way with
+and without the `from` word; the refusal names the keyword (`I see no bread here.`) while plain `all`
+keeps `I see nothing here.`; the prefix and the keyword are both case-insensitive; a keyword matches by
+prefix, so `all.pizza` also takes a piece whose keyword list says `pizzas`; an invisible piece is left
+behind, because the source's condition has a visibility half; and the sweep keeps going past a carry
+refusal rather than stopping at the first piece that does not fit.
+
 `ObjectValueLayoutTests` (Unit, under `Verbs/`) sweeps every settable item type through the editor's
 dump, asserting the labels each type's block carries and their slot order, with the types that have no
 vocabulary listed as such. The theory enumerates the flag table, so a new type arrives with a case
