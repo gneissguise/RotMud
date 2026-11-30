@@ -98,6 +98,23 @@ prefix, so `all.pizza` also takes a piece whose keyword list says `pizzas`; an i
 behind, because the source's condition has a visibility half; and the sweep keeps going past a carry
 refusal rather than stopping at the first piece that does not fit.
 
+`MovementMatrixTests` (Unit, under `Verbs/`) walks the exit array rather than one direction of it. Each
+direction gets a room whose only exit is the slot it should read, so a row wired to a neighbouring
+slot has nowhere to go, and the refusal case fills every other slot so the same room cannot pass by
+being empty. The abbreviations (`n`, `nor`, `dow`) reach the same slots through the command table's
+prefix match. The reserved six are the alignment branch of `move_char`: an evil character takes
+`door + 6` when that slot exists, a good one ignores it, and an underground exit alone is walkable only
+for the evil; `Directions.Name` and `Directions.Reverse` repeat across the twelve slots, which is what
+lets the underground copy be named by the word a player typed. The sector distinction is stated from
+both sides as well, because a lake that can be swum and a river that cannot share the water check.
+`exits` names the six in slot order and the prompt's `%e` token lists the same six. The stampede puts a
+hundred characters through one door in one pulse and walks the destination list to count arrivals,
+since a duplicate is what a broken unlink leaves behind; it proves `Room.RemoveCharacter`'s interior
+unlink, not the `LeaveRoom` call in `Move`, because `Room.AddCharacter` unlinks by itself and a probe
+that deletes that call stays green. `move_char`'s evil branch has one more reader in `do_recall`, whose
+`alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
+`PlayerUtilityCommandTests` pin both halves.
+
 `ObjectValueLayoutTests` (Unit, under `Verbs/`) sweeps every settable item type through the editor's
 dump, asserting the labels each type's block carries and their slot order, with the types that have no
 vocabulary listed as such. The theory enumerates the flag table, so a new type arrives with a case

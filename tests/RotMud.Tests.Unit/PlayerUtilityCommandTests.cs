@@ -255,6 +255,28 @@ public class PlayerUtilityCommandTests
     }
 
     [Fact]
+    public void Recall_TakesAnEvilCharacterToTheFallenTemple()
+    {
+        Fixture f = Setup(includeFallenTemple: true);
+
+        f.Actor.Alignment = -100;
+        f.Run("recall");
+
+        Assert.Same(f.World.GetRoom(RoomVnums.TempleEvil), f.Actor.InRoom);
+    }
+
+    [Fact]
+    public void Recall_AnEvilCharacterWithNoFallenTempleIsLost()
+    {
+        Fixture f = Setup();
+
+        f.Actor.Alignment = -100;
+
+        Assert.Contains("You are completely lost.", f.Run("recall"), StringComparison.Ordinal);
+        Assert.Same(f.Here, f.Actor.InRoom);
+    }
+
+    [Fact]
     public void Recall_TakesThePetAlong()
     {
         Fixture f = Setup();
@@ -951,7 +973,7 @@ public class PlayerUtilityCommandTests
         ch.SetLearned(skill, 100);
     }
 
-    private static Fixture Setup(bool includeTemple = true, bool immortal = false)
+    private static Fixture Setup(bool includeTemple = true, bool immortal = false, bool includeFallenTemple = false)
     {
         RoomData here = CommandFixtures.CreateRoomData(3101);
         RoomData there = CommandFixtures.CreateRoomData(3102);
@@ -963,6 +985,11 @@ public class PlayerUtilityCommandTests
             // The temple vnum is 3001, which is why the fixture rooms start at 3101: a
             // recall from 3001 would already be home and print nothing at all.
             rooms.Add(CommandFixtures.CreateRoomData(RoomVnums.Temple));
+        }
+
+        if (includeFallenTemple)
+        {
+            rooms.Add(CommandFixtures.CreateRoomData(RoomVnums.TempleEvil));
         }
 
         MudWorld world = CommandFixtures.CreateWorld([.. rooms]);

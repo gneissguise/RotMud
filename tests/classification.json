@@ -286,6 +286,7 @@
     "RotMud.Tests.Unit/UtilitySpellTests.cs": "Unit",
     "RotMud.Tests.Unit/Verbs/AllMatchTests.cs": "Unit",
     "RotMud.Tests.Unit/Verbs/CountedMatchTests.cs": "Unit",
+    "RotMud.Tests.Unit/Verbs/MovementMatrixTests.cs": "Unit",
     "RotMud.Tests.Unit/Verbs/ObjectValueLayoutTests.cs": "Unit",
     "RotMud.Tests.Unit/VisibilityTests.cs": "Unit",
     "RotMud.Tests.Unit/VitalsTests.cs": "Unit",

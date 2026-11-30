@@ -172,6 +172,15 @@ listed with the C function that returns silently, and a row that prints anything
 in that list, so a sweep cannot pass by asserting nothing. And a sweep is only proved by breaking the
 handler the row actually binds to: a probe planted in a helper the row never reaches passes.
 
+**Read every slot, not the slot one verb happens to walk.** `MovementCommandTests` walked north for
+twenty cases, which pins everything a move does once the direction is decided and nothing about the
+mapping itself: an `up` row wired to `down` is invisible when every case goes north, and the exit
+array is twelve wide. `MovementMatrixTests` gives each direction a room whose only exit is the slot it
+should read, and fills every other slot where the case needs a bare room, so the assertion is about
+the slot rather than about the room. The same shape covers a table whose rows are reachable only
+through a second condition: the reserved six slots are entered through `alignment < 0`, so the matrix
+states that twice, once with both copies present and once with only the underground one.
+
 ## 4. Determinism rules
 
 - Never read wall-clock time in a test or in code under test. Inject a clock or
