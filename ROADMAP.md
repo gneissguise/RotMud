@@ -68,8 +68,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.52 and its first gate, 12.48, still stands. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.27, its last nine entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 250 test classes and 5461 tests. Unit 3931, Integration 1242, E2E 44, Security 233, and Performance 9 |
+| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.53 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.27, its last nine entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 252 test classes and 5504 tests. Unit 3973, Integration 1242, E2E 44, Security 233, and Performance 9 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -4187,7 +4187,7 @@ Three gaps are structural rather than a line count:
 | Classes | 245 |
 | Sweeps over a table | 0 |
 | Scale cases in process | 0. The only scale is k6, on demand |
-| Milestones added | 14, numbered 12.49 to 12.62 |
+| Milestones added | 15, numbered 12.49 to 12.63 |
 
 - [x] **12.49** Sweep every command row
   - **Files:** `tests/RotMud.Tests.Integration/Commands/CommandSweepTests.cs` (new), and the corpus boot helper it shares through `tests/RotMud.TestKit`.
@@ -4213,11 +4213,13 @@ Three gaps are structural rather than a line count:
   - **Outcome:** six in-process cases over two hundred players and one end-to-end case over fifty sockets, all green, with `SessionFleet` in the kit as the crowd harness and `ColourText` as the way an assertion reads captured output. Four probes: skipping every room recipient fails the fan-out outright; skipping one non-speaking occupant fails it by the count; computing the award as if the killer were alone fails the group case with `took up to 114 against 114 alone`; and leaving `_registry.Remove` out of the teardown fails the end-to-end case with `the registry still held 50 sessions after every quit`. Three things the milestone taught. The tail of a room list is the first character placed, so skipping it skipped the speaker and the fan-out count did not move: the probe had to skip a non-speaker, which is why a probe is proved to bite rather than assumed. `SocketsCommand` reports `N users` and `who` puts a colour code between its label and its number, so both assertions read through `ColourText` rather than through guessed wording. And the same sentence reaches a case as brace tokens in a sink but as ANSI SGR on the wire, which is why that helper handles both forms and has four cases of its own. Surfaces after the milestone: `WhoCommand` 94.61 / 89.30, `SocketsCommand` 100.00 / 100.00, `Act` 92.48 / 91.50, `TellCommand` 74.77 / 80.80.
   - **Depends:** 12.50.
 
-- [ ] **12.52** Test bulk objects and mobiles
+- [x] **12.52** Test bulk objects and mobiles
   - **Files:** `tests/RotMud.Tests.Unit/World/BulkEntityTests.cs` (new), `tests/RotMud.Tests.Unit/Verbs/ObjectValueLayoutTests.cs` (new).
   - **Namespace:** `RotMud.Tests.Unit`.
-  - **Change:** 1,000 objects on one floor (the `look` order and count line, `get all`, `purge`, and the decay pass), 500 pieces in one container and 10-deep nesting, the value layout of every item type through `ObjectValues`, 200 mobiles in one room (reset limits, the `look` line, the mobile update over all 200, and one death leaving the rest standing), and a 1,000-character `who` sort.
-  - **Verify:** the room object cap moved by one fails the count case; the nesting guard removed makes the deep-container case recurse.
+  - **Change:** 1,000 objects on one floor through the room listing, `get all`, the staff `purge`, and the decay pass; 500 pieces in one container and a ten-deep chain with its weight arithmetic and its cycle guard; the value layout of every settable item type through the editor's dump; 200 mobiles in one room through the `look` line, one mobile pulse, and one death; and a 1,000-player `who`.
+  - **Verify:** a room listing that stops one short fails the object count; a `case` dropped from the value switch fails that type's row; a mobile pulse that skips one mobile fails the movement count; and the cycle guard returning true makes the ten-deep case fail on its first assertion.
+  - **Correction:** the first draft of this milestone named a per-room object cap and a `who` sort, neither of which exists. ROT 1.4 keeps every object placed in a room (`obj_update` walks the world list with no ceiling) and `do_who` prints in descriptor order, so the cases pin the ceilings that do exist (carry count, carry weight, container budget, reset limits) and the listing's count rather than an order the source never promised.
+  - **Outcome:** thirteen bulk cases and twenty-nine layout cases, all green. Four probes: a room listing that skips the tail fails the object count; changing `case ItemTypes.Armor` to a dead constant fails the `armor` row; a mobile pulse over `Take(length - 1)` fails the movement count; and dropping the ancestor half of the cycle guard fails the ten-deep case on its first assertion. Five things the milestone taught. `ObjectList.Format` hides an object with no long description, so a box full of pieces described only by their short description lists as `Nothing.`, which is the source's two-clause guard and the first thing the container case hit. `ObjectList.Write` combines identical lines, so a crowd of identical pieces counts a column rather than rows. `Room.AddCharacter` adds at the head, so the tail of a room list is the first character placed. `TotalNumber` charges a container no inventory slot, so a ten-deep chain counts only the gem at the bottom while `TrueWeight` walks all ten levels. And the container budget `put` compares is `Value[0] * 10`, so the boundary case needs pieces of ten units against a three kilo budget to put three and refuse the fourth. Surfaces after the milestone: `ObjectValues` 76.62 / 66.70, `ObjUpdate` 86.78 / 84.70, `MobileUpdateHandler` 84.21 / 83.30, `StaffWorldCommands` 84.71 / 80.00.
   - **Depends:** nothing.
 
 - [ ] **12.53** Test room movement across the world
@@ -4283,12 +4285,19 @@ Three gaps are structural rather than a line count:
   - **Verify:** removing the lockout counter fails the lockout case; storing the plaintext fails the security case.
   - **Depends:** nothing.
 
-- [ ] **12.62** Verify capability coverage and lock the floors
+- [ ] **12.62** Test the counted-match syntax
+  - **Files:** `tests/RotMud.Tests.Unit/Verbs/CountedMatchTests.cs` (new).
+  - **Namespace:** `RotMud.Tests.Unit`.
+  - **Change:** the `count.name` form a player types when a list holds several things that answer to one keyword, the `number_argument` port from `interp.c:750`, swept across every list it can address: the floor (`get 3.elven` out of five, the refusal past the end, the refusal at zero), the inventory (`drop`, `wear`, `put`, `give`), the worn list only (`remove` counts worn pieces, so a partly worn set numbers what is left), a container (`get 3.elven bag`), and the parser's own edges (a non-numeric prefix, a count of zero, a saturating digit run, and a second period that belongs to the name). The cases use one keyword list of five pieces so the third match is the one that proves the count is positional rather than first-match.
+  - **Verify:** making `ScanList` return the first match regardless of `number` fails the third-match case; making `NumberArgument` return 1 for every argument fails the zero and past-the-end cases; and numbering the worn list together with the carried one fails the `remove` case.
+  - **Depends:** nothing.
+
+- [ ] **12.63** Verify capability coverage and lock the floors
   - **Files:** `tools/coverage-floors.json`, `ROADMAP.md`, `CHANGELOG.md`, and the pages under `docs/development/`.
   - **Namespace:** n/a.
   - **Change:** the reopening closes the way the phase did: `dotnet build RotMud.slnx` clean, five suites green, `tools/coverage.sh` recorded before and after, `tools/coverage-floors.json` raised to the achieved value minus two points so the gain is a gate rather than a memory, mutation re-run if any production code moved, `dotnet format --verify-no-changes`, and `tools/security-check.sh --fast`. Any fault a sweep turns up goes into the Phase 11 ledger with the case that guards it, and the phase returns to `[STATUS: COMPLETE]`.
-  - **Verify:** the gate table below 12.62 records each command and its result; a floor set one point above the achieved value fails, which proves the floor is live.
-  - **Depends:** 12.49 through 12.61.
+  - **Verify:** the gate table below 12.63 records each command and its result; a floor set one point above the achieved value fails, which proves the floor is live.
+  - **Depends:** 12.49 through 12.62.
 
 ## Phase 13: Load-Test Observability
 

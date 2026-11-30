@@ -70,6 +70,22 @@ group is built by setting `Leader`, because `group` refuses a follower who is no
 state the server reaches when a charmed follower joins. Every case carries a wall-clock ceiling, so a
 walk that became quadratic fails with a number instead of a timeout.
 
+`BulkEntityTests` (Unit, under `World/`) is the size question one layer down: a thousand objects on
+one floor through the room listing, `get all` against the carry number, the staff `purge`, and the
+decay pass; five hundred pieces listed out of one container; a ten-deep container chain, whose
+`TotalNumber` counts only what is not a container and whose `TrueWeight` walks the whole chain; the
+cycle guard that refuses a container inside its own descendant, which is the one nesting limit the port
+has beyond the source; two hundred mobiles through the `look` line, one mobile pulse, and one death;
+and a thousand-player `who`. Nothing asserts an order the source never promised, and the milestone
+recorded why: the first draft of it named a per-room object cap and a `who` sort, and ROT 1.4 has
+neither.
+
+`ObjectValueLayoutTests` (Unit, under `Verbs/`) sweeps every settable item type through the editor's
+dump, asserting the labels each type's block carries and their slot order, with the types that have no
+vocabulary listed as such. The theory enumerates the flag table, so a new type arrives with a case
+demanding its block; the liquid, key and slot-order cases cover the three blocks whose text is not a
+plain number.
+
 `ConcurrentPlayerTests` (E2E) is the same question over the wire: fifty clients log in at once, one of
 them reads a `who` that names all fifty, all fifty quit, and the registry and the world are polled
 until they are empty again. `ColourText` in the kit is what the assertions read captured output

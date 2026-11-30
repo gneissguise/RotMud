@@ -284,6 +284,7 @@
     "RotMud.Tests.Unit/TravelSpellTests.cs": "Unit",
     "RotMud.Tests.Unit/UncategorizedSpellTests.cs": "Unit",
     "RotMud.Tests.Unit/UtilitySpellTests.cs": "Unit",
+    "RotMud.Tests.Unit/Verbs/ObjectValueLayoutTests.cs": "Unit",
     "RotMud.Tests.Unit/VisibilityTests.cs": "Unit",
     "RotMud.Tests.Unit/VitalsTests.cs": "Unit",
     "RotMud.Tests.Unit/VoodooTests.cs": "Unit",
@@ -292,6 +293,7 @@
     "RotMud.Tests.Unit/WhoCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/WiznetLineTests.cs": "Unit",
     "RotMud.Tests.Unit/World/ActionQueueTests.cs": "Unit",
+    "RotMud.Tests.Unit/World/BulkEntityTests.cs": "Unit",
     "RotMud.Tests.Unit/World/IndexTests.cs": "Unit",
     "RotMud.Tests.Unit/World/RegistryTests.cs": "Unit",
     "RotMud.Tests.Unit/World/StateTests.cs": "Unit"

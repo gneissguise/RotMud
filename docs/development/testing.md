@@ -141,6 +141,13 @@ What each class pins, layer by layer, is in [the test inventory](test-inventory.
 Search that page for a class name before writing a case, because most surfaces
 already have one and the row says which behaviours are already pinned.
 
+**Test the size the collection reaches, not the size that fits on a line.** A list of two proves a
+loop runs once. A list of a thousand proves it reaches the end, that collecting before mutating is what
+keeps a rewrite safe, and that the ceiling a limit imposes is the ceiling the message claims.
+`BulkEntityTests` and `PlayerScaleTests` are the two shapes: entities in one room, and sessions in one
+world. When a plan names a limit, check the source has it first, because two limits that read like
+facts on the page turned out not to exist in ROT 1.4.
+
 **Test the crowd, not the pair.** Two characters say nothing about a collection: a loop that walks a
 room of two hundred is where an off-by-one lives, and it lives harmlessly at two. Every surface whose
 cost or correctness depends on how many recipients it has gets a case at the size a busy evening
