@@ -191,6 +191,7 @@
     "RotMud.Tests.Unit/Loop/FakeTimerTests.cs": "Unit",
     "RotMud.Tests.Unit/LootTests.cs": "Unit",
     "RotMud.Tests.Unit/MobCommandTests.cs": "Unit",
+    "RotMud.Tests.Unit/MobProg/MobArgumentExpansionTests.cs": "Unit",
     "RotMud.Tests.Unit/MobProgAssemblyLoadContextTests.cs": "Unit",
     "RotMud.Tests.Unit/MobProgCompilerTests.cs": "Unit",
     "RotMud.Tests.Unit/MobProgParserTests.cs": "Unit",

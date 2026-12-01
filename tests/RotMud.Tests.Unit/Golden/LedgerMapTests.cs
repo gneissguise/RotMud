@@ -121,6 +121,10 @@ public class LedgerMapTests
         // The one the spell sweep found: a chain that arcs more times than its level pays for
         // reached a dice roll with a negative count and threw where the source dealt nothing.
         ["11.28"] = ["ChainLightningBeyondItsLevelIsWorthNothing"],
+
+        // The one the expansion sweep found: the eight tokens that read the trigger's second argument
+        // were reading the character the trigger fired for.
+        ["11.29"] = ["EveryTokenNamesItsOwnActor"],
     };
 
     private static readonly Regex LedgerEntry = new(

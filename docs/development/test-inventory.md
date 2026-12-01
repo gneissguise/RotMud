@@ -115,6 +115,17 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`MobArgumentExpansionTests` (Unit, under `MobProg/`) is `expand_arg`: the twenty-nine tokens of the
+source's switch, each with its actor present and absent, the six letters it does not know (which print
+` <@@@> `), and the three facts around them that a row would miss. The table separates the three
+families that look alike: the character the trigger fired for (`$n $N $e $m $s`), the trigger's second
+argument (`$t $T $E $M $S`, which is `ProgContext.SecondaryCharacter`), and the random player in the
+room (`$r $R $J $K $L`). Two of its cases are the source's own quirks kept on purpose: `$R` prints the
+first character's long name rather than the random one's, and a trailing `$` is dropped. `MobStatementTests`
+carries the matching sweep of all twenty-nine statement words, with an effect assertion for the five
+that answer with nothing, and `MobProgTriggerTests` pins `random` as parsed, stored, and never
+dispatched by scanning `src/` for a third file that would name it.
+
 `SpellSweepTests` (Unit, under `Spells/`) walks the other half of the same table: a guard proves each
 of the 109 `IsSpell` rows names a routine, a theory casts each one at the target its own column asks
 for, the scroll, wand, staff, potion, and pill paths fire every slot again, and the `affects` listing

@@ -68,8 +68,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.57 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.28, its last ten entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 259 test classes and 5745 tests. Unit 4215, Integration 1242, E2E 44, Security 233, and Performance 11 |
+| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.58 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.29, its last eleven entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 260 test classes and 5816 tests. Unit 4286, Integration 1242, E2E 44, Security 233, and Performance 11 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -88,7 +88,7 @@ The remaining work is one optional milestone:
 - Milestone 0.9: CI.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
-family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.28.
+family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.29.
 Milestone 0.9 is the only open Phase 0 item.
 
 **Correction (2026-11-04): `RemoveCarried` order.** `obj_from_char` (`handler.c:1583`) calls
@@ -3296,6 +3296,16 @@ describes the entries above it.
   - **Verify:** `ChainLightningBeyondItsLevelIsWorthNothing` fails with the clamp reverted, holding a level fifty-eight caster and sixteen bystanders so the pass runs out of level before it runs out of targets. Found in 12.56, the first milestone that cast every spell row into a room it did not choose.
   - **Depends:** nothing.
 
+- [x] **11.29** The eight second-character tokens expanded the wrong character
+  - **Files:** `src/RotMud.Commands/MobCmds/MobProgramText.cs`, `tests/RotMud.Tests.Unit/MobProg/MobArgumentExpansionTests.cs`.
+  - **Namespace:** `RotMud.Commands.MobCmds`.
+  - **Symptom:** a MobProg line using `$t`, `$T`, `$e`, `$E`, `$m`, `$M`, `$s`, or `$S` named the character the trigger fired for instead of the trigger's second argument, so a program that spoke about the object's owner or the second character in a `give` or `act` spoke about the first one. Nothing crashed and the sentence still read as English, which is why it survived every case until a table sweep compared the two.
+  - **Cause:** `Token` took `Character? victim = context.Victim;` and used it for both families. `expand_arg` (`mob_prog.c:659`) takes `ch` and `arg2` as separate arguments and reads `ch` for `$n $N $e $m $s` and the `vch` local, which is `arg2`, for `$t $T $E $M $S`. The port already carried the second character as `ProgContext.SecondaryCharacter` and never read it here.
+  - **Ground truth:** the C's `vch` local is `(CHAR_DATA *) arg2`, and `$t`/`$T` test it with `can_see`; `$T` prints the short description for a mobile and the name for a player, exactly as `$N` does for `ch`.
+  - **Fix:** `Token` reads `context.SecondaryCharacter` for those eight codes and `context.Victim` for the first-character five, so the two families are separate again.
+  - **Verify:** `EveryTokenNamesItsOwnActor` fails on five rows with the two sources swapped back, one for each of `$t $T $E $M $S`, and its other twenty-four rows pin the families that were already right. Found in 12.57, the first thing that expanded every token against characters that differ.
+  - **Depends:** nothing.
+
 Three further findings from the same two journeys were not defects. They are recorded where they
 bite:
 
@@ -4268,11 +4278,13 @@ Three gaps are structural rather than a line count:
   - **Outcome:** 116 cases, all green: one guard, 109 casts, five item paths, and the affects listing, plus a regression case for the fault the sweep found. Five probes, listed on the Verify line. Five things the milestone taught, one of them a bug. The bug is 11.28: `chain lightning` in a room of more people than its level pays for reached a negative dice count and threw, where the source's `dice` deals nothing. The other four: a spell cast while fighting sits at `POS_FIGHTING`, which is *below* `POS_STANDING` in the ladder, so a caster put into a fight for every row is refused the standing-only rows and a caster kept out of one is refused the fighting-only rows, and the arena has to follow each row's own minimum. `eat` refuses a character who is full and a new character starts full, so the pill path needs somebody with room. Both `zap` and `brandish` fire what is held in the hand rather than what is carried, while `recite` and `quaff` fire what is carried. And a path that answers proves less than it looks: `brandish` reading the charge count as a slot still prints its line, so each path also fires one spell that leaves a mark and the mark is looked for. Surfaces after the milestone: `Spells.cs` 88.11 / 93.43, `Spells.Offensive.cs` 89.18 / 80.51, `Spells.Cleric.cs` 83.56 / 76.53, `Spells.Status.cs` 86.44 / 70.67, `AffectsCommand.cs` 89.58 / 83.33, `ObjCast.cs` 80.88 / 86.96, `RotMud.Commands` 80.41 / 72.97, up from 79.67 / 71.91.
   - **Depends:** nothing.
 
-- [ ] **12.57** Test MobProg expansion, statements, and the dead trigger
-  - **Files:** `tests/RotMud.Tests.Unit/MobProg/MobArgumentExpansionTests.cs` (new), plus cases in `MobStatementTests` and `MobProgTriggerTests`.
+- [x] **12.57** Test MobProg expansion, statements, and the dead trigger
+  - **Files:** `tests/RotMud.Tests.Unit/MobProg/MobArgumentExpansionTests.cs` (new), plus cases in `MobStatementTests` and `MobProgTriggerTests`. `src/RotMud.Commands/MobCmds/MobProgramText.cs` changed for ledger 11.29 and for the pooled buffer's bound.
   - **Namespace:** `RotMud.Tests.Unit`.
   - **Change:** every `$` token in every context with and without its actor (`$n $N $i $I $o $O $p $P $r $R $t $T $a $A $e $E $m $M $q $Q $j $J $k $K $l $L $s $S $d $D $x $X $z $Z` and a literal `$`), every mob command the dispatcher accepts driven once, the delay and remember branches, and a case that pins the `random` trigger kind as parsed, stored, and never dispatched, because ROT 1.4 has no `mp_random_trigger` either.
-  - **Verify:** removing the `$J` branch fails its row; a statement made to throw fails its row; the dead-trigger case fails if a dispatch site is ever added without a decision.
+  - **Verify:** removing the `$J` branch fails its row; swapping the two character sources back fails the five second-character rows; a statement made to throw fails its row; and the dead-trigger case fails as soon as a third file names `MobProgTrigger.Random`.
+  - **Correction:** the token list in the plan is not `expand_arg`'s. ROT 1.4's switch has twenty-nine codes, `i I n N t T r R q Q j e E J X k m M K Y l s S L Z o O p P`, and the six the plan adds (`$a $A $d $D $x $z`) fall to its `default`, which prints ` <@@@> `; there is no literal `$` escape either, so `$$` is two markers. `$X`, `$Y`, and `$Z` are the remembered target's pronouns rather than anything about the mobile's own sex. Two port choices also differ from the C and are pinned as they are: `$J`, `$K`, and `$L` compute the random character rather than inheriting a caller's, and a trailing `$` is dropped instead of being read as a code.
+  - **Outcome:** 71 new cases, all green: forty expansion rows and six marker rows with five facts around them, a guard plus twenty-nine statement rows, and the dead-trigger case. Four probes, listed on the Verify line, and one bug: 11.29, the eight second-character tokens that read the wrong character. Four things the milestone taught. The pooled buffer is not the source's bound: `ArrayPool.Rent` returns at least what it was asked for and often more, so the limit had to be applied to the slice, and the expansion could previously write a line longer than `MAX_STRING_LENGTH`. A statement that answers with nothing is not a statement that did nothing, and the five silent rows each needed the field they change asserted instead: `mload` and `oload` load, `purge` empties the room and extracts its mobiles but spares the actor and the players, `junk` destroys, `otransfer` moves, `damage` takes two numbers, `remove` takes the victim and then an object or `all`, and `call` needs a runtime that reaches the world's program resolver. A line written to a room skips the actor and the character it names, so a stage holding only those two hears nothing and needs a bystander to prove the line was written. And `$r` reads the head of the room's occupant list, which is the last character placed, so a scripted generator that answers the same roll for everyone picks the newest arrival. Surfaces after the milestone: `MobProgramText.cs` 100 / 100, up from 29.08 / 10.70, `MobCommand.cs` 100 / 100, `Triggers.cs` 87.95 / 84.04, `MobStatements.cs` 69.34 / 60.84, `RotMud.Commands` 81.17 / 74.36, up from 80.41 / 72.97.
   - **Depends:** nothing.
 
 - [ ] **12.58** Test every special procedure

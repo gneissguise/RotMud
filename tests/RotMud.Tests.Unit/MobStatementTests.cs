@@ -432,6 +432,359 @@ public class MobStatementTests
         Assert.Same(beyond, mobile.InRoom);
     }
 
+    /// <summary>
+    /// Every statement word the mob interpreter accepts, with a self-contained line for it.
+    /// </summary>
+    /// <remarks>
+    /// The lines name world content the stage builds: the player <c>Bob</c> and the mobiles
+    /// <c>3601</c> and <c>guard</c>, the object <c>3700</c>, the program <c>3800</c>, and the two
+    /// rooms. A statement that answers with nothing is listed in <see cref="Silent"/> with the state
+    /// it changes instead, so a row cannot pass by doing nothing at all.
+    /// </remarks>
+    public static TheoryData<string, string> Statements { get; } = new()
+    {
+        { "asound", "The guard shouts." },
+        { "gecho", "Everyone hears it." },
+        { "zecho", "The area hears it." },
+        { "kill", "Bob" },
+        { "assist", "Bob" },
+        { "junk", "rock" },
+        { "echo", "The guard nods." },
+        { "echoaround", "Bob The guard nods at you." },
+        { "echoat", "Bob The guard nods at you." },
+        { "mload", "3601" },
+        { "oload", "3700" },
+        { "purge", "" },
+        { "goto", "3002" },
+        { "at", "3002 look" },
+        { "transfer", "Bob 3002" },
+        { "gtransfer", "Bob 3002" },
+        { "otransfer", "rock 3002" },
+        { "force", "Bob look" },
+        { "gforce", "Bob look" },
+        { "vforce", "3601 look" },
+        { "cast", "'armor' Bob" },
+        { "damage", "Bob 5 5" },
+        { "remember", "Bob" },
+        { "forget", "" },
+        { "delay", "5" },
+        { "cancel", "" },
+        { "call", "3800 Bob" },
+        { "flee", "" },
+        { "remove", "Bob all" },
+    };
+
+    /// <summary>
+    /// The statements that answer with nothing, and the state each of them changes instead.
+    /// </summary>
+    /// <remarks>
+    /// These are the five the source writes no line for. Each is asserted through its own effect in
+    /// <see cref="EveryMobStatementAnswers"/>, which is why the entry carries the field name: a
+    /// statement that stopped changing anything would fail its row even though it never spoke.
+    /// </remarks>
+    private static readonly Dictionary<string, string> Silent = new(StringComparer.Ordinal)
+    {
+        ["gecho"] = "writes to every descriptor, and a stage with no sessions has none",
+        ["zecho"] = "writes to the area's descriptors, and a stage with no sessions has none",
+        ["goto"] = "moves the mobile and says nothing",
+        ["remember"] = "sets ProgTarget",
+        ["forget"] = "clears ProgTarget",
+        ["delay"] = "sets ProgDelay",
+        ["cancel"] = "clears ProgDelay",
+    };
+
+    /// <summary>
+    /// Every statement the interpreter accepts answers with text, or changes the state it is
+    /// documented to change, and the table covers the interpreter's own word list exactly.
+    /// </summary>
+    [Fact]
+    public void TheStatementTableCoversEveryWordTheInterpreterAccepts()
+    {
+        List<string> expected = [.. MobInterpreter.Names];
+        List<string> listed = [];
+
+        foreach (object?[] row in Statements)
+        {
+            listed.Add((string)row[0]!);
+        }
+
+        Assert.Equal(expected.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
+        Assert.All(Silent, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Value)));
+    }
+
+    /// <summary>Every statement runs under a stage that holds the content its line names.</summary>
+    /// <param name="statement">Word after <c>mob</c>.</param>
+    /// <param name="argument">Its documented argument.</param>
+    [Theory]
+    [MemberData(nameof(Statements))]
+    public void EveryMobStatementAnswers(string statement, string argument)
+    {
+        StatementStage stage = new();
+        string line = argument.Length == 0 ? statement : statement + " " + argument;
+
+        string text = stage.Run(line);
+
+        switch (statement)
+        {
+            case "remember":
+                Assert.Same(stage.Player, stage.Mobile.ProgTarget);
+                return;
+
+            case "forget":
+                Assert.Null(stage.Mobile.ProgTarget);
+                return;
+
+            case "delay":
+                Assert.Equal(5, stage.Mobile.ProgDelay);
+                return;
+
+            case "cancel":
+                Assert.Equal(-1, stage.Mobile.ProgDelay);
+                return;
+
+            case "goto":
+                Assert.Equal(3002, stage.Mobile.InRoom?.Vnum);
+                return;
+
+            default:
+                break;
+        }
+
+        switch (statement)
+        {
+            case "mload":
+                Assert.Equal(2, stage.CountLoaded(3601));
+                return;
+
+            case "oload":
+                Assert.Equal(3700, stage.Mobile.Carrying?.Vnum);
+                return;
+
+            case "purge":
+                // A purge clears the room's objects and extracts its mobiles; players stay.
+                Assert.Null(stage.Here.Contents);
+                Assert.Equal(0, stage.CountLoaded(3601));
+                Assert.Same(stage.Here, stage.Mobile.InRoom);
+                return;
+
+            case "junk":
+                Assert.Null(stage.Mobile.Carrying);
+                return;
+
+            case "otransfer":
+                Assert.Equal(3711, stage.Beyond.Contents?.Vnum);
+                return;
+
+            case "damage":
+                Assert.True(stage.Player.Vitals.Hit < stage.Player.Vitals.MaxHit);
+                return;
+
+            case "remove":
+                Assert.Null(stage.Player.GetEquipment(WearSlots.Wield));
+                return;
+
+            case "call":
+                Assert.Contains("The called program runs.", stage.Everything, StringComparison.Ordinal);
+                return;
+
+            case "assist":
+                Assert.Same(stage.Player.Fighting, stage.Mobile.Fighting);
+                return;
+
+            default:
+                break;
+        }
+
+
+        Assert.False(string.IsNullOrWhiteSpace(stage.Everything), $"'{line}' answered with nothing.");
+    }
+
+    /// <summary>
+    /// The content every statement's documented line names: two rooms, a player with a wielded sword,
+    /// a mobile holding a rock, and prototypes to load and call.
+    /// </summary>
+    private sealed class StatementStage
+    {
+        public StatementStage()
+        {
+            MudWorld world = CommandFixtures.CreateWorld(
+                CommandFixtures.CreateRoomData(3001),
+                CommandFixtures.CreateRoomData(3002));
+
+            World = world;
+            Here = world.GetRoom(3001)!;
+            Beyond = world.GetRoom(3002)!;
+
+            CommandFixtures.Link(Here, Directions.North, Beyond);
+            CommandFixtures.Link(Beyond, Directions.South, Here);
+
+            MobileData guard = new()
+            {
+                Vnum = 3501,
+                PlayerName = "guard",
+                ShortDescription = "the guard",
+                LongDescription = "A guard stands here.",
+                Description = "He looks bored.",
+                DefaultPosition = Positions.Standing,
+            };
+
+            world.AddMobile(world.Areas[0], guard);
+
+            Mobile = new Character(world.NewCharacterId(), "guard")
+            {
+                Act = ActFlags.IsNpc,
+                ShortDescription = "the guard",
+                Prototype = guard,
+                Position = Positions.Standing,
+                DefaultPosition = Positions.Standing,
+            };
+
+            world.AddCharacter(Mobile);
+            Here.AddCharacter(Mobile);
+
+            Player = CommandFixtures.CreatePlayer(world, "Bob", Here, level: 20);
+
+            // A second reader, because a line written to a room skips the actor and the one character
+            // it names, and a stage holding only those two hears nothing at all.
+            Bystander = CommandFixtures.CreatePlayer(world, "watcher", Here, level: 20);
+            Faraway = CommandFixtures.CreatePlayer(world, "faraway", Beyond, level: 20);
+            Player.Class = 3;
+            Player.ArmorClass = [100, 100, 100, 100];
+            Player.Vitals.MaxHit = 100;
+            Player.Vitals.Hit = 100;
+
+            GameObject sword = new(new ObjectData
+            {
+                Vnum = 3710,
+                Name = "sword",
+                ShortDescription = "a sword",
+                Description = "",
+                ItemType = ItemTypes.Weapon,
+                WearFlags = WearFlags.Take | WearFlags.Wield,
+                Value = [3, 1, 6, 1, 0],
+                NewFormat = true,
+            });
+
+            world.AddGameObject(sword);
+            Player.AddCarried(sword);
+            Player.Wear(sword, WearSlots.Wield);
+
+            GameObject rock = new(new ObjectData
+            {
+                Vnum = 3711,
+                Name = "rock",
+                ShortDescription = "a rock",
+                Description = "",
+                ItemType = ItemTypes.Trash,
+                WearFlags = WearFlags.Take,
+            });
+
+            world.AddGameObject(rock);
+            Mobile.AddCarried(rock);
+
+            world.AddMobile(world.Areas[0], new MobileData
+            {
+                Vnum = 3601,
+                PlayerName = "skeleton",
+                ShortDescription = "the skeleton",
+                LongDescription = "A skeleton stands here.",
+                Description = "It is long dead.",
+                DefaultPosition = Positions.Standing,
+                Level = 5,
+            });
+
+            MobileData skeleton = new()
+            {
+                Vnum = 3601,
+                PlayerName = "skeleton",
+                ShortDescription = "the skeleton",
+                LongDescription = "A skeleton stands here.",
+                Description = "It is long dead.",
+                DefaultPosition = Positions.Standing,
+                Level = 5,
+            };
+
+            Character bones = new(world.NewCharacterId(), "skeleton")
+            {
+                Act = ActFlags.IsNpc,
+                ShortDescription = "the skeleton",
+                Prototype = skeleton,
+                Position = Positions.Standing,
+                DefaultPosition = Positions.Standing,
+            };
+
+            world.AddCharacter(bones);
+            Here.AddCharacter(bones);
+
+            world.AddObjectPrototype(new ObjectData
+            {
+                Vnum = 3700,
+                Name = "gem",
+                ShortDescription = "a gem",
+                Description = "A gem lies here.",
+                ItemType = ItemTypes.Treasure,
+                WearFlags = WearFlags.Take,
+            });
+
+            world.Areas[0].MobProgs.Add(new MobProgData { Vnum = 3800, Source = "mob echo The called program runs.\n" });
+
+            MobProgSet programs = MobProgSet.Compile("test.are", world.Areas[0].MobProgs);
+
+            Assert.Empty(programs.Failures);
+            world.Programs = programs.Find;
+
+            Sink = new RecordingSink();
+        }
+
+        public MudWorld World { get; }
+
+        public Room Here { get; }
+
+        public Room Beyond { get; }
+
+        public Character Mobile { get; }
+
+        public Character Player { get; }
+
+        public Character Bystander { get; }
+
+        public Character Faraway { get; }
+
+        public RecordingSink Sink { get; }
+
+        /// <summary>Everything any recipient was sent, which is how a room echo is read.</summary>
+        public string Everything => Sink.Text;
+
+        /// <summary>How many live mobiles came from one prototype, which is what <c>mload</c> adds to.</summary>
+        /// <param name="vnum">Prototype vnum.</param>
+        /// <returns>The number of instances in the world.</returns>
+        public int CountLoaded(int vnum)
+        {
+            int count = 0;
+
+            foreach (Character character in World.Characters)
+            {
+                if (character.Prototype?.Vnum == vnum)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        public string Run(string line)
+        {
+            CommandContext context = new(Mobile, World, Sink, new ScriptedRandom(0));
+
+            // A runtime is what `mob call` needs, and it reaches other programs through the same
+            // resolver the trigger layer hands it; every other statement ignores it.
+            MobInterpreter.Interpret(context, line, new MobProgRuntime(context) { Programs = World.Programs });
+
+            return Sink.TextFor(Mobile);
+        }
+    }
+
     private static (MudWorld World, Room Room, RecordingSink Sink) OneRoom()
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));

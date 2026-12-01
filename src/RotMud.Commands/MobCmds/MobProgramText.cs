@@ -71,7 +71,10 @@ public static class MobProgramText
         char[] buffer = ArrayPool<char>.Shared.Rent(
             Math.Min(MaxLineLength, Math.Max(format.Length * 2, 64)));
 
-        int written = ExpandInto(context, world, format, buffer);
+        // A pooled array is at least the size asked for and often larger, so the bound has to be
+        // applied to the slice rather than left to the rent.
+        int bound = Math.Min(MaxLineLength, buffer.Length);
+        int written = ExpandInto(context, world, format, buffer.AsSpan(0, bound));
 
         return new ExpandedLine(buffer, written);
     }
@@ -118,6 +121,12 @@ public static class MobProgramText
     }
 
     /// <summary>Resolves one token, which is one case of the source's switch.</summary>
+    /// <param name="code">Token letter after the <c>$</c>.</param>
+    /// <param name="context">The invocation the program is running under.</param>
+    /// <param name="world">Live world, for the visibility test.</param>
+    /// <param name="mob">Mobile the program belongs to.</param>
+    /// <param name="ch">Character the program acts on, <c>expand_arg</c>'s <c>ch</c>.</param>
+    /// <param name="rch">The random character, computed once per call.</param>
     private static ReadOnlySpan<char> Token(
         char code,
         ProgContext context,
@@ -126,7 +135,10 @@ public static class MobProgramText
         Character? ch,
         ref Character? rch)
     {
-        Character? victim = context.Victim;
+        // expand_arg takes two character arguments and they are not interchangeable: `ch` is what
+        // fired the trigger and `arg2` is the trigger's own second argument, which is where `$t`,
+        // `$T`, `$e`, `$E`, `$m`, `$M`, `$s`, and `$S` read from (mob_prog.c:659, the `vch` local).
+        Character? vch = context.SecondaryCharacter;
 
         switch (code)
         {
@@ -145,14 +157,12 @@ public static class MobProgramText
                 return ch is not null && Visibility.CanSee(mob, ch, world) ? LongNameOf(ch) : Someone;
 
             case 't':
-                return victim is not null && Visibility.CanSee(mob, victim, world)
-                    ? Capitalised(FirstWord(victim.Name))
+                return vch is not null && Visibility.CanSee(mob, vch, world)
+                    ? Capitalised(FirstWord(vch.Name))
                     : Someone;
 
             case 'T':
-                return victim is not null && Visibility.CanSee(mob, victim, world)
-                    ? LongNameOf(victim)
-                    : Someone;
+                return vch is not null && Visibility.CanSee(mob, vch, world) ? LongNameOf(vch) : Someone;
 
             case 'r':
                 rch ??= RandomCharacter(context, world);
@@ -184,7 +194,7 @@ public static class MobProgramText
                 return Pronoun(ch, world, mob, HeShe, Someone);
 
             case 'E':
-                return Pronoun(victim, world, mob, HeShe, Someone);
+                return Pronoun(vch, world, mob, HeShe, Someone);
 
             case 'J':
                 rch ??= RandomCharacter(context, world);
@@ -200,7 +210,7 @@ public static class MobProgramText
                 return Pronoun(ch, world, mob, HimHer, Someone);
 
             case 'M':
-                return Pronoun(victim, world, mob, HimHer, Someone);
+                return Pronoun(vch, world, mob, HimHer, Someone);
 
             case 'K':
                 rch ??= RandomCharacter(context, world);
@@ -216,7 +226,7 @@ public static class MobProgramText
                 return Pronoun(ch, world, mob, HisHer, Someones);
 
             case 'S':
-                return Pronoun(victim, world, mob, HisHer, Someones);
+                return Pronoun(vch, world, mob, HisHer, Someones);
 
             case 'L':
                 rch ??= RandomCharacter(context, world);

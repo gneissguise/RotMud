@@ -5,6 +5,7 @@ using RotMud.Commands.MobProg;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Server.Configuration;
 using RotMud.Scripting.MobProg;
 
 namespace RotMud.Tests.Unit;
@@ -392,6 +393,72 @@ public class MobProgTriggerTests
             Rolls++;
             return maxValue <= minValue ? minValue : minValue + (value % (maxValue - minValue));
         }
+    }
+
+    /// <summary>
+    /// The <c>random</c> trigger kind is parsed, stored on the prototype, and never dispatched.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// ROT 1.4 names the kind in <c>mprog_type_to_name</c> (<c>tables.c:438</c>) and has no
+    /// <c>mp_random_trigger</c> anywhere in the tree, so a program bound to it never runs. That is a
+    /// property of the source rather than a gap in the port, and the danger is one-directional: a
+    /// reader who finds the kind named and unused adds a dispatch site "to fix it" and quietly
+    /// changes what a builder's area does.
+    /// </para>
+    /// <para>
+    /// So the case pins both halves. The kind survives a round trip through the name table and a
+    /// prototype's flag word, and nothing in <c>src/</c> mentions it outside the two tables that
+    /// name it. A dispatch site would add a third file and fail here, which is the decision this
+    /// case exists to force.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public void TheRandomTriggerIsParsedStoredAndNeverDispatched()
+    {
+        Assert.Equal("random", MobProgTriggers.NameOf(MobProgTrigger.Random).ToString());
+
+        MobileData prototype = new()
+        {
+            Vnum = 3601,
+            PlayerName = "guard",
+            ShortDescription = "the guard",
+            LongDescription = "A guard stands here.",
+            Description = "He looks bored.",
+            DefaultPosition = Positions.Standing,
+            MobProgFlags = MobProgTrigger.Random,
+        };
+
+        prototype.MobProgs.Add(new MobProgBinding
+        {
+            Trigger = MobProgTrigger.Random,
+            Vnum = 3500,
+            Phrase = "",
+        });
+
+        Assert.Equal(MobProgTrigger.Random, prototype.MobProgFlags);
+        Assert.Equal(MobProgTrigger.Random, Assert.Single(prototype.MobProgs).Trigger);
+
+        // The two files allowed to name the kind: the name table, and the loader's lookup.
+        string[] allowed = ["RotMud.Core/Domain/MobProgData.cs", "RotMud.IO/Area/AreaLookups.cs"];
+        string root = ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory);
+        List<string> found = [];
+
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (File.ReadAllText(file).Contains("MobProgTrigger.Random", StringComparison.Ordinal))
+            {
+                found.Add(Path.GetRelativePath(Path.Combine(root, "src"), file).Replace('\\', '/'));
+            }
+        }
+
+        Assert.Equal(allowed.Order(StringComparer.Ordinal), found.Order(StringComparer.Ordinal));
     }
 
     /// <summary>One room with a guard whose prototype carries one program and one binding.</summary>
