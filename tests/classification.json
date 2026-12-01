@@ -234,6 +234,7 @@
     "RotMud.Tests.Unit/Properties/FlagProperties.cs": "Unit",
     "RotMud.Tests.Unit/Properties/KeywordProperties.cs": "Unit",
     "RotMud.Tests.Unit/Properties/LexerProperties.cs": "Unit",
+    "RotMud.Tests.Unit/Progression/SkillSweepTests.cs": "Unit",
     "RotMud.Tests.Unit/PulseSchedulerTests.cs": "Unit",
     "RotMud.Tests.Unit/PutCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/QuestChannelAndAliasTests.cs": "Unit",

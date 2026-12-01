@@ -170,7 +170,12 @@ broken row cannot hide behind the rows around it. `CommandSweepTests` is the pat
 an immortal with a documented argument. Two rules come with it. A row that answers with nothing is
 listed with the C function that returns silently, and a row that prints anything is refused a place
 in that list, so a sweep cannot pass by asserting nothing. And a sweep is only proved by breaking the
-handler the row actually binds to: a probe planted in a helper the row never reaches passes.
+handler the row actually binds to: a probe planted in a helper the row never reaches passes. A row
+also declares what it owes, because "reads a message rather than an exception" is satisfied by any
+message: `SkillSweepTests` gives each verb the effect it must leave behind, so the bash row wants a
+dazed victim and the disarm row a weapon on the floor. And a row with no verb needs a written reason
+rather than silence, which is what keeps the passive half of a table from becoming the place an
+untyped new row hides.
 
 **Read every slot, not the slot one verb happens to walk.** `MovementCommandTests` walked north for
 twenty cases, which pins everything a move does once the direction is decided and nothing about the

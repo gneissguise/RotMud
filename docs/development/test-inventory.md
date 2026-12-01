@@ -115,6 +115,19 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`SkillSweepTests` (Unit, under `Progression/`) is the `skill_table` sweep: forty-six non-spell rows,
+nineteen of which a player types and twenty-seven of which the engine applies. The nineteen carry the
+line a player types, including the two whose verb is not their own name (`dirt kicking` typed as
+`dirt`, `pick lock` typed as `pick`), and each declares the effect it owes, so the bash row is
+satisfied by a dazed victim and not by any message at all. The twenty-seven carry a written reason
+instead, and two guards make the lists exhaustive: every row must appear in exactly one of them, and a
+"passive" that names a command fails. The same table drives three gates: refused below the level the
+character's class learns the skill at, refused one position short of the command row with the
+interpreter's own line, and the effect it owes at a hundred per cent. Two details cost a debugging
+round each and are worth remembering: a five bit attack roll of zero is the source's guaranteed miss,
+so a scripted zero leaves every attacking verb reporting a miss, and `bash` and `trip` write the
+`Daze` counter rather than the `Stun` counter, which only the `stun` skill sets.
+
 `MultiCombatantTests` (Unit, under `Combat/`) is the fight at the size a busy evening reaches, because
 every combat case before it was a bout of one against one. Two hundred rounds of four grouped players
 against four mobiles land on every one of the eight and leave both sides mutually engaged; the casual
