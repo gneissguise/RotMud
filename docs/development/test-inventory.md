@@ -115,6 +115,18 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`SpecProcSweepTests` (Unit, under `Specials/`) is the special-procedure table: a theory over
+`Enum.GetValues<SpecFun>()` proves `SpecProcs.Find` answers every member, another runs each routine on
+a bare room, and a guard holds the enum and the name table to the same count. Enumerating the enum
+rather than a maintained name list is the point: a twenty-sixth procedure with no case fails by name,
+where a list would simply not mention it. The bare room catches the two faults a table cannot, a
+routine that throws on an empty room and one that assumes a victim, and the behaviour cases in
+`SpecProcTests` are what prove each procedure does something. Two of those cases are worth knowing
+about before writing the next one: `Member` gives both goading procedures the same case-zero line, and
+the three casters share a `do { PickSpell } while (ch.Level < minimum)` that spins forever for a
+generator scripted to one value, so their cases script a roll whose picks stay at row zero while the
+victim's save fails.
+
 `MobArgumentExpansionTests` (Unit, under `MobProg/`) is `expand_arg`: the twenty-nine tokens of the
 source's switch, each with its actor present and absent, the six letters it does not know (which print
 ` <@@@> `), and the three facts around them that a row would miss. The table separates the three

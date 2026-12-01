@@ -266,6 +266,7 @@
     "RotMud.Tests.Unit/SkillImproveTests.cs": "Unit",
     "RotMud.Tests.Unit/SocialCheckTests.cs": "Unit",
     "RotMud.Tests.Unit/SocketsCommandTests.cs": "Unit",
+    "RotMud.Tests.Unit/Specials/SpecProcSweepTests.cs": "Unit",
     "RotMud.Tests.Unit/SpecProcTests.cs": "Unit",
     "RotMud.Tests.Unit/SpellSaveTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffChannelCommandTests.cs": "Unit",

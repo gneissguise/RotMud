@@ -25,6 +25,7 @@ public class SpecProcTests
     private const int RoomVnum = 3000;
     private const int GuardVnum = 3100;
     private const int OtherVnum = 3101;
+    private const int ClaytonVnum = 10009;
     private const int FarRoomVnum = 3001;
     private const int WhistleVnum = 2116;
 
@@ -410,6 +411,98 @@ public class SpecProcTests
         Assert.False(SpecProcs.Run(harness.Context));
         Assert.False(harness.World.Mayor.Moving);
         Assert.Equal("", harness.Sink.Text);
+    }
+
+    /// <summary>
+    /// The five aimed breaths and the gas cloud, each of which is its own row of the table but shares
+    /// one body.
+    /// </summary>
+    /// <param name="function">Breath procedure.</param>
+    [Theory]
+    [InlineData(SpecFun.BreathAcid)]
+    [InlineData(SpecFun.BreathFire)]
+    [InlineData(SpecFun.BreathFrost)]
+    [InlineData(SpecFun.BreathGas)]
+    [InlineData(SpecFun.BreathLightning)]
+    public void ANamedBreathBreathesOnWhoeverIsFightingIt(SpecFun function)
+    {
+        Harness harness = Setup(function, level: 20);
+        Character mark = Player(harness, level: 20);
+
+        Engage(harness, mark);
+
+        // Three bits of zero find the fighter, and nothing about the mobile's own posture changes.
+        Assert.True(SpecProcs.Run(harness.Context));
+        Assert.True(mark.Vitals.Hit < 500, $"{function} left the fighter untouched.");
+        Assert.Equal(Positions.Fighting, harness.Mobile.Position);
+    }
+
+    /// <summary>
+    /// The three casters draw their spell from their own table. Row zero is what four bits of zero
+    /// pick, and it is the one row every table teaches at level nothing.
+    /// </summary>
+    /// <param name="function">Caster procedure.</param>
+    [Theory]
+    [InlineData(SpecFun.CastCleric)]
+    [InlineData(SpecFun.CastMage)]
+    [InlineData(SpecFun.CastUndead)]
+    public void ACasterDrawsTheSpellItsRollNames(SpecFun function)
+    {
+        // Ninety-six keeps the victim pick and the spell pick at row zero, and puts the victim's
+        // saving throw high enough that the spell it draws lands.
+        Harness harness = Setup(function, roll: 96, level: 20);
+        Character mark = Player(harness, level: 20);
+
+        Engage(harness, mark);
+
+        Assert.True(SpecProcs.Run(harness.Context));
+        Assert.True(
+            mark.AffectedBy != AffectedBy.None || mark.Affects.Count > 0,
+            $"{function} cast nothing at the fighter it was fighting.");
+    }
+
+    [Fact]
+    public void Boaz_ShoutsWhenSomebodyStandsNearClayton()
+    {
+        Harness harness = Setup(
+            SpecFun.Boaz,
+            roll: 2,
+            others: [Mobile(ClaytonVnum, SpecFun.None, 5, 0)]);
+
+        Player(harness);
+        Spawn(harness, ClaytonVnum);
+
+        // Zero picks the child, two passes the gate that abandons seven rolls in ten, and the second
+        // two lands the line the case names.
+        Assert.True(SpecProcs.Run(harness.Context));
+        Assert.Contains("Stop that! Stop that!", harness.Sink.Text);
+    }
+
+    [Fact]
+    public void Boaz_SaysNothingWhenClaytonIsNotThere()
+    {
+        Harness harness = Setup(SpecFun.Boaz, roll: 2);
+
+        Player(harness);
+
+        Assert.False(SpecProcs.Run(harness.Context));
+        Assert.Equal("", harness.Sink.Text);
+    }
+
+    [Fact]
+    public void OgreMember_GoadsATrollIntoAFight()
+    {
+        // Two lands the taunt row rather than the line both members share.
+        Harness harness = Setup(
+            SpecFun.OgreMember,
+            roll: 2,
+            level: 20,
+            others: [Mobile(OtherVnum, SpecFun.None, 15, 2100)]);
+
+        Spawn(harness, OtherVnum);
+
+        Assert.True(SpecProcs.Run(harness.Context));
+        Assert.Contains("What's Troll filth like you doing around here?", harness.Sink.Text);
     }
 
     private static Harness Setup(
