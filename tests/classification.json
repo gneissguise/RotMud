@@ -66,6 +66,7 @@
     "RotMud.Tests.Integration/Hosting/FileLoggerTests.cs": "Integration",
     "RotMud.Tests.Integration/Hosting/HealthEndpointTests.cs": "Integration",
     "RotMud.Tests.Integration/Hosting/HostWiringTests.cs": "Integration",
+    "RotMud.Tests.Integration/Olc/EditorSweepTests.cs": "Integration",
     "RotMud.Tests.Integration/Olc/RoundTripTests.cs": "Integration",
     "RotMud.Tests.Integration/Persistence/AreaSaveTests.cs": "Integration",
     "RotMud.Tests.Integration/Persistence/FaultTests.cs": "Integration",

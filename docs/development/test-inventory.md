@@ -115,6 +115,19 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`EditorSweepTests` (Integration, under `Olc/`) drives the five OLC editors the way a builder does. The
+command-word theory enumerates `OlcCommandTable.For` rather than a hand-kept list, so a row added to an
+editor arrives with a demand for an argument and a case fails by name if one is dropped; the field
+round trips set one value per editor, save through `asave`, close, and reload the text the saver held,
+which is the only way to see a field the writer drops. Three details are worth carrying to the next OLC
+case. A line the modal interpreter does not claim falls through to the game interpreter, which is how
+`asave` reaches its command from inside an editor, so a harness must run both in the order
+`read_from_buffer` does. `IsBuilder` treats the literal `All` in a builder list as everybody, so a
+refusal case needs a list naming somebody else. And the record the editor edits and the record the
+writer saves must be one instance, or the edit lands on a prototype nobody saves. `~` does not close a
+capture, here or in the source: every editor smashes a tilde to a hyphen before the terminator test, so
+`@` is the only way out and the tilde branch is dead in `string.c` too.
+
 `SpecProcSweepTests` (Unit, under `Specials/`) is the special-procedure table: a theory over
 `Enum.GetValues<SpecFun>()` proves `SpecProcs.Find` answers every member, another runs each routine on
 a bare room, and a guard holds the enum and the name table to the same count. Enumerating the enum
