@@ -201,6 +201,14 @@ states that twice, once with both copies present and once with only the undergro
   `MobProgTriggerTests` scripts its generator to a roll of 1 for exactly that
   reason and pins the edge separately in
   `APhraseOfOneHundredStillMissesOnARollOfOneHundred`.
+- A determinism digest has to be compared across variants, not only with
+  itself. Two runs of the same seed proving they match says the run is
+  reproducible and nothing about whether the line reads the numbers: a damage
+  formula can change and every digest moves together. `MultiCombatantTests`
+  fights the same seed three ways, same seed, other seed, and same seed without
+  weapons, and requires the last two to differ, and it also reports how many
+  fighters were still engaged, because a battle that collapsed into four
+  resting characters replays just as exactly and pins nothing.
 - Never depend on hash-set or dictionary enumeration order for assertions.
 - Never wait for an outcome by sleeping. Await the signal the work itself produces:
   `MudWorld.WaitForActionAsync` for work queued onto the pulse,

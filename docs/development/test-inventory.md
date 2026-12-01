@@ -115,6 +115,21 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`MultiCombatantTests` (Unit, under `Combat/`) is the fight at the size a busy evening reaches, because
+every combat case before it was a bout of one against one. Two hundred rounds of four grouped players
+against four mobiles land on every one of the eight and leave both sides mutually engaged; the casual
+case reads its two `Fighting` pointers on the round the body falls, because the next round's
+opponent-left check repairs a pair that a broken death path left pointing at a corpse. The group award
+is divided by the group's level total, which the scripted low-end generator makes exact: four equal
+members take the same fraction and less than one character alone. A thousand-round rehearsal is
+digested three times over, same seed, other seed, and same seed without weapons, and it reports how many
+fighters were still engaged at the end, since a battle that collapsed into resting characters replays
+just as exactly and pins nothing. The loop case runs the real `CombatHandler` on the real `GameLoop` and
+counts eleven quiet pulses after the first round, because `PulseScheduler` fires every phase on the very
+first pulse rather than a period out. The four parry cases close `check_parry`: a parry turns a landed
+blow into a miss, a handless player has none, a weaponless mobile parries at half chance, and a stunned
+victim holds none. `CombatSoakTests` (Performance) is the same battle as a number, on demand.
+
 `ObjectValueLayoutTests` (Unit, under `Verbs/`) sweeps every settable item type through the editor's
 dump, asserting the labels each type's block carries and their slot order, with the types that have no
 vocabulary listed as such. The theory enumerates the flag table, so a new type arrives with a case
@@ -879,7 +894,7 @@ beats an extra one, and that a missing extra file boots anyway.
 
 `tests/RotMud.TestKit` holds what the suite shares: `TestWorldBuilder`,
 `TestAreaBuilder`, `TestCharacterBuilder`, and `TestCommandRunner`; the
-`RecordingSink`, `FakeServerControl`, `FakeBanControl`, `ScriptedRandom`,
+`RecordingSink`, `NullSink`, `FakeServerControl`, `FakeBanControl`, `ScriptedRandom`,
 `FakeClientSocket`, `FakeTimeProvider`, `FakeAuthenticator`, `FaultingDatabase`,
 and `CapturingLogger` fakes; and `TempDatabase`, `TempDirectory`, `FixtureCorpus`,
 `ProbeServerFactory`, and `ReplFixtures`. `CommandFixtures` is a one-page facade
