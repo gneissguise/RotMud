@@ -30,8 +30,8 @@ reader arrives from a classification, a project, or a folder.
 
 | Classification | Project and folders | Run it with | The sections below that cover it |
 | --- | --- | --- | --- |
-| Unit | `tests/RotMud.Tests.Unit`, flat plus `World/`, `Routing/`, `Loop/`, `Golden/`, and `Properties/` for the FsCheck classes | `tools/test-unit.sh` | Every subject section; `Test architecture` for the harness and the scans |
-| Integration | `tests/RotMud.Tests.Integration`, filed as `Boot/`, `Persistence/`, `Protocol/`, `Olc/`, `Hosting/`, `Site/` | `tools/test-integration.sh` | `Persistence, security, and session end`, `Configuration and clocks`, `Test architecture` |
+| Unit | `tests/RotMud.Tests.Unit`, flat plus `World/`, `Routing/`, `Loop/`, `Golden/`, `Verbs/`, `Combat/`, `Spells/`, `Specials/`, `Progression/`, `MobProg/`, `Staff/`, `Net/`, `Tooling/`, and `Properties/` for the FsCheck classes | `tools/test-unit.sh` | Every subject section; `Test architecture` for the harness and the scans |
+| Integration | `tests/RotMud.Tests.Integration`, filed as `Boot/`, `Commands/`, `Persistence/`, `Protocol/`, `Session/`, `Olc/`, `Hosting/`, `Site/` | `tools/test-integration.sh` | `Persistence, security, and session end`, `Configuration and clocks`, `Test architecture` |
 | End to end | `tests/RotMud.Tests.E2E` with `Journeys/` | `tools/test-e2e.sh` | `Journeys` |
 | QA | `tests/RotMud.Tests.E2E/Journeys` plus [the QA checklist](qa-checklist.md) | `tools/test-e2e.sh`, then the checklist by hand | `Journeys` |
 | Security | `tests/RotMud.Tests.Security`, filed as `Password/`, `Authorization/`, `Transport/`, `Input/`, `Logging/`, `SupplyChain/`, `Fuzz/`, `Account/` | `tools/test-security.sh` | `Persistence, security, and session end`, `Player verbs` for the ban and trust ranks, `Test architecture` |
@@ -276,7 +276,8 @@ refused rather than attempted); `Authorization/` holds `StaffMatrixTests`, `Trus
 text-frame readers in one class because the two caps are the pair a client has to stay inside;
 `Input/` holds `NameRulesTests`, `InjectionTests`, and `PathTraversalTests`; `Logging/` holds
 `SecretLeakTests`; `SupplyChain/` holds `PackageAuditTests`; `Fuzz/CorpusTests` replays the corpus;
-and `Account/` holds the three login classes. `StaffMatrixTests` names the four rank bands as
+and `Account/` holds the three login classes plus, from the capability
+sweep, `PasswordChangeStoreTests`. `StaffMatrixTests` names the four rank bands as
 levels and pins what each reaches (199, 215, 247, and 306 rows), that no staff row resolves below
 its own band, that a tier row opens at `MAX_CLASS / 2` or the hero mark, and two facts the table
 cannot state: `go` and `qui` are shadowed by `gossip` and `quiet`, and `go` means `goto` once the
@@ -303,6 +304,23 @@ contents. Both use the probe factories in `RotMudServerFactory.cs`, which keep
 their database in a temporary file; `PersistentLoginServerFactory` keeps the real
 authenticator so a save has a row to land in, and the development login the other
 one allows updates no row at all.
+
+The password lifecycle is three classes across three suites, because the flow's interesting behaviour
+sits on three different boundaries. `PasswordFlowTests` (Unit, under `Net/`) drives `Begin` and `Handle`
+over a real `CharacterRepository`: the prompt, the mask frame, and the forty-pulse lockout a wrong old
+password costs, the refusal of a new one under five characters before anything is hashed, exactly five
+accepted, a successful change replacing the verifier, the store failure line, a line typed while a hash
+runs, a line that belongs to the game instead, and a session that closes mid-hash. It uses a stand-in
+hasher that counts calls, because the production profile is 64 MiB and three passes a call and the
+branch order is what the cases are about. `PasswordChangeStoreTests` (Security, under `Account/`) is
+the other half with the real `Argon2idPasswordHasher`: the stored string carries the production PHC
+header, holds neither plaintext, and is salted afresh, and a wrong password and a deleted row answer
+identically so the prompt cannot be used to discover which names exist. `PasswordChangeTests` (E2E)
+drives it over the socket and asserts the frame contract a browser depends on, that the client is
+masked before the first prompt and unmasked again whichever way the exchange ends, then logs in with
+the new password and is refused with the old. One trap worth carrying: a name is refused at the prompt
+when any loaded mobile owns it as a keyword, so an E2E case that seeds its own character must pick a
+name no area uses, and `Changer` is the moneychanger's.
 
 ## Character creation and progression
 

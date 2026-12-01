@@ -273,7 +273,7 @@ throwaway SQLite database.
 | `Logging` | `SecretLeakTests` | The boot warning, the login refusal, the `.env` reader, and the stored document, captured through a real logger |
 | `SupplyChain` | `PackageAuditTests` | The vulnerable-package gate's three exit codes, and that every `PackageReference` names an exact version |
 | `Fuzz` | `CorpusTests` | Every seed in the committed corpus, including every input that once crashed |
-| `Account` | `PersistentAuthenticatorTests`, `LoginPersistenceTests`, `LoginTakeoverTests` | The credential check, creation through every prompt, and the second session that has to ask before it takes a character over |
+| `Account` | `PersistentAuthenticatorTests`, `LoginPersistenceTests`, `LoginTakeoverTests`, `PasswordChangeStoreTests` | The credential check, creation through every prompt, the second session that has to ask before it takes a character over, and what a `password` change leaves in the row |
 
 Salt generation uses `RandomNumberGenerator`, never `System.Random`; `ArchitectureTests` in the unit
 suite is what enforces that, because the scan is about every call site rather than about this
@@ -291,6 +291,11 @@ Three of the newer cases are worth reading before adding one:
 - `ASnapshotNameMustBeASafeIdentifier` creates the database file first, so the only thing that can
   refuse the name is the name. Without that, a missing database refuses everything and the case
   passes for the wrong reason.
+- `AChangeStoresAProductionVerifierAndNeverThePlaintext` drives the real `PasswordFlow` over a real
+  row with the real `Argon2idPasswordHasher`, so the assertions are about the stored string rather
+  than about the flow's own answer: the production PHC header, a salt that does not repeat, and
+  neither plaintext present. Its sibling, `AWrongPasswordAndAMissingRowAnswerTheSame`, is the
+  enumeration property the flow would lose if a refusal ever named which half failed.
 
 ## 7. Benchmarks and allocation budgets
 
