@@ -270,6 +270,7 @@
     "RotMud.Tests.Unit/Specials/SpecProcSweepTests.cs": "Unit",
     "RotMud.Tests.Unit/SpecProcTests.cs": "Unit",
     "RotMud.Tests.Unit/SpellSaveTests.cs": "Unit",
+    "RotMud.Tests.Unit/Staff/StaffScaleTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffChannelCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffControlCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffFlagCommandTests.cs": "Unit",

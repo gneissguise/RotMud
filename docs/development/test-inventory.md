@@ -115,6 +115,16 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`StaffScaleTests` (Unit, under `Staff/`) runs the immortal tools against the population a live world
+reaches: a thousand objects, two hundred mobiles, five hundred rooms, a hundred players, a hundred
+bans, and two hundred sockets, each case with a wall-clock ceiling beside its count. Three details cost
+a round each and are worth carrying to the next crowd case. `is_name` matches by prefix, so an
+unpadded crowd name `Walker1` also names `Walker10` through `Walker19`, which made `transfer all` move
+91 of 100 players with no message on either side; padded names are what make a hundred-name crowd
+addressable. `force all` has no level ceiling while `force players` stops at `HERO - 1`, so only a
+crowd of both halves tells the two audience words apart. And `stat` resolves a record the way a builder
+names one, by `count.name` over live objects from the newest backwards, rather than by vnum.
+
 `EditorSweepTests` (Integration, under `Olc/`) drives the five OLC editors the way a builder does. The
 command-word theory enumerates `OlcCommandTable.For` rather than a hand-kept list, so a row added to an
 editor arrives with a demand for an argument and a case fails by name if one is dropped; the field
