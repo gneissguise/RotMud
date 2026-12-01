@@ -68,8 +68,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.56 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.27, its last nine entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
-| Test projects | Five suites plus `RotMud.TestKit` hold 258 test classes and 5628 tests. Unit 4098, Integration 1242, E2E 44, Security 233, and Performance 11 |
+| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.57 and its first gate, 12.48, still stands; the closing gate is 12.63. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.28, its last ten entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Test projects | Five suites plus `RotMud.TestKit` hold 259 test classes and 5745 tests. Unit 4215, Integration 1242, E2E 44, Security 233, and Performance 11 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -88,7 +88,7 @@ The remaining work is one optional milestone:
 - Milestone 0.9: CI.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
-family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.27.
+family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.28.
 Milestone 0.9 is the only open Phase 0 item.
 
 **Correction (2026-11-04): `RemoveCarried` order.** `obj_from_char` (`handler.c:1583`) calls
@@ -3286,6 +3286,16 @@ describes the entries above it.
   - **Verify:** `SwitchInto_KeepsTheSnoopTheStaffHeld` and `ReturnToBody_KeepsTheSnoopTheStaffHeld` fail with the swaps reverted to `UnbindCharacter`, and `RebindCharacterKeepsTheSnoopsTheSessionHolds` and `RebindCharacterLeavesAnEntryItDoesNotOwn` pin the registry's half. Found in 12.50, the milestone that first drove the real directory instead of a fake.
   - **Depends:** nothing.
 
+- [x] **11.28** A chain lightning in a crowded room threw instead of dealing nothing
+  - **Files:** `src/RotMud.Commands/Spells/Spells.Offensive.cs`, `tests/RotMud.Tests.Unit/Spells/SpellSweepTests.cs`.
+  - **Namespace:** `RotMud.Commands.Spells`.
+  - **Symptom:** `cast 'chain lightning'` in a room with more people than the spell's level pays for ended in an `ArgumentOutOfRangeException` out of `DiceRoll`'s constructor, which the pulse loop reports as a faulting handler and the player sees as a cast that printed its first arc and then nothing.
+  - **Cause:** the source's inner loop walks every occupant of the room before it re-tests the level, decrementing by four per hit, so a crowded pass reaches the tail with a level at or below zero. `dice` answers zero for a count that is not positive (`db.c:3472` loops `while idice < number`), and the port's `DiceRoll` refuses a negative count by design, so the tail threw where the source dealt nothing.
+  - **Ground truth:** `spell_chain_lightning` (`magic.c`) arcs at whatever `level` it holds at that moment and subtracts four afterwards; the third and later arcs of a low-level cast are worth nothing rather than being skipped.
+  - **Fix:** `ChainLightningDamage` rolls nothing for a level that has run out, so the arc still prints its message and its damage is zero, which is the source's shape.
+  - **Verify:** `ChainLightningBeyondItsLevelIsWorthNothing` fails with the clamp reverted, holding a level fifty-eight caster and sixteen bystanders so the pass runs out of level before it runs out of targets. Found in 12.56, the first milestone that cast every spell row into a room it did not choose.
+  - **Depends:** nothing.
+
 Three further findings from the same two journeys were not defects. They are recorded where they
 bite:
 
@@ -4249,11 +4259,13 @@ Three gaps are structural rather than a line count:
   - **Outcome:** sixty cases, all green: nineteen rows across three theories, plus three guards. The rows carry the line a player types, so the two whose verb is not their name (`dirt kicking` typed as `dirt`, `pick lock` typed as `pick`) are recorded rather than special-cased, and each row declares the effect it owes, which is what stops the sweep from passing on any message at all. Five probes, listed on the Verify line. Four things the milestone taught. A five bit attack roll of zero is the source's guaranteed miss, so a scripted zero leaves every attacking verb reporting a miss and the effects never happen: the arena rolls nineteen, which lands and still keeps every percentage check on the low end. `bash` and `trip` leave the victim with a `Daze` counter rather than the `Stun` counter, and only the `stun` skill writes the latter. Disarm's chance is built from the attacker's skill with the weapon in hand, so a character who knows `disarm` at a hundred and nothing about swords still fails it: the arena teaches the weapon slot as well. And the position row has to assert the interpreter's own refusal line, because the handler running a position short would still print something and the case would pass on it. Surfaces after the milestone: `Fight.Skills.cs` 73.57 / 68.08, up from 68.10 / 61.86, `AwarenessCommands.cs` 81.16 / 80.88, `OffhandCommands.cs` 58.41 / 45.54, `RotMud.Commands` 79.67 / 71.91.
   - **Depends:** nothing.
 
-- [ ] **12.56** Test every spell slot and every item path
-  - **Files:** `tests/RotMud.Tests.Unit/Spells/SpellSweepTests.cs` (new), plus cases in `ItemCastTests`.
+- [x] **12.56** Test every spell slot and every item path
+  - **Files:** `tests/RotMud.Tests.Unit/Spells/SpellSweepTests.cs` (new), plus a case in `ItemCastTests` was not needed: the paths are driven from the sweep's own scene. `src/RotMud.Commands/Spells/Spells.Offensive.cs` changed for ledger 11.28.
   - **Namespace:** `RotMud.Tests.Unit`.
   - **Change:** a theory over every `SkillTable` row where `IsSpell` is true has an immortal caster cast it at a monster victim, and at an object where the slot targets one, asserting a message and no exception; then the scroll, wand, staff, potion, and pill paths for every slot that can be item-cast; then the `affects` listing showing each landed affect.
-  - **Verify:** a routine made to throw fails its row; dropping a slot from the item table fails the item sweep.
+  - **Verify:** a routine made to throw fails its row; dropping a slot from the routine table fails the guard by name; a path reading the charge count as a slot fails its own mark assertion; and a spell that stops applying its affect fails the pinned count.
+  - **Correction:** two planned details describe a port that does not exist. There is no item table to drop a slot from: a scroll, wand, staff, potion, or pill stores the slot in its own value array, at index one for the three that hold a spell list and index three for the wand and staff, so the sweep writes those indices and reads the effect back. And the caster cannot be an immortal at `LEVEL_IMMORTAL`: four rows are taught to nobody below the ceiling (`change sex` at 103, `general purpose` and `high explosive` at 104, `quest pill` at 110), so the sweep casts at `MAX_LEVEL`.
+  - **Outcome:** 116 cases, all green: one guard, 109 casts, five item paths, and the affects listing, plus a regression case for the fault the sweep found. Five probes, listed on the Verify line. Five things the milestone taught, one of them a bug. The bug is 11.28: `chain lightning` in a room of more people than its level pays for reached a negative dice count and threw, where the source's `dice` deals nothing. The other four: a spell cast while fighting sits at `POS_FIGHTING`, which is *below* `POS_STANDING` in the ladder, so a caster put into a fight for every row is refused the standing-only rows and a caster kept out of one is refused the fighting-only rows, and the arena has to follow each row's own minimum. `eat` refuses a character who is full and a new character starts full, so the pill path needs somebody with room. Both `zap` and `brandish` fire what is held in the hand rather than what is carried, while `recite` and `quaff` fire what is carried. And a path that answers proves less than it looks: `brandish` reading the charge count as a slot still prints its line, so each path also fires one spell that leaves a mark and the mark is looked for. Surfaces after the milestone: `Spells.cs` 88.11 / 93.43, `Spells.Offensive.cs` 89.18 / 80.51, `Spells.Cleric.cs` 83.56 / 76.53, `Spells.Status.cs` 86.44 / 70.67, `AffectsCommand.cs` 89.58 / 83.33, `ObjCast.cs` 80.88 / 86.96, `RotMud.Commands` 80.41 / 72.97, up from 79.67 / 71.91.
   - **Depends:** nothing.
 
 - [ ] **12.57** Test MobProg expansion, statements, and the dead trigger

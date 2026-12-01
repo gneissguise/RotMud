@@ -658,9 +658,16 @@ public static partial class Spells
     /// <param name="level">Level of that hop.</param>
     /// <param name="victim">Victim of that hop.</param>
     /// <returns>Damage for the hop.</returns>
+    /// <remarks>
+    /// The inner loop of <c>spell_chain_lightning</c> walks every occupant of the room before it
+    /// re-tests its level, so a room with more people than the level pays for reaches here with a
+    /// negative one. <c>dice</c> answers zero for that (<c>db.c:3472</c> loops while the count is
+    /// positive), and a <see cref="DiceRoll"/> would throw instead, so the hop is worth nothing
+    /// rather than a fault.
+    /// </remarks>
     private static int ChainLightningDamage(in SpellContext context, int level, Character victim)
     {
-        int damage = new DiceRoll(level, 6).Roll(context.Random);
+        int damage = level > 0 ? new DiceRoll(level, 6).Roll(context.Random) : 0;
 
         if (SpellSave.SavesSpell(level, victim, DamageClass.Lightning, context.Random))
         {

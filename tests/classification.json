@@ -276,6 +276,7 @@
     "RotMud.Tests.Unit/StaffSetCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffToggleCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/StaffWorldCommandTests.cs": "Unit",
+    "RotMud.Tests.Unit/Spells/SpellSweepTests.cs": "Unit",
     "RotMud.Tests.Unit/StatusSpellTests.cs": "Unit",
     "RotMud.Tests.Unit/StealthCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/TestLayoutTests.cs": "Unit",

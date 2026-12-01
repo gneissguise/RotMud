@@ -115,6 +115,18 @@ that deletes that call stays green. `move_char`'s evil branch has one more reade
 `alignment < 0` case takes the fallen temple and does not fall back to the good one, so two cases in
 `PlayerUtilityCommandTests` pin both halves.
 
+`SpellSweepTests` (Unit, under `Spells/`) walks the other half of the same table: a guard proves each
+of the 109 `IsSpell` rows names a routine, a theory casts each one at the target its own column asks
+for, the scroll, wand, staff, potion, and pill paths fire every slot again, and the `affects` listing
+is read against every affect that landed. Three details are load-bearing. The caster casts at
+`MAX_LEVEL` rather than `LEVEL_IMMORTAL`, because `change sex` is taught at 103 and `general purpose`,
+`high explosive`, and `quest pill` at 104 and above, so an immortal at 102 is refused those four rows.
+The arena follows each row's own minimum posture, because `POS_FIGHTING` sits below `POS_STANDING` and
+a caster put into a fight is refused every standing-only spell. And an item path is proved by firing
+one spell that leaves a mark rather than by any answer at all, since `brandish` reading its charge
+count as a slot still prints its line. The regression case for the fault it found is
+`ChainLightningBeyondItsLevelIsWorthNothing`, ledger 11.28.
+
 `SkillSweepTests` (Unit, under `Progression/`) is the `skill_table` sweep: forty-six non-spell rows,
 nineteen of which a player types and twenty-seven of which the engine applies. The nineteen carry the
 line a player types, including the two whose verb is not their own name (`dirt kicking` typed as
