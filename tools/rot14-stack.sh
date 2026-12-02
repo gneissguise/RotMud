@@ -14,7 +14,9 @@
 #
 # The engine listens on the classic ROT ports: telnet 4001 and the who-file trigger 4080. Both are
 # published on loopback. MUD_ROT14_PORT and MUD_ROT14_WWW_PORT change the host side; DOCKER names
-# the binary if it is not `docker`.
+# the binary if it is not `docker`. MUD_ROT14_PROJECT runs the stack under a separate compose project
+# and its own volumes, which is how a comparison run avoids the characters and logs of the normal
+# stack.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -22,13 +24,20 @@ docker=${DOCKER:-docker}
 compose_file=$root/tools/rot14-stack/compose.yaml
 port=${MUD_ROT14_PORT:-4001}
 www_port=${MUD_ROT14_WWW_PORT:-4080}
+project=${MUD_ROT14_PROJECT:-}
 
 usage() {
     echo "usage: tools/rot14-stack.sh [--check] up|build|down [--purge]|status|logs|shell" >&2
 }
 
 compose() {
-    MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port "$docker" compose -f "$compose_file" "$@"
+    if [[ -n $project ]]; then
+        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port \
+            "$docker" compose -p "$project" -f "$compose_file" "$@"
+    else
+        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port \
+            "$docker" compose -f "$compose_file" "$@"
+    fi
 }
 
 # Nothing else in the file should run when docker is missing: a stack that cannot start should say
@@ -67,6 +76,10 @@ rot14-stack:   login with: telnet 127.0.0.1 $port
 rot14-stack:   who-file trigger on 127.0.0.1:$www_port; connect and it rewrites area/rot.who
 rot14-stack: characters and logs are kept in named volumes (down --purge deletes them)
 EOF
+
+    if [[ -n $project ]]; then
+        echo "rot14-stack: compose project $project"
+    fi
 }
 
 command=up
@@ -92,7 +105,7 @@ done
 
 case $command in
     -h | --help)
-        sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     --check)
@@ -101,6 +114,11 @@ case $command in
         echo "rot14-stack: $docker $($docker --version | awk '{ print $3 }' | tr -d ,)"
         echo "rot14-stack: compose file validates"
         echo "rot14-stack: host ports $port (telnet) and $www_port (who trigger)"
+
+        if [[ -n $project ]]; then
+            echo "rot14-stack: compose project $project"
+        fi
+
         exit 0
         ;;
 esac

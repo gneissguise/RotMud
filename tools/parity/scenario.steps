@@ -1,0 +1,207 @@
+# The shared logical run for tools/parity.sh.
+#
+# Each line is one directive. The driver runs the same logical choices against
+# the original C engine and the C# port, then compares the captures.
+#
+# A create line is a branching action: the C engine asks for name confirmation
+# before the password, while the port asks for an old password first. The driver
+# handles both and logs the prompt sequence.
+#
+# Modes:
+#   exact  diff the normalised text
+#   facts  compare extracted outcomes and numbers, not combat rolls
+#   items  compare an item multiset, ignoring listing order
+#   known  compare but classify a difference as a known presentation difference
+#   ignore do not compare
+#
+# system: original|port applies only the next step to that engine. It exists for
+# the practice probes, which need one engine to take each form of a multi-word
+# skill name.
+
+phase: create known
+create: name=Paritytest password=parity-secret-1 race=human sex=m class=warrior alignment=n customize=n weapon=sword
+
+phase: baseline exact
+note: the port starts a new character with colour on; the C source does not; the colour probe later compares both states
+command: score
+command: equipment
+command: inventory
+command: look
+command: exits
+
+phase: colour-probe known
+allow-diff: the port emits raw brace tokens when colour is off; the C source strips them
+command: colour
+command: score
+command: colour
+command: score
+
+phase: pack items
+command: get all pack
+
+phase: wield exact
+command: wield longsword
+
+phase: equip items
+command: wear jerkin
+command: wear coif
+command: wear gloves
+command: wear sleeves
+command: wear shield
+command: wear leggings
+command: wear iron-bound
+command: wear belt
+command: wear bracer
+command: wear brown
+command: wear ring
+command: hold lamp
+command: equipment
+command: inventory
+
+phase: equipped exact
+command: score
+
+phase: train exact
+command: north
+command: west
+command: train
+command: train str
+command: train str
+command: train con
+command: train con
+command: train con
+command: train con
+command: train con
+command: train dex
+command: train dex
+command: train dex
+command: train dex
+command: train dex
+command: train int
+command: train int
+command: train int
+command: train int
+command: train int
+command: train wis
+command: train wis
+command: train wis
+command: train wis
+command: train wis
+command: train hp
+command: score
+
+phase: practice exact
+command: east
+command: east
+command: practice
+command: practice sword
+command: practice sword
+command: practice sword
+command: practice sword
+command: practice sword
+command: practice parry
+command: practice parry
+command: practice parry
+command: practice parry
+command: practice parry
+command: practice bash
+command: practice bash
+command: practice bash
+command: practice bash
+command: practice bash
+command: practice rescue
+command: practice rescue
+command: practice rescue
+command: practice rescue
+command: practice rescue
+command: practice mace
+command: practice mace
+command: practice mace
+command: practice mace
+
+# One practice is left. The C source compares the whole argument, so the quoted
+# form fails there and the unquoted form succeeds. The port's ArgumentReader.Word
+# strips the quotes and reads one word, so the quoted form succeeds there and the
+# unquoted form finds no practice left. Both engines end with the same skill
+# learned and zero practices.
+phase: practice-probe known
+allow-diff: the C source compares the whole argument; the port reads the first word
+command: practice 'enhanced damage'
+command: practice enhanced damage
+
+# The port accepts the quoted form as well, so it spent one extra practice.
+# Spend the same session on the original to compare the final state.
+system: original
+command: practice enhanced damage
+
+phase: practice-final exact
+command: practice
+command: score
+
+phase: blob facts
+command: west
+command: north
+command: west
+command: north
+command: north
+command: down
+command: consider blob
+command: kill blob
+sleep: 8
+flee
+blob-recover
+
+phase: cages facts
+command: down
+cage: south north
+cage: west east
+cage: east west
+cage: north south
+
+phase: key facts
+command: down
+command: open east
+command: east
+command: north
+command: look
+combat: creature
+loot
+command: south
+command: unlock east
+command: open east
+command: east
+command: look
+combat: beast
+loot
+command: hold diploma
+
+phase: key-items items
+command: equipment
+command: inventory
+
+phase: key-score facts
+command: score
+
+phase: persist exact
+command: save
+sleep: 13
+
+phase: persist-flow known
+allow-diff: the reconnect greeting and the quit farewell differ
+quit
+wait-file
+reconnect
+
+phase: persist-score facts
+command: score
+
+phase: persist exact
+command: equipment
+command: inventory
+
+phase: persist-look facts
+command: look
+
+phase: persist-flow known
+allow-diff: the quit farewell can arrive after the transport closes on the port
+quit

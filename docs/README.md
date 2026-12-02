@@ -276,6 +276,9 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   a release, and what automation already answers.
 - [Documentation style](development/documentation.md): status lines, voice,
   example rules, and the checks to run before committing a doc change.
+- [Parallel parity runs](development/parity-runs.md): playing one scenario
+  against the original C engine and the port, the step file, the comparison
+  modes, and how to read the report.
 
 ## Client
 

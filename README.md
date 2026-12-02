@@ -208,6 +208,18 @@ it. To make the first character an Implementor, log in once and `quit` to save, 
 `/opt/rot14/player/<Name>` from `tools/rot14-stack.sh shell` and set `Levl` to `110` and `Sec` to
 `9`. The upstream README calls that field `Lvl`; the file and the loader use `Levl`.
 
+`tools/parity.sh` plays one shared scenario against both engines and writes a comparison report:
+
+```bash
+tools/parity.sh --check
+tools/parity.sh
+```
+
+The run is isolated in its own compose project, ports, and SQLite database, keeps both transcripts,
+and writes `artifacts/parity/<timestamp>/report.md`. It is a comparison tool, not a gate. [Parallel
+parity runs](docs/development/parity-runs.md) covers the step file, the comparison modes, and how to
+read a report.
+
 ### The local `.env` file
 
 A server started from `src/RotMud.Server` (which is the content root, so that is where the file

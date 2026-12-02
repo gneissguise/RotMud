@@ -4444,14 +4444,18 @@ executor's own name, so a `--tag scenario=load` is overwritten with `default`; t
 source in a container: one command builds it, publishes the classic telnet port and the who-file
 trigger on loopback, and keeps characters across restarts. The container is a comparison server and
 never a gate, so every suite still passes with nothing running. `rot14-src/` is the canonical name
-for that read-only copy; every path, ignore rule, test, tool, and instruction uses it.
+for that read-only copy; every path, ignore rule, test, tool, and instruction uses it. A second
+command plays one shared scenario against both engines and writes a report rather than a summary.
 
 | Measure | Value |
 | --- | --- |
 | Engine | ROT 1.4 from `rot14-src`, built in `debian:bookworm-slim` with `gcc` and `make` |
 | Ports | Telnet 4001 and the who-file trigger 4080, both published on `127.0.0.1` only |
 | Persistence | Characters, logs, and the god list in three named volumes; `down --purge` deletes them |
-| Gate changes | None. `tools/rot14-stack.sh` is never called by `tools/test-*`, `tools/smoke.sh`, or a k6 scenario |
+| Harness | `tools/parity.sh` plays one step file against both engines over telnet and WebSocket |
+| Comparison | Exact text, extracted facts, item multisets, and a known-presentation allowlist |
+| Artifacts | Transcripts, control frames, logs, the C player file, the database, and `report.md` under `artifacts/parity/<timestamp>` |
+| Gate changes | None. `tools/rot14-stack.sh` and `tools/parity.sh` are never called by `tools/test-*`, `tools/smoke.sh`, or a k6 scenario |
 
 - [x] **14.1** Run the original C engine in a container
   - **Files:** `tools/rot14-stack/Dockerfile`, `tools/rot14-stack/compose.yaml`, `tools/rot14-stack.sh`, `tests/RotMud.Tests.Unit/Tooling/LegacyEngineStackTests.cs`, `tests/classification.json`, `README.md`.
@@ -4459,6 +4463,13 @@ for that read-only copy; every path, ignore rule, test, tool, and instruction us
   - **Change:** `tools/rot14-stack.sh up` builds the read-only source and starts it; `status`, `logs`, `shell`, `build`, `down`, and `down --purge` are the rest. The image compiles with `C_FLAGS="-Wall -O -g -std=gnu17"` because a C23 compiler rejects `typedef unsigned char bool` and `int system();`, installs `csh` for `area/startup` and `libcrypt-dev` for the `-lcrypt` link, deletes the zero-byte checked-in `area/wizlist.txt` that makes `load_wizlist()` exit through `fread_word()` at EOF, and runs as an unprivileged user that owns the tree. A command given to `docker run` or `compose run` replaces the default, so the upstream `csh ./startup` loop still works; the healthcheck reads the listening sockets from `/proc/net/tcp` rather than dialing them, so it does not write a client line every five seconds.
   - **Verify:** `tools/rot14-stack.sh up` reached a healthy container and printed the endpoints; a character was created, saved with `save`, quit, and logged back in with its password over 4001; setting `Levl` to 110 and `Sec` to 9 while the character was offline produced `Welcome Immortal!`; connecting to 4080 rewrote `area/rot.who` with the online row; and `csh ./startup` booted the same image through the upstream script and logged to `../log/1000.log`. Five unit cases guard the loopback ports, the C17 mode, the shell and crypt packages, the removed wizlist, and the unprivileged user.
   - **Depends:** n/a.
+
+- [x] **14.2** Play one scenario against both engines and compare the transcripts
+  - **Files:** `tools/parity.sh`, `tools/parity/driver.py`, `tools/parity/scenario.steps`, `docs/development/parity-runs.md`, `README.md`, `docs/README.md`, `tools/rot14-stack.sh`.
+  - **Namespace:** n/a (tooling), with every run under `artifacts/parity`.
+  - **Change:** `tools/parity.sh` builds the port and the C image, starts both from clean state on ephemeral loopback ports, plays one step file over telnet and WebSocket, and writes `report.md`, `run.json`, both transcripts, the control frames, the C player file, and the SQLite database. The C stack runs under its own compose project and volumes, so the normal comparison stack is untouched. The scenarios cover creation, the survival pack, training, practice, the blob, the four cages, the key, the diploma, colour, save, quit, reconnect, and the reloaded character. Comparison modes are exact text, extracted facts, item multisets, and known presentation differences. The driver strips telnet IAC, keeps WebSocket control frames out of the text, advances pagers, waits for command-specific output around the adept special procedures, and paces loot after combat lag.
+  - **Verify:** `tools/parity.sh --check` parsed the 131-step scenario and validated the tools, and the full run completed with 318 captures and `report.md`. The outcome table matched on creation, 35 pack items, 39 equipped and carried items, 0 training sessions, 4 practices, 4 cage deaths, 2 key kills, the diploma, and the relogin. Four unexpected differences remain: the wield skill line is `An elven longsword...` in C and `an elven longsword...` in the port; the same kills leave 2434 experience in C and 2399 in the port; the diploma and school gear leave 140 maximum hit in C and 145 in the port; and the C save drops the key on reload while the port keeps it, 49 carried items and weight 165 against 50 and 166. Fifteen known presentation differences cover the creation prompts and greeting, the missing port message of the day, raw brace tokens when the port turns colour off, the `permanent(current)` score format, inventory listing order, the quoted `practice` argument, and the quit and reconnect greeting.
+  - **Depends:** 14.1.
 
 ## Cross-Phase Dependencies
 
