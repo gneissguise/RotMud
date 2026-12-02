@@ -6354,3 +6354,8 @@ delegation self-test. `VitalsTests.MaxValue_IsSignedSixteenBit` and
 Source-fidelity pins, the GC and collectible-assembly unload guards, and the
 full-table sweeps stayed. Build clean, unit and integration green: 4,367 and
 1,367, for a suite of 6,026.
+2026-12-01: [Modified] - The project instructions gained a Unit Testing Standards
+section: no tautological assertions, trivial getter/setter cases, or mock-only
+checks; every test must exercise production logic and be able to fail when it
+breaks; high-signal edge, boundary, state, and error cases come before happy-path
+padding.

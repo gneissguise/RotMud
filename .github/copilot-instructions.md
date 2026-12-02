@@ -116,6 +116,13 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 
 ---
 
+## Unit Testing Standards
+- **No filler tests:** Never generate tautological assertions (e.g., `assert 1 == 1`), tests for trivial getters/setters, or tests that merely assert mock configurations.
+- **Test behavior, not boilerplate:** Every test must exercise actual production logic and be capable of failing if that logic breaks.
+- **Focus on high-signal cases:** Prioritize edge cases, boundary values, state mutations, and error handling over happy-path padding.
+
+---
+
 ## 11. Living Documentation Maintenance (ROADMAP.md & CHANGELOG.md)
 - **Mandatory on Every Change:** Whenever a feature is implemented, changed, or removed, update `ROADMAP.md` and `CHANGELOG.md` in the same change. A task is not complete until both files reflect the work.
 - **ROADMAP.md (the plan):**
