@@ -68,7 +68,7 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 reopened on 2026-11-27 for capability coverage, so its next milestone is 12.63, its closing gate; the first gate, 12.48, still stands. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.29, its last eleven entries being faults found while Phases 12 and 13 were built. Milestone 0.9 remains optional |
+| Open milestones | Phase 12 closed again on 2026-12-01 with 12.63, the capability coverage gate, so Phase 0's optional milestone 0.9 is the only one left open. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.29, its last eleven entries being faults found while Phases 12 and 13 were built |
 | Test projects | Five suites plus `RotMud.TestKit` hold 266 test classes and 6037 tests. Unit 4377, Integration 1368, E2E 46, Security 235, and Performance 11 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
@@ -3319,7 +3319,7 @@ ledger's business.
 
 ## Phase 12: Test Architecture & Verification
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 Phase 12 reshaped the production seams and the test harness around eight verification
 classifications: unit, integration, QA, performance, end to end, regression, smoke, and security. It
@@ -4331,12 +4331,57 @@ Three gaps are structural rather than a line count:
   - **Outcome:** fourteen cases, all green, over five pieces that all answer to `elven`. Floor: `get 3.elven` takes the third and names it, `get 5.elven` takes the last, `get 6.elven` refuses and repeats the argument as typed, and `0.elven` and `x.elven` both refuse because `atoi` reads an empty or non-numeric prefix as zero. Inventory: `drop 3.elven` drops the third carried piece. Worn list: `wear 1.elven` reaches the third piece when the first two are already on, and `remove 2.elven` takes the second *worn* piece out of five carried. Container: `get 3.elven bag` takes the third inside it and `get 6.elven bag` refuses in the bag's own words. Parser: only the first period splits, so `1.brass.horn` asks for a name with a period in it and matches nothing, and a twenty-digit count saturates rather than wrapping into a negative. Three probes, each run: `ScanList` returning the first match whatever the count fails six cases, `NumberArgument` returning 1 always fails twelve, and dropping the worn-only filter from `FindWorn` fails the `remove` case. Two of my own first assertions were wrong and are worth recording: the per-list case counted six pieces on the floor rather than five, because the dropped piece joins them, and clothing needs a wear flag before `wear` will take it, so the piece stayed unworn and the case read like a matching fault. The `all.<keyword>` half followed as a tenth of the same milestone, because a review of the suite found no behavioural case for it at all: `ObjectCommandTests` had plain `get all` and the parser's `IsAll` rows, so nothing proved that `all.pizza` selects. Its ten cases are in `AllMatchTests`, and its two probes are the ones in the Verify line above. Two boundaries it pinned: a level one character carries thirteen hundred weight, which is what makes the carry-refusal sweep case a thousand-kilo pizza rather than a fifteen-kilo one, and a container's take says `You get a pizza from a leather bag.` rather than the floor's `You get a pizza.`
   - **Depends:** nothing.
 
-- [ ] **12.63** Verify capability coverage and lock the floors
-  - **Files:** `tools/coverage-floors.json`, `ROADMAP.md`, `CHANGELOG.md`, and the pages under `docs/development/`.
+- [x] **12.63** Verify capability coverage and lock the floors
+  - **Files:** `tools/coverage-floors.json`, `tools/mutation-floors.json`, `ROADMAP.md`, `CHANGELOG.md`, and the pages under `docs/development/`.
   - **Namespace:** n/a.
   - **Change:** the reopening closes the way the phase did: `dotnet build RotMud.slnx` clean, five suites green, `tools/coverage.sh` recorded before and after, `tools/coverage-floors.json` raised to the achieved value minus two points so the gain is a gate rather than a memory, mutation re-run if any production code moved, `dotnet format --verify-no-changes`, and `tools/security-check.sh --fast`. Any fault a sweep turns up goes into the Phase 11 ledger with the case that guards it, and the phase returns to `[STATUS: COMPLETE]`.
   - **Verify:** the gate table below 12.63 records each command and its result; a floor set one point above the achieved value fails, which proves the floor is live.
+  - **Outcome:** every check green on 2026-12-01, and both floor files moved up rather than left where they stood: coverage to Commands 79/73, Core 91/80, IO 89/83, Scripting 88/84, Server 86/80, and the Core mutation floor to 55 after the slice scored 58.77 against the old 52. Two liveness probes. A Server line floor of 90 against the achieved 88.91 reported `BELOW FLOOR` and exited 1, and the restored floor of 86 passed, which is the difference between a floor and a comment. The Core mutation floor at 60 against the recorded 58.77 reported `BELOW FLOOR` and exited 1, and 55 passed. Nothing needed a ledger entry: the two production fixes the pass made were found by 12.56 and 12.57 and were already filed as 11.28 and 11.29 with their cases. The audit's unchanged rows are recorded as unchanged rather than quietly dropped, and the table below says which they are and why.
   - **Depends:** 12.49 through 12.62.
+
+Capability coverage gate, run in this order on 2026-12-01:
+
+| Check | Result |
+| --- | --- |
+| `dotnet build RotMud.slnx` | clean, 0 warnings, 0 errors, 12.3 s |
+| `tools/test-unit.sh` | 4377 passed, 12 s |
+| `tools/test-integration.sh` | 1368 passed, 5 s |
+| `tools/test-e2e.sh` | 46 passed, 1 m 1 s |
+| `tools/test-security.sh` | 235 passed, 53 s |
+| `tools/test-perf.sh` | 11 passed, and all 17 benchmarks compared with no slower, allocating, or unbaselined row |
+| `tools/coverage.sh` | Commands 81.72 / 75.11, Core 93.83 / 82.33, IO 91.59 / 85.36, Scripting 90.55 / 86.16, Server 88.91 / 82.12, every one above both raised floors |
+| `tools/coverage.sh` with Server line at 90 | `BELOW FLOOR`, exit 1, then the restored floor passed |
+| `tools/mutation.sh` | Core 58.77 % against a 55 % floor, Commands 80.00 % against 77 % |
+| `tools/mutation_score.py` with Core at 60 | `BELOW FLOOR`, exit 1, then the restored 55 % passed |
+| `dotnet format RotMud.slnx --verify-no-changes` | clean |
+| `tools/security-check.sh --fast` | packages and formatting ok, secrets skipped because gitleaks is not installed |
+
+The audit recorded at the top of this section against the same classes after the pass:
+
+| Surface | Before | After |
+| --- | --- | --- |
+| `SessionDirectory` | 5.05 / 0.00 | 100.00 / 97.22 |
+| `PasswordFlow` | 16.79 / 2.27 | 88.32 / 81.40 |
+| `MobProgramText` | 29.08 / 10.70 | 98.57 / 96.64 |
+| `MobStatements` / `MobProgRuntime` | 49.45 / 42.00, 49.48 / 27.70 | 70.17 / 60.84, 49.48 / 27.49 |
+| `OlcEditors` / `OlcState` / `ModalInterpreters` / `SaveCommands` | 40.20 / 30.90, 22.22 / 8.30, 62.20 / 49.00, 68.13 / 62.50 | 62.81 / 50.91, 77.78 / 66.67, 97.01 / 87.88, 68.59 / 64.29 |
+| `PositionCommands` / `EnterExitCommand` / `EnterCommand` | 54.21 / 58.40, 56.58 / 44.80, 68.31 / 63.30 | 56.70 / 61.04, 56.58 / 44.83, 68.31 / 63.33 |
+| `Fight.Skills` | 68.10 / 61.90 | 73.93 / 68.08 |
+| `SpecProcs` | 61.21 / 52.50 | 72.00 / 67.58 |
+| Assembly totals | Commands 78.74 / 71.30, Server 85.99 / 78.38, Core 93.53 / 81.63, IO 91.59 / 85.43, Scripting 90.55 / 86.18 | Commands 81.72 / 75.11, Server 88.91 / 82.12, Core 93.83 / 82.33, IO 91.59 / 85.36, Scripting 90.55 / 86.16 |
+
+Five of the nine rows gained more than twenty points on the line rate, counting the `MobStatements`
+half of the MobProg row. The rows that moved least are worth naming. `MobProgRuntime` sits exactly
+where it was, because the sweeps reach it through statement words rather than through a direct call.
+`EnterCommand` and `EnterExitCommand` are the corners 12.53 did not reach, since it covered the six
+directions and recall rather than the entry and exit paths. And `PositionCommands`, `SaveCommands`, and
+`Fight.Skills` gained between half a point and six, which is the residue of branches their verbs never
+take. `IO` and `Scripting` lost under a tenth of a point between the audit and this run: the
+`MobProgramText` fix added branches to a file the branch rate is computed over, which is the honest
+reading of a small drop in an assembly that gained code rather than lost tests.
+
+Phase 12 is complete again, at 6,037 cases across five projects and 266 classes, with every
+assembly's line and branch floor and the Core mutation floor above where the audit found them.
 
 ## Phase 13: Load-Test Observability
 

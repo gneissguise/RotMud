@@ -832,14 +832,15 @@ each assembly's line and branch rate with `tools/coverage-floors.json` and exits
 
 | Assembly | Line measured | Line floor | Branch measured | Branch floor |
 | --- | --- | --- | --- | --- |
-| RotMud.Commands | 78.7% | 76% | 71.3% | 68% |
-| RotMud.Core | 93.5% | 90% | 81.5% | 78% |
-| RotMud.IO | 91.5% | 89% | 85.2% | 83% |
-| RotMud.Scripting | 90.5% | 88% | 86.2% | 84% |
-| RotMud.Server | 85.6% | 83% | 77.3% | 75% |
+| RotMud.Commands | 81.7% | 79% | 75.1% | 73% |
+| RotMud.Core | 93.8% | 91% | 82.3% | 80% |
+| RotMud.IO | 91.6% | 89% | 85.4% | 83% |
+| RotMud.Scripting | 90.6% | 88% | 86.2% | 84% |
+| RotMud.Server | 88.9% | 86% | 82.1% | 80% |
 
-The floors sit two to three points below the merged coverage measured on
-2026-11-22. Raise a floor when coverage improves; never lower one to make a
+The floors sit two points below the merged coverage measured on 2026-12-01, when
+the capability coverage pass closed, and every one of them is above where that
+pass started. Raise a floor when coverage improves; never lower one to make a
 change pass. The Performance suite contributes nothing until 12.24, which is why
 the script still runs it. `artifacts/` is gitignored.
 
@@ -859,7 +860,7 @@ so the gate finishes in about nine minutes on this machine:
 
 | Project | Slice | Measured score | Floor |
 | --- | --- | --- | --- |
-| RotMud.Core | `Dice/**`, `Combat/CombatMath.cs`, `Domain/CarryLimit.cs` | 55.19% (170 killed, 81 survived, 57 no coverage) | 52% |
+| RotMud.Core | `Dice/**`, `Combat/CombatMath.cs`, `Domain/CarryLimit.cs` | 58.77% (181 killed, 71 survived, 56 no coverage) | 55% |
 | RotMud.Commands | `Interp/Interpreter.cs`, `Lookup/ArgumentReader.cs`, `Lookup/KeywordResolver.cs` | 80.00% (64 killed, 14 survived, 2 no coverage) | 77% |
 
 `tools/mutation.sh` writes `mutation-report.html` and `mutation-report.json`

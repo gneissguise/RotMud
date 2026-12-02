@@ -1,14 +1,14 @@
 {
-  "measured": "2026-11-22",
-  "policy": "Each floor sits two to three points below the merged coverage measured when the floors landed. Raise a floor as coverage improves; never lower one to make a change pass.",
+  "measured": "2026-12-01",
+  "policy": "Each floor sits two points below the coverage measured when the floor was last raised, rounded down. Raise a floor as coverage improves; never lower one to make a change pass.",
   "assemblies": {
     "RotMud.Commands": {
-      "line": 76,
-      "branch": 68
+      "line": 79,
+      "branch": 73
     },
     "RotMud.Core": {
-      "line": 90,
-      "branch": 78
+      "line": 91,
+      "branch": 80
     },
     "RotMud.IO": {
       "line": 89,
@@ -19,8 +19,8 @@
       "branch": 84
     },
     "RotMud.Server": {
-      "line": 83,
-      "branch": 75
+      "line": 86,
+      "branch": 80
     }
   }
 }
