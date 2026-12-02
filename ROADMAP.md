@@ -3,8 +3,8 @@
 - **Target:** `ROADMAP.md`
 - **Repository:** `mud-rot-csharp`
 - **Solution:** `RotMud.slnx`
-- **Framework:** .NET 10
-- **Tests:** xUnit 2.9.3 (Phase 12 splits the suite into five projects)
+- **Framework:** .NET 11
+- **Tests:** xUnit v3 4.0.3 on Microsoft.Testing.Platform (Phase 12 splits the suite into five projects)
 - **Ground truth:** `ROT1_4Src/src/` (C reference) and `.github/copilot-instructions.md`
 
 `ROADMAP.md` is the single source of truth for implementation progress: milestones, status, and the
@@ -32,7 +32,7 @@ Validated against `ROT1_4Src/`. These supersede conflicting claims in `.github/c
 2. **Sanctuary:** `ShieldFlags.Sanctuary = 'H' = 1 << 7` (`SHD_SANCTUARY`). Legacy ROM `AFF_SANCTUARY` is also `H = 1 << 7` and maps to `ShieldFlags.Sanctuary`. It is not `1 << 9`.
 3. **Vitals:** Hit, Mana, Move (each with a max), plus `int Stun` as a round counter (no max, no prompt token). Default prompt: `<hp m mv> ` with no trailing `\r\n`.
 4. **Flags:** 64-bit unsigned (`[Flags] enum : ulong`). Letter bits: `A = 1 << 0` ... `Z = 1 << 25`, lowercase `a = 1 << 26` ... `z = 1 << 51`. `PLR_LONER ('gg') = 1 << 32` requires 64-bit.
-5. **Framework:** keep `net10.0` (already scaffolded; satisfies ".NET 8/9+").
+5. **Framework:** `net11.0` since the .NET 11 upgrade (0.17); the scaffold was `net8.0` and then `net10.0`.
 
 ## Project Map & Conventions
 
@@ -41,7 +41,7 @@ Projects and dependencies:
 - `src/RotMud.Core` (no references): domain model, flags, currency, dice, vitals, and serialization DTOs.
 - `src/RotMud.IO` -> Core: span lexer, area ingestion, ROM 2.4 normalization, and ANSI parser.
 - `src/RotMud.Commands` -> Core: command table, interpreter, keyword resolution, and verb handlers.
-- `src/RotMud.Scripting` -> Core, IO: MobProg transpiler and compiler, plus the REPL host (Roslyn 5.9.0).
+- `src/RotMud.Scripting` -> Core, IO: MobProg transpiler and compiler, plus the REPL host (Roslyn 5.12.0).
 - `src/RotMud.Server` -> Core, IO, Scripting, Commands (Web SDK): Kestrel and WebSocket transport, game loop, persistence, security, REPL listener, and `wwwroot`.
 - `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`, `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance` -> Core, IO, Commands, Scripting, Server, and `tests/RotMud.TestKit`. The five suites split the original single project by verification classification, and `tests/classification.json` records each file's project. A test project references the kit and the production projects it needs, never another test project.
 - `tests/RotMud.TestKit` -> Core, Commands, IO, Scripting, Server: builders, fakes, and temporary resources. It is a library, so it carries no runner or test SDK.
@@ -77,7 +77,7 @@ Three commands verify the ledger:
 ```bash
 grep -cE '^\s+new\("' src/RotMud.Commands/Interp/CommandTable.cs   # 308 entries
 grep -c 'null)' src/RotMud.Commands/Interp/CommandTable.cs         # 0 unbound handlers
-dotnet test RotMud.slnx --filter "FullyQualifiedName~CommandTableOrderingTests"
+dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~CommandTableOrderingTests"
 ```
 
 `CommandTableOrderingTests` pins the 306 source names in order, followed by the two port rows, so a
@@ -461,8 +461,18 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Namespace:** n/a.
   - **Verify:** every quoted line comes from `ObjectEditor`, `ObjectValues`, `StaffSetCommands.OSet`, `StaffFlagCommands`, and `StaffInspectionCommands` and was captured through the OLC test harness rather than typed by hand; `DocumentationTests` checks the links.
   - **Depends:** 0.10, 4.9, 5.7, 11.13.
+- [x] **0.17** .NET 11 and the Microsoft.Testing.Platform test stack
+  - **Scope:**
+    - Every project retargeted from `net10.0` to `net11.0`, with `global.json` naming `Microsoft.Testing.Platform` as the `dotnet test` runner.
+    - Package graph moved to the 11.0.0 wave: `Microsoft.Data.Sqlite` 11.0.0, `Microsoft.AspNetCore.Mvc.Testing` 11.0.0, `Microsoft.CodeAnalysis.CSharp(.Scripting)` 5.12.0, `Microsoft.Playwright` 1.65.2.
+    - The five suites moved from xUnit v2 and VSTest to xUnit v3 4.0.3 and Microsoft.Testing.Platform: `xunit.v3`, `FsCheck.Xunit.v3`, `Microsoft.Playwright.Xunit.v3`, `Microsoft.Testing.Extensions.CodeCoverage`, and `Microsoft.Testing.Extensions.HangDump` replace `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, and `coverlet.collector`. Each test project is now a stand-alone executable whose `testconfig.json` replaces `xunit.runner.json`.
+    - The upgrade exposed a `.NET` 11 source-generator change: an absent `init` member now keeps its property initializer instead of reading as `default`, which would have made every save body without a `version` key load as the current shape. `CharacterSaveData.Version` lost its initializer and `FromCharacter` stamps `CurrentVersion` explicitly.
+  - **Files:** `global.json`, `Directory.Build.props`, `.config/dotnet-tools.json`, every `.csproj`, `tests/*/testconfig.json`, `src/RotMud.Core/Serialization/CharacterSaveData.cs`, `src/RotMud.Core/Serialization/SaveDataMigrator.cs`, `tests/RotMud.Tests.Unit/TestLayoutTests.cs`, `tools/*.sh`, `.vscode/*.json`, `docs/development/testing.md`, `docs/operations/runbook.md`.
+  - **Namespace:** n/a.
+  - **Verify:** `dotnet build RotMud.slnx` clean; `tools/test-unit.sh` (4358) and `tools/test-integration.sh` (1369) green; the on-demand suites run once because their tooling changed.
+  - **Depends:** 0.1, 0.5, 0.6.
 
-Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.Tests.csproj` green after 0.5-0.7.
+Phase 0 verification: `dotnet build` and `tools/test-unit.sh` green after 0.5-0.7.
 
 ## Phase 1: Ingestion & Compatibility Layer
 

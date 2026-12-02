@@ -305,7 +305,7 @@ public class ScriptHostTests
     {
         ScriptHost host = Build();
 
-        ValueTask<ScriptResult> pending = host.SubmitOnPulseAsync("2 * 3");
+        ValueTask<ScriptResult> pending = host.SubmitOnPulseAsync("2 * 3", TestContext.Current.CancellationToken);
 
         Assert.False(pending.IsCompleted);
 

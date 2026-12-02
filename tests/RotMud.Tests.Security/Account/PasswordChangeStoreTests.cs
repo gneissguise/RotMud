@@ -79,7 +79,7 @@ public class PasswordChangeStoreTests
         string missed = await existing.SendAsync("not-the-password");
 
         using Harness gone = new();
-        Assert.True(await gone.Repository.DeleteAsync(CharacterSaveData.NormalizeName(gone.Character.Name)));
+        Assert.True(await gone.Repository.DeleteAsync(CharacterSaveData.NormalizeName(gone.Character.Name), TestContext.Current.CancellationToken));
         string absent = await gone.SendAsync("not-the-password");
 
         Assert.Contains(PasswordFlow.WrongPasswordLine, missed, StringComparison.Ordinal);

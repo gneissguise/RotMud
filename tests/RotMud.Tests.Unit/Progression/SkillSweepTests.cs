@@ -140,9 +140,9 @@ public class SkillSweepTests
         HashSet<string> verbs = [];
         List<string> unlisted = [];
 
-        foreach (object?[] row in Verbs)
+        foreach (ITheoryDataRow row in Verbs)
         {
-            verbs.Add((string)row[0]!);
+            verbs.Add((string)row.GetData()[0]!);
         }
 
         for (int skill = 1; skill < SkillTable.Count; skill++)
@@ -197,10 +197,11 @@ public class SkillSweepTests
     [Fact]
     public void EveryVerbNamesItsSkillRowAndARealCommand()
     {
-        foreach (object?[] row in Verbs)
+        foreach (ITheoryDataRow row in Verbs)
         {
-            string skillName = (string)row[0]!;
-            string line = (string)row[1]!;
+            object?[] data = row.GetData();
+            string skillName = (string)data[0]!;
+            string line = (string)data[1]!;
             int skill = SkillTable.Lookup(skillName);
 
             Assert.True(skill > 0, $"No skill row is called '{skillName}'.");

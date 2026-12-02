@@ -144,9 +144,9 @@ public class SqliteDatabaseTests
             new Character(1, "Ameroth") { Level = 12 },
             DateTimeOffset.UnixEpoch);
 
-        Assert.True(await repository.CreateAsync(save, "$argon2id$placeholder"));
+        Assert.True(await repository.CreateAsync(save, "$argon2id$placeholder", TestContext.Current.CancellationToken));
 
-        CharacterSaveData? loaded = await repository.LoadAsync("ameroth");
+        CharacterSaveData? loaded = await repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(loaded);
         Assert.Equal("Ameroth", loaded.Name);
@@ -158,7 +158,7 @@ public class SqliteDatabaseTests
     {
         using TempDatabase temp = new();
 
-        Assert.Null(await temp.CreateRepository().LoadAsync("nobody"));
+        Assert.Null(await temp.CreateRepository().LoadAsync("nobody", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -168,11 +168,11 @@ public class SqliteDatabaseTests
         CharacterRepository repository = temp.CreateRepository();
         CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch);
 
-        Assert.True(await repository.CreateAsync(save, "hash-one"));
-        Assert.False(await repository.CreateAsync(save, "hash-two"));
+        Assert.True(await repository.CreateAsync(save, "hash-one", TestContext.Current.CancellationToken));
+        Assert.False(await repository.CreateAsync(save, "hash-two", TestContext.Current.CancellationToken));
 
         // The original credential survives the losing race.
-        Assert.Equal("hash-one", await repository.LoadPasswordHashAsync("ameroth"));
+        Assert.Equal("hash-one", await repository.LoadPasswordHashAsync("ameroth", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -183,20 +183,20 @@ public class SqliteDatabaseTests
         Character character = new(1, "Ameroth") { Level = 1 };
         CharacterSaveData initial = CharacterSaveData.FromCharacter(character, DateTimeOffset.UnixEpoch);
 
-        Assert.True(await repository.CreateAsync(initial, "hash-one"));
+        Assert.True(await repository.CreateAsync(initial, "hash-one", TestContext.Current.CancellationToken));
 
         character.Level = 40;
         character.Currency = new Currency(1, 2, 3);
         CharacterSaveData updated = CharacterSaveData.FromCharacter(character, DateTimeOffset.UnixEpoch.AddHours(1));
 
-        Assert.True(await repository.SaveAsync(updated));
+        Assert.True(await repository.SaveAsync(updated, TestContext.Current.CancellationToken));
 
-        CharacterSaveData? loaded = await repository.LoadAsync("ameroth");
+        CharacterSaveData? loaded = await repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(loaded);
         Assert.Equal(40, loaded.Level);
         Assert.Equal(3L, loaded.Silver);
-        Assert.Equal("hash-one", await repository.LoadPasswordHashAsync("ameroth"));
+        Assert.Equal("hash-one", await repository.LoadPasswordHashAsync("ameroth", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class SqliteDatabaseTests
         using TempDatabase temp = new();
         CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(1, "Ghost"), DateTimeOffset.UnixEpoch);
 
-        Assert.False(await temp.CreateRepository().SaveAsync(save));
+        Assert.False(await temp.CreateRepository().SaveAsync(save, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -214,13 +214,13 @@ public class SqliteDatabaseTests
         using TempDatabase temp = new();
         CharacterRepository repository = temp.CreateRepository();
 
-        Assert.Equal(0, await repository.CountAsync());
+        Assert.Equal(0, await repository.CountAsync(TestContext.Current.CancellationToken));
 
         await repository.CreateAsync(
             CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch),
-            "hash");
+            "hash", TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, await repository.CountAsync());
+        Assert.Equal(1, await repository.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -230,8 +230,8 @@ public class SqliteDatabaseTests
         CharacterRepository repository = temp.CreateRepository();
         CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch);
 
-        await repository.CreateAsync(save, "hash");
+        await repository.CreateAsync(save, "hash", TestContext.Current.CancellationToken);
 
-        Assert.NotNull(await repository.LoadAsync(CharacterSaveData.NormalizeName("AMEROTH")));
+        Assert.NotNull(await repository.LoadAsync(CharacterSaveData.NormalizeName("AMEROTH"), TestContext.Current.CancellationToken));
     }
 }

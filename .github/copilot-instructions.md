@@ -1,7 +1,7 @@
-# GitHub Copilot & DeepSeek Project Instructions: RotMud (.NET 10 C#)
+# GitHub Copilot & DeepSeek Project Instructions: RotMud (.NET 11 C#)
 
 ## Core Architectural Thesis & Language Selection
-**C# (.NET 10) was deliberately selected over Rust, Zig, and TypeScript for this engine.**
+**C# (.NET 11) was deliberately selected over Rust, Zig, and TypeScript for this engine.**
 MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim.Fighting`, `ch.InRoom <-> room.People`, `ch.Master <-> follower.Leader`). 
 - Rust's borrow checker rejects cyclic mutable graphs without tedious arena indexing or `Rc<RefCell<T>>`.
 - TypeScript/JavaScript runtimes risk silent memory leaks if cyclic references linger in un-cleared event closures.
@@ -111,7 +111,7 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 - **Build Solution:** `dotnet build RotMud.slnx`
 - **Automatic Verification Loop:** `tools/test-unit.sh` and `tools/test-integration.sh`. Unit and integration are the **only** suites that run automatically after a feature is implemented.
 - **On Demand Only:** `tools/test-e2e.sh`, `tools/test-security.sh`, `tools/test-perf.sh`, `tools/test-all.sh`, `tools/coverage.sh`, `tools/mutation.sh`, `tools/fuzz.sh`, `tools/playwright-install.sh`, `tools/k6.sh <scenario>`, `tools/smoke.sh`, and `tools/security-check.sh`. Run one of these when the user asks for it or when a release or scheduled gate is being run deliberately. Never run them as part of the automatic feature loop, and never report a feature as unverified because one of them was not run.
-- **Run Specific Test Filter:** `dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj --filter "FullyQualifiedName~AreaLoaderTests"`
+- **Run Specific Test Filter:** `dotnet test --project tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj --filter "FullyQualifiedName~AreaLoaderTests"`
 - **Run Server:** `dotnet run --project src/RotMud.Server/RotMud.Server.csproj`
 
 ---

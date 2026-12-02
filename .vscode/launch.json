@@ -6,7 +6,7 @@
 			"type": "coreclr",
 			"request": "launch",
 			"preLaunchTask": "rotmud: build",
-			"program": "${workspaceFolder}/src/RotMud.Server/bin/Debug/net10.0/RotMud.Server.dll",
+			"program": "${workspaceFolder}/src/RotMud.Server/bin/Debug/net11.0/RotMud.Server.dll",
 			"cwd": "${workspaceFolder}/src/RotMud.Server",
 			"console": "internalConsole",
 			"stopAtEntry": false,

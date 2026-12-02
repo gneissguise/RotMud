@@ -18,6 +18,7 @@
     },
     "concurrency": 4,
     "mutation-level": "Basic",
-    "verbosity": "info"
+    "verbosity": "info",
+    "test-runner": "mtp"
   }
 }

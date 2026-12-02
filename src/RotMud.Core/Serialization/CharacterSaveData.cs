@@ -49,11 +49,14 @@ public sealed record CharacterSaveData
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
-    /// A body written by this build carries <see cref="CurrentVersion"/> because the initialiser
-    /// supplies it. A body that has no <c>version</c> property at all reads back as zero, which
-    /// <see cref="SaveDataMigrator"/> treats as the oldest shape and steps forward.
+    /// <see cref="FromCharacter"/> stamps every body this build writes with
+    /// <see cref="CurrentVersion"/>. The property deliberately has no initialiser: a body that has
+    /// no <c>version</c> property at all must read back as zero, and the source-generated reader
+    /// preserves an initialiser for an absent member (unlike the .NET 10 generator, which assigned
+    /// the default), so an initialiser here would silently upgrade every pre-version row to the
+    /// current shape. Zero is what <see cref="SaveDataMigrator"/> treats as the oldest shape.
     /// </remarks>
-    public int Version { get; init; } = CurrentVersion;
+    public int Version { get; init; }
 
     /// <summary>Keyword name, matching <c>char_data.name</c>.</summary>
     public string Name { get; init; } = "";
@@ -439,6 +442,7 @@ public sealed record CharacterSaveData
 
         return new CharacterSaveData
         {
+            Version = CurrentVersion,
             Name = character.Name,
             NameNormalized = NormalizeName(character.Name),
             ShortDescription = character.ShortDescription,

@@ -29,6 +29,7 @@
 			"command": "dotnet",
 			"args": [
 				"test",
+				"--solution",
 				"RotMud.slnx",
 				"--nologo"
 			],
@@ -50,6 +51,7 @@
 			"command": "dotnet",
 			"args": [
 				"test",
+				"--solution",
 				"RotMud.slnx",
 				"--no-build",
 				"--nologo"

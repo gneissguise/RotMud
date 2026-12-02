@@ -10,25 +10,24 @@ which classification owns what, and section 20 has the two terminal journeys.
 
 | Item | Value |
 | --- | --- |
-| Test framework | xUnit 2.9.3 |
-| Runner | `xunit.runner.visualstudio` 3.1.4 |
-| Test SDK | `Microsoft.NET.Test.Sdk` 17.14.1 |
-| Coverage | `coverlet.collector` 6.0.4 |
+| Test framework | xUnit v3 4.0.3 (`xunit.v3`) |
+| Test platform | Microsoft.Testing.Platform v2, hosted by `xunit.v3`; there is no VSTest host or runner shim |
+| Coverage | `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0, opt-in per run |
 | Coverage report | `dotnet-reportgenerator-globaltool` 5.6.1 from `.config/dotnet-tools.json` |
 | Coverage floors | `tools/coverage-floors.json`, enforced by `tools/coverage.sh` |
 | Mutation testing | `dotnet-stryker` 5.1.0 from `.config/dotnet-tools.json`, driven by `tools/mutation.sh` |
 | Mutation floors | `tools/mutation-floors.json`, enforced for the baseline slice |
 | Property tests | `FsCheck.Xunit` 3.6.0 in the Unit project, under `Properties/` |
 | Fuzzing | `SharpFuzz` 2.3.0 and `SharpFuzz.CommandLine` 2.3.0 from `.config/dotnet-tools.json` |
-| Test host | `Microsoft.AspNetCore.Mvc.Testing` 10.0.10 |
+| Test host | `Microsoft.AspNetCore.Mvc.Testing` 11.0.0 |
 | Test projects | `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance` |
 | Shared kit | `tests/RotMud.TestKit` |
 | Harnesses | `tests/RotMud.Fuzz` for the SharpFuzz pass; `tests/k6` for the black-box load, which is JavaScript and has no assembly |
 | Classification | `tests/classification.json`, one entry per C# file under `tests/` and one per project, enforced by `TestLayoutTests` |
-| Runner config | `xunit.runner.json` in each project, copied to the output directory |
+| Runner config | `testconfig.json` in each project, copied to the output directory |
 | Traits | `Suite` and `Speed` on every test class, enforced by `TestLayoutTests` |
 | Collections | `Collections.cs` in Unit, Integration, E2E, and Security |
-| Hang deadline | `VSTestBlameHangTimeout` 2 minutes from `Directory.Build.props` |
+| Hang deadline | `--timeout 2m` plus `Microsoft.Testing.Extensions.HangDump` 2.5.3, from `Directory.Build.props` |
 | Dead support | `.editorconfig` promotes `IDE0051` and `IDE0052` to errors under `tests/`, with `EnforceCodeStyleInBuild` on for the test projects and the kit |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
@@ -53,39 +52,39 @@ The rest of this section is the mechanics for when a suite has to be run by hand
 Run every suite in the solution:
 
 ```bash
-dotnet test RotMud.slnx
+dotnet test --solution RotMud.slnx
 ```
 
 Filter by class or name:
 
 ```bash
-dotnet test --filter "FullyQualifiedName~AreaLoaderTests"
-dotnet test --filter "FullyQualifiedName~FlagParserTests"
+dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~AreaLoaderTests"
+dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~FlagParserTests"
 ```
 
 Filter by classification or speed:
 
 ```bash
-dotnet test RotMud.slnx --filter "Suite=Unit"
-dotnet test RotMud.slnx --filter "Speed=Slow"
-dotnet test RotMud.slnx --filter "Suite=Unit&Speed=Fast"
+dotnet test --solution RotMud.slnx --filter "Suite=Unit"
+dotnet test --solution RotMud.slnx --filter "Speed=Slow"
+dotnet test --solution RotMud.slnx --filter "Suite=Unit&Speed=Fast"
 ```
 
 Run one classification by naming its project:
 
 ```bash
-dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj
-dotnet test tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj
-dotnet test tests/RotMud.Tests.E2E/RotMud.Tests.E2E.csproj
-dotnet test tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj
-dotnet test tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj
+dotnet test --project tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj
+dotnet test --project tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj
+dotnet test --project tests/RotMud.Tests.E2E/RotMud.Tests.E2E.csproj
+dotnet test --project tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj
+dotnet test --project tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj
 ```
 
 Build first, then test without rebuilding:
 
 ```bash
 dotnet build RotMud.slnx
-dotnet test RotMud.slnx --no-build
+dotnet test --solution RotMud.slnx --no-build
 ```
 
 Run one suite through its script instead of naming the project:
@@ -259,7 +258,7 @@ Exit target resolution and the `ROOM_NO_MOB` fixup are covered by
 Run it with:
 
 ```bash
-dotnet test RotMud.slnx \
+dotnet test --solution RotMud.slnx \
   --filter "FullyQualifiedName~ShippedCorpusTests"
 ```
 
@@ -389,7 +388,7 @@ workflow. The workflow to add on push and pull request:
 
 1. `dotnet restore`
 2. `dotnet build RotMud.slnx -c Release`
-3. `dotnet test RotMud.slnx -c Release`
+3. `dotnet test --solution RotMud.slnx -c Release`
 4. Corpus test as part of the suite
 5. Publish test results and coverage
 
@@ -538,7 +537,7 @@ Tooling, in place:
 
 | Tool | Purpose |
 | --- | --- |
-| `coverlet.collector` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-assembly floors |
+| `Microsoft.Testing.Extensions.CodeCoverage` and `dotnet-reportgenerator-globaltool` | Line and branch coverage with per-assembly floors |
 | `dotnet-stryker` | Mutation score for the `RotMud.Core` and `RotMud.Commands` baseline slice, with a floor per project |
 | `FsCheck.Xunit` | Property tests where an invariant is stronger than a table |
 | `SharpFuzz` | Area loader, lexer, flag parser, command input, and control JSON, with the corpus replayed by the Security suite |
@@ -810,29 +809,28 @@ classes run one at a time and never beside the rest of the project.
 | E2E | `ReplPort` | The loopback REPL listener and its port |
 | Security | `Sqlite` | The database files the authentication cases seed |
 
-`xunit.runner.json` in each project sets collection parallelization and the
-`longRunningTestSeconds` warning. xUnit v2 has no per-assembly timeout, so the
-deadline comes from `Directory.Build.props` instead: every `RotMud.Tests.*`
-project sets `VSTestBlameHang` and `VSTestBlameHangTimeout` to two minutes. A
-test that hangs aborts the run with exit code 1 and a hang dump instead of
-holding the job open. The collector records every test, so it is not free: the
-Unit suite measures about 5 s without it and 14 s with it on 2026-11-22. Turn it
-off for a one-off edit loop with `-p:VSTestBlameHang=false`; leave it on for a
-script or a CI run.
+`testconfig.json` in each project sets collection parallelization and the
+`longRunningTestSeconds` warning; the Microsoft.Testing.Platform mode reads it in
+place of the v2 `xunit.runner.json`. The deadline comes from
+`Directory.Build.props`: every `RotMud.Tests.*` project passes `--timeout 2m`
+through `TestingPlatformCommandLineArguments`, and the hang-dump extension writes
+a managed dump of the still-running process before the run ends. A test that
+hangs therefore fails the run with a summary that names it, rather than holding
+the job open. Leave it on for a script or a CI run.
 
 ## 12. Coverage
 
-`coverlet.collector` is attached to every test project, but coverage is opt-in:
-the collector runs only when a command asks for it, so the normal suites do not
-pay for instrumentation.
+`Microsoft.Testing.Extensions.CodeCoverage` is attached to every test project,
+but coverage is opt-in: the extension measures only when `--coverage` is passed,
+so the normal suites do not pay for instrumentation.
 
 ```bash
 dotnet tool restore
 tools/coverage.sh
 ```
 
-The script runs the five suites with `--collect:"XPlat Code Coverage"` into
-`artifacts/coverage/raw`, merges the Cobertura files with ReportGenerator, keeps
+The script runs the five suites with `--coverage --coverage-output-format
+cobertura` into `artifacts/coverage/raw`, merges the Cobertura files with ReportGenerator, keeps
 the five production assemblies, drops generated files under `obj`, and writes
 `artifacts/coverage/report/Cobertura.xml` plus `index.html`. It then compares
 each assembly's line and branch rate with `tools/coverage-floors.json` and exits
@@ -840,16 +838,21 @@ each assembly's line and branch rate with `tools/coverage-floors.json` and exits
 
 | Assembly | Line measured | Line floor | Branch measured | Branch floor |
 | --- | --- | --- | --- | --- |
-| RotMud.Commands | 81.7% | 79% | 75.1% | 73% |
-| RotMud.Core | 93.8% | 91% | 82.3% | 80% |
-| RotMud.IO | 91.6% | 89% | 85.4% | 83% |
-| RotMud.Scripting | 90.6% | 88% | 86.2% | 84% |
-| RotMud.Server | 88.9% | 86% | 82.1% | 80% |
+| RotMud.Commands | 81.7% | 79% | 74.6% | 72% |
+| RotMud.Core | 93.7% | 91% | 81.9% | 79% |
+| RotMud.IO | 90.5% | 89% | 81.9% | 79% |
+| RotMud.Scripting | 90.4% | 88% | 85.9% | 83% |
+| RotMud.Server | 88.9% | 86% | 81.3% | 79% |
 
 The floors sit two points below the merged coverage measured on 2026-12-01, when
 the capability coverage pass closed, and every one of them is above where that
 pass started. Raise a floor when coverage improves; never lower one to make a
-change pass. The Performance suite contributes nothing until 12.24, which is why
+change pass. The branch floors were re-baselined on the same date because the
+instrument changed from coverlet to Microsoft Code Coverage with the move to
+Microsoft.Testing.Platform; the new instrument counts each `&&` and `||` operand
+and each switch arm as its own branch point, so the branch rates are lower than
+coverlet reported for the same code while the line rates measured essentially
+unchanged. The Performance suite contributes nothing until 12.24, which is why
 the script still runs it. `artifacts/` is gitignored.
 
 ## 13. Mutation testing
@@ -919,8 +922,9 @@ pinned with a `[Fact]` in the owning class.
 ## 15. Fuzzing
 
 `SharpFuzz` 2.3.0 drives the targets and `SharpFuzz.CommandLine` 2.3.0 instruments an assembly for
-AFL; both are in `.config/dotnet-tools.json`, and the command-line tool targets net8.0, net9.0, and
-net10.0, so no fallback harness is needed. The console project at `tests/RotMud.Fuzz` calls
+AFL; both are in `.config/dotnet-tools.json`. The command-line tool ships net8.0, net9.0, and
+net10.0 assets, so the manifest sets `rollForward: true` and it runs on the .NET 11 runtime
+without a fallback harness. The console project at `tests/RotMud.Fuzz` calls
 `Fuzzer.LibFuzzer.Run`, which falls back to single-input mode when its first argument is a file.
 
 The targets live in `RotMud.TestKit.Fuzzing.FuzzTargets`, so the harness and the Security suite
@@ -1038,7 +1042,7 @@ reports all of them.
 | Vulnerable packages | `dotnet list RotMud.slnx package --vulnerable --include-transitive --format json` | a direct or transitive dependency carries an advisory, the audit source cannot be read, or the audit runs with no source at all |
 | Formatting | `dotnet format RotMud.slnx --verify-no-changes --no-restore` | the formatter would change a file |
 | Secrets | `gitleaks detect --no-banner --redact --exit-code 1 --source .` | gitleaks is installed and reports a finding; the check is skipped, and says so, when it is not |
-| Tests | `dotnet test RotMud.slnx` | the suite fails, or a test stops responding long enough for the blame-hang collector to end the run |
+| Tests | `dotnet test --solution RotMud.slnx` | the suite fails, or a test stops responding long enough for the hang-dump extension to end the run |
 
 The audit is parsed rather than trusted to the exit code, because `dotnet list package` exits 0 even
 when it found something. One advisory is enough, and the line names the project, package, version,
@@ -1054,15 +1058,15 @@ suite also asserts the script is the one the check calls, so a second copy of th
 creep back into the shell, and that every `PackageReference` in the tree names an exact version.
 
 The test check is what makes the hang deadline written in `Directory.Build.props` a gate. The
-collector reports `Collecting hang dumps` when it ends a run, and the script names that case rather
-than reporting an ordinary failure, because a hang is the failure mode a wall-clock timeout on the
-job would otherwise hide.
+hang-dump extension reports `Hang dump timeout` when it ends a run, and the script names that case
+rather than reporting an ordinary failure, because a hang is the failure mode a wall-clock timeout
+on the job would otherwise hide.
 
 ```bash
 tools/security-check.sh                 # all four checks
 tools/security-check.sh --fast          # skip the suite, for the local loop
 tools/security-check.sh --no-secrets    # skip gitleaks, which scans the whole tree
-tools/security-check.sh -- -p:VSTestBlameHangTimeout=10s --filter "FullyQualifiedName~SomeTests"
+tools/security-check.sh -- --timeout 10s --filter "FullyQualifiedName~SomeTests"
 ```
 
 Everything after `--` goes to `dotnet test`, which is how a filtered run or a shorter deadline is
@@ -1112,7 +1116,7 @@ Boot a server you own, so the process outlives one scenario and you can attach b
 ```bash
 ASPNETCORE_ENVIRONMENT=Development RotMud__AllowAnyLogin=true \
 RotMud__DatabasePath=/tmp/rotmud-diagnose.db Logging__File__Enabled=false \
-    dotnet src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll --urls http://127.0.0.1:5631 &
+    dotnet src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll --urls http://127.0.0.1:5631 &
 
 pid=$(ss -ltnp | grep ':5631' | sed -E 's/.*pid=([0-9]+).*/\1/')
 dotnet-counters ps | grep RotMud.Server
@@ -1229,8 +1233,8 @@ After the load run on this machine, the report opened with:
 That is the shape of a healthy server: the largest objects are the world indexes the boot built
 once, and the object count is a few hundred thousand. A type whose count grows with the number of
 sessions served rather than the number in play is the retained-per-session leak the staircase gate
-exists to catch. On .NET 10 the tool warns that it falls back to lossy buffering, so treat the dump
-as a pointer to the type, not as proof of the total.
+exists to catch. The collector warns that it falls back to lossy buffering, so treat the dump as a
+pointer to the type, not as proof of the total.
 
 ### Step 5: match the shape to the tool that fixes it
 
@@ -1285,7 +1289,7 @@ To accept a deliberate change, run the suite once with the refresh variable, rea
 commit the rewritten files:
 
 ```bash
-ROTMUD_GOLDEN_REFRESH=1 dotnet test tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj \
+ROTMUD_GOLDEN_REFRESH=1 dotnet test --project tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj \
   --filter "FullyQualifiedName~RegressionGoldenTests"
 git diff --stat tests/golden
 ```

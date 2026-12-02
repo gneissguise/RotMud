@@ -503,9 +503,9 @@ public class MobStatementTests
         List<string> expected = [.. MobInterpreter.Names];
         List<string> listed = [];
 
-        foreach (object?[] row in Statements)
+        foreach (ITheoryDataRow row in Statements)
         {
-            listed.Add((string)row[0]!);
+            listed.Add((string)row.GetData()[0]!);
         }
 
         Assert.Equal(expected.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));

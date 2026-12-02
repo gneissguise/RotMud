@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -120,7 +121,10 @@ public static class BrowserCache
 public sealed class BrowserFactAttribute : FactAttribute
 {
     /// <summary>Names the browser and the command that installs it when it is missing.</summary>
-    public BrowserFactAttribute()
+    public BrowserFactAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!BrowserCache.HasBrowser)
         {
@@ -268,7 +272,7 @@ public abstract class BrowserFixtureBase : IAsyncLifetime
     public IBrowser Browser { get; private set; } = null!;
 
     /// <inheritdoc/>
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         Server = await BrowserServer.StartAsync(AllowAnyLogin).ConfigureAwait(false);
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync().ConfigureAwait(false);
@@ -295,7 +299,7 @@ public abstract class BrowserFixtureBase : IAsyncLifetime
         });
 
     /// <inheritdoc/>
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (Browser is not null)
         {

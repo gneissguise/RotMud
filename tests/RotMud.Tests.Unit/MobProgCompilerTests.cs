@@ -201,7 +201,7 @@ public class MobProgCompilerTests
     {
         MobProgCompileResult result = MobProgCompiler.CompileTrees(
             NextAssemblyName(),
-            [CSharpSyntaxTree.ParseText("public static class MobProg_1 { public static void Run( }")]);
+            [CSharpSyntaxTree.ParseText("public static class MobProg_1 { public static void Run( }", cancellationToken: TestContext.Current.CancellationToken)]);
 
         Assert.False(result.Success);
         Assert.Null(result.Image);

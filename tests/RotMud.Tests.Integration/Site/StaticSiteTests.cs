@@ -39,12 +39,12 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/");
+        using HttpResponseMessage response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
 
-        string html = await response.Content.ReadAsStringAsync();
+        string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("<title>RotMud</title>", html, StringComparison.Ordinal);
         // The stylesheet is linked by absolute path so the shell renders under any base path.
@@ -59,7 +59,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        string html = await client.GetStringAsync("/");
+        string html = await client.GetStringAsync("/", TestContext.Current.CancellationToken);
 
         // Order matters: the deferred scripts run in document order, so xterm has to be defined
         // before the addons load and both before the client that constructs them.
@@ -78,12 +78,12 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/terminal.js");
+        using HttpResponseMessage response = await client.GetAsync("/terminal.js", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
 
-        string script = await response.Content.ReadAsStringAsync();
+        string script = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Contains("window.rotmud", script, StringComparison.Ordinal);
         // The WebGL renderer is optional, so the client has to survive its absence.
@@ -100,7 +100,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync(path);
+        using HttpResponseMessage response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
@@ -111,7 +111,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        string script = await client.GetStringAsync("/terminal.js");
+        string script = await client.GetStringAsync("/terminal.js", TestContext.Current.CancellationToken);
 
         // Every control message in docs/protocol/websocket.md has a name the other side matches on,
         // so a rename on one side and not the other is silent until a browser is opened.
@@ -134,7 +134,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        string script = await client.GetStringAsync("/terminal.js");
+        string script = await client.GetStringAsync("/terminal.js", TestContext.Current.CancellationToken);
 
         // The server never echoes, so masking is the client's whole job: the flag comes from
         // server.echo, and every path that would draw or replay the line consults it.
@@ -149,7 +149,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/index.html");
+        using HttpResponseMessage response = await client.GetAsync("/index.html", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
@@ -160,7 +160,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
     {
         using HttpClient client = _factory.CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/no-such-page.html");
+        using HttpResponseMessage response = await client.GetAsync("/no-such-page.html", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

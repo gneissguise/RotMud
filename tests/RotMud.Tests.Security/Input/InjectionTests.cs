@@ -48,12 +48,12 @@ public class InjectionTests
 
         string name = CharacterSaveData.NormalizeName(attempt);
 
-        Assert.Null(await database.CreateRepository().LoadAsync(name));
-        Assert.Null(await database.CreateRepository().LoadPasswordHashAsync(name));
+        Assert.Null(await database.CreateRepository().LoadAsync(name, TestContext.Current.CancellationToken));
+        Assert.Null(await database.CreateRepository().LoadPasswordHashAsync(name, TestContext.Current.CancellationToken));
 
         // The row the attempt was aimed at is still there and still only reachable by its own name.
-        Assert.NotNull(await database.CreateRepository().LoadAsync("ameroth"));
-        Assert.Equal(1, await database.CreateRepository().CountAsync());
+        Assert.NotNull(await database.CreateRepository().LoadAsync("ameroth", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await database.CreateRepository().CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -65,9 +65,9 @@ public class InjectionTests
         await RegisterAsync(database, "Ambrose", "hunter2");
 
         // The lookup is an equality against an indexed column, so a wildcard is a character.
-        Assert.Null(await database.CreateRepository().LoadAsync("%"));
-        Assert.Null(await database.CreateRepository().LoadAsync("_meroth"));
-        Assert.Null(await database.CreateRepository().LoadAsync("%eroth%"));
+        Assert.Null(await database.CreateRepository().LoadAsync("%", TestContext.Current.CancellationToken));
+        Assert.Null(await database.CreateRepository().LoadAsync("_meroth", TestContext.Current.CancellationToken));
+        Assert.Null(await database.CreateRepository().LoadAsync("%eroth%", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class InjectionTests
 
         Assert.Equal(1, exit);
         Assert.Contains("There is no table named", error.ToString(), StringComparison.Ordinal);
-        Assert.Equal(1, await database.CreateRepository().CountAsync());
+        Assert.Equal(1, await database.CreateRepository().CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -136,9 +136,9 @@ public class InjectionTests
 
         await database.CreateRepository().CreateAsync(
             save,
-            new Argon2idPasswordHasher(Argon2Options.CheapForTests).Hash("hunter2"));
+            new Argon2idPasswordHasher(Argon2Options.CheapForTests).Hash("hunter2"), TestContext.Current.CancellationToken);
 
-        CharacterSaveData? reloaded = await database.CreateRepository().LoadAsync("ameroth");
+        CharacterSaveData? reloaded = await database.CreateRepository().LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(reloaded);
         Assert.Equal(Hostile, reloaded.Description);

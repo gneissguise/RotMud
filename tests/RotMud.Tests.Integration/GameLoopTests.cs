@@ -212,7 +212,7 @@ public class GameLoopTests
         await cancellation.CancelAsync();
         world.EnqueueAction(() => drained++);
 
-        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        await running.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, drained);
     }
@@ -266,9 +266,9 @@ public class GameLoopTests
         using CancellationTokenSource cancellation = new();
         Task running = loop.RunAsync(cancellation.Token);
 
-        await stepped.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await stepped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
-        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        await running.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.True(running.IsCompletedSuccessfully);
     }
@@ -283,7 +283,7 @@ public class GameLoopTests
         using CancellationTokenSource cancellation = new();
         Task running = loop.RunAsync(cancellation.Token);
 
-        await stepped.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await stepped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // The transport posts socket teardown this way, and that teardown queues the farewell
         // snapshot. A cancelled timer must not strand it.
@@ -291,7 +291,7 @@ public class GameLoopTests
         world.EnqueueAction(() => drained++);
 
         await cancellation.CancelAsync();
-        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        await running.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, drained);
     }

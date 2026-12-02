@@ -193,7 +193,7 @@ public class BanTests
         BanSaveWorker worker = new(store, NullLogger<BanSaveWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         BanStore reloaded = new(database.Database);
         Assert.Equal(1, reloaded.Load());

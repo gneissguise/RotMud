@@ -40,7 +40,7 @@ and SQLite persistence are in place. The only open item is optional milestone
 
 ## Requirements
 
-- .NET 10 SDK or later (projects target `net10.0`)
+- .NET 11 SDK or later (projects target `net11.0`)
 
 ## Build, test, run
 

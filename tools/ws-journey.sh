@@ -32,7 +32,7 @@ steps=$root/tests/ws/journey.steps
 out=${MUD_WS_ARTIFACTS:-$root/artifacts/ws}
 deadline=${MUD_WS_WAIT:-15}
 prefix='@BIN@'
-server=$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll
+server=$root/src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll
 check=0
 
 usage() {

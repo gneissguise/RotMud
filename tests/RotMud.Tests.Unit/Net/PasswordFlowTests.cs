@@ -197,7 +197,7 @@ public class PasswordFlowTests
 
         await harness.SendAsync(StoredPassword);
 
-        Assert.True(await harness.Repository.DeleteAsync("tester"));
+        Assert.True(await harness.Repository.DeleteAsync("tester", TestContext.Current.CancellationToken));
 
         string text = await harness.SendAsync("a-new-secret");
 
@@ -244,13 +244,13 @@ public class PasswordFlowTests
     {
         using Harness harness = new();
 
-        Task posted = harness.World.WaitForActionAsync();
+        Task posted = harness.World.WaitForActionAsync(TestContext.Current.CancellationToken);
 
         harness.Flow.Begin(harness.Session);
         harness.Read();
         harness.Flow.Handle(harness.Session, StoredPassword);
 
-        await posted.WaitAsync(PostedTimeout);
+        await posted.WaitAsync(PostedTimeout, TestContext.Current.CancellationToken);
 
         harness.Session.Dispose();
         harness.World.DrainActions();

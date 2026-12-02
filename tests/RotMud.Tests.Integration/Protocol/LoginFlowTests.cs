@@ -285,7 +285,7 @@ public class LoginFlowTests
 
         // The continuation settles on a pool thread, so wait for the second hand-back rather than
         // sampling the counter.
-        await pool.WaitForReturnsAsync(returns + 1).WaitAsync(TimeSpan.FromSeconds(5));
+        await pool.WaitForReturnsAsync(returns + 1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(rents + 1, pool.RentCount);
         Assert.Equal(returns + 1, pool.ReturnCount);
@@ -450,7 +450,7 @@ public class LoginFlowTests
 
         // The continuation of a deferred authenticator runs on a pool thread, so wait for it to
         // queue the attach rather than sampling the queue.
-        await harness.World.WaitForActionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.World.WaitForActionAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         harness.World.DrainActions();
 
         Assert.NotNull(harness.Session.Character);
@@ -475,7 +475,7 @@ public class LoginFlowTests
 
         // The continuation of a deferred authenticator runs on a pool thread, so wait for it to
         // queue its teardown rather than sampling the queue.
-        await harness.World.WaitForActionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await harness.World.WaitForActionAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         harness.World.DrainActions();
 
         Assert.Null(harness.Session.Character);

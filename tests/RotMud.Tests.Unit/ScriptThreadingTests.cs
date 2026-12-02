@@ -52,7 +52,7 @@ public class ScriptThreadingTests
         Fixture f = Setup();
         int callerThread = Environment.CurrentManagedThreadId;
 
-        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Environment.CurrentManagedThreadId");
+        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Environment.CurrentManagedThreadId", TestContext.Current.CancellationToken);
 
         Assert.False(pending.IsCompleted);
         Assert.Equal(1, f.World.PendingActionCount);
@@ -72,7 +72,7 @@ public class ScriptThreadingTests
         Fixture f = Setup();
         Character reader = f.Immortal("watcher");
 
-        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Announce(\"a probe line\");");
+        ValueTask<ScriptResult> pending = f.Socket.SubmitOnPulseAsync("Announce(\"a probe line\");", TestContext.Current.CancellationToken);
 
         Assert.Equal("", f.Sink.TextFor(reader));
         Assert.Equal(1, f.World.PendingActionCount);

@@ -291,7 +291,7 @@ public class LoginPersistenceTests
         Assert.Equal(3001, harness.Session.Character.InRoom?.Vnum);
         Assert.Equal(ConnectionState.Playing, harness.Session.State);
 
-        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(stored);
         Assert.Equal("Ameroth", stored.Name);
@@ -446,7 +446,7 @@ public class LoginPersistenceTests
 
         Assert.Contains("Please pick a weapon from the following choices:", output, StringComparison.Ordinal);
 
-        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
         int warriorDefault = GroupTable.Lookup("warrior default");
 
         Assert.NotNull(stored);
@@ -487,7 +487,7 @@ public class LoginPersistenceTests
 
         await harness.SubmitAsync("axe");
 
-        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
         int weaponsmaster = GroupTable.Lookup("weaponsmaster");
 
         Assert.NotNull(stored);
@@ -522,7 +522,7 @@ public class LoginPersistenceTests
 
         await harness.CreateAsync("Ameroth", "hunter2", race: "elf", sex: "f", className: "thief", alignment: "e");
 
-        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
         PlayerRace elf = RaceTable.Lookup("elf")!;
 
         Assert.NotNull(stored);
@@ -548,7 +548,7 @@ public class LoginPersistenceTests
 
         await harness.CreateAsync("Ameroth", "hunter2", race: "human", sex: "m", className: "warrior", alignment: "n");
 
-        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth");
+        CharacterSaveData? stored = await harness.Repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(stored);
         Assert.Equal(1, stored.Level);
@@ -579,7 +579,7 @@ public class LoginPersistenceTests
             character.MoveToRoom(elsewhere);
 
             CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
-            Assert.True(await first.Repository.SaveAsync(save));
+            Assert.True(await first.Repository.SaveAsync(save, TestContext.Current.CancellationToken));
         }
 
         using Harness second = new(database, 3001, 3050);
@@ -619,7 +619,7 @@ public class LoginPersistenceTests
             });
 
             CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
-            Assert.True(await first.Repository.SaveAsync(save));
+            Assert.True(await first.Repository.SaveAsync(save, TestContext.Current.CancellationToken));
         }
 
         using Harness second = new(database, 3001);
@@ -694,7 +694,7 @@ public class LoginPersistenceTests
             character.SavingThrow = -15;
 
             CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
-            Assert.True(await first.Repository.SaveAsync(save));
+            Assert.True(await first.Repository.SaveAsync(save, TestContext.Current.CancellationToken));
         }
 
         using Harness second = new(database, 3001);
@@ -745,7 +745,7 @@ public class LoginPersistenceTests
                 Version = CharacterSaveData.CurrentVersion + 1,
             };
 
-            Assert.True(await first.Repository.SaveAsync(future));
+            Assert.True(await first.Repository.SaveAsync(future, TestContext.Current.CancellationToken));
             stored = await ReadRawDocumentAsync(database);
         }
 
@@ -787,7 +787,7 @@ public class LoginPersistenceTests
                 RoomVnum = 9999,
             };
 
-            Assert.True(await first.Repository.SaveAsync(save));
+            Assert.True(await first.Repository.SaveAsync(save, TestContext.Current.CancellationToken));
         }
 
         using Harness second = new(database, 3001);
@@ -813,7 +813,7 @@ public class LoginPersistenceTests
             Assert.Equal(NewbieEquipment.SurvivalPackVnum, character.Carrying.Vnum);
 
             CharacterSaveData save = CharacterSaveData.FromCharacter(character, DateTimeOffset.UtcNow);
-            Assert.True(await first.Repository.SaveAsync(save));
+            Assert.True(await first.Repository.SaveAsync(save, TestContext.Current.CancellationToken));
         }
 
         using Harness second = new(database, 3001);

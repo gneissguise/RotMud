@@ -43,9 +43,9 @@ public class FakeTimerTests
             timers.Timer.Tick();
         }
 
-        await threeSteps.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await threeSteps.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         stopping.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(3, counter.Runs);
     }
@@ -75,9 +75,9 @@ public class FakeTimerTests
         using CancellationTokenSource stopping = new();
         Task run = loop.RunAsync(stopping.Token);
 
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         stopping.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // No timer tick was written, so nothing but the loop's own start could have published.
         Assert.Equal(1, metrics.Areas);
@@ -97,7 +97,7 @@ public class FakeTimerTests
         Task run = loop.RunAsync(stopping.Token);
 
         stopping.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         world.EnqueueAction(() => Interlocked.Increment(ref drained));
         world.DrainActions();
@@ -143,9 +143,9 @@ public class FakeTimerTests
             timers.Timer.Tick();
         }
 
-        await armed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await armed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         stopping.Cancel();
-        await run.WaitAsync(TimeSpan.FromSeconds(5));
+        await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(roundsPerTick, violence.Runs);
         Assert.Equal(1, tick.Runs);

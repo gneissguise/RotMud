@@ -43,7 +43,7 @@ public class PersistentAuthenticatorTests
         Assert.Null(result.Save);
 
         // Nothing is written until the creation flow finishes.
-        Assert.Equal(0, await database.CreateRepository().CountAsync());
+        Assert.Equal(0, await database.CreateRepository().CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class PersistentAuthenticatorTests
         await RegisterAsync(database, "Ameroth", "hunter2");
 
         CharacterSaveData changed = NewPlayerDocument("Ameroth") with { Level = 30, RoomVnum = 3050 };
-        await database.CreateRepository().SaveAsync(changed);
+        await database.CreateRepository().SaveAsync(changed, TestContext.Current.CancellationToken);
 
         LoginResult result = await CreateAuthenticator(database)
             .AuthenticateAsync(Request("Ameroth", "hunter2"), CancellationToken.None);
@@ -74,7 +74,7 @@ public class PersistentAuthenticatorTests
 
         Assert.Equal(LoginOutcome.Denied, result.Outcome);
         Assert.Null(result.Save);
-        Assert.Equal(1, await database.CreateRepository().CountAsync());
+        Assert.Equal(1, await database.CreateRepository().CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class PersistentAuthenticatorTests
             with
         { Version = CharacterSaveData.CurrentVersion + 1 };
 
-        Assert.True(await database.CreateRepository().SaveAsync(future));
+        Assert.True(await database.CreateRepository().SaveAsync(future, TestContext.Current.CancellationToken));
 
         LoginResult result = await CreateAuthenticator(database)
             .AuthenticateAsync(Request("Ameroth", "hunter2"), CancellationToken.None);
@@ -131,7 +131,7 @@ public class PersistentAuthenticatorTests
             with
         { Version = SaveDataMigrator.OldestVersion, Level = 30 };
 
-        Assert.True(await database.CreateRepository().SaveAsync(oldest));
+        Assert.True(await database.CreateRepository().SaveAsync(oldest, TestContext.Current.CancellationToken));
 
         LoginResult result = await CreateAuthenticator(database)
             .AuthenticateAsync(Request("Ameroth", "hunter2"), CancellationToken.None);

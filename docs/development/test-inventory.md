@@ -10,7 +10,7 @@ terminal journeys, and the gates that are not a suite.
 Search this page for a class name, or run one class on its own:
 
 ```bash
-dotnet test RotMud.slnx \
+dotnet test --solution RotMud.slnx \
   --filter "FullyQualifiedName~ObjectCommandTests"
 ```
 

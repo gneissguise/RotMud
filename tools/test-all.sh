@@ -10,6 +10,6 @@ dotnet=${DOTNET:-dotnet}
 
 for suite in Unit Integration E2E Security Performance; do
     echo "== RotMud.Tests.$suite"
-    "$dotnet" test "$root/tests/RotMud.Tests.$suite/RotMud.Tests.$suite.csproj" \
+    "$dotnet" test --project "$root/tests/RotMud.Tests.$suite/RotMud.Tests.$suite.csproj" \
         --no-build --nologo "$@"
 done

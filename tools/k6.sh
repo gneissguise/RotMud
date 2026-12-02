@@ -160,7 +160,7 @@ ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AllowAnyLogin=true \
     RotMud__DatabasePath="$db" \
     Logging__File__Enabled=false \
-    "$dotnet" "$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll" \
+    "$dotnet" "$root/src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll" \
     --urls "$host" >"$log" 2>&1 &
 
 server_pid=$!

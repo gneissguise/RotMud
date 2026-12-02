@@ -29,7 +29,7 @@ script_bin=${SCRIPT:-script}
 steps=$root/tests/repl/journey.steps
 out=${MUD_REPL_OUT:-$root/artifacts/repl}
 deadline=${MUD_REPL_WAIT:-20}
-server=$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll
+server=$root/src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll
 
 # Not a credential: it is generated for this run, handed to the host as ADMIN_PASS, and never
 # reaches a row. The step file names it as @password@ so the two cannot drift apart.

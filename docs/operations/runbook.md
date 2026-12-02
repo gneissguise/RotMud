@@ -8,7 +8,7 @@ migration ledger. Checked against the port on 2026-11-04.
 
 ```bash
 dotnet build RotMud.slnx
-dotnet test RotMud.slnx
+dotnet test --solution RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
@@ -19,7 +19,7 @@ dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -o ./publish
 ```
 
 The published output is framework-dependent unless `--self-contained` is
-passed. The pipeline target is `net10.0` and `global.json` pins SDK 10.0.302.
+passed. The pipeline target is `net11.0` and `global.json` pins SDK 11.0.100.
 
 ## 2. Ports and endpoints
 

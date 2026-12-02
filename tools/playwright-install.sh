@@ -44,7 +44,7 @@ fi
 
 "$dotnet" build "$project" --nologo >/dev/null
 
-out=$root/tests/RotMud.Tests.E2E/bin/Debug/net10.0
+out=$root/tests/RotMud.Tests.E2E/bin/Debug/net11.0
 driver=$out/.playwright/package/cli.js
 
 if [[ ! -f $driver ]]; then

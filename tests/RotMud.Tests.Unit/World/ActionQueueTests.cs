@@ -69,13 +69,13 @@ public class ActionQueueTests
     {
         MudWorld world = new();
 
-        Task queued = world.WaitForActionAsync();
+        Task queued = world.WaitForActionAsync(TestContext.Current.CancellationToken);
 
         Assert.False(queued.IsCompleted);
 
         world.EnqueueAction(() => { });
 
-        await queued.WaitAsync(TimeSpan.FromSeconds(5));
+        await queued.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class ActionQueueTests
         MudWorld world = new();
         world.EnqueueAction(() => { });
 
-        Task queued = world.WaitForActionAsync();
+        Task queued = world.WaitForActionAsync(TestContext.Current.CancellationToken);
 
         Assert.True(queued.IsCompleted);
         await queued;

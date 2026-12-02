@@ -26,3 +26,4 @@ Apply the full contract in `.github/copilot-instructions.md`. Key points:
 - Test names describe behavior, not implementation.
 - A private helper nothing calls, or a private field nothing reads, is a build error in the test tree (`IDE0051` and `IDE0052` are errors under `tests/`). Delete the member rather than suppressing the diagnostic, and keep a fixture constant next to the case that needs it.
 - Browser journeys use `[BrowserFact]`, which xUnit evaluates at discovery: it skips when Playwright's Chromium is missing, and `tools/playwright-install.sh` installs it.
+- The suites are xUnit v3 on Microsoft.Testing.Platform. Pass `TestContext.Current.CancellationToken` to every call that accepts one (the xUnit1051 analyzer reports the ones that do not), return `ValueTask` from `IAsyncLifetime`, iterate `TheoryData` as `ITheoryDataRow` and read `GetData()`, and change `testconfig.json` rather than adding a `xunit.runner.json`.

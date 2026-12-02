@@ -209,7 +209,7 @@ public class MobProgTranspilerTests
             endif
             """);
 
-        Assert.Empty(tree.GetDiagnostics());
+        Assert.Empty(tree.GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public class MobProgTranspilerTests
             endif
             """);
 
-        Assert.Empty(tree.GetDiagnostics());
+        Assert.Empty(tree.GetDiagnostics(TestContext.Current.CancellationToken));
 
         string generated = Normalised(tree);
 

@@ -20,11 +20,11 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
-  <!-- A hung test has to fail the run, not sit until the job's own timeout fires. xUnit v2
-       has no per-assembly timeout, so the test platform owns the deadline and collects a dump. -->
+  <!-- A hung test has to fail the run, not sit until the job's own timeout fires. The test platform
+       owns the deadline: the timeout switch fails the run after two minutes and the hang-dump
+       extension writes a managed dump from the same process before it ends. -->
   <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
-    <VSTestBlameHang>true</VSTestBlameHang>
-    <VSTestBlameHangTimeout>2m</VSTestBlameHangTimeout>
+    <TestingPlatformCommandLineArguments>--timeout 2m --hangdump --hangdump-timeout 2m --hangdump-type Mini</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
 </Project>

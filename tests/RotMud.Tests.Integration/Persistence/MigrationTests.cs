@@ -465,7 +465,7 @@ public class MigrationTests
             Text(database, "SELECT password_hash FROM characters WHERE name_normalized = 'torvold';"));
 
         CharacterRepository repository = new(database);
-        CharacterSaveData? loaded = await repository.LoadAsync("torvold");
+        CharacterSaveData? loaded = await repository.LoadAsync("torvold", TestContext.Current.CancellationToken);
 
         Assert.NotNull(loaded);
         Assert.Equal(Levels.MaxLevel, loaded!.Level);
@@ -526,7 +526,7 @@ public class MigrationTests
         Assert.Equal(["torvold"], SeedNotice.UntouchedStaff(database));
 
         CharacterRepository repository = new(database);
-        CharacterSaveData? loaded = await repository.LoadAsync("torvold");
+        CharacterSaveData? loaded = await repository.LoadAsync("torvold", TestContext.Current.CancellationToken);
 
         Assert.NotNull(loaded);
 
@@ -538,7 +538,7 @@ public class MigrationTests
             System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AdjustToUniversal);
 
-        Assert.True(await repository.SaveAsync(loaded! with { SavedAt = seeded.AddSeconds(1) }));
+        Assert.True(await repository.SaveAsync(loaded! with { SavedAt = seeded.AddSeconds(1) }, TestContext.Current.CancellationToken));
         Assert.Empty(SeedNotice.UntouchedStaff(database));
     }
 

@@ -29,7 +29,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 dotnet=${DOTNET:-dotnet}
 budget=${MUD_SMOKE_BUDGET:-60}
-server=$root/src/RotMud.Server/bin/Release/net10.0/RotMud.Server.dll
+server=$root/src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll
 release=0
 source_db=""
 

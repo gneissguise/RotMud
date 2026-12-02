@@ -1,0 +1,9 @@
+{
+  "$schema": "https://xunit.net/schema/current/xunit.testconfig.schema.json",
+  "xUnit": {
+    "parallelizeTestCollections": false,
+    "maxParallelThreads": 1,
+    "longRunningTestSeconds": 30,
+    "diagnosticMessages": false
+  }
+}

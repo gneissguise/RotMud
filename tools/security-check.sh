@@ -166,16 +166,16 @@ check_secrets() {
 check_tests() {
     local status=0
 
-    "$dotnet" test "$solution" --nologo "${test_args[@]}" >"$out/tests.log" 2>&1 || status=$?
+    "$dotnet" test --solution "$solution" --nologo "${test_args[@]}" >"$out/tests.log" 2>&1 || status=$?
 
     if [[ $status -eq 0 ]]; then
         pass "tests"
         return
     fi
 
-    # The blame-hang collector writes this line when the deadline fires; matching it rather than the
+    # The hang-dump extension writes this line when the deadline fires; matching it rather than the
     # word "hang" keeps a filtered run that merely names a test from being called a hang.
-    if grep -q "Collecting hang dumps" "$out/tests.log"; then
+    if grep -q "Hang dump timeout" "$out/tests.log"; then
         fail "tests" "a test hung and the deadline ended it, see $out/tests.log"
         return
     fi

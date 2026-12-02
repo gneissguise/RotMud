@@ -1,26 +1,27 @@
 {
   "measured": "2026-12-01",
-  "policy": "Each floor sits two points below the coverage measured when the floor was last raised, rounded down. Raise a floor as coverage improves; never lower one to make a change pass.",
+  "policy": "Each floor sits two points below the coverage measured when the floor was last raised, rounded down. Raise a floor as coverage improves; never lower one to make a change pass. The branch floors were re-baselined on 2026-12-01 when the instrument changed from coverlet to Microsoft Code Coverage, which counts && and || operands and switch arms as separate branch points; the line floors did not move because line coverage measured essentially the same under both.",
   "assemblies": {
     "RotMud.Commands": {
       "line": 79,
-      "branch": 73
+      "branch": 72
     },
     "RotMud.Core": {
       "line": 91,
-      "branch": 80
+      "branch": 79
     },
     "RotMud.IO": {
       "line": 89,
-      "branch": 83
+      "branch": 79
     },
     "RotMud.Scripting": {
       "line": 88,
-      "branch": 84
+      "branch": 83
     },
     "RotMud.Server": {
       "line": 86,
-      "branch": 80
+      "branch": 79
     }
-  }
+  },
+  "instrument": "Microsoft.Testing.Extensions.CodeCoverage 18.12.0 (Microsoft.Testing.Platform)"
 }

@@ -138,7 +138,7 @@ it belongs in the same step as a help change. The pages and the data are also
 pinned by the test:
 
 ```bash
-dotnet test RotMud.slnx --filter "FullyQualifiedName~HelpManualTests"
+dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~HelpManualTests"
 ```
 
 ## Related

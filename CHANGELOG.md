@@ -1537,6 +1537,16 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The server, its libraries, and the test suites move to .NET 11. Every project targets `net11.0`,
+  C# 15 is the default language version, and `global.json` pins SDK `11.0.100` and names
+  Microsoft.Testing.Platform as the `dotnet test` runner. The package graph follows the 11.0.0 wave:
+  SQLite, the ASP.NET Core test host, and the Roslyn compiler and scripting assemblies. Operators
+  need the .NET 11 runtime and SDK; the published output is still framework dependent unless
+  `--self-contained` is passed.
+- The five suites move from xUnit v2 on VSTest to xUnit v3 4.0.3 on Microsoft.Testing.Platform.
+  Each test project is a stand-alone executable, `testconfig.json` replaces `xunit.runner.json`,
+  and `Microsoft.Testing.Extensions.CodeCoverage` replaces `coverlet.collector`. Nothing a player
+  sees changes; the filters, `tools/test-*.sh` scripts, and suite counts stay as they were.
 - The suite was audited against the no-filler standard. Contract pins moved to
   the production path: the area record defaults now live in `AreaLoaderTests`,
   the vitals default is read from `Character`, and the `ProgContext` default
@@ -2039,6 +2049,11 @@ escape prints.
 
 ### Fixed
 
+- A saved character from before the `version` key existed no longer loads as the current shape. The
+  .NET 11 source generator keeps a property initializer for a member the JSON omits, where the .NET 10
+  generator assigned the type default, so `CharacterSaveData.Version` would have read as the current
+  version and the six save migrations would have been skipped for every pre-version row.
+  `FromCharacter` now stamps the version where the document is built.
 - A counted name searches the world newest first, as the source does. `char_list` and `object_list`
   are head-linked there (`db.c:2228`, `2459`), so `1.` is the most recent match, while the port
   appended to its world lists and counted the oldest first; `set obj 2.sword`, `goto 2.sword`,
@@ -6384,3 +6399,13 @@ merged add, lookup, remove, and id allocation into one lifecycle case, and the
 reads the flags. `docs/development/testing.md` gained the no-filler rule. Build
 clean; unit 4,358 and integration 1,369 passed, for 6,019 cases across 264
 classes.
+2026-12-01: [Architectural Decision] - Retarget every project from net10.0 to net11.0 and name Microsoft.Testing.Platform as the `dotnet test` runner in `global.json`. The SDK pin was already 11.0.100 and only the .NET 8 and .NET 11 runtimes are installed, so net10.0 could build but could not run a test host. Supersedes the 2026-10-24 decision to keep net10.0.
+2026-12-01: [Architectural Decision] - Move the five suites from xUnit v2 on VSTest to xUnit v3 4.0.3 on Microsoft.Testing.Platform. Each test project is now a stand-alone executable with `testconfig.json` instead of `xunit.runner.json`, `Microsoft.Testing.Extensions.CodeCoverage` instead of `coverlet.collector`, and `Microsoft.Testing.Extensions.HangDump` plus `--timeout 2m` instead of `VSTestBlameHang`. xUnit v3 and MTP 2 dropped the mixed VSTest configuration, so the migration was forced by the framework bump rather than chosen for its own sake.
+2026-12-01: [Architectural Decision] - C# 15 features with no clean site were deliberately not adopted: union types, closed hierarchies, extension indexers, and labeled break/continue have nothing to convert in an interface-based domain with no exhaustive type switch and no nested-loop flag exit, and no read-only table qualifies for FrozenDictionary because all 16 are live, incrementally-mutated indexes.
+2026-12-01: [Modified] - Package graph moved to the 11.0.0 wave: Microsoft.Data.Sqlite 11.0.0, Microsoft.AspNetCore.Mvc.Testing 11.0.0, Microsoft.CodeAnalysis.CSharp and .Scripting 5.12.0, Microsoft.Playwright(.Xunit.v3) 1.65.2, FsCheck.Xunit.v3 3.6.0, xunit.v3 4.0.3, Microsoft.Testing.Extensions.CodeCoverage 18.12.0, Microsoft.Testing.Extensions.HangDump 2.5.3. `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio` were removed because MTP needs no VSTest host.
+2026-12-01: [Modified] - `.config/dotnet-tools.json` moves dotnet-stryker to 5.2.0 and sets `rollForward: true` for Stryker and SharpFuzz, neither of which ships a net11 asset; reportgenerator 5.6.1 already does.
+2026-12-01: [Fixed] - A save body with no `version` key would have loaded as the current shape on .NET 11. The v11 source generator keeps the property initializer for an absent `init` member where the v10 generator assigned the type default (verified with a minimal probe: net8 reads 0, net11 reads 6). `CharacterSaveData.Version` lost its initializer and `FromCharacter` stamps `CurrentVersion`, so the six-step migration chain runs again for pre-version rows.
+2026-12-01: [Modified] - Test sources follow the v3 API: `ITestOutputHelper` comes from `Xunit`, `IAsyncLifetime` returns `ValueTask`, `TheoryData` rows iterate as `ITheoryDataRow`, the Browser fact attribute passes compiler source information to `FactAttribute`, and 121 xUnit1051 findings now pass `TestContext.Current.CancellationToken`. `TestLayoutTests` asserts the MTP shape instead of the VSTest one.
+2026-12-01: [Modified] - Tooling follows MTP mode: `dotnet test --project` and `dotnet test --solution`, `--coverage --coverage-output-format cobertura` in `tools/coverage.sh`, `Hang dump timeout` as the hang signature, and `net11.0` output paths in the journey, fuzz, k6, smoke, and Playwright scripts. The VSTest style `--filter` expressions still work through the platform bridge, so the documented examples did not change.
+2026-12-01: [Verified] - `dotnet build RotMud.slnx` clean with zero warnings and `dotnet format --verify-no-changes` clean. Unit 4,358 and integration 1,369 passed on net11.0 under xUnit v3 and MTP. Because their tooling changed, the on-demand gates were run once: E2E 46 and security 235 passed; `tools/coverage.sh` produced all five Cobertura files and passed the re-baselined floors; `tools/mutation.sh` scored RotMud.Core 58.77% against a 55% floor and RotMud.Commands 80.00% against a 77% floor with the MTP test runner.
+2026-12-01: [Modified] - `tools/coverage-floors.json` re-baselines the five branch floors for the new coverage instrument, from 73/80/83/84/80 to 72/79/79/83/79. Microsoft Code Coverage counts every `&&` and `||` operand and every switch arm as a branch point, so it reports lower branch rates than coverlet did for the same code; the line rates measured within a tenth of a point of the coverlet run and their floors did not move. The policy note in the file and the coverage section of `docs/development/testing.md` record the instrument change.

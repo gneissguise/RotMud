@@ -11,7 +11,7 @@ out=$root/artifacts/fuzz
 iterations=${FUZZ_ITERATIONS:-2000}
 seed=${FUZZ_SEED:-1}
 afl_seconds=${FUZZ_AFL_SECONDS:-}
-bin=$root/tests/RotMud.Fuzz/bin/Release/net10.0
+bin=$root/tests/RotMud.Fuzz/bin/Release/net11.0
 
 cd "$root"
 "$dotnet" tool restore

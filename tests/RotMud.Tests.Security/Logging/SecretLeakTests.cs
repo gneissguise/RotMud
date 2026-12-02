@@ -68,12 +68,12 @@ public class SecretLeakTests
 
         await database.CreateRepository().CreateAsync(
             CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch),
-            new Argon2idPasswordHasher(Argon2Options.CheapForTests).Hash(Password));
+            new Argon2idPasswordHasher(Argon2Options.CheapForTests).Hash(Password), TestContext.Current.CancellationToken);
 
         Assert.True(await database.CreateRepository().SaveAsync(
             CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch)
                 with
-            { Version = CharacterSaveData.CurrentVersion + 1 }));
+            { Version = CharacterSaveData.CurrentVersion + 1 }, TestContext.Current.CancellationToken));
 
         PersistentAuthenticator authenticator = new(
             database.CreateRepository(),
@@ -122,7 +122,7 @@ public class SecretLeakTests
 
         await database.CreateRepository().CreateAsync(
             CharacterSaveData.FromCharacter(new Character(1, "Ameroth"), DateTimeOffset.UnixEpoch),
-            hash);
+            hash, TestContext.Current.CancellationToken);
 
         using SqliteConnection connection = new($"Data Source={database.Path}");
         connection.Open();
@@ -136,7 +136,7 @@ public class SecretLeakTests
         Assert.DoesNotContain("password", document, StringComparison.OrdinalIgnoreCase);
 
         // The hash has a home, so the case above is about where it is rather than about losing it.
-        Assert.Equal(hash, await database.CreateRepository().LoadPasswordHashAsync("ameroth"));
+        Assert.Equal(hash, await database.CreateRepository().LoadPasswordHashAsync("ameroth", TestContext.Current.CancellationToken));
     }
 
     private static string Migrations() =>

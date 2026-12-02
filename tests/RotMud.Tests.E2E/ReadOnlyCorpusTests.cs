@@ -97,7 +97,7 @@ public class ReadOnlyCorpusTests
 
         // The character row is the one store outside the two boot phases, and it survived too.
         CharacterSaveData? saved = await new CharacterRepository(stored).LoadAsync(
-            CharacterSaveData.NormalizeName(Builder));
+            CharacterSaveData.NormalizeName(Builder), TestContext.Current.CancellationToken);
 
         Assert.NotNull(saved);
         Assert.Equal(Levels.MaxLevel, saved.Level);

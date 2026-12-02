@@ -287,22 +287,32 @@ public class TestLayoutTests
                 .Any(element => element.Name.LocalName == "IsPackable"
                     && string.Equals(element.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase));
 
-            bool runner = document.Descendants()
+            // A v3 test project is a stand-alone executable and takes the Microsoft.Testing.Platform
+            // command line, so it carries no VSTest host and no `xunit.runner.visualstudio` shim.
+            bool executable = document.Descendants()
+                .Any(element => element.Name.LocalName == "OutputType"
+                    && string.Equals(element.Value.Trim(), "Exe", StringComparison.OrdinalIgnoreCase));
+
+            bool platformRunner = document.Descendants()
+                .Any(element => element.Name.LocalName == "UseMicrosoftTestingPlatformRunner"
+                    && string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase));
+
+            bool framework = document.Descendants()
                 .Any(element => element.Name.LocalName == "PackageReference"
-                    && string.Equals((string?)element.Attribute("Include"), "xunit.runner.visualstudio", StringComparison.Ordinal));
+                    && string.Equals((string?)element.Attribute("Include"), "xunit.v3", StringComparison.Ordinal));
 
             bool runnerConfig = document.Descendants()
                 .Any(element => element.Name.LocalName == "None"
-                    && string.Equals((string?)element.Attribute("Update"), "xunit.runner.json", StringComparison.Ordinal)
+                    && string.Equals((string?)element.Attribute("Update"), "testconfig.json", StringComparison.Ordinal)
                     && string.Equals(
                         (string?)element.Attribute("CopyToOutputDirectory"),
                         "PreserveNewest",
                         StringComparison.Ordinal));
 
             bool configExists = File.Exists(
-                Path.Combine(Path.GetDirectoryName(project)!, "xunit.runner.json"));
+                Path.Combine(Path.GetDirectoryName(project)!, "testconfig.json"));
 
-            if (!nonPackable || !runner || !runnerConfig || !configExists)
+            if (!nonPackable || !executable || !platformRunner || !framework || !runnerConfig || !configExists)
             {
                 offenders.Add(Path.GetRelativePath(Root, project).Replace('\\', '/'));
             }
@@ -310,7 +320,7 @@ public class TestLayoutTests
 
         Assert.True(
             offenders.Count == 0,
-            $"A test project is non-packable, references the xUnit runner, and copies its xunit.runner.json to the output. Found: {string.Join(", ", offenders)}.");
+            $"A test project is non-packable, is an xUnit v3 executable on Microsoft.Testing.Platform, and copies its testconfig.json to the output. Found: {string.Join(", ", offenders)}.");
     }
 
     [Fact]

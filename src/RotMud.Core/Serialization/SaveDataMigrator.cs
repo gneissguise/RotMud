@@ -30,11 +30,11 @@ public enum SaveDataRefusal
 /// </para>
 /// <para>
 /// A document whose JSON has no <c>version</c> property reads as
-/// <see cref="OldestVersion"/>, not as the property's initialiser: the source-generated reader
-/// leaves an absent member at its default even though <c>new CharacterSaveData()</c> starts at
-/// <see cref="CharacterSaveData.CurrentVersion"/>. That is the convenient outcome, because a body
-/// written before the property existed is exactly a body of the oldest shape, so it walks the
-/// same chain as an explicit zero rather than needing a case of its own.
+/// <see cref="OldestVersion"/>, because <see cref="CharacterSaveData.Version"/> has no initialiser
+/// and only <see cref="CharacterSaveData.FromCharacter"/> stamps the current one. That is the
+/// convenient outcome, because a body written before the property existed is exactly a body of the
+/// oldest shape, so it walks the same chain as an explicit zero rather than needing a case of its
+/// own.
 /// </para>
 /// <para>
 /// Nothing here writes. A migrated document is the login's working copy; the row keeps its

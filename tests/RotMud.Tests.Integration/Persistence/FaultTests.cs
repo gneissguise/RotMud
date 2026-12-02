@@ -37,7 +37,7 @@ public class FaultTests
         CharacterRepository repository = new(database);
 
         SqliteException error = await Assert.ThrowsAsync<SqliteException>(
-            async () => await repository.LoadAsync("tester"));
+            async () => await repository.LoadAsync("tester", TestContext.Current.CancellationToken));
 
         Assert.Equal(5, error.SqliteErrorCode);
     }
@@ -101,6 +101,6 @@ public class FaultTests
 
         CharacterRepository repository = new(temp.Database);
 
-        await Assert.ThrowsAsync<JsonException>(async () => await repository.LoadAsync("corrupt"));
+        await Assert.ThrowsAsync<JsonException>(async () => await repository.LoadAsync("corrupt", TestContext.Current.CancellationToken));
     }
 }

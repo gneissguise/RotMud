@@ -35,7 +35,7 @@ public class WorkerDrainTests
         {
             Assert.True(await repository.CreateAsync(
                 CharacterSaveData.FromCharacter(Player($"Player{index}", 1), DateTimeOffset.UnixEpoch),
-                "argon2-placeholder"));
+                "argon2-placeholder", TestContext.Current.CancellationToken));
         }
 
         // Queued with nobody reading, which is the state a halt leaves the queue in.
@@ -54,14 +54,14 @@ public class WorkerDrainTests
         await worker.StartAsync(CancellationToken.None);
 
         // A hang here is the defect this test exists for, so it fails rather than blocking.
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, saver.PendingCount);
 
         for (int index = 0; index < Queued; index++)
         {
             CharacterSaveData loaded = Assert.IsType<CharacterSaveData>(
-                await repository.LoadAsync($"player{index}"));
+                await repository.LoadAsync($"player{index}", TestContext.Current.CancellationToken));
 
             Assert.Equal(42, loaded.Level);
         }
@@ -78,7 +78,7 @@ public class WorkerDrainTests
         {
             Assert.True(await repository.CreateAsync(
                 CharacterSaveData.FromCharacter(Player($"Player{index}", 40), DateTimeOffset.UnixEpoch),
-                "argon2-placeholder"));
+                "argon2-placeholder", TestContext.Current.CancellationToken));
 
             deleter.Delete($"player{index}");
         }
@@ -91,10 +91,10 @@ public class WorkerDrainTests
             NullLogger<CharacterDeleteWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, deleter.PendingCount);
-        Assert.Equal(0, await repository.CountAsync());
+        Assert.Equal(0, await repository.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class WorkerDrainTests
             NullLogger<CharacterSaveWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, saver.PendingCount);
     }
@@ -146,9 +146,9 @@ public class WorkerDrainTests
 
         Assert.True(await repository.CreateAsync(
             CharacterSaveData.FromCharacter(Player("Waiting", 1), DateTimeOffset.UnixEpoch),
-            "argon2-placeholder"));
+            "argon2-placeholder", TestContext.Current.CancellationToken));
 
-        Task written = saver.WaitForWriteAsync();
+        Task written = saver.WaitForWriteAsync(TestContext.Current.CancellationToken);
         saver.Save(Player("Waiting", 42));
 
         Assert.False(written.IsCompleted);
@@ -159,11 +159,11 @@ public class WorkerDrainTests
             NullLogger<CharacterSaveWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
-        await written.WaitAsync(TimeSpan.FromSeconds(15));
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await written.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         CharacterSaveData loaded = Assert.IsType<CharacterSaveData>(
-            await repository.LoadAsync("waiting"));
+            await repository.LoadAsync("waiting", TestContext.Current.CancellationToken));
 
         Assert.Equal(42, loaded.Level);
     }
@@ -179,7 +179,7 @@ public class WorkerDrainTests
         {
             Assert.True(await repository.CreateAsync(
                 CharacterSaveData.FromCharacter(Player($"Player{index}", 1), DateTimeOffset.UnixEpoch),
-                "argon2-placeholder"));
+                "argon2-placeholder", TestContext.Current.CancellationToken));
 
             saver.Save(Player($"Player{index}", 55));
         }
@@ -197,17 +197,17 @@ public class WorkerDrainTests
         using CancellationTokenSource expired = new();
         await expired.CancelAsync();
 
-        await worker.StopAsync(expired.Token).WaitAsync(TimeSpan.FromSeconds(5));
+        await worker.StopAsync(expired.Token).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // The queue was closed, not emptied, so a second stop still writes everything.
-        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
+        await worker.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, saver.PendingCount);
 
         for (int index = 0; index < Queued; index++)
         {
             CharacterSaveData loaded = Assert.IsType<CharacterSaveData>(
-                await repository.LoadAsync($"player{index}"));
+                await repository.LoadAsync($"player{index}", TestContext.Current.CancellationToken));
 
             Assert.Equal(55, loaded.Level);
         }

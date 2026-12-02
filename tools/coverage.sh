@@ -20,9 +20,10 @@ mkdir -p "$out/raw"
 
 for suite in Unit Integration E2E Security Performance; do
     echo "== coverage RotMud.Tests.$suite"
-    "$dotnet" test "$root/tests/RotMud.Tests.$suite/RotMud.Tests.$suite.csproj" \
-        --collect:"XPlat Code Coverage" \
-        --results-directory "$out/raw/$suite" \
+    "$dotnet" test --project "$root/tests/RotMud.Tests.$suite/RotMud.Tests.$suite.csproj" \
+        --coverage \
+        --coverage-output "$out/raw/$suite/coverage.cobertura.xml" \
+        --coverage-output-format cobertura \
         --nologo
 done
 

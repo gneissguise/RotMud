@@ -24,12 +24,12 @@ public class RepositoryRoundTripTests
         using TempDatabase database = new();
         CharacterRepository repository = database.CreateRepository();
 
-        Assert.True(await repository.CreateAsync(Document(), "argon2-placeholder"));
+        Assert.True(await repository.CreateAsync(Document(), "argon2-placeholder", TestContext.Current.CancellationToken));
 
-        Assert.True(await repository.DeleteAsync("ameroth"));
-        Assert.Null(await repository.LoadAsync("ameroth"));
-        Assert.Null(await repository.LoadPasswordHashAsync("ameroth"));
-        Assert.Equal(0, await repository.CountAsync());
+        Assert.True(await repository.DeleteAsync("ameroth", TestContext.Current.CancellationToken));
+        Assert.Null(await repository.LoadAsync("ameroth", TestContext.Current.CancellationToken));
+        Assert.Null(await repository.LoadPasswordHashAsync("ameroth", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await repository.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class RepositoryRoundTripTests
         using TempDatabase database = new();
         CharacterRepository repository = database.CreateRepository();
 
-        Assert.False(await repository.DeleteAsync("nobody"));
+        Assert.False(await repository.DeleteAsync("nobody", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class RepositoryRoundTripTests
         CharacterRepository repository = database.CreateRepository();
         CharacterRegistrar registrar = new(repository);
 
-        Assert.True(await repository.CreateAsync(Document(level: 40), "argon2-original"));
+        Assert.True(await repository.CreateAsync(Document(level: 40), "argon2-original", TestContext.Current.CancellationToken));
 
         LoginResult result = await registrar.ReplaceAsync(
             Document(level: 1) with { Tier = Character.RerollTier },
@@ -56,12 +56,12 @@ public class RepositoryRoundTripTests
 
         Assert.Equal(LoginOutcome.Success, result.Outcome);
 
-        CharacterSaveData? reloaded = await repository.LoadAsync("ameroth");
+        CharacterSaveData? reloaded = await repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(reloaded);
         Assert.Equal(1, reloaded!.Level);
         Assert.Equal(Character.RerollTier, reloaded.Tier);
-        Assert.Equal("argon2-original", await repository.LoadPasswordHashAsync("ameroth"));
+        Assert.Equal("argon2-original", await repository.LoadPasswordHashAsync("ameroth", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -94,9 +94,9 @@ public class RepositoryRoundTripTests
 
         Assert.True(await repository.CreateAsync(
             CharacterSaveData.FromCharacter(new Character(1, "Ameroth") { Level = 42 }, savedAt),
-            "argon2-placeholder"));
+            "argon2-placeholder", TestContext.Current.CancellationToken));
 
-        PlayerRecord? record = await repository.LoadRecordAsync("ameroth");
+        PlayerRecord? record = await repository.LoadRecordAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(record);
         Assert.Equal(42, record.Value.Level);
@@ -109,7 +109,7 @@ public class RepositoryRoundTripTests
         using TempDatabase database = new();
         CharacterRepository repository = database.CreateRepository();
 
-        Assert.Null(await repository.LoadRecordAsync("nobody"));
+        Assert.Null(await repository.LoadRecordAsync("nobody", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -120,11 +120,11 @@ public class RepositoryRoundTripTests
 
         // A body from a build that knows a shape this one does not.
         CharacterSaveData future = Document(level: 42) with { Version = CharacterSaveData.CurrentVersion + 1 };
-        Assert.True(await repository.CreateAsync(future, "argon2-placeholder"));
+        Assert.True(await repository.CreateAsync(future, "argon2-placeholder", TestContext.Current.CancellationToken));
 
         string before = await ReadRawDocumentAsync(database, "ameroth");
 
-        CharacterSaveData? loaded = await repository.LoadAsync("ameroth");
+        CharacterSaveData? loaded = await repository.LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(loaded);
         Assert.False(SaveDataMigrator.TryPrepare(loaded, out _, out SaveDataRefusal refusal));

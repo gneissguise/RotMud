@@ -21,7 +21,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 "$dotnet" test \
-    "$root/tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj" \
+    --project "$root/tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj" \
     --nologo "$@"
 
 if [[ $bench -eq 0 ]]; then

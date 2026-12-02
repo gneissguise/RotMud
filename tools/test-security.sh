@@ -6,5 +6,5 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 exec "${DOTNET:-dotnet}" test \
-    "$root/tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj" \
+    --project "$root/tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj" \
     --nologo "$@"
