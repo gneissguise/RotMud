@@ -167,6 +167,7 @@ public class AreaLoaderTests
         Assert.Equal(6000, path.Exits[2]!.ToVnum);
 
         ShopData shop = area.Shops.Single(s => s.Keeper == 1113);
+        Assert.Equal(5, shop.BuyTypes.Length);
         Assert.Equal([17, 0, 0, 0, 0], shop.BuyTypes);
         Assert.Equal(150, shop.ProfitBuy);
         Assert.Equal(50, shop.ProfitSell);
@@ -270,6 +271,10 @@ public class AreaLoaderTests
         Assert.Equal(0, mob.Wealth);
         Assert.Equal(2, mob.Size);
         Assert.Equal("none", mob.Material);
+        Assert.Equal(4, mob.ArmorClass.Length);
+        Assert.Empty(mob.MobProgs);
+        Assert.Equal("", mob.DeathDescription);
+        Assert.Equal("", mob.SayDescription);
         Assert.False(mob.NewFormat);
         Assert.True(mob.Act.HasFlag(ActFlags.IsNpc));
         Assert.True(mob.Act.HasFlag(ActFlags.Warrior));
@@ -368,7 +373,9 @@ public class AreaLoaderTests
         Assert.Equal("", obj.Material);
         Assert.Equal(5, obj.ItemType);
         Assert.Equal(WearFlags.Take, obj.WearFlags);
+        Assert.Equal(5, obj.Value.Length);
         Assert.Equal([10, 0, 0, 0, 32], obj.Value);
+        Assert.Empty(obj.ExtraDescriptions);
         Assert.Equal(0, obj.Level);
         Assert.Equal(100, obj.Weight);
         Assert.Equal(50, obj.Cost);
@@ -705,6 +712,119 @@ public class AreaLoaderTests
         Assert.Equal(2000, orphan.RoomVnum);
         Assert.Equal('M', orphan.Reset.Command);
         Assert.Equal(3000, orphan.Reset.Arg1);
+    }
+
+    [Fact]
+    public void Load_MinimalArea_UsesTheLoaderDefaults()
+    {
+        const string text =
+            "#AREADATA\n" +
+            "Name Defaults~\n" +
+            "VNUMs 1000 1099\n" +
+            "End\n" +
+            "#ROOMS\n" +
+            "#1000\n" +
+            "Empty Room~\n" +
+            "A bare room.~\n" +
+            "0 0 0\n" +
+            "S\n" +
+            "#0\n" +
+            "#$\n";
+
+        AreaFile area = AreaLoader.Load(text, "defaults.are");
+
+        Assert.Equal("", area.Header.Builders);
+        Assert.Equal("", area.Header.Credits);
+        Assert.Equal(9, area.Header.Security);
+        Assert.Equal(1000, area.Header.MinVnum);
+        Assert.Equal(1099, area.Header.MaxVnum);
+
+        RoomData room = Assert.Single(area.Rooms);
+        Assert.Equal(12, room.Exits.Length);
+        Assert.All(room.Exits, exit => Assert.Null(exit));
+        Assert.Equal(100, room.HealRate);
+        Assert.Equal(100, room.ManaRate);
+        Assert.Equal("", room.Owner);
+        Assert.Empty(room.ExtraDescriptions);
+        Assert.Empty(room.Resets);
+    }
+
+    [Fact]
+    public void Load_ObjectAffects_ParseEveryTarget()
+    {
+        const string text =
+            "#AREADATA\n" +
+            "Name Affects~\n" +
+            "VNUMs 1000 1099\n" +
+            "End\n" +
+            "#OBJECTS\n" +
+            "#1000\n" +
+            "trinket token~\n" +
+            "a trinket~\n" +
+            "A small trinket.~\n" +
+            "iron~\n" +
+            "trash\n" +
+            "0\n" +
+            "A\n" +
+            "0 0 0 0 0\n" +
+            "0 1 1 P\n" +
+            "A 1 0\n" +
+            "F A 0 0 0\n" +
+            "F S 0 0 0\n" +
+            "#0\n" +
+            "#$\n";
+
+        AreaFile area = AreaLoader.Load(text, "affects.are");
+        ObjectData obj = Assert.Single(area.Objects);
+
+        Assert.Equal(3, obj.Affects.Count);
+        Assert.Equal(AffectWhere.Object, obj.Affects[0].Where);
+        Assert.Equal(AffectWhere.Affects, obj.Affects[1].Where);
+        Assert.Equal(AffectWhere.Shields, obj.Affects[2].Where);
+        Assert.Equal(1, (int)AffectWhere.Object);
+        Assert.Equal(0, (int)AffectWhere.Affects);
+        Assert.Equal(6, (int)AffectWhere.Shields);
+    }
+
+    [Fact]
+    public void Load_MobProgBindings_ParseTheTriggerBits()
+    {
+        const string text =
+            "#AREADATA\n" +
+            "Name Triggers~\n" +
+            "VNUMs 1000 1099\n" +
+            "End\n" +
+            "#MOBPROGS\n" +
+            "#500\n" +
+            "say hi~\n" +
+            "#0\n" +
+            "#MOBILES\n" +
+            "#1000\n" +
+            "prog guard~\n" +
+            "the guard~\n" +
+            "A guard stands here.~\n" +
+            "~\n" +
+            "human~\n" +
+            "A 0 0 0 0\n" +
+            "1 0 1d1+0 1d1+0 1d1+0 none\n" +
+            "0 0 0 0\n" +
+            "0 0 0 0\n" +
+            "stand stand male 0\n" +
+            "AHMV ABCDEFGHIJK medium none\n" +
+            "M act 500 100~\n" +
+            "M speech 500 100~\n" +
+            "M surr 500 100~\n" +
+            "#0\n" +
+            "#$\n";
+
+        AreaFile area = AreaLoader.Load(text, "triggers.are");
+        MobileData mob = Assert.Single(area.Mobiles);
+
+        Assert.Equal(MobProgTrigger.Act | MobProgTrigger.Speech | MobProgTrigger.Surr, mob.MobProgFlags);
+        Assert.Equal(1UL << 0, (ulong)(mob.MobProgFlags & MobProgTrigger.Act));
+        Assert.Equal(1UL << 11, (ulong)(mob.MobProgFlags & MobProgTrigger.Speech));
+        Assert.Equal(1UL << 15, (ulong)(mob.MobProgFlags & MobProgTrigger.Surr));
+        Assert.Equal(3, mob.MobProgs.Count);
     }
 
     private static string CorpusPath(string name)

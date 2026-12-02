@@ -4,7 +4,7 @@
 whether a behaviour is already covered before writing a case, and to see which
 class owns an area. The rules and the commands live in
 [testing](testing.md); this page is the catalogue. Checked against the suite on
-2026-12-01, at 6026 cases across five projects, eight classifications, two
+2026-12-01, at 6019 cases across five projects, eight classifications, two
 terminal journeys, and the gates that are not a suite.
 
 Search this page for a class name, or run one class on its own:

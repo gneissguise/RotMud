@@ -186,6 +186,14 @@ the slot rather than about the room. The same shape covers a table whose rows ar
 through a second condition: the reserved six slots are entered through `alignment < 0`, so the matrix
 states that twice, once with both copies present and once with only the underground one.
 
+**No filler cases.** A case must exercise production logic and fail when that
+logic breaks. Do not add a tautology (`Assert.True(true)`, or an assertion whose
+two sides are the same expression), a trivial getter/setter round-trip, or a case
+that only asserts a test double was configured. A contract that can only be read
+back is not a case: drive the loader, the command, or the service that consumes
+it, and prefer one lifecycle case over four one-line wrapper cases. Edge,
+boundary, state, and error cases come before happy-path padding.
+
 ## 4. Determinism rules
 
 - Never read wall-clock time in a test or in code under test. Inject a clock or

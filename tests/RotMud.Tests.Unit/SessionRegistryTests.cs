@@ -11,38 +11,29 @@ public class SessionRegistryTests
         new(id, new ConnectionChannel(), new OutboundBuffer(), "test");
 
     [Fact]
-    public void AddThenGetReturnsTheSession()
+    public void SessionLifecycle_AddsLooksUpAndRemovesByChannel()
     {
         SessionRegistry registry = new();
-        using DescriptorData session = CreateSession(1);
+        using DescriptorData first = CreateSession(1);
+        using DescriptorData second = CreateSession(2);
+        using ConnectionChannel unknown = new();
 
-        registry.Add(session);
+        long firstId = registry.NextId();
+        long secondId = registry.NextId();
 
+        registry.Add(first);
+        registry.Add(second);
+
+        Assert.Equal(2, registry.Count);
+        Assert.True(registry.TryGet(first.Channel, out DescriptorData found));
+        Assert.Same(first, found);
+        Assert.False(registry.TryGet(unknown, out _));
+        Assert.Equal(firstId + 1, secondId);
+
+        Assert.True(registry.Remove(first.Channel, out DescriptorData? removed));
+        Assert.Same(first, removed);
+        Assert.False(registry.Remove(first.Channel, out _));
         Assert.Equal(1, registry.Count);
-        Assert.True(registry.TryGet(session.Channel, out DescriptorData found));
-        Assert.Same(session, found);
-    }
-
-    [Fact]
-    public void UnknownChannelIsNotFound()
-    {
-        SessionRegistry registry = new();
-        using ConnectionChannel channel = new();
-
-        Assert.False(registry.TryGet(channel, out _));
-    }
-
-    [Fact]
-    public void RemoveReportsWhetherTheSessionExisted()
-    {
-        SessionRegistry registry = new();
-        using DescriptorData session = CreateSession(1);
-        registry.Add(session);
-
-        Assert.True(registry.Remove(session.Channel, out DescriptorData? removed));
-        Assert.Same(session, removed);
-        Assert.False(registry.Remove(session.Channel, out _));
-        Assert.Equal(0, registry.Count);
     }
 
     [Fact]
@@ -62,17 +53,6 @@ public class SessionRegistryTests
         // The victim holds the pointer, so leaving it would keep the departing descriptor and its
         // character alive for the life of the process.
         Assert.Null(victim.SnoopBy);
-    }
-
-    [Fact]
-    public void ConnectionIdsAreMonotonic()
-    {
-        SessionRegistry registry = new();
-
-        long first = registry.NextId();
-        long second = registry.NextId();
-
-        Assert.Equal(first + 1, second);
     }
 
     /// <summary>

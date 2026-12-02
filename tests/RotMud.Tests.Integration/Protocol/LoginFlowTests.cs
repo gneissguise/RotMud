@@ -101,6 +101,7 @@ public class LoginFlowTests
             Writer = new PromptWriter();
             Sessions = new SessionRegistry();
             Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
+            Control = new FakeServerControl();
             SessionCommandSink sink = new(
                 Sessions,
                 Writer,
@@ -122,7 +123,7 @@ public class LoginFlowTests
                 sink,
                 new BanStore(new SqliteDatabase(
                     Path.Combine(Path.GetTempPath(), "rotmud-bans-test.db"))),
-                new FakeServerControl(),
+                Control,
                 passwordPool);
         }
 
@@ -141,6 +142,8 @@ public class LoginFlowTests
         }
 
         public MudWorld World { get; }
+
+        public FakeServerControl Control { get; }
 
         public PromptWriter Writer { get; }
 
@@ -382,6 +385,34 @@ public class LoginFlowTests
 
         Assert.True(harness.Session.IsClosed);
         Assert.Equal(WebSocketCloseCode.Normal, harness.Session.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void WizardLockRefusesANewName()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Control.SetWizardLock(true);
+        harness.Begin();
+        harness.Handle("Aria");
+
+        string text = harness.Text(harness.Handle("hunter2"));
+
+        Assert.Contains("The game is wizlocked.", text, StringComparison.Ordinal);
+        Assert.Equal(WebSocketCloseCode.PolicyViolation, harness.Session.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void NewPlayerLockRefusesANewName()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Control.SetNewPlayerLock(true);
+        harness.Begin();
+        harness.Handle("Aria");
+
+        string text = harness.Text(harness.Handle("hunter2"));
+
+        Assert.Contains("The game is newlocked.", text, StringComparison.Ordinal);
+        Assert.Equal(WebSocketCloseCode.PolicyViolation, harness.Session.RequestedCloseCode);
     }
 
     [Fact]

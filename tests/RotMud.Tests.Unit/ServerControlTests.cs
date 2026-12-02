@@ -94,26 +94,6 @@ public class ServerControlTests
     }
 
     [Fact]
-    public void TheLockFlagsAreRememberedInBothDirections()
-    {
-        using Fixture f = new();
-
-        Assert.False(f.Control.WizardLock);
-        Assert.False(f.Control.NewPlayerLock);
-
-        f.Control.SetWizardLock(true);
-        f.Control.SetNewPlayerLock(true);
-
-        Assert.True(f.Control.WizardLock);
-        Assert.True(f.Control.NewPlayerLock);
-
-        f.Control.SetWizardLock(false);
-
-        Assert.False(f.Control.WizardLock);
-        Assert.True(f.Control.NewPlayerLock);
-    }
-
-    [Fact]
     public void HaltAnnouncesSavesEveryPlayerAndClosesEverySession()
     {
         using Fixture f = new();

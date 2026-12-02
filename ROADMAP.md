@@ -69,7 +69,7 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
 | Open milestones | Phase 12 closed again on 2026-12-01 with 12.63, the capability coverage gate, so Phase 0's optional milestone 0.9 is the only one left open. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.29, its last eleven entries being faults found while Phases 12 and 13 were built |
-| Test projects | Five suites plus `RotMud.TestKit` hold 266 test classes and 6026 tests. Unit 4367, Integration 1367, E2E 46, Security 235, and Performance 11 |
+| Test projects | Five suites plus `RotMud.TestKit` hold 264 test classes and 6019 tests. Unit 4358, Integration 1369, E2E 46, Security 235, and Performance 11 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
 Three commands verify the ledger:
@@ -492,7 +492,7 @@ Phase 0 verification: `dotnet build` and `dotnet test tests/RotMud.Tests/RotMud.
   - **Scope:** Plain record types matching ROT field layout, including `MobProgTrigger`, `MobProgBinding`, and `AffectWhere`.
   - **Files:** `src/RotMud.Core/Domain/AreaHeader.cs`, `MobileData.cs`, `ObjectData.cs`, `RoomData.cs`, `DoorData.cs`, `ResetData.cs`, `ShopData.cs`, `MobProgData.cs`, `ExtraDescription.cs`, `AffectData.cs`.
   - **Namespace:** `RotMud.Core.Domain`.
-  - **Verify:** compile; consumed by 1.5; `AreaRecordTests` guards slots and defaults.
+  - **Verify:** compile; consumed by 1.5; `AreaLoaderTests` guards slots and defaults.
   - **Depends:** 1.2, 1.3.
 - [x] **1.5** Area loader
   - **Scope:** Dispatch `#AREADATA`, `#AREA`, `#MOBILES` (new format), `#MOBOLD`, `#OBJECTS` (new), `#OBJOLD`, `#ROOMS`, `#RESETS`, `#MOBPROGS`, `#SHOPS`, `#SPECIALS`, `#HELPS`, `#SOCIALS`, `#$`.
@@ -4380,7 +4380,7 @@ take. `IO` and `Scripting` lost under a tenth of a point between the audit and t
 `MobProgramText` fix added branches to a file the branch rate is computed over, which is the honest
 reading of a small drop in an assembly that gained code rather than lost tests.
 
-Phase 12 is complete again, at 6,026 cases across five projects and 266 classes, with every
+Phase 12 is complete again, at 6,019 cases across five projects and 264 classes, with every
 assembly's line and branch floor and the Core mutation floor above where the audit found them.
 
 ## Phase 13: Load-Test Observability

@@ -1537,6 +1537,13 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The suite was audited against the no-filler standard. Contract pins moved to
+  the production path: the area record defaults now live in `AreaLoaderTests`,
+  the vitals default is read from `Character`, and the `ProgContext` default
+  case was dropped because the absent-token sweep already covers it.
+  `SessionRegistryTests` collapsed four wrapper cases into one lifecycle case,
+  and the `ServerControl` lock storage case became two `LoginFlowTests`
+  refusals that drive the gate.
 - Fuzzing is in place: `SharpFuzz` 2.3.0 and a `tests/RotMud.Fuzz` harness drive the area loader,
   lexer, flag parser, command input, and control-frame JSON. `tools/fuzz.sh` replays and mutates the
   corpus, runs 2,000 seeded inputs against a 2 MiB allocation bound, and adds an AFL run when
@@ -6359,3 +6366,21 @@ section: no tautological assertions, trivial getter/setter cases, or mock-only
 checks; every test must exercise production logic and be able to fail when it
 breaks; high-signal edge, boundary, state, and error cases come before happy-path
 padding.
+2026-12-01: [Modified] - Every test was checked against the three Unit Testing
+Standards and the borderline cases were rewritten rather than padded.
+`AreaRecordTests` was removed: its five record-initializer default cases became
+loader-driven assertions in `AreaLoaderTests` (`Load_MinimalArea_UsesTheLoaderDefaults`
+and the fixed-slot assertions added to the limbo, legacy mobile, legacy object,
+and shire cases), and its two C-header pins became
+`Load_ObjectAffects_ParseEveryTarget` and `Load_MobProgBindings_ParseTheTriggerBits`,
+which parse the records and still assert the exact C bits. `VitalsTests` reads
+the new-character vitals from `Character`, `ProgContextTests` was removed because
+`MobArgumentExpansionTests` already pins every absent token, and
+`NewCharacter_StartsWithThirteenInEveryAttribute` stays because the constructor
+is the only path that sets the thirteen-point defaults. `SessionRegistryTests`
+merged add, lookup, remove, and id allocation into one lifecycle case, and the
+`ServerControl` lock setter case became `WizardLockRefusesANewName` and
+`NewPlayerLockRefusesANewName` in `LoginFlowTests`, which drive the gate that
+reads the flags. `docs/development/testing.md` gained the no-filler rule. Build
+clean; unit 4,358 and integration 1,369 passed, for 6,019 cases across 264
+classes.

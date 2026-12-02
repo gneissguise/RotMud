@@ -13,9 +13,10 @@ namespace RotMud.Tests.Unit;
 public class VitalsTests
 {
     [Fact]
-    public void CreateDefault_MatchesNewCharacterDefaults()
+    public void NewCharacter_StartsWithTheSourceVitals()
     {
-        Vitals vitals = Vitals.CreateDefault();
+        Character character = new(1, "Tester");
+        Vitals vitals = character.Vitals;
 
         Assert.Equal(100, vitals.Hit);
         Assert.Equal(100, vitals.MaxHit);
