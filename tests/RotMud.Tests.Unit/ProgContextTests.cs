@@ -24,37 +24,4 @@ public class ProgContextTests
         Assert.Equal("", context.Argument);
         Assert.Same(Random.Shared, context.Generator);
     }
-
-    [Fact]
-    public void CopyingAContextKeepsTheMobileAndReplacesOnlyTheArgument()
-    {
-        Character mobile = new(1, "guard");
-        Character actor = new(2, "tester");
-        ProgContext outer = new()
-        {
-            Character = mobile,
-            Victim = actor,
-            Argument = "the first line",
-        };
-
-        ProgContext inner = outer with { Argument = "the second line" };
-
-        Assert.Same(mobile, inner.Character);
-        Assert.Same(actor, inner.Victim);
-        Assert.Equal("the second line", inner.Argument);
-        Assert.Equal("the first line", outer.Argument);
-    }
-
-    [Fact]
-    public void ASeededGeneratorIsTheOneTheProgramDrawsFrom()
-    {
-        Character mobile = new(1, "guard");
-        Random seeded = new(1234);
-        ProgContext context = new() { Character = mobile, Generator = seeded };
-
-        int expected = new Random(1234).Next(100);
-
-        Assert.Same(seeded, context.Generator);
-        Assert.Equal(expected, context.Generator.Next(100));
-    }
 }

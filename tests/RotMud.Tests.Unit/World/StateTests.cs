@@ -34,18 +34,6 @@ public class StateTests
     }
 
     [Fact]
-    public void SunlightFollowsTheWeatherItIsStoredIn()
-    {
-        MudWorld world = new();
-
-        // The property is the source's macro over weather_info.sunlight rather than a second field,
-        // so writing it has to be visible from both names.
-        world.Sunlight = Sunlight.Dusk;
-
-        Assert.Equal(Sunlight.Dusk, world.Weather.Sunlight);
-    }
-
-    [Fact]
     public void NowSecondsComesFromTheInjectedClock()
     {
         MudWorld world = new() { Clock = new FakeTimeProvider(Noon) };

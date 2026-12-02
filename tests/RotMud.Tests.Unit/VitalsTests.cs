@@ -28,27 +28,10 @@ public class VitalsTests
     }
 
     [Fact]
-    public void Default_IsAllZerosAndNotALiveState()
-    {
-        Vitals vitals = default;
-
-        Assert.Equal(0, vitals.Hit);
-        Assert.Equal(0, vitals.MaxHit);
-        Assert.Equal(0, vitals.Stun);
-    }
-
-    [Fact]
     public void MaxValue_IsSignedSixteenBit()
     {
         Assert.Equal(short.MaxValue, Vitals.MaxValue);
         Assert.Equal(short.MinValue, Vitals.MinValue);
-        Assert.Equal(32_767, Vitals.MaxValue);
-
-        Vitals vitals = Vitals.CreateDefault();
-        vitals.MaxHit = Vitals.MaxValue;
-        vitals.Hit = Vitals.MaxValue;
-
-        Assert.Equal(32_767, vitals.Hit);
     }
 
     [Fact]

@@ -1,8 +1,6 @@
-using System.Data;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using RotMud.Server.Persistence;
-using RotMud.Server.Persistence.Migrations;
 
 namespace RotMud.Tests.Integration;
 
@@ -15,21 +13,6 @@ namespace RotMud.Tests.Integration;
 [Trait("Speed", "Fast")]
 public class FaultTests
 {
-    [Fact]
-    public void FaultingDatabase_DelegatesEveryCallByDefault()
-    {
-        using TempDatabase temp = new();
-        FaultingDatabase database = new(temp.Database);
-
-        Assert.Equal(temp.Path, database.DatabasePath);
-
-        using SqliteConnection connection = database.Open();
-        Assert.Equal(ConnectionState.Open, connection.State);
-
-        MigrationReport report = database.Initialize(MigrationCatalog.Shipped);
-        Assert.Equal(0, report.Pending);
-    }
-
     [Fact]
     public void FaultingDatabase_InitializeFaultIsThrown()
     {

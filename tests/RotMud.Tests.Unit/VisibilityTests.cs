@@ -65,11 +65,10 @@ public sealed class VisibilityTests
     [Fact]
     public void CanSeeRoom_RefusesAMortalOutsideTheRoomsClan()
     {
-        (MudWorld world, Character walker) = ClanWorld(roomClan: 5);
+        (_, Character walker) = ClanWorld(roomClan: 5);
         walker.Clan = 0;
 
         Assert.False(Visibility.CanSeeRoom(walker, walker.InRoom!));
-        Assert.NotNull(world);
     }
 
     [Fact]

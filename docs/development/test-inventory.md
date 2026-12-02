@@ -4,7 +4,7 @@
 whether a behaviour is already covered before writing a case, and to see which
 class owns an area. The rules and the commands live in
 [testing](testing.md); this page is the catalogue. Checked against the suite on
-2026-12-01, at 6037 cases across five projects, eight classifications, two
+2026-12-01, at 6026 cases across five projects, eight classifications, two
 terminal journeys, and the gates that are not a suite.
 
 Search this page for a class name, or run one class on its own:
@@ -951,8 +951,8 @@ diagnostics record the rest, plus the oldest-live-copy rule for objects.
 `ActionQueueTests` covers the cross-thread queue: order, the drain limit, a
 negative limit, a null action, and the three cases of `WaitForActionAsync`.
 `StateTests` covers the ambient state and its ownership: the source defaults a new
-world starts with, `Sunlight` reading through to `Weather`, `NowSeconds` from an
-injected clock, two worlds keeping their own flags and clock, and two worlds
+world starts with, `NowSeconds` from an injected clock, two worlds keeping their
+own flags and clock, and two worlds
 rolling from their own generators. The prompt and paging bytes are
 `PromptByteTests`, which compares exact strings including the `\r\n` a non-compact
 prompt begins with.
@@ -1023,9 +1023,9 @@ handshake, plus the origin check that runs before there is a socket at all.
 because the pipeline is in memory: it pins what a browser cannot tell the suite,
 the script order, each asset's media type, and the client's message names, and
 leaves the load-connect-banner journey to `TerminalJourneyTests`.
-`FaultTests` covers the `IDatabase` seam: delegation by
-default, a migration fault, a busy open, a cannot-open, an I/O fault, and a
-corrupt character document. `RoundTripTests` is the one class that follows a
+`FaultTests` covers the `IDatabase` seam: a migration fault, a busy open, a
+cannot-open, an I/O fault, and a corrupt character document. `RoundTripTests` is
+the one class that follows a
 builder's edit the whole way, and it exists because neither half could see the
 join: the unit editors stop at the prototype and `AreaSaveTests` starts from a
 prototype it built itself. It edits a room's title, rates, description, extra

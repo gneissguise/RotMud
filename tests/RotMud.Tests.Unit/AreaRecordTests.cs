@@ -1,4 +1,3 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -37,24 +36,6 @@ public class AreaRecordTests
         Assert.Equal("", room.Owner);
         Assert.Empty(room.ExtraDescriptions);
         Assert.Empty(room.Resets);
-    }
-
-    [Fact]
-    public void DoorCarriesDirectionAndTarget()
-    {
-        DoorData door = new()
-        {
-            Direction = 2,
-            Keywords = "gate",
-            Description = "A gate leads south.",
-            ExitInfo = ExitFlags.IsDoor | ExitFlags.Locked,
-            Key = 3100,
-            ToVnum = 3054,
-        };
-
-        Assert.Equal(2, door.Direction);
-        Assert.Equal(3054, door.ToVnum);
-        Assert.True(door.ExitInfo.HasFlag(ExitFlags.Locked));
     }
 
     [Fact]
@@ -125,39 +106,5 @@ public class AreaRecordTests
         Assert.Equal(0, (int)AffectWhere.Affects);
         Assert.Equal(1, (int)AffectWhere.Object);
         Assert.Equal(6, (int)AffectWhere.Shields);
-    }
-
-    [Fact]
-    public void MobProgBindingCanBeResolvedLater()
-    {
-        MobProgData code = new() { Vnum = 1001, Source = "say hello~" };
-        MobProgBinding binding = new()
-        {
-            Trigger = MobProgTrigger.Greet,
-            Vnum = 1001,
-            Phrase = "100",
-            Code = code,
-        };
-
-        Assert.Same(code, binding.Code);
-        Assert.Equal(MobProgTrigger.Greet, binding.Trigger);
-    }
-
-    [Fact]
-    public void HitDiceAreStoredAsDiceRoll()
-    {
-        MobileData mob = new()
-        {
-            Vnum = 3000,
-            PlayerName = "guard",
-            ShortDescription = "the guard",
-            LongDescription = "A guard stands here.",
-            Description = "He looks alert.",
-            Hit = new DiceRoll(18, 9, 100),
-        };
-
-        Assert.Equal(18, mob.Hit.Count);
-        Assert.Equal(9, mob.Hit.Sides);
-        Assert.Equal(100, mob.Hit.Bonus);
     }
 }

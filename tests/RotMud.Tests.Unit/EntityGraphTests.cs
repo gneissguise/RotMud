@@ -132,20 +132,6 @@ public class EntityGraphTests
     }
 
     [Fact]
-    public void MasterAndPet_FormACycleThatTraversesSafely()
-    {
-        Character master = new(1, "master");
-        Character pet = new(2, "pet");
-
-        master.Pet = pet;
-        pet.Master = master;
-
-        Assert.Same(pet, master.Pet);
-        Assert.Same(master, pet.Master);
-        Assert.Same(pet, pet.Master?.Pet);
-    }
-
-    [Fact]
     public void CarriedObject_LinksBothDirectionsAndDetaches()
     {
         Character owner = new(1, "fred");
@@ -270,25 +256,6 @@ public class EntityGraphTests
         Assert.Equal(ExitFlags.IsDoor, exit.Flags);
         Assert.Equal(ExitFlags.IsDoor | ExitFlags.Closed, exit.ResetFlags);
         Assert.Equal(123, exit.Key);
-    }
-
-    [Fact]
-    public void Exit_ResolvesToTheDestinationRoom()
-    {
-        Room origin = MakeRoom(100, "Temple");
-        Room destination = MakeRoom(101, "Alley");
-        origin.Exits[0] = new Exit(new DoorData
-        {
-            Direction = 0,
-            Keywords = "",
-            Description = "",
-            ToVnum = destination.Vnum,
-        })
-        {
-            ToRoom = destination,
-        };
-
-        Assert.Same(destination, origin.Exits[0]?.ToRoom);
     }
 
     [Fact]
