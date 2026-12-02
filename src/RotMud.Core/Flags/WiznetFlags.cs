@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// <c>WIZ_*</c> bits of <c>char_data.wiznet</c>. Bits 20 to 51 are unused.
-/// Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum WiznetFlags : ulong

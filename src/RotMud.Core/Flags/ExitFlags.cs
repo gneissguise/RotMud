@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// <c>EX_*</c> bits of <c>exit_data.exit_info</c>. Bits 3 and 4 are unused in
-/// <c>ROT1_4Src/src/merc.h</c>. The loader derives these from the door's
+/// <c>rot14-src/src/merc.h</c>. The loader derives these from the door's
 /// numeric lock value, and <c>D</c> resets add <see cref="Closed"/> and
 /// <see cref="Locked"/> at boot.
 /// </summary>

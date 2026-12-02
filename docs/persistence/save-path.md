@@ -32,7 +32,7 @@ step that is neither phase:
 
 Each phase logs one line with what it produced. The rule for a new store is the point of the
 split: a store in phase one can never see what phase two applied, and a store in phase two always
-arrives after the corpus and can override it. Nothing in `ROT1_4Src/` or `content/` is ever
+arrives after the corpus and can override it. Nothing in `rot14-src/` or `content/` is ever
 written; the database is the only writable path.
 
 ## 1. The write path

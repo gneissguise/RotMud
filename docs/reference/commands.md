@@ -1,7 +1,7 @@
 # Command Dispatch Reference
 
 **Status:** Reference. All 306 active `cmd_table` rows are bound, in source
-order. Behaviour is taken from `ROT1_4Src/src/interp.c`, `handler.c`, and
+order. Behaviour is taken from `rot14-src/src/interp.c`, `handler.c`, and
 `merc.h`, and was checked against the port on 2026-11-04.
 
 For what a given verb needs and what it says when it refuses, with a worked

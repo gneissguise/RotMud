@@ -10,7 +10,7 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for the cyclic entity graph: <see cref="Character"/>,
 /// <see cref="Room"/>, <see cref="Exit"/>, and <see cref="GameObject"/>. The
 /// graph relationships come from the pointer fields listed in
-/// <c>ROT1_4Src/src/merc.h</c>, and the linking rules from <c>char_to_room</c>,
+/// <c>rot14-src/src/merc.h</c>, and the linking rules from <c>char_to_room</c>,
 /// <c>char_from_room</c>, <c>obj_to_room</c>, and <c>obj_to_char</c>.
 /// </summary>
 [Trait("Suite", "Unit")]

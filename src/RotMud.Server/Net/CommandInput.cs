@@ -20,7 +20,7 @@ public enum CommandInputResult
 
 /// <summary>
 /// Canonicalises one raw input line exactly as <c>read_from_buffer</c> does
-/// (<c>ROT1_4Src/src/comm.c:1475</c>).
+/// (<c>rot14-src/src/comm.c:1475</c>).
 /// </summary>
 /// <remarks>
 /// <para>

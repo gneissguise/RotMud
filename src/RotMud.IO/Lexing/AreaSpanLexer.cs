@@ -5,7 +5,7 @@ namespace RotMud.IO.Lexing;
 
 /// <summary>
 /// Character cursor over legacy ROT 1.4 area text. Mirrors the <c>fread_*</c>
-/// primitives in <c>ROT1_4Src/src/db.c</c> without allocating on the token path.
+/// primitives in <c>rot14-src/src/db.c</c> without allocating on the token path.
 /// </summary>
 /// <remarks>
 /// <para>

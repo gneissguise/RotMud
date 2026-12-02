@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate docs/items/consumables.csv from the area corpus the server boots.
 
-The server reads only the files ROT1_4Src/area/area.lst names, so this script
+The server reads only the files rot14-src/area/area.lst names, so this script
 reads exactly that list. An area file that is not listed never reaches a running
 world, and its objects are therefore not in-game. Run from the repository root:
 

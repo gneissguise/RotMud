@@ -145,7 +145,7 @@ public class HelpManualTests
     /// <returns>Every record the running server would hold.</returns>
     private static List<Record> LoadRecords()
     {
-        string areaDirectory = Path.Combine(Root, "ROT1_4Src", "area");
+        string areaDirectory = Path.Combine(Root, "rot14-src", "area");
         List<Record> records = [];
 
         foreach (AreaFile file in AreaCorpusLoader.Load(Path.Combine(areaDirectory, "area.lst"), areaDirectory))

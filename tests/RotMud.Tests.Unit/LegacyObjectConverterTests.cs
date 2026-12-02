@@ -6,7 +6,7 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// Behavioral tests for <see cref="LegacyObjectConverter"/>. Rules come from
 /// <c>convert_objects</c> and <c>convert_object</c> in
-/// <c>ROT1_4Src/src/db2.c</c>: level derivation walks the reset program, shop
+/// <c>rot14-src/src/db2.c</c>: level derivation walks the reset program, shop
 /// stock gets per-item-type floors, and the second pass rewrites cost and the
 /// type-specific value slots.
 /// </summary>

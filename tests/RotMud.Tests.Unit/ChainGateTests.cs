@@ -371,7 +371,7 @@ public class ChainGateTests
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
 
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
@@ -381,7 +381,7 @@ public class ChainGateTests
             directory = directory.Parent;
         }
 
-        throw new DirectoryNotFoundException("ROT1_4Src/area/area.lst was not found.");
+        throw new DirectoryNotFoundException("rot14-src/area/area.lst was not found.");
     }
 
     /// <summary>A generator that answers each draw from a queue, then repeats the last value.</summary>

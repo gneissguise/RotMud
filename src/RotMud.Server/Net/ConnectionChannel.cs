@@ -6,7 +6,7 @@ namespace RotMud.Server.Net;
 /// Per-connection inbound mailbox. The transport writes whole lines; the pulse
 /// loop reads at most one line per pulse, which is the hold that
 /// <c>read_from_descriptor</c> and <c>read_from_buffer</c> enforce through
-/// <c>incomm</c> in <c>ROT1_4Src/src/comm.c</c>.
+/// <c>incomm</c> in <c>rot14-src/src/comm.c</c>.
 /// </summary>
 /// <remarks>
 /// <para>

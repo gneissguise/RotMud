@@ -3,7 +3,7 @@
 **Status:** Reference. How a typed line is rewritten, what colour a message gets,
 how an emote reads differently to each observer, what the six boards store, and
 the three routines that describe a character or an object. Values come from
-`ROT1_4Src/src/act_comm.c`, `act_info.c`, `note.c`, and `comm.c`, and were
+`rot14-src/src/act_comm.c`, `act_info.c`, `note.c`, and `comm.c`, and were
 checked against the port on 2026-11-04.
 
 ## Reading a command line

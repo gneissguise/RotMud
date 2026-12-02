@@ -6,7 +6,7 @@ namespace RotMud.IO.Area;
 
 /// <summary>
 /// Builds a live <see cref="MudWorld"/> from parsed area files. This is the port's
-/// equivalent of the tail of <c>boot_db</c> (<c>ROT1_4Src/src/db.c:444-450</c>):
+/// equivalent of the tail of <c>boot_db</c> (<c>rot14-src/src/db.c:444-450</c>):
 /// convert legacy objects, register every prototype, then fix exits.
 /// </summary>
 /// <remarks>

@@ -4,7 +4,7 @@ namespace RotMud.Core.Progression;
 
 /// <summary>
 /// The finishing steps of the new-character path in <c>nanny</c>
-/// (<c>ROT1_4Src/src/comm.c:2602</c>).
+/// (<c>rot14-src/src/comm.c:2602</c>).
 /// </summary>
 /// <remarks>
 /// <para>

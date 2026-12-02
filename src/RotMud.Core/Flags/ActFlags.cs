@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// <c>ACT_*</c> bits of the shared <c>char_data.act</c> field. Mobiles use these
 /// names; players reuse the same bits as <see cref="PlayerFlags"/>, selected by
-/// <c>IS_NPC</c>. Values follow the letter tokens in <c>ROT1_4Src/src/merc.h</c>.
+/// <c>IS_NPC</c>. Values follow the letter tokens in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum ActFlags : ulong

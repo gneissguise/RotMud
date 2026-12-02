@@ -10,10 +10,10 @@ public sealed class ServerOptions
     public bool AreasEnabled { get; set; } = true;
 
     /// <summary>Directory holding <c>area.lst</c> and the area files.</summary>
-    public string AreasDirectory { get; set; } = "ROT1_4Src/area";
+    public string AreasDirectory { get; set; } = "rot14-src/area";
 
     /// <summary>Path to <c>area.lst</c>.</summary>
-    public string AreasListPath { get; set; } = "ROT1_4Src/area/area.lst";
+    public string AreasListPath { get; set; } = "rot14-src/area/area.lst";
 
     /// <summary>
     /// Path of the licence help file, which supplies the <c>merc</c>, <c>rom</c>, and <c>rot</c>
@@ -29,7 +29,7 @@ public sealed class ServerOptions
     /// </summary>
     /// <remarks>
     /// The shipped file holds the <c>story</c> and <c>surrender</c> topics and the three clan
-    /// pages from <c>ROT1_4Src/area/helpclan.are</c>, which is not listed in <c>area.lst</c>.
+    /// pages from <c>rot14-src/area/helpclan.are</c>, which is not listed in <c>area.lst</c>.
     /// An empty value disables the load.
     /// </remarks>
     public string ExtraHelpPath { get; set; } = "content/game-help.are";

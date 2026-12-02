@@ -1,0 +1,33 @@
+# The original ROT 1.4 engine in a container, for checking ported behavior against the C source.
+#
+# The source under rot14-src is read-only ground truth and is copied into the image at build time.
+# Both ports are published on loopback only: this is a comparison server, not a public one.
+#
+# tools/rot14-stack.sh is the wrapper that owns this file: it builds, waits for the telnet port,
+# prints the endpoints, and can tail the logs or stop it with or without the volumes.
+name: rotmud-rot14
+
+services:
+  rot14:
+    build:
+      context: ../../rot14-src
+      dockerfile: ../tools/rot14-stack/Dockerfile
+    image: rotmud/rot14:local
+    ports:
+      - "127.0.0.1:${MUD_ROT14_PORT:-4001}:4001"
+      - "127.0.0.1:${MUD_ROT14_WWW_PORT:-4080}:4080"
+    volumes:
+      # Characters, logs, and the god list outlive the container so a comparison session is not
+      # restarted from a fresh login. down --purge deletes all three.
+      - rot14-player:/opt/rot14/player
+      - rot14-log:/opt/rot14/log
+      - rot14-gods:/opt/rot14/gods
+    restart: unless-stopped
+    stop_grace_period: 5s
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  rot14-player:
+  rot14-log:
+  rot14-gods:

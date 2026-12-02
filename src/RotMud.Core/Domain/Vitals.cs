@@ -4,7 +4,7 @@ namespace RotMud.Core.Domain;
 /// The three vital pairs of <c>char_data</c> plus the stun counter. Mirrors
 /// <c>hit</c>/<c>max_hit</c>, <c>mana</c>/<c>max_mana</c>,
 /// <c>move</c>/<c>max_move</c>, and <c>stunned</c> in
-/// <c>ROT1_4Src/src/merc.h</c>.
+/// <c>rot14-src/src/merc.h</c>.
 /// </summary>
 /// <remarks>
 /// <para>

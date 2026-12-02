@@ -1,6 +1,6 @@
 namespace RotMud.Core.Domain;
 
-/// <summary>Level thresholds from <c>ROT1_4Src/src/merc.h</c>.</summary>
+/// <summary>Level thresholds from <c>rot14-src/src/merc.h</c>.</summary>
 public static class Levels
 {
     /// <summary>Highest attainable level.</summary>

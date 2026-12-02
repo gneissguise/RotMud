@@ -1,7 +1,7 @@
 # RotMud
 
 RotMud is a ground-up reimplementation of the ROT 1.4 MUD engine, a ROM-based
-codebase, in modern C# on .NET. The original 1990s C source under `ROT1_4Src/`
+codebase, in modern C# on .NET. The original 1990s C source under `rot14-src/`
 is treated as behavioral ground truth. The port preserves ROT's mechanics, area
 file format, command table, and ANSI color system while replacing the C runtime
 with a high-throughput, zero-allocation .NET engine.
@@ -182,6 +182,32 @@ Run the benchmarks (always in Release):
 dotnet run -c Release --project benchmarks/RotMud.Benchmarks
 ```
 
+### The original C engine, side by side
+
+`rot14-src/` is the behavioral ground truth, and `tools/rot14-stack.sh` runs a copy of it in a
+container so a ported behavior can be compared with the engine that defines it:
+
+```bash
+tools/rot14-stack.sh up
+telnet 127.0.0.1 4001
+tools/rot14-stack.sh logs
+tools/rot14-stack.sh down
+```
+
+`up` builds the source with GCC in C17 mode, installs `csh` for `area/startup`, and links the
+system `libcrypt` the Makefile expects. The telnet port is published on `127.0.0.1:4001` and the
+who-file trigger on `127.0.0.1:4080`; set `MUD_ROT14_PORT` or `MUD_ROT14_WWW_PORT` to change the
+host side. Both are published on loopback only; edit the `ports` entries in `compose.yaml` to
+publish them on another address. Characters, logs, and the god list live in named volumes, so they survive `down`;
+`down --purge` deletes them. `status`, `shell`, `build`, and `--check` are the other commands.
+The engine saves a character on `save` or `quit` and has no SIGTERM handler, so quit in game before
+`down`; otherwise the container is stopped after the five second grace period.
+
+The image runs as a non-root user and is never part of a gate: no test suite builds it or starts
+it. To make the first character an Implementor, log in once and `quit` to save, then edit
+`/opt/rot14/player/<Name>` from `tools/rot14-stack.sh shell` and set `Levl` to `110` and `Sec` to
+`9`. The upstream README calls that field `Lvl`; the file and the loader use `Levl`.
+
 ### The local `.env` file
 
 A server started from `src/RotMud.Server` (which is the content root, so that is where the file
@@ -248,7 +274,7 @@ Kestrel logs once the app is listening.
 - `content/`: engine-owned game data that is not part of the read-only reference
   tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`
   help entries the upstream licences require.
-- `ROT1_4Src/`: original C source and area files (behavioral ground truth).
+- `rot14-src/`: original C source and area files (behavioral ground truth).
 
 ## License
 
@@ -262,7 +288,7 @@ profit, require the original authors to appear in the login sequence, require a
 naming the game ROM or Rivers of Mud, and require the licence texts to travel
 with the source. The full terms, and where each obligation is met, are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); the originals live in
-`ROT1_4Src/doc/`.
+`rot14-src/doc/`.
 
 If you run a public instance, four duties cannot be handled in code:
 

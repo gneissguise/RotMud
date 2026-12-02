@@ -13,7 +13,7 @@ namespace RotMud.Scripting.Repl;
 /// </summary>
 /// <remarks>
 /// <para>
-/// ROT 1.4 has no equivalent: <c>ROT1_4Src/</c> contains no evaluator, so this file ports nothing.
+/// ROT 1.4 has no equivalent: <c>rot14-src/</c> contains no evaluator, so this file ports nothing.
 /// The design contract is <c>docs/scripting/repl-guide.md</c>.
 /// </para>
 /// <para>

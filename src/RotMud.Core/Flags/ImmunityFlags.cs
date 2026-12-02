@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// <c>IMM_*</c> bits of <c>mob_index_data.imm_flags</c>. Bits 20 to 22 and the
 /// unused letters between <c>T</c> and <c>X</c> have no member. Values follow
-/// <c>ROT1_4Src/src/merc.h</c>.
+/// <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum ImmunityFlags : ulong

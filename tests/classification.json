@@ -289,6 +289,7 @@
     "RotMud.Tests.Unit/TitleTableTests.cs": "Unit",
     "RotMud.Tests.Unit/ToggleCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/Tooling/K6StackTests.cs": "Unit",
+    "RotMud.Tests.Unit/Tooling/LegacyEngineStackTests.cs": "Unit",
     "RotMud.Tests.Unit/TrainingCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/TransportSpellTests.cs": "Unit",
     "RotMud.Tests.Unit/TravelSpellTests.cs": "Unit",

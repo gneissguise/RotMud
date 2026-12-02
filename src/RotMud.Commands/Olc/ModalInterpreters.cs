@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/olc.c, ROT1_4Src/src/olc_act.c, and ROT1_4Src/src/comm.c).
+// Ported from RoT 1.4 (rot14-src/src/olc.c, rot14-src/src/olc_act.c, and rot14-src/src/comm.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using System.Text;

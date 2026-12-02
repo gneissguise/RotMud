@@ -15,7 +15,7 @@ namespace RotMud.TestKit;
 /// A sweep and a bulk case need real areas: shops to buy in, boards to post on, quests to answer, and
 /// rooms in the thousands. <see cref="WorldBoot"/> already does the two-phase load for the server, so
 /// this wraps it rather than reimplementing it, and the corpus directory is only ever read:
-/// <c>ROT1_4Src/</c> is ground truth and no case here writes to it.
+/// <c>rot14-src/</c> is ground truth and no case here writes to it.
 /// </para>
 /// <para>
 /// Booting costs a few hundred milliseconds, so a class builds one of these once and shares it; a
@@ -32,7 +32,7 @@ public sealed class CorpusWorld : IDisposable
     public CorpusWorld()
     {
         string root = ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory);
-        string corpus = Path.Combine(root, "ROT1_4Src", "area");
+        string corpus = Path.Combine(root, "rot14-src", "area");
 
         if (!File.Exists(Path.Combine(corpus, "area.lst")))
         {

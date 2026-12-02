@@ -38,9 +38,9 @@ logs/
 .env
 
 # ROT runtime data (original C engine)
-ROT1_4Src/player/
-ROT1_4Src/log/
-ROT1_4Src/bin/
+rot14-src/player/
+rot14-src/log/
+rot14-src/bin/
 
 # OS noise
 .DS_Store

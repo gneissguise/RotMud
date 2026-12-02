@@ -3,7 +3,7 @@ namespace RotMud.IO.Area;
 /// <summary>
 /// Loads a whole <c>area.lst</c> driven corpus, which is what <c>boot_db</c>
 /// does before it fixes exits and converts legacy objects
-/// (<c>ROT1_4Src/src/db.c:267-470</c>).
+/// (<c>rot14-src/src/db.c:267-470</c>).
 /// </summary>
 /// <remarks>
 /// The list is read in order and stops at the <c>$</c> terminator. Blank lines

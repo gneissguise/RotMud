@@ -4,7 +4,7 @@ namespace RotMud.IO.Area;
 
 /// <summary>
 /// Port of <c>convert_objects</c> and <c>convert_object</c> from
-/// <c>ROT1_4Src/src/db2.c</c>. Legacy <c>#OBJOLD</c> prototypes carry no usable
+/// <c>rot14-src/src/db2.c</c>. Legacy <c>#OBJOLD</c> prototypes carry no usable
 /// level, cost, or item values, so the engine derives them once at boot from the
 /// reset programs, the mobiles that stock them, and the shops that sell them.
 /// </summary>

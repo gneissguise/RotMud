@@ -20,7 +20,7 @@ public interface IPulseHandler
 /// <remarks>
 /// <para>
 /// The order inside a pulse follows <c>game_loop_unix</c> and
-/// <c>update_handler</c> (<c>ROT1_4Src/src/comm.c:951</c>,
+/// <c>update_handler</c> (<c>rot14-src/src/comm.c:951</c>,
 /// <c>update.c:1178</c>): drain cross-thread actions, dispatch at most one
 /// command per connection, run the timed phases, then flush output.
 /// </para>

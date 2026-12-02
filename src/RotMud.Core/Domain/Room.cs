@@ -4,7 +4,7 @@ namespace RotMud.Core.Domain;
 
 /// <summary>
 /// A live room: the runtime half of <c>room_index_data</c> in
-/// <c>ROT1_4Src/src/merc.h</c>. Prototype data stays on
+/// <c>rot14-src/src/merc.h</c>. Prototype data stays on
 /// <see cref="Prototype"/>; occupancy and exit targets live here.
 /// </summary>
 /// <remarks>

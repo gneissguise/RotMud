@@ -7,7 +7,7 @@ the record of the port's own design decisions. Checked against the port on
 2026-11-04.
 
 OLC (online creation) edits areas, rooms, objects, mobiles, and MobProgs while
-the server runs. The source is `ROT1_4Src/src/olc.c`, `olc_act.c`,
+the server runs. The source is `rot14-src/src/olc.c`, `olc_act.c`,
 `olc_save.c`, and `olc.h`.
 
 ## 1. Entry points
@@ -244,7 +244,7 @@ Port save design, as built in 4.9:
    text back with the same loader, and compares every column of every record. `AreaOverlay`
    reads a stored document at boot and ignores one that no longer parses, leaving the corpus
    copy live.
-5. Nothing writes into `ROT1_4Src/area/`. The loader reads the corpus, `asave` writes a row, and
+5. Nothing writes into `rot14-src/area/`. The loader reads the corpus, `asave` writes a row, and
    `alist` prints a `[Source]` column saying which copy is live: `corpus` or `database`.
 
 ## 5. Validation before save

@@ -5,7 +5,7 @@ namespace RotMud.Core.Dice;
 /// <summary>
 /// A ROT dice expression: <see cref="Count"/> dice of <see cref="Sides"/> faces
 /// plus a flat <see cref="Bonus"/>. Mirrors <c>dice()</c> in
-/// <c>ROT1_4Src/src/db.c</c>.
+/// <c>rot14-src/src/db.c</c>.
 /// </summary>
 /// <remarks>
 /// <para>

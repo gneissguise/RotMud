@@ -16,6 +16,13 @@ date and nothing moves.
 
 ### Added
 
+- The original ROT 1.4 C engine runs from a container for side-by-side comparison:
+  `tools/rot14-stack.sh up` builds the read-only `rot14-src` source in `debian:bookworm-slim`,
+  publishes telnet on `127.0.0.1:4001` and the who-file trigger on `127.0.0.1:4080`, keeps
+  characters, logs, and the god list in named volumes, and never participates in a gate. The build
+  pins the C17 dialect, installs `csh` and `libcrypt-dev`, removes the zero-byte `wizlist.txt` that
+  aborts the boot, and runs as an unprivileged user. `README.md` records the Implementor edit
+  (`Levl` 110, `Sec` 9) with the field name the loader actually uses.
 - A load-test store and dashboard sit beside the k6 harness: `tools/k6-stack.sh up` starts
   Prometheus and Grafana from `tools/k6-stack/compose.yaml`, both on `127.0.0.1` only, and
   `tools/k6-stack.sh run load` pushes a run's metrics to them while printing the same summary and
@@ -1239,7 +1246,7 @@ notice, or tagged by anyone below their level.
   `CommandInputTests`, and `GameLoopTests`.
 - `AreaLookupsTests`: direct checks for the C lookup table order and the
   fallback values used for unknown names.
-- `AreaLoaderFullCorpusTests`: loads every file in `ROT1_4Src/area/area.lst`
+- `AreaLoaderFullCorpusTests`: loads every file in `rot14-src/area/area.lst`
   in order, verifies all 62 files parse, recognizes the helper files, checks
   that each area file has rooms, and asserts aggregate counts are nonzero for
   mobiles, objects, rooms, resets, shops, and specials (`ROADMAP` milestone
@@ -1347,7 +1354,7 @@ notice, or tagged by anyone below their level.
 - Path-scoped Copilot instruction files under `.github/instructions/` for Core,
   IO, Commands, Scripting, Server, Tests, and docs.
 - `docs/items/weapons.csv`, the weapon catalogue the server actually boots: the
-  320 weapons defined by the 44 areas named in `ROT1_4Src/area/area.lst`, with
+  320 weapons defined by the 44 areas named in `rot14-src/area/area.lst`, with
   vnum, name, weapon class, level, dice, average damage, attack type, weapon
   flags, affects, weight, cost, and source area. `tools/generate_weapon_table.py`
   writes the file and its `--check` mode catches drift; the record layout and the
@@ -1537,6 +1544,10 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The read-only master copy of the original C source is now `rot14-src/` rather than `ROT1_4Src/`.
+  Every reference in the server defaults, tests, tools, docs, ignore rules, container build, and
+  Copilot instructions uses the new name. The directory content is unchanged and remains read-only
+  ground truth.
 - The server, its libraries, and the test suites move to .NET 11. Every project targets `net11.0`,
   C# 15 is the default language version, and `global.json` pins SDK `11.0.100` and names
   Microsoft.Testing.Platform as the `dotnet test` runner. The package graph follows the 11.0.0 wave:
@@ -1922,7 +1933,7 @@ escape prints.
   based on RoT 1.4 and ROM 2.4, as both licences require, and points players at
   `credits`. Do not trim it when rebranding.
 - `README.md`, `docs/operations/runbook.md`, and `CONTRIBUTING.md` document the
-  licence obligations: keep `ROT1_4Src/` unmodified, keep the four help entries
+  licence obligations: keep `rot14-src/` unmodified, keep the four help entries
   and the banner credits intact, take no payment, stay reachable publicly, and
   notify the DikuMud creators and the ROM author before opening a game.
 - `.github/copilot-instructions.md` gained a licensing contract section and
@@ -2007,7 +2018,7 @@ escape prints.
 - Updated `.github/copilot-instructions.md` with a living-documentation
   maintenance directive for `ROADMAP.md` and `CHANGELOG.md`.
 - Corrected the ROT 1.4 invariants in `.github/copilot-instructions.md` to match
-  `ROT1_4Src/`: 3 vitals plus a stun counter, 3-tier currency, `SHD_*` shield
+  `rot14-src/`: 3 vitals plus a stun counter, 3-tier currency, `SHD_*` shield
   bits, corrected ANSI tokens, and legacy `AFF_SANCTUARY` at `1 << 7`.
 - Updated the `.github/copilot-instructions.md` title and introduction to
   reference .NET 10 instead of .NET 8/9.
@@ -2422,7 +2433,7 @@ its line break, so the first object below it was printed on the same line.
   no longer holds that room does the ladder run, sending an immortal to the chat room (1200), an
   evil character to the evil temple (3365), and everybody else to the temple (3001).
 - `asave` wrote into the read-only corpus. The area loader and the area saver shared two options,
-  both of which default to `ROT1_4Src/area`, so `asave world` by an immortal would have rewritten
+  both of which default to `rot14-src/area`, so `asave world` by an immortal would have rewritten
   all 62 shipped files and `asave list` would have rewritten `area.lst`. The saver has its own
   keys now, `RotMud:AreasWriteDirectory` (default `data/areas`) and
   `RotMud:AreasWriteListPath`, and refuses any resolved target inside the corpus with
@@ -2531,7 +2542,7 @@ its line break, so the first object below it was printed on the same line.
   keep their left and right, as the source does.
 - `frenzy` and `change sex` now use the target's pronoun rather than the caster's, so a female
   target reads `she` and `her` whatever the caster's sex, and the stray `(?)` placeholder is
-  gone. This is a deliberate text correction rather than a copy of `ROT1_4Src`.
+  gone. This is a deliberate text correction rather than a copy of `rot14-src`.
 - The login announcement and the staff wiznet line now say `has entered the realm.`, so a player
   reads `[INFO] Fuzz has entered the realm.` instead of the upstream mud's name. `RoD`, `ROM`,
   and `Rivers of Mud` are refused in command text by
@@ -2584,7 +2595,7 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-24: [Modified] - Moved the living plan from `.vscode/plan.md` to `ROADMAP.md`; updated `CONTRIBUTING.md` and `CHANGELOG.md` references.
 2026-10-24: [Modified] - Added links to `ROADMAP.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `LICENSE` in `README.md`.
 2026-10-24: [Modified] - Added a living-documentation maintenance directive to `.github/copilot-instructions.md` requiring `ROADMAP.md` and `CHANGELOG.md` updates for implemented, changed, or removed features.
-2026-10-24: [Modified] - Corrected ROT 1.4 invariants in `.github/copilot-instructions.md` to match `ROT1_4Src/` (3 vitals plus Stun counter, 3-tier currency, `SHD_*` shield bits, ANSI tokens, legacy `AFF_SANCTUARY` at `1 << 7`).
+2026-10-24: [Modified] - Corrected ROT 1.4 invariants in `.github/copilot-instructions.md` to match `rot14-src/` (3 vitals plus Stun counter, 3-tier currency, `SHD_*` shield bits, ANSI tokens, legacy `AFF_SANCTUARY` at `1 << 7`).
 2026-10-24: [Modified] - Updated `.github/copilot-instructions.md` title and introduction from .NET 8/9 to .NET 10 to match the `net10.0` target.
 2026-10-24: [Modified] - Fixed prefix-match direction, `eval` level gate, dice notation, and C source path in `.github/copilot-instructions.md`; added a Source Fidelity Contract section (area dispatch, dual formats, command gating, login states, flag reading, shared `act` field, `affected_by` gaps, `is_name`, constants).
 2026-10-24: [Modified] - Folded the remaining ROT 1.4 fidelity details into `.github/copilot-instructions.md` (area record details, door/reset/vnum/object-condition rules, mob AC scaling, vitals/currency/stun tick rules, prompt and ANSI token extras).
@@ -2594,10 +2605,10 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-24: [Architectural Decision] - `WordScanBenchmarks` is scaffolding only. It previews the `AreaSpanLexer` word-scan contract and is replaced by real lexer and dice benchmarks in Phase 1.
 2026-10-24: [Implemented] - Replaced the VS Code task set with `rotmud: build`, `rotmud: test`, `rotmud: verify`, `rotmud: run`, `rotmud: benchmark`, and `rotmud: benchmark (smoke)`; added a browser launch profile that opens the app URL from the Kestrel log line.
 2026-10-24: [Implemented] - Added the `docs/` reference set (system topology, area file spec, 64-bit flag map, MobProg/Roslyn pipeline, REPL guide, persistence schema) and linked it from `README.md` (milestone 0.10).
-2026-10-24: [Verified] - `ROT1_4Src/src/merc.h` defines `PULSE_TICK` as 240 pulses (60 s) and `PULSE_AREA` as 480 pulses (120 s). Milestone 2.5 lists `PulseTick = 120`; the source value wins under the Source Fidelity Contract, so milestone 2.5 needs correction before Phase 2.
+2026-10-24: [Verified] - `rot14-src/src/merc.h` defines `PULSE_TICK` as 240 pulses (60 s) and `PULSE_AREA` as 480 pulses (120 s). Milestone 2.5 lists `PulseTick = 120`; the source value wins under the Source Fidelity Contract, so milestone 2.5 needs correction before Phase 2.
 2026-10-24: [Verified] - The `eval` trust gate is recorded as `LEVEL_IMMORTAL` (102) in `.github/copilot-instructions.md` and as 105+ in milestone 7.3. The two must be reconciled before Phase 7; `docs/scripting/repl-guide.md` documents both.
 2026-10-24: [Implemented] - Added `docs/protocol/websocket.md`, `docs/systems/engine-mechanics.md`, `docs/reference/commands.md`, and `docs/reference/ansi-and-prompt.md`; updated the docs index (milestone 0.11 complete).
-2026-10-24: [Implemented] - Audited the docs against `ROT1_4Src/`; corrected MobProg keyword behavior, added the remaining flag vectors, documented socials and exit fixups, and added security, operations, testing, client, OLC, and glossary references (milestone 0.12 complete).
+2026-10-24: [Implemented] - Audited the docs against `rot14-src/`; corrected MobProg keyword behavior, added the remaining flag vectors, documented socials and exit fixups, and added security, operations, testing, client, OLC, and glossary references (milestone 0.12 complete).
 2026-10-24: [Modified] - Polished the docs set: unified status labels, terminology, related-document sections, and added a status legend, reading paths, and a C source map to `docs/README.md`.
 2026-10-24: [Architectural Decision] - Phase 0 remains `[STATUS: IN PROGRESS]` because optional milestone 0.9 (GitHub Actions CI) is still open.
 2026-10-25: [Implemented] - Added `AreaSpanLexer` and `AreaFormatException` in `src/RotMud.IO/Lexing/`, with `AreaSpanLexerTests`, a `WordScanBenchmarks` rework, and a new `TildeStringBenchmarks` (milestone 1.1 complete; Phase 1 in progress).
@@ -2695,11 +2706,11 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-25: [Implemented] - Added `CommandLookupBenchmarks` comparing the bucket index against a linear scan, and referenced `RotMud.Commands` from the benchmark project.
 2026-10-25: [Verified] - Phase 4 verification: `dotnet build RotMud.slnx` is warning clean, 844 tests pass (up from 553), the benchmark dry run completes, and the command reference, testing guide, and mechanics reference were updated.
 2026-10-25: [Modified] - Rolled every `## [Unreleased]` entry into `## [0.1.0]`, dated 2026-10-25, because no public version has been cut. The add-then-remove pairs (`PlaceholderCommandExecutor`, `RoomDescriber`, the scaffold `UnitTest1`) were dropped so the single release lists net effects only, the empty `Removed` category and the obsolete scaffold note were deleted, and phrasing that compared against shipped behaviour was normalised.
-2026-10-25: [Architectural Decision] - Audited the licensing of `ROT1_4Src/` and made the port honour it. `doc/license.doc`, `doc/license.txt`, `doc/rom.license`, and `doc/rot.license` place the code under a Diku, Merc, ROM, and RoT chain that forbids profit, requires the authors in the login sequence, requires a `credits` command, requires help entries for each layer, and forbids the ROM name. MIT now covers only the original C# code.
+2026-10-25: [Architectural Decision] - Audited the licensing of `rot14-src/` and made the port honour it. `doc/license.doc`, `doc/license.txt`, `doc/rom.license`, and `doc/rot.license` place the code under a Diku, Merc, ROM, and RoT chain that forbids profit, requires the authors in the login sequence, requires a `credits` command, requires help entries for each layer, and forbids the ROM name. MIT now covers only the original C# code.
 2026-10-25: [Implemented] - Added `THIRD-PARTY-NOTICES.md` with the four licence texts verbatim, `rom.credits`, an attribution chain, and a table mapping each obligation to where it is met. `LICENSE` gained a scope preamble and `README.md` a licence section with the operator duties that cannot be automated.
 2026-10-25: [Implemented] - `AreaLoader` now keeps `#HELPS` records (`HelpData`, `AreaFile.Helps`, `Area.Helps`, `MudWorld.Helps`) instead of skipping them, and `HelpCommand` and `CreditsCommand` port `do_help` and `do_credits`. The `help`, `?`, and `credits` table rows are no longer stubs.
 2026-10-25: [Implemented] - `LoginOptions.Banner` now carries the DikuMud author names and the RoT and ROM notices, and `content/licensing.are` supplies the `merc`, `rom`, and `rot` help entries, because the shipped corpus only has the `diku` entry. `LicensingComplianceTests` guards the banner, the overlay, and the credits output.
-2026-10-25: [Architectural Decision] - Licence help entries live in `content/licensing.are` rather than in `ROT1_4Src/area/`, because the reference tree stays unmodified. `Program.BuildWorld` appends them to the world after the corpus loads and warns when the file is missing.
+2026-10-25: [Architectural Decision] - Licence help entries live in `content/licensing.are` rather than in `rot14-src/area/`, because the reference tree stays unmodified. `Program.BuildWorld` appends them to the world after the corpus loads and warns when the file is missing.
 2026-10-25: [Verified] - Post-Phase-4 audit: 859 tests pass, the build is warning clean, and `dotnet format --verify-no-changes` is clean. The audit also confirmed the remaining gaps rather than leaving them implied: `quit` and `save` have no handler, arrival and departure messages need `act()`, `#SOCIALS` is still skipped, help has no pager, `WebConstants.PingInterval` and `IdleTimeout` are declared but unused, per-channel colour overrides stay null until Phase 6, and `SendToCharacter.WriteToRoom` is currently exercised only by its own test.
 2026-10-25: [Modified] - Closed the drift the audit found: `.github/copilot-instructions.md` gained a licensing contract section so future changes cannot quietly stub `credits` or edit the four licence help entries, `docs/README.md` indexes the notices, `docs/development/testing.md` lists the help and licence tests, the README layout now mentions `content/`, and the milestone 4.1 abbreviation count was corrected to 195.
 2026-10-25: [Implemented] - Audit follow-up, `quit`: added `QuitCommand`, the `do_quit` port with the fight and near-death refusals, the three Reality lines, and the room announcement, plus `ICommandSink.CloseSession` and `PromptWriter.Commit` so the farewell is committed before the socket closes. `WAIT_STATE` and `save_char_obj` stay deferred because there is no lag counter and no persistence.
@@ -2939,7 +2950,7 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-27: [Architectural Decision] - `get_trust` now resolves through a puppeteer. The source reads `desc->original` before anything else, and without that clause a switched body has the mobile's trust, so `return` (immortal at the table) is unreachable from the body it is meant to leave. `Character.Original` is the reverse link `switch` writes and `return` clears.
 2026-10-27: [Architectural Decision] - `return` joined the milestone. `switch` alone would let a staff member enter a mobile with no way out, which is a trap rather than a feature, so the pair is ported together even though the plan named only `switch`.
 2026-10-27: [Architectural Decision] - `dump` writes `mem.txt` through the queued report channel instead of `mem.dmp` on the pulse thread. The report path already exists for `bug` and `typo`, and blocking disk I/O on the loop is forbidden by the server instructions, so a `mem.dmp` written synchronously is not available at any price. The report carries the same counts plus the managed heap size, which is the only meaningful replacement for the C allocator block counters.
-2026-10-29: [Verified] - Scanned `ROT1_4Src/src/` against the port with `interp.c` as the spine, to put a number on what Phase 2 through Phase 4 still owe. 220 of the 306 active `cmd_table` rows have handlers and 86 do not. 94 of the 109 `skill_table` rows that carry a spell routine have one and 15 do not. None of the 25 `spec_table` procedures runs, although the shipped corpus assigns 23 of them 615 times. Oasis OLC, about 7,800 lines across `olc.c`, `olc_act.c`, `olc_save.c`, and `olc_mpcode.c`, has not been started. The ledger near the top of this file records the 86 rows grouped by milestone so no row is lost between entries.
+2026-10-29: [Verified] - Scanned `rot14-src/src/` against the port with `interp.c` as the spine, to put a number on what Phase 2 through Phase 4 still owe. 220 of the 306 active `cmd_table` rows have handlers and 86 do not. 94 of the 109 `skill_table` rows that carry a spell routine have one and 15 do not. None of the 25 `spec_table` procedures runs, although the shipped corpus assigns 23 of them 615 times. Oasis OLC, about 7,800 lines across `olc.c`, `olc_act.c`, `olc_save.c`, and `olc_mpcode.c`, has not been started. The ledger near the top of this file records the 86 rows grouped by milestone so no row is lost between entries.
 2026-10-29: [Architectural Decision] - Phase 2 and Phase 4 are reopened. Both were `[STATUS: COMPLETE]` because every milestone they had planned was closed, which was true and also misleading: the scan found 74 unported rows in Phase 2 and the whole OLC stack in Phase 4. The milestones are added rather than the old ones amended, so the history of what was planned and when stays readable.
 2026-10-29: [Architectural Decision] - Oasis OLC is Phase 4 work, not a new phase, because the defining piece is the modal interpreter stack on the descriptor, which is the dispatcher's business. The four MobProg rows (`mob`, `mpedit`, `mpdump`, `mpstat`) go the other way: they are tooling for programs that Phase 5 has not built yet, so they land with 5.6.
 2026-10-29: [Architectural Decision] - The ban family lands before the punishment verbs and `wipe` lands after `disconnect`, because `permban` closes a session and `wipe` sets `COMM_WIPED` and calls the same teardown. Ordering by dependency rather than by row count is what makes 2.62 to 2.68 build on each other instead of on stubs.
@@ -2972,7 +2983,7 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-29: [Fixed] - Milestone 2.63 said the halt should close every session "with the source's countdown". The source has no countdown: `do_shutdown` and `reboot_rot` write their line and close every descriptor at once, so `ServerControl.Halt` does the same.
 2026-10-29: [Architectural Decision] - `do_shutdown`'s append to `shutdown.txt` goes through `ICommandSink.LogReport` on a `shutdown` channel instead of a direct write. The pulse loop may not touch the disk, which is the same reason `dump` writes `mem.txt` through the report queue.
 2026-10-29: [Implemented] - Milestone 2.64: `disconnect` is bound, with `IConnectionDirectory.Disconnect` and `SessionDirectory` behind it so a session can be dropped before it ever reaches a character. Binding the row takes the unported count from 70 to 69.
-2026-10-29: [Fixed] - Milestone 2.64 described a trust refusal and a `$N has been disconnected.` announcement. Neither exists: `grep -rn 'has been disconnected' ROT1_4Src/src/*.c` returns nothing, the only reply is `Ok.`, and `do_disconnect` has no trust comparison at all (that clause belongs to ROM's version of the command). The port matches the source and the roadmap block records the correction.
+2026-10-29: [Fixed] - Milestone 2.64 described a trust refusal and a `$N has been disconnected.` announcement. Neither exists: `grep -rn 'has been disconnected' rot14-src/src/*.c` returns nothing, the only reply is `Ok.`, and `do_disconnect` has no trust comparison at all (that clause belongs to ROM's version of the command). The port matches the source and the roadmap block records the correction.
 2026-10-29: [Fixed] - The same milestone called `disconnect` a three-branch command. It has five: the numeric form that closes by descriptor number and refuses below `MAX_LEVEL` in silence, the `PLR_KEY` branch that turns the close back on the speaker, plus the empty argument, the missing character, and the descriptor-less character paths. All five are ported and covered by `DisconnectCommandTests`.
 2026-10-29: [Implemented] - Milestone 2.65a: the twelve immortality toggles are bound over eleven handlers, `ghost` and `incognito` and `invis` hide at a trust the speaker may name, `protect` flips the snoop-proof bit, and the five penalty bits plus `notitle` announce on `WIZ_PENALTIES` and `WIZ_SECURE`. Binding them takes the unported count from 69 to 57.
 2026-10-29: [Architectural Decision] - Milestone 2.65 is split three ways, following 2.60. `set` is 752 lines of C across four field editors and `flag` is a four-kind flag editor, so neither belongs in the same change as eleven small toggles. They are recorded as 2.65b and 2.65c and the existing numbering stays intact.
@@ -3051,7 +3062,7 @@ verifications that the categories cannot express. New entries are appended at th
 2026-10-31: [Architectural Decision] - Acid and poison are not the same shape as cold, fire, and shock, so they do not share the element's saved-object helper. Poison keeps a blessed object outright where the others only discount it by five, and it ignores `ITEM_NOPURGE` entirely; acid has no character half in the source at all, and its object form does not destroy armour but etches it. Folding either into `Spared` would have been a quiet behaviour change in the wrong direction.
 2026-10-31: [Architectural Decision] - The two cones restamp the caster's `attacker` flag for the aimed victim only, and the port keeps that: `DealDamage` handles the aimed hit, and the splash calls `Fight.DamageOld` directly. The gas cloud restamps per occupant, so it uses `DealDamage` for everybody, which is exactly what `spell_gas_breath` does.
 2026-10-31: [Implemented] - Milestone 2.71: the twenty five special procedures run. `WorldAssembler` collects every `#SPECIALS` binding in the corpus, `SpecFuns.TryLookup` resolves each name, and a `SpecFun` lands on the mobile prototype; `MobileUpdateHandler` then calls `SpecProcs.Run` after the first gate and before the standing test, exactly where `mobile_update` calls `(*ch->spec_fun)(ch)`. All 532 mobiles the 62 listed areas name are bound, and every name in the table resolves, including the two the corpus never uses.
-2026-10-31: [Fixed] - The scan that produced the 615 figure counted every `.are` file in `ROT1_4Src/area/`, not the 62 that `area.lst` lists. Fifteen files outside the list inflated the count, and the same mistake inflated the per-procedure figures recorded with the ledger. The shipped corpus names 532 mobiles, and the ledger, the scan note, and the milestone now say so.
+2026-10-31: [Fixed] - The scan that produced the 615 figure counted every `.are` file in `rot14-src/area/`, not the 62 that `area.lst` lists. Fifteen files outside the list inflated the count, and the same mistake inflated the per-procedure figures recorded with the ledger. The shipped corpus names 532 mobiles, and the ledger, the scan note, and the milestone now say so.
 2026-10-31: [Architectural Decision] - `MobileUpdate.IsActive` split into `IsDue` and `IsActive`. The source's special hook runs on the gate that merely decides whether the mobile is examined, and the standing test comes afterwards, so a sleeping dragon breathes but never wanders. One predicate could not be in two places: `IsDue` is the first gate, `IsActive` is that gate plus standing, and the handler uses both in the source's order.
 2026-10-31: [Architectural Decision] - `ActTarget.ToAll` landed with these procedures. Six of them speak to the whole room with `TO_ALL`, which the source's target switch reaches by matching none of its four skip tests. The port's room walk always skips the actor, so `ToAll` writes to the actor first and then lets the walk reach everybody else rather than inventing a fifth skip rule.
 2026-10-31: [Architectural Decision] - The mayor's three file-scope statics became one `MayorRoute` on the world. The source shares one walk between every mayor in the process, which a `static` field would reproduce and a test could not reset between cases. The world is the port's process-wide object, so the sharing and the isolation both survive.
@@ -3116,7 +3127,7 @@ format it guarded. A wrong password still costs the forty pulses `do_password` c
 2026-10-31: [Architectural Decision] - `SessionCommandSink` takes the pager and the credential flow
 as optional dependencies so a harness with no session store still builds a sink; a null pager sends
 text unpaged and a null credential flow makes `password` answer that it cannot be changed here.
-2026-10-31: [Verified] - Non-command audit of `ROT1_4Src/src/` against the port. Taking the C files
+2026-10-31: [Verified] - Non-command audit of `rot14-src/src/` against the port. Taking the C files
 that own no command row and diffing their behaviour found nine gameplay gaps that no milestone
 owned: `aggr_update` and `check_assist` (2.75), the `char_update` lifecycle tail (2.76), the
 `ACT_PET` lifecycle and pet persistence (2.77), the follower drag in `move_char` and `do_enter`
@@ -3381,7 +3392,7 @@ first for test-side reasons: the `noclan` row is level 107 so an immortal of 102
 the theft needed two clans plus a seven-level gap before `is_safe` would let the attempt through to the
 failure branch. A live boot reset 62 areas, 2803 mobiles and 2911 objects, and answered `/healthz` with
 200.
-2026-10-31: [Verified] - Third audit of the port against `ROT1_4Src`, reading the C# rather than the
+2026-10-31: [Verified] - Third audit of the port against `rot14-src`, reading the C# rather than the
 C. Every `<remarks>` block still marked "Deferred" was checked against the milestone it names, and
 four clusters name a blocker that has since been built: `CombatMath`'s `GET_HITROLL`, `GET_DAMROLL`,
 and `GET_AC` are missing the `str_app` and `dex_app` columns, so no attack roll, damage roll, or
@@ -3762,7 +3773,7 @@ comparison operators, a five-term condition with mixed joins, two levels of nest
 spellings, a realistic shopkeeper program, and one case per fault including the 12-level nesting limit
 at both sides of the boundary. A corpus guard loads the 62 files of `area.lst` and parses what they
 bind. They bind nothing: the shipped corpus carries 59 `#MOBPROGS` sections and not one program, so
-5.6 and 5.7 have no reference program to work from and the samples in `ROT1_4Src/doc/mobprogs.txt` are
+5.6 and 5.7 have no reference program to work from and the samples in `rot14-src/doc/mobprogs.txt` are
 the only ones that exist. Build clean, 3405 tests.
 2026-11-01: [Implemented] - `MobProgTranspiler` turns a parsed program into one static class per
 program, `MobProg_<vnum>`, with a `public static void Run(ProgContext ctx)` whose body is the program:
@@ -4293,7 +4304,7 @@ its prompt in that order and deriving the mask from the state would put it after
 `Password: ` typing, Backspace and Up left the line untouched, both of a new character's password
 prompts were hidden, echo returned at the race question, and three Up presses at play recalled
 `sword`, `n`, `n` with no password among them. Suite at 3634.
-2026-11-02: [Verified] - A sixth source audit, run against the C rather than against the port's own account of itself: every function definition in the 46 files of `ROT1_4Src/src/` was extracted and matched to the C# by name (963 functions), and every player-facing string literal in the C was diffed against the port (87 unmatched, about seventy of them C-side diagnostics, log lines, translated OLC messages, or strings the port composes from parts). It found eight gaps, five of them behaviour no roadmap entry owned: `cast 'transport'` and its whole `TAR_OBJ_TRAN` branch (`magic.c:585-700`, which 2.70 had called unreachable because `spell_transport` is a bare `return`, missing that `do_cast` resolves the target kind itself); eight `wiznet` messages with no sender (`logins`, `links`, `sites`, `newbies`, `spam`, `deaths`, `mobdeaths`, all present in the table since 2.60, which 2.83's sweep missed); the shopkeeper's purse top-up in `mobile_update` (`update.c:483`); the dark-room infravision line, the drink-container listing and the `$p holds:` header in `do_look` (`act_info.c:627`, `:1323`); and `enter`'s empty-argument line plus `do_sacrifice`'s autosplit tail. The other three are the object editor's per-item-type value vocabulary (`set_obj_values`/`show_obj_values`, `olc_act.c:2197-2718`, skipped by 4.9 while its own text claimed the slots were covered), the character affect list that `fwrite_char` writes as one `Affc` line per effect and `CharacterSaveData` drops, and twenty `<remarks>` blocks whose "Deferred" blocker had already been built, which is the mechanism that hid the two audit misses above. Four differences are recorded as deliberate rather than missing: the immediate detach on socket death (6.7) where ROT goes link-dead, the fixed login banner in place of the `greeting1` to `greeting5` rotation whose shipped entries are the literal text "This is Greeting #1", the loader trusting `#AREADATA`'s vnum range where `assign_area_vnum` widens it, and an exception on a duplicate vnum where the C logs and continues. Six more functions join the dead-code list: `do_social` and `social_channel` (and `COMM_NOSOCIAL`'s only live reader with them), `do_slookup`, `aedit_recall`, `medit_shield`, and `material_lookup`, which returns zero for every word.
+2026-11-02: [Verified] - A sixth source audit, run against the C rather than against the port's own account of itself: every function definition in the 46 files of `rot14-src/src/` was extracted and matched to the C# by name (963 functions), and every player-facing string literal in the C was diffed against the port (87 unmatched, about seventy of them C-side diagnostics, log lines, translated OLC messages, or strings the port composes from parts). It found eight gaps, five of them behaviour no roadmap entry owned: `cast 'transport'` and its whole `TAR_OBJ_TRAN` branch (`magic.c:585-700`, which 2.70 had called unreachable because `spell_transport` is a bare `return`, missing that `do_cast` resolves the target kind itself); eight `wiznet` messages with no sender (`logins`, `links`, `sites`, `newbies`, `spam`, `deaths`, `mobdeaths`, all present in the table since 2.60, which 2.83's sweep missed); the shopkeeper's purse top-up in `mobile_update` (`update.c:483`); the dark-room infravision line, the drink-container listing and the `$p holds:` header in `do_look` (`act_info.c:627`, `:1323`); and `enter`'s empty-argument line plus `do_sacrifice`'s autosplit tail. The other three are the object editor's per-item-type value vocabulary (`set_obj_values`/`show_obj_values`, `olc_act.c:2197-2718`, skipped by 4.9 while its own text claimed the slots were covered), the character affect list that `fwrite_char` writes as one `Affc` line per effect and `CharacterSaveData` drops, and twenty `<remarks>` blocks whose "Deferred" blocker had already been built, which is the mechanism that hid the two audit misses above. Four differences are recorded as deliberate rather than missing: the immediate detach on socket death (6.7) where ROT goes link-dead, the fixed login banner in place of the `greeting1` to `greeting5` rotation whose shipped entries are the literal text "This is Greeting #1", the loader trusting `#AREADATA`'s vnum range where `assign_area_vnum` widens it, and an exception on a duplicate vnum where the C logs and continues. Six more functions join the dead-code list: `do_social` and `social_channel` (and `COMM_NOSOCIAL`'s only live reader with them), `do_slookup`, `aedit_recall`, `medit_shield`, and `material_lookup`, which returns zero for every word.
 2026-11-02: [Architectural Decision] - Reopened three completed phases for the eight gaps that audit found, as 2.91 to 2.96, 4.10, and 6.11, rather than folding them into closed milestones, because each one needs work and test coverage of its own and two of them contradict the text of the milestone that closed the area. The roadmap now carries nine open milestones: 0.9 (optional CI) and those eight.
 2026-11-02: [Implemented] - `cast 'transport'` (milestone 2.91), the last unreachable target kind. `do_cast` resolves `TAR_OBJ_TRAN` in its target switch and never calls the routine, which is why `spell_transport` is a bare `return` and why 2.70 read the emptiness as proof that no verb could reach it. `CastCommand.Transport` now carries the branch: three words, a carried and unworn object, a recipient anywhere in the world and never a mobile, the mana test before the worn test, `PLR_NOTRAN` compared against `SQUIRE` (which `merc.h` defines as `MAX_LEVEL - 8`, so 102 here and not a separate rank), both carry caps, `can_see_obj`, the same-address refusal through `IConnectionDirectory.Snapshot()` when a directory exists, the lag charged before the piece can still refuse to move, a third of the mana for a piece the caster cannot release, the voodoo doll gate, the concentration roll, and then the move with its three act lines and the forced-wear tail. The routine stays empty and the test that pins its silence still holds; the remark in `Spells.Uncategorized` now explains why instead of calling the kind unreachable. Fifteen cases in `TransportSpellTests`; suite at 3649.
 2026-11-02: [Implemented] - The eight `wiznet` lines with no sender (milestone 2.92). Every flag
@@ -4697,7 +4708,7 @@ and a persistence rewrite with no reproduction is a policy change rather than a 
 changed; the suite stays at 3795.
 2026-11-03: [Architectural Decision] - The database is the only store the port may write to. The
 rule is three parts: a persisted fact either lives in SQLite or is rebuilt from the immutable
-corpus at boot; `ROT1_4Src/` is never a write target in any configuration; and boot reads files
+corpus at boot; `rot14-src/` is never a write target in any configuration; and boot reads files
 first, then lays the database over them. Characters already follow it, since the row is loaded at
 login and written by the save worker. The three stores that do not are the OLC area documents
 (`asave` writes `.are` files), the note boards with the bug, typo, `dump`, and `shutdown` reports,
@@ -4707,7 +4718,7 @@ still write anything the process can, because that is a property of running code
 Phase 6 reopen four, milestones 6.13 to 6.17.
 2026-11-03: [Verified] - The persistence-surface audit, and the defect it found first: `asave`
 writes into the read-only corpus. `ServerOptions.AreasDirectory` and `AreasListPath` default to
-`ROT1_4Src/area` and its listing for the loader, and `Program` builds `IAreaSaver` from those same
+`rot14-src/area` and its listing for the loader, and `Program` builds `IAreaSaver` from those same
 two options, so `asave world` by an immortal rewrites all 62 shipped files and `asave list`
 rewrites `area.lst` in the writer's own order. `docs/scripting/olc.md` claims nothing writes into
 that directory, which is false in the default configuration. `git status` is clean, so no run has
@@ -4723,7 +4734,7 @@ the ban list, the archive, and the scripts, but not `IAreaSaver`, so the live ve
 `Area files are not available here.` and `AreaSaveTests` could not see it because the fixture hands
 `areas:` to a context itself. The executor carries the saver now. With that fixed, the defect the
 audit named came into view: `Program` built the saver from `AreasDirectory` and `AreasListPath`,
-which default to `ROT1_4Src/area`, so `asave world` would have rewritten the corpus.
+which default to `rot14-src/area`, so `asave world` would have rewritten the corpus.
 `RotMud:AreasWriteDirectory` (`data/areas`) and `RotMud:AreasWriteListPath`
 (`data/areas/area.lst`) are separate keys, the saver compares the fully resolved target against the
 corpus root and refuses anything equal to it or under it, a sibling such as `area-old` stays
@@ -4803,7 +4814,7 @@ is applied in phase two, a missing corpus throws, `AreasEnabled` off starts empt
 the message, and seeded rows produced `Boot phase 2 applied 1 stored area documents and read 1
 notes and 1 immortals` with `look` in room 1 showing the renamed `Probe Hall`.
 2026-11-03: [Implemented] - Milestone 6.17, the read-only corpus probe. `ReadOnlyCorpusTests`
-copies `ROT1_4Src/area`, `content/`, and a one-line legacy `wizlist.txt` into a temporary root,
+copies `rot14-src/area`, `content/`, and a one-line legacy `wizlist.txt` into a temporary root,
 hashes every file, removes the owner write bit from every file and directory in the tree, and
 runs the real pipeline against that copy through a new `ReadOnlyCorpusServerFactory` in
 `RotMudServerFactory.cs`. `ProbeServerFactory` gained a constructor that takes a database path and
@@ -4860,7 +4871,7 @@ and `WizListRepository.LoadLegacy` behind the empty-table check in `LegacyImport
 `DotEnv`, the solution file in `Program.LocateRepositoryRoot`, and the assembly paths
 `MobProgCompiler` and `ScriptHost` hand Roslyn as metadata references. The REPL's
 `StreamWriter` writes to a socket, not a file. The audit was then run the other way, from the C side:
-`fopen` in write mode appears in nine files of `ROT1_4Src/src` and accounts for eleven stores. Seven
+`fopen` in write mode appears in nine files of `rot14-src/src` and accounts for eleven stores. Seven
 are tables already (`characters`, `notes`, `reports` twice counting `do_dump`'s `mem.dmp`, `bans`,
 `wizlist`, and `world_documents` plus `area_documents`). Two are dead code in the source itself:
 `clans.c` writes `<clan>.cln` but every `clan_table` row reads `Unused` so `save_clanlist` skips them
@@ -4884,7 +4895,7 @@ a program that never ran. It is a percent miss. `CommandFixtures.Run` built its 
 without a generator, so `context.Generator` fell back to `Random.Shared`; `Triggers.Percent` fires
 on `Roll.Percent(...) < phrase`, `Roll.Percent` is `number_percent`, which answers 1 to 100, and the
 scenes pass a phrase of 100. A roll of exactly 100 misses, and `mp_percent_trigger` in
-`ROT1_4Src/src/mob_prog.c:1108` is `number_percent() < atoi(prg->trig_phrase)` with the same edge,
+`rot14-src/src/mob_prog.c:1108` is `number_percent() < atoi(prg->trig_phrase)` with the same edge,
 so the port was right and the test was wrong. The earlier hypothesis, a Roslyn compile failure
 swallowed by `MobProgSet.Compile`, was checked and ruled out first: the MobProg pipeline holds no
 shared mutable state, every image loads into its own collectible context, and 200 consecutive
@@ -4918,7 +4929,7 @@ by the operator rather than written by the server, which keeps the 6.18 one-writ
 file with user tables and no ledger is compared against the baseline and stamped as version 1 when
 it matches, because it holds three character rows. The content it holds was measured rather than
 assumed: three rows in `characters` and none in the other six tables, with an empty
-`ROT1_4Src/area/wizlist.txt`, so the shipped content snapshot starts empty and the three character
+`rot14-src/area/wizlist.txt`, so the shipped content snapshot starts empty and the three character
 rows become `0003_seed_characters` in the default set, by operator decision and for now: a fresh
 database should be playable and a staff login should not need an import, and because the set is an
 ordinary migration, withdrawing it later is a `down` script rather than a special case. That set
@@ -5421,7 +5432,7 @@ verb. Three tests pin it: `MovingAWornObjectToARoom_ClearsItsSlot` in `EntityGra
 baseline (build clean, 4014 tests, no vulnerable packages, 26 benchmark dry runs), a grep sweep for
 async, blocking, catch-all, parsing, randomness, clock, and allocation patterns, then one lane per
 project (Server, Core, IO, Commands, Scripting, Tests), then a confirmation pass against the call
-sites and `ROT1_4Src/`, then triage into five fix waves. 40 findings: 1 S1 (a password buffer
+sites and `rot14-src/`, then triage into five fix waves. 40 findings: 1 S1 (a password buffer
 returned to `ArrayPool` twice in `LoginFlow.Creation.cs`), 5 S2 (unguarded pulse handlers, takeover
 without a save or object release, teardown before send drain, registration on the pulse thread, and
 the save document aliasing live arrays), 17 S3, and 17 S4. The report also records what was checked
@@ -5555,7 +5566,7 @@ the area file specification, and the third-party notices. Nine new tests, suite 
 
 2026-11-06: [Implemented] - `docs/items/weapons.csv` and its generator,
 `tools/generate_weapon_table.py`. The table covers the 320 weapons from the 44
-areas `ROT1_4Src/area/area.lst` names, which is the booted corpus; the clan areas
+areas `rot14-src/area/area.lst` names, which is the booted corpus; the clan areas
 and `chess1.are` are not listed there and never reach a running world, so they are
 out of scope. Columns are vnum, name, type, level, dice, average damage, attack,
 weapon flags, affects, weight, value, and area. The generator mirrors
@@ -5718,7 +5729,7 @@ target reads "the victim doesn't look like she wants to fight anymore" and
 male caster and a female victim. Suite green at 4178.
 
 2026-11-08: [Architectural Decision] - Player-facing spell text may deviate
-from ROT1_4Src where the source string is a mechanical error that names the
+from rot14-src where the source string is a mechanical error that names the
 wrong party. `magic.c:3172` and `magic.c:1518` both use the caster's pronoun in
 a sentence about the victim, and the second also carries a literal `(?)`. The
 port corrects both, as recorded in 11.11 and at the call sites. Gameplay,
@@ -5746,7 +5757,7 @@ licence requires stays on the login banner and in the help corpus. Suite green
 at 4179.
 
 2026-11-08: [Architectural Decision] - Player-facing arrival text deviates from
-ROT1_4Src when the source literal names the upstream mud. `comm.c:2642`,
+rot14-src when the source literal names the upstream mud. `comm.c:2642`,
 `2648`, and `2650` say "has entered RoD."; the port says "has entered the
 realm." because `.github/copilot-instructions.md` section 14 and
 `THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of Mud. The
@@ -6409,3 +6420,5 @@ classes.
 2026-12-01: [Modified] - Tooling follows MTP mode: `dotnet test --project` and `dotnet test --solution`, `--coverage --coverage-output-format cobertura` in `tools/coverage.sh`, `Hang dump timeout` as the hang signature, and `net11.0` output paths in the journey, fuzz, k6, smoke, and Playwright scripts. The VSTest style `--filter` expressions still work through the platform bridge, so the documented examples did not change.
 2026-12-01: [Verified] - `dotnet build RotMud.slnx` clean with zero warnings and `dotnet format --verify-no-changes` clean. Unit 4,358 and integration 1,369 passed on net11.0 under xUnit v3 and MTP. Because their tooling changed, the on-demand gates were run once: E2E 46 and security 235 passed; `tools/coverage.sh` produced all five Cobertura files and passed the re-baselined floors; `tools/mutation.sh` scored RotMud.Core 58.77% against a 55% floor and RotMud.Commands 80.00% against a 77% floor with the MTP test runner.
 2026-12-01: [Modified] - `tools/coverage-floors.json` re-baselines the five branch floors for the new coverage instrument, from 73/80/83/84/80 to 72/79/79/83/79. Microsoft Code Coverage counts every `&&` and `||` operand and every switch arm as a branch point, so it reports lower branch rates than coverlet did for the same code; the line rates measured within a tenth of a point of the coverlet run and their floors did not move. The policy note in the file and the coverage section of `docs/development/testing.md` record the instrument change.
+2026-12-02: [Implemented] - Added `tools/rot14-stack.sh`, `tools/rot14-stack/Dockerfile`, and `tools/rot14-stack/compose.yaml` so the read-only ROT 1.4 C source runs in a container beside RotMud. The image builds in C17 mode with `csh` and `libcrypt-dev`, removes the zero-byte `area/wizlist.txt` that `load_wizlist()` turns into a `fread_word()` abort, publishes telnet 4001 and the who trigger 4080 on loopback, persists characters and logs in named volumes, and runs as an unprivileged user. `LegacyEngineStackTests` guards the five configuration faults. Verified by booting the image, creating and saving a character, logging back in with its password, promoting it to Implementor with `Levl` 110 and `Sec` 9, reading the rewritten `area/rot.who` after a 4080 connection, and booting the same image through `csh ./startup`.
+2026-12-02: [Architectural Decision] - Renamed the read-only master copy of the original C source from `ROT1_4Src` to `rot14-src` and updated every reference to it, 570 occurrences across 352 files: server defaults and `appsettings.json`, path lookups in the unit, integration, and security suites, area and table generators, the documentation tree, `README.md`, `CONTRIBUTING.md`, `THIRD-PARTY-NOTICES.md`, `LICENSE`, `.gitignore`, the Copilot instructions, and the rot14 container build. The directory content is byte-identical to what it was before the rename (184 files, the same SHA-256 manifest), and the read-only rule is unchanged: `rot14-src/` is ground truth and is never edited, regenerated, or reformatted.

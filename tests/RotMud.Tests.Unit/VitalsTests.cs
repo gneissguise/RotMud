@@ -4,7 +4,7 @@ namespace RotMud.Tests.Unit;
 
 /// <summary>
 /// Behavioral tests for <see cref="Vitals"/>. Defaults come from
-/// <c>new_char</c> in <c>ROT1_4Src/src/recycle.c</c>, regeneration clamping from
+/// <c>new_char</c> in <c>rot14-src/src/recycle.c</c>, regeneration clamping from
 /// <c>UMIN(gain, max - current)</c> in <c>update.c</c>, and the stun decrement
 /// from <c>multi_hit</c> in <c>fight.c</c>.
 /// </summary>

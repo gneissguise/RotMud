@@ -2,7 +2,7 @@
 
 **Status:** Reference. Vitals, the position ladder, the verbs that move a
 character between positions, and the stun counter. Values come from
-`ROT1_4Src/src/merc.h`, `fight.c`, and `update.c`, and were checked against the
+`rot14-src/src/merc.h`, `fight.c`, and `update.c`, and were checked against the
 port on 2026-11-04.
 
 This page covers the body and what a character can do with it outside combat.

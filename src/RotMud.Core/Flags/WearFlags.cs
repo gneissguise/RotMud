@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// Wear subset of the <c>ITEM_*</c> macros, read into
 /// <c>obj_index_data.wear_flags</c>. <see cref="Take"/> is bit 0; the remaining
-/// members are wear locations. Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// members are wear locations. Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum WearFlags : ulong

@@ -5,7 +5,7 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// Behavioral tests for <see cref="AreaSpanLexer"/>. Every expectation below is
 /// taken from the ROT 1.4 <c>fread_*</c> implementations in
-/// <c>ROT1_4Src/src/db.c</c>.
+/// <c>rot14-src/src/db.c</c>.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]

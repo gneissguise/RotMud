@@ -77,5 +77,5 @@ build in the release note when you finish, and record every failure with the ste
 - The three gates ran on the commit being released, not on an earlier one.
 - `CHANGELOG.md` names anything a player would notice, and `ROADMAP.md` has the milestone checked
   off with its done note.
-- Nothing in `ROT1_4Src/` changed, and the licence files and the four licence help entries are
+- Nothing in `rot14-src/` changed, and the licence files and the four licence help entries are
   untouched.

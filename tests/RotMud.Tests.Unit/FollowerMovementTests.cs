@@ -288,7 +288,7 @@ public class FollowerMovementTests
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
 
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
@@ -298,6 +298,6 @@ public class FollowerMovementTests
             directory = directory.Parent;
         }
 
-        throw new DirectoryNotFoundException("ROT1_4Src/area/area.lst was not found.");
+        throw new DirectoryNotFoundException("rot14-src/area/area.lst was not found.");
     }
 }

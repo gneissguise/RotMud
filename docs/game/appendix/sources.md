@@ -10,10 +10,10 @@ first record to match a keyword wins.
 
 | Order | File | Records | How it is read |
 | --- | --- | --- | --- |
-| 1 | `ROT1_4Src/area/help.are` | 166 | First entry in `area.lst`. |
-| 2 | `ROT1_4Src/area/group.are` | 120 | Fourth entry in `area.lst`. |
-| 3 | `ROT1_4Src/area/rot.are` | 36 | Third entry in `area.lst`. |
-| 4 | `ROT1_4Src/area/olc.hlp` | 22 | Fifth entry in `area.lst`, loaded as an area file. |
+| 1 | `rot14-src/area/help.are` | 166 | First entry in `area.lst`. |
+| 2 | `rot14-src/area/group.are` | 120 | Fourth entry in `area.lst`. |
+| 3 | `rot14-src/area/rot.are` | 36 | Third entry in `area.lst`. |
+| 4 | `rot14-src/area/olc.hlp` | 22 | Fifth entry in `area.lst`, loaded as an area file. |
 | 5 | `content/licensing.are` | 3 | Licence overlay, appended after assembly. |
 | 6 | `content/game-help.are` | 5 | The port's extra file, appended last. |
 
@@ -25,24 +25,24 @@ section, so they contribute no topics.
 Three upstream files hold help text that the server never loaded, and two of
 them cannot be loaded as they sit.
 
-`ROT1_4Src/area/helpclan.are` is not in `area.lst`, so its three clan pages were
+`rot14-src/area/helpclan.are` is not in `area.lst`, so its three clan pages were
 dead. Its third record is also malformed: the keyword line `-1 Justice Just ice`
 has no trailing tilde, so a loader would swallow the body into the keyword and
 then read the `#` of the next section as a level number.
 
-`ROT1_4Src/doc/surrender.hlp` holds one well-formed record but has neither a `$`
+`rot14-src/doc/surrender.hlp` holds one well-formed record but has neither a `$`
 help terminator nor a `#$` section terminator, so the help loop would read past
 the end of the file looking for one.
 
-`ROT1_4Src/` is read-only, and its recorded copyright notices have to keep
+`rot14-src/` is read-only, and its recorded copyright notices have to keep
 shipping with the build, so neither file may be repaired in place. Instead
 `content/game-help.are` holds one copy of each record, in this order:
 
 | Topic | Origin |
 | --- | --- |
 | `story` | Written for this port. `summary` has always advertised it and the source ships no record, so `help story` answered "No help on that word." |
-| `surrender` | Copied from `ROT1_4Src/doc/surrender.hlp` with the section terminators added. |
-| `Predators`, `Darkness`, `Justice` | Copied from `ROT1_4Src/area/helpclan.are`, with the missing tilde after the Justice keyword line restored. |
+| `surrender` | Copied from `rot14-src/doc/surrender.hlp` with the section terminators added. |
+| `Predators`, `Darkness`, `Justice` | Copied from `rot14-src/area/helpclan.are`, with the missing tilde after the Justice keyword line restored. |
 
 The file is appended after the corpus, so an extra topic can never shadow a
 topic the corpus already owns. `ExtraHelpTests` pins both halves of that: the
@@ -74,7 +74,7 @@ exist in the data.
 
 These are recorded rather than fixed, so nobody hunts them twice:
 
-- `ROT1_4Src/area/helpclan.are` and `ROT1_4Src/area/proto.are` are still not in
+- `rot14-src/area/helpclan.are` and `rot14-src/area/proto.are` are still not in
   `area.lst`. The first is copied into `content/game-help.are`; the second holds
   only a terminator and no topics.
 - `help wizlist` has no record. The source commented the help lookup out and

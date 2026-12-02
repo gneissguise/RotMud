@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/music.c).
+// Ported from RoT 1.4 (rot14-src/src/music.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Commands.Interp;

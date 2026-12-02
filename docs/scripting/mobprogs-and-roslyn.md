@@ -34,8 +34,8 @@ area is loaded during boot.
 ## 2. Triggers
 
 A mobile record binds a program with `M <trigger> <vnum> <phrase>`. Trigger
-names come from `mprog_flags` in `ROT1_4Src/src/tables.c`; the C macros are in
-`ROT1_4Src/src/merc.h`.
+names come from `mprog_flags` in `rot14-src/src/tables.c`; the C macros are in
+`rot14-src/src/merc.h`.
 
 | Trigger | Bit | Phrase meaning |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ non-space character is `*` is a comment.
 | `mob` | `mob <command> [arguments]` | Dispatches to the mob-only command set |
 | anything else | `<command> [arguments]` | Dispatched through the normal interpreter |
 
-Limits from `ROT1_4Src/src/mob_prog.c`: at most 12 nested `if` blocks
+Limits from `rot14-src/src/mob_prog.c`: at most 12 nested `if` blocks
 (`MAX_NESTED_LEVEL`) and at most 5 nested program calls (`MAX_CALL_LEVEL`).
 Exceeding either is a diagnostic, not a crash.
 
@@ -488,10 +488,10 @@ every other editor has one.
   and then causes the real event: a line in the room, a word spoken, a walk, an
   arrival, a handover, an offer of coin, a blow, a death, a surrender. The three
   triggers with no caller are pinned as silent rather than left untested.
-- Corpus test: parse every `#MOBPROGS` block in `ROT1_4Src/area/` without
+- Corpus test: parse every `#MOBPROGS` block in `rot14-src/area/` without
   throwing, and report the programs that use unsupported checks. The shipped
   files carry 59 sections and no programs, so this proves the loader and nothing
-  else; the programs in `ROT1_4Src/doc/mobprogs.txt` are the real sample. That
+  else; the programs in `rot14-src/doc/mobprogs.txt` are the real sample. That
   is also why the triggers are exercised by `MobProgTriggerTests` and not by a
   boot: production carries nothing to fire.
 

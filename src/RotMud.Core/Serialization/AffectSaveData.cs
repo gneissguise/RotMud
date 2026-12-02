@@ -2,7 +2,7 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Core.Serialization;
 
-// Ported from RoT 1.4 (ROT1_4Src/src/save.c).
+// Ported from RoT 1.4 (rot14-src/src/save.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 /// <summary>

@@ -11,7 +11,7 @@ namespace RotMud.Core.Progression;
 public readonly record struct LevelGain(int HitPoints, int Mana, int Movement, int Practice);
 
 /// <summary>
-/// The vital half of <c>advance_level</c> from <c>ROT1_4Src/src/update.c:73</c>.
+/// The vital half of <c>advance_level</c> from <c>rot14-src/src/update.c:73</c>.
 /// </summary>
 /// <remarks>
 /// <para>

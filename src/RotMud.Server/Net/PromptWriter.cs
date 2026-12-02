@@ -15,7 +15,7 @@ namespace RotMud.Server.Net;
 /// <remarks>
 /// <para>
 /// This is the port of <c>send_to_char</c>, <c>write_to_buffer</c>, and
-/// <c>bust_a_prompt</c> (<c>ROT1_4Src/src/comm.c</c>) for a WebSocket transport.
+/// <c>bust_a_prompt</c> (<c>rot14-src/src/comm.c</c>) for a WebSocket transport.
 /// Text is transformed in a single pass with <see cref="AnsiParser"/> and encoded
 /// directly to UTF-8, so no intermediate strings are produced.
 /// </para>
@@ -335,7 +335,7 @@ public sealed class PromptWriter
     }
 
     /// <summary>
-    /// Approximates <c>can_see</c> from <c>ROT1_4Src/src/handler.c</c>. Phase 4
+    /// Approximates <c>can_see</c> from <c>rot14-src/src/handler.c</c>. Phase 4
     /// replaces this with the full visibility rules once light and infravision
     /// exist.
     /// </summary>

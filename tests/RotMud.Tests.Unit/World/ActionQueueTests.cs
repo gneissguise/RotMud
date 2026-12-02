@@ -5,7 +5,7 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// The cross-thread action queue, the <c>WorldActions</c> partial: what
 /// <c>MudWorld.EnqueueAction</c> posts and what a pulse drains, mirroring the drain at the start of
-/// <c>game_loop_unix</c> in <c>ROT1_4Src/src/comm.c</c>.
+/// <c>game_loop_unix</c> in <c>rot14-src/src/comm.c</c>.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]

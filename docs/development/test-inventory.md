@@ -894,7 +894,7 @@ the one-in-five object save from firing while still beating a high chance: a pot
 flask shattering, a wand exploding, a burn-proof piece surviving, an unrecognised type left
 alone, and the thirst and hunger counters moving on a character.
 
-The jukebox adds `PlayCommandTests`, which parses the shipped `ROT1_4Src/area/music.txt` and pins
+The jukebox adds `PlayCommandTests`, which parses the shipped `rot14-src/area/music.txt` and pins
 sixteen songs, the first and last title, and the line count of the first song, then drives the
 parser's own limits (the `#` end marker, twenty songs, a hundred lyric lines) and the book's
 prefix lookup. The verb half covers all four refusals, the queue and its reset line cursor, a
@@ -918,7 +918,7 @@ that name the buyer, both prices the priest charges, and the clan exemption `IsV
 ## The read path and the pager
 
 The read path adds `ReadOnlyCorpusTests`, which is the regression test for the whole file-to-database
-migration. It copies `ROT1_4Src/area`, `content/`, and a one-line legacy `wizlist.txt` into a
+migration. It copies `rot14-src/area`, `content/`, and a one-line legacy `wizlist.txt` into a
 temporary root, removes write permission from every file and directory in it, and points a host at
 that copy through `ReadOnlyCorpusServerFactory` (the probe factory that takes the database path
 from its caller, so the rows can be read back after the host stops). One case is a whole session: a

@@ -207,7 +207,7 @@ path reads that snapshot and never queries the table.
 
 ### Area documents
 
-`asave` used to write `.are` files. It writes rows now: the corpus under `ROT1_4Src/area` is
+`asave` used to write `.are` files. It writes rows now: the corpus under `rot14-src/area` is
 read-only ground truth, and a container has exactly one writable path, the database.
 
 ```sql
@@ -351,7 +351,7 @@ shutdown drains the writer queue with a bounded timeout.
 
 ## 7. Legacy ASCII pfile migration
 
-Legacy files live in `ROT1_4Src/player/` (git-ignored). They are tag based, for
+Legacy files live in `rot14-src/player/` (git-ignored). They are tag based, for
 example:
 
 ```

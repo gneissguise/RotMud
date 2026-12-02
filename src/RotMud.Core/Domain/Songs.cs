@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/music.c, ROT1_4Src/src/music.h).
+// Ported from RoT 1.4 (rot14-src/src/music.c, rot14-src/src/music.h).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 namespace RotMud.Core.Domain;

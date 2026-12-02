@@ -33,7 +33,7 @@ MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim
 ---
 
 ## 3. ROT 1.4 Mechanics & Domain Invariants
-Original C source is located in the repo at `ROT1_4Src/` as behavioral ground truth.
+Original C source is located in the repo at `rot14-src/` as behavioral ground truth.
 - **3 Vitals Plus a Stun Counter:** `char_data` stores `hit`/`max_hit`, `mana`/`max_mana`, and `move`/`max_move` as `sh_int` (max 32,767), plus a separate `int stunned` round counter. There is no `max_stun` and no stun prompt token. Do not add a fourth capped vital. Max values are computed from class/level/Con, not constants; `recycle.c` sets `max_hit = 100` for a new character. `stunned` decrements once per `PULSE_VIOLENCE`; at 0 the character regains equilibrium and skips attacks that round (`fight.c`).
 - **3-Tier Currency System:** ROT uses `Platinum`, `Gold`, and `Silver` only (`long` fields on `char_data`). There is no Copper. Rates: 1 Platinum = 100 Gold = 10,000 Silver; 1 Gold = 100 Silver. Carry weight contributes `(silver/10) + (gold*2/5) + (platinum/100)`. Model currency as a dedicated value type (`Currency`).
 - **Dedicated Shield Vectors (`shielded_by`):** ROT moved Sanctuary, Protection Evil, and Protection Good out of `affected_by` into `shielded_by` using `SHD_*` bits: `SHD_PROTECT_VOODOO` (A, 1), `SHD_INVISIBLE` (B, 2), `SHD_ICE` (C, 4), `SHD_FIRE` (D, 8), `SHD_SHOCK` (E, 16), `SHD_SANCTUARY` (H, 128 = `1 << 7`), `SHD_PROTECT_EVIL` (N, 8192), `SHD_PROTECT_GOOD` (O, 16384). Model them as a dedicated `ShieldFlags` set.
@@ -45,7 +45,7 @@ Original C source is located in the repo at `ROT1_4Src/` as behavioral ground tr
 ---
 
 ## 4. Legacy File Ingestion (`.are` format)
-- Read raw `.are` files from `ROT1_4Src/area/` unmodified with zero source file changes.
+- Read raw `.are` files from `rot14-src/area/` unmodified with zero source file changes.
 - Ingestion runs through `AreaSpanLexer` (`ref struct` cursor over `ReadOnlySpan<char>`):
   - `ReadTildeString()`: Read to `~`. Clean leading `\n` and strip `\r`.
   - `ReadNumber()`: Zero-allocation integer parser.
@@ -169,7 +169,7 @@ skills landed as an ordinary blow.
 
 ---
 
-## 13. Source Fidelity Contract (ROT1_4Src)
+## 13. Source Fidelity Contract (rot14-src)
 
 These are the C-side contracts the port must honor. Where the C source and an earlier draft disagree, the C source wins.
 - **Area section dispatch (`boot_db`, `db.c`):** `$`, `AREA`, `AREADATA`, `HELPS`, `MOBOLD`, `MOBILES`, `MOBPROGS`, `OBJOLD`, `OBJECTS`, `RESETS`, `ROOMS`, `SHOPS`, `SOCIALS`, `SPECIALS`.
@@ -187,9 +187,9 @@ These are the C-side contracts the port must honor. Where the C source and an ea
 ## 14. Licensing Contract (Do Not Regress)
 
 RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The MIT licence in `LICENSE` covers only the original C# code; the upstream terms bind the whole repository and every running instance. Read `THIRD-PARTY-NOTICES.md` before touching anything in this list.
-- **`ROT1_4Src/` is read-only ground truth.** Never edit it, and never regenerate or reformat it, so the original copyright notices and licence files keep shipping with the build.
+- **`rot14-src/` is read-only ground truth.** Never edit it, and never regenerate or reformat it, so the original copyright notices and licence files keep shipping with the build.
 - **Never stub out or retitle `credits`.** `do_credits` is defined as `help diku` (`act_info.c:2975`), and the DikuMud licence requires that command to report the original authors, their addresses, and a notice that they created DikuMud.
-- **Never edit the `diku`, `merc`, `rom`, or `rot` help entries.** `diku` comes from `ROT1_4Src/area/help.are`; the other three come from `content/licensing.are`. All four must stay readable at player level (`-1`).
+- **Never edit the `diku`, `merc`, `rom`, or `rot` help entries.** `diku` comes from `rot14-src/area/help.are`; the other three come from `content/licensing.are`. All four must stay readable at player level (`-1`).
 - **Never trim `LoginOptions.Banner`.** It carries the DikuMud author names and the RoT and ROM "based on" notices, which all three upstream licences require on the login sequence.
 - **No profit, no charging for the code or the game, and the game must stay publicly reachable** (Diku and RoT terms). These are operator duties, documented in the README and runbook.
 - **Do not name the game ROM or Rivers of Mud** (ROM terms). `RotMud` is correct.

@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// <c>PART_*</c> bits of <c>mob_index_data.parts</c>. Bits 17 to 19 and 25 to 51
-/// are unused. Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// are unused. Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum PartFlags : ulong

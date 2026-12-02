@@ -150,13 +150,13 @@ docs: add contribution guidelines
   file and the copyright line, for example:
 
   ```text
-  // Ported from RoT 1.4 (ROT1_4Src/src/interp.c).
+  // Ported from RoT 1.4 (rot14-src/src/interp.c).
   // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
   ```
 
 - `RotMud.Commands.Verbs.CreditsCommand`, the `help` command, and the `diku`,
   `merc`, `rom`, and `rot` help entries exist to satisfy the licence. Do not
   stub them out, retitle them, or edit their text.
-- `ROT1_4Src/` is read-only ground truth. Never edit it to make a test pass.
+- `rot14-src/` is read-only ground truth. Never edit it to make a test pass.
 - `LoginOptions.Banner` must keep the DikuMud author names and the RoT and ROM
   notices. `LicensingComplianceTests` asserts it.

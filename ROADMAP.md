@@ -5,7 +5,7 @@
 - **Solution:** `RotMud.slnx`
 - **Framework:** .NET 11
 - **Tests:** xUnit v3 4.0.3 on Microsoft.Testing.Platform (Phase 12 splits the suite into five projects)
-- **Ground truth:** `ROT1_4Src/src/` (C reference) and `.github/copilot-instructions.md`
+- **Ground truth:** `rot14-src/src/` (C reference) and `.github/copilot-instructions.md`
 
 `ROADMAP.md` is the single source of truth for implementation progress: milestones, status, and the
 conventions the code is held to. The dated development log and architectural decisions live in
@@ -26,7 +26,7 @@ entries explain why the change was made.
 
 ## Ground Truth Decisions (2026-10-24)
 
-Validated against `ROT1_4Src/`. These supersede conflicting claims in `.github/copilot-instructions.md`:
+Validated against `rot14-src/`. These supersede conflicting claims in `.github/copilot-instructions.md`:
 
 1. **Currency:** 3 tiers (Platinum, Gold, Silver). 1 Platinum = 100 Gold = 10,000 Silver. No Copper.
 2. **Sanctuary:** `ShieldFlags.Sanctuary = 'H' = 1 << 7` (`SHD_SANCTUARY`). Legacy ROM `AFF_SANCTUARY` is also `H = 1 << 7` and maps to `ShieldFlags.Sanctuary`. It is not `1 << 9`.
@@ -217,7 +217,7 @@ corrected that half; `AdvanceCommand`'s remark is still open.
 
 The five scans above each took one spine: the command table, the pulse code, the port's own remarks,
 the two save documents, and the creation flow. This one took none of them. Every function definition
-in the 46 C files of `ROT1_4Src/src/` was extracted and matched against the C# by name, and every
+in the 46 C files of `rot14-src/src/` was extracted and matched against the C# by name, and every
 player-facing string literal in the C was diffed against the port. The result is what a name diff and
 a line diff can see: 963 functions, 87 strings with no counterpart, and the branches behind the rest.
 About seventy of those strings are deliberate: C-side `bug()` diagnostics, server log lines, Spanish
@@ -400,7 +400,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Verify:** `dotnet --version` honors pin.
   - **Depends:** 0.1.
 - [x] **0.7** Ignore rules
-  - **Scope:** Ignore bin/, obj/, *.db, *.db-wal, *.db-shm, ROT1_4Src/player/, ROT1_4Src/log/.
+  - **Scope:** Ignore bin/, obj/, *.db, *.db-wal, *.db-shm, rot14-src/player/, rot14-src/log/.
   - **Files:** `.gitignore`.
   - **Namespace:** n/a.
   - **Verify:** `git status` clean of build artifacts.
@@ -418,7 +418,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Verify:** workflow passes in GitHub Actions.
   - **Depends:** 0.5, 0.6.
 - [x] **0.10** Reference documentation set
-  - **Scope:** Target design and legacy contracts, sourced from `ROT1_4Src/`.
+  - **Scope:** Target design and legacy contracts, sourced from `rot14-src/`.
   - **Files:** `docs/README.md`, `docs/architecture/overview.md`, `docs/formats/area-file-spec.md`, `docs/formats/bitvectors-and-flags.md`, `docs/scripting/mobprogs-and-roslyn.md`, `docs/scripting/repl-guide.md`, `docs/persistence/schema.md`.
   - **Namespace:** n/a.
   - **Verify:** files exist, links resolve, and claims match the cited C source.
@@ -429,7 +429,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Namespace:** n/a.
   - **Verify:** index links resolve and constants match `merc.h`, `interp.c`, `fight.c`, `update.c`, and `comm.c`.
   - **Depends:** 0.10.
-- [x] **0.12** Documentation audit against `ROT1_4Src/`
+- [x] **0.12** Documentation audit against `rot14-src/`
   - **Files:** `docs/formats/bitvectors-and-flags.md`, `docs/formats/area-file-spec.md`, `docs/scripting/mobprogs-and-roslyn.md`, `docs/systems/engine-mechanics.md`, plus new `docs/architecture/security.md`, `docs/operations/runbook.md`, `docs/development/testing.md`, `docs/client/web-terminal.md`, `docs/scripting/olc.md`, `docs/systems/progression.md`, `docs/GLOSSARY.md`.
   - **Verify:** every corrected claim cites `merc.h`, `mob_prog.c`, `olc.c`, or `db.c`.
   - **Depends:** 0.11.
@@ -517,7 +517,7 @@ Phase 0 verification: `dotnet build` and `tools/test-unit.sh` green after 0.5-0.
   - **Verify:** xUnit `Rom24NormalizerTests`.
   - **Depends:** 1.5.
 - [x] **1.7** Full corpus probe
-  - **Scope:** Loads all 62 files listed in `ROT1_4Src/area/area.lst` in order, including the five helper files, and asserts no exceptions, ROT flavor, header names, rooms per area file, and aggregate nonzero mobiles, objects, rooms, resets, shops, and specials. Per-file counts are written to test output.
+  - **Scope:** Loads all 62 files listed in `rot14-src/area/area.lst` in order, including the five helper files, and asserts no exceptions, ROT flavor, header names, rooms per area file, and aggregate nonzero mobiles, objects, rooms, resets, shops, and specials. Per-file counts are written to test output.
   - **Files:** `tests/RotMud.Tests/AreaLoaderFullCorpusTests.cs`.
   - **Depends:** 1.6.
 
@@ -1253,7 +1253,7 @@ Every milestone in the phase is `- [x]`.
     - `PULSE_MUSIC` has been 24 pulses since 2.5 and now has its handler.
   - **Files:** `src/RotMud.Core/Domain/Songs.cs` (new), `src/RotMud.Commands/Verbs/PlayCommand.cs` (new), `src/RotMud.Server/Loop/MusicHandler.cs` (new), `src/RotMud.Core/Domain/MudWorld.cs`, `GameObject.cs`, `src/RotMud.Commands/Verbs/InspectCommands.cs`, `src/RotMud.Server/Program.cs`, `CommandTable.cs`.
   - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands.Verbs`.
-  - **Verify:** xUnit `PlayCommandTests` (27 cases), including a parse of the shipped `ROT1_4Src/area/music.txt`.
+  - **Verify:** xUnit `PlayCommandTests` (27 cases), including a parse of the shipped `rot14-src/area/music.txt`.
   - **Depends:** 2.29, 2.17.
 - [x] **2.73** `mock` and the voodoo subsystem
   - **Scope:**
@@ -1394,7 +1394,7 @@ Every milestone in the phase is `- [x]`.
 - [x] **2.83** The remaining broadcasts and staff readouts
   - **Scope:**
     - Three loose ends the block deferrals left, each one line or one field.
-    - First, a sweep of every `wiznet(` call in `ROT1_4Src/src/*.c` against the port: `WIZ_RESETS` in `reset_area` (`db.c:1588`), `WIZ_LEVELS` in `gain_exp` (`update.c:225`, deferred by 2.31), the `WIZ_PENALTIES` pair in `noclan` (`clans.c:681` and `694`, deferred by 2.37), the player-to-player theft line (deferred by 2.50), and `do_sacrifice`'s burnt offering (`act_obj.c:2687`).
+    - First, a sweep of every `wiznet(` call in `rot14-src/src/*.c` against the port: `WIZ_RESETS` in `reset_area` (`db.c:1588`), `WIZ_LEVELS` in `gain_exp` (`update.c:225`, deferred by 2.31), the `WIZ_PENALTIES` pair in `noclan` (`clans.c:681` and `694`, deferred by 2.37), the player-to-player theft line (deferred by 2.50), and `do_sacrifice`'s burnt offering (`act_obj.c:2687`).
     - Second, `mstat`'s `killed` column, which 2.60 deferred because the model had no counter: `MobileData` gains a runtime `Killed`, bumped where a mobile dies, and `mstat` prints it beside the world count `MudWorld.CountMobiles` already answers.
     - Third, `string char <victim> spec <name>`, which 2.60 deferred on the grounds that "the port has no `spec_fun` table", a reason 2.71 removed when it built `SpecFun`, `SpecFuns.TryLookup`, and `SpecProcs`: the field sets or clears the prototype's procedure the way the other `string` fields set theirs.
   - **Files:** `src/RotMud.Commands/Comm/WiznetBroadcast.cs`, `src/RotMud.Commands/Progression/LevelUps.cs`, `src/RotMud.Commands/Verbs/StealthCommands.cs`, `src/RotMud.Commands/Comm/ClanCommands.cs`, `src/RotMud.Commands/Money/SacrificeCommand.cs`, `src/RotMud.Core/Domain/MobileData.cs`, `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`.
@@ -1546,7 +1546,7 @@ Every milestone in the phase is `- [x]`.
     - Suite at 3649.
 - [x] **2.92** The remaining `wiznet` lines
   - **Scope:**
-    - 2.83 swept every `wiznet(` call in `ROT1_4Src/src/*.c` and closed five loose ends; a second sweep of the same 64 calls finds eight more, and every flag they use already exists in `WiznetTable` with no sender anywhere in the port, so a staff member who subscribes to `logins`, `links`, `sites`, `newbies`, `spam`, `deaths` or `mobdeaths` receives nothing today.
+    - 2.83 swept every `wiznet(` call in `rot14-src/src/*.c` and closed five loose ends; a second sweep of the same 64 calls finds eight more, and every flag they use already exists in `WiznetTable` with no sender anywhere in the port, so a staff member who subscribes to `logins`, `links`, `sites`, `newbies`, `spam`, `deaths` or `mobdeaths` receives nothing today.
     - `$N has entered RoD.` on `WIZ_LOGINS|WIZ_SITES` from both halves of `nanny` (`comm.c:2642`, `:2650`); `$N rejoins the real world.` on `WIZ_LOGINS` from `do_quit` and `force_quit` (`act_comm.c:2554`, `:2615`); `Net death has claimed $N.` on `WIZ_LINKS` when a playing descriptor closes (`comm.c:1360`); `%s@%s has connected.` and `%s@%s new player.` on `WIZ_SITES` (`comm.c:2115`, `:2442`).
     - `Newbie alert!  $N sighted.` on `WIZ_NEWBIE` (`comm.c:2441`); `%s got toasted by %s at %s [room %d]` on `WIZ_MOBDEATHS` or `WIZ_DEATHS` for each death (`fight.c:1355`, `:1357`, `:1788`, `:1790`); and the input-spam trio on `WIZ_SPAM` (`comm.c:1544-1562`).
     - The last one has no sender because the port has no repeat counter: `read_from_buffer` counts identical consecutive lines and warns at 25, escalates at 35 with `*** PUT A LID ON IT!!! ***`, and turns the line into `quit` at 45 with `*** I WARNED YOU!!! ***`, which is a transport rule the bounded channel does not replace.
@@ -1976,7 +1976,7 @@ either.
     - `and`/`or` were recorded with the test they extend rather than folded at parse time, because the fold the source does happens at run time and can be tested only against live state.
     - Two checks are stricter than the source on purpose: an `if` with no `endif`, which the C leaves dangling at the end of the program, and an `and`/`or` after the block's first command, which the C accepts and then applies to a condition it has already tested; both are diagnostics because the transpiler needs balanced braces and one condition per block.
     - `exists` and `class` are rejected rather than ported as checks that always test false, and `rand`'s direction is pinned by test: it is true when the percentage is less than the roll, so `if rand 30` fires about seventy times in a hundred, which is the reverse of the table comment in the C.
-    - The corpus finding that matters for 5.6 and 5.7: the 62 files in `area.lst` carry 59 `#MOBPROGS` sections and not one program between them, so the corpus probe proves nothing yet and the shipped programs exist only in `ROT1_4Src/doc/mobprogs.txt`.
+    - The corpus finding that matters for 5.6 and 5.7: the 62 files in `area.lst` carry 59 `#MOBPROGS` sections and not one program between them, so the corpus probe proves nothing yet and the shipped programs exist only in `rot14-src/doc/mobprogs.txt`.
 - [x] **5.3** Transpiler
   - **Scope:** AST to C# `SyntaxTree` via Roslyn `SyntaxFactory`.
   - **Files:** `src/RotMud.Scripting/MobProg/MobProgTranspiler.cs`.
@@ -2117,22 +2117,22 @@ last of the eighteen keys, and the death cry can already make it diverge. 6.12 c
 
 **2026-11-03, persistence-surface audit (6.13 to 6.18).** This pass started from a rule rather than
 from a C function: the database is the only store the port may write to. Every persisted fact either
-lives in SQLite or is rebuilt from the immutable corpus at boot, and `ROT1_4Src/` is never written.
+lives in SQLite or is rebuilt from the immutable corpus at boot, and `rot14-src/` is never written.
 The audit found one defect that could damage the repository, three stores still kept as files, and
 no boot step that layered the database over the file state.
 
 | Gap | Where | Milestone |
 | --- | --- | --- |
-| `asave` writes into `ROT1_4Src/area/`, because the loader and the saver share two options | `ServerOptions.AreasDirectory` and `AreasListPath`, `Program.BuildWorld`, `AreaSaver` | 6.13 |
+| `asave` writes into `rot14-src/area/`, because the loader and the saver share two options | `ServerOptions.AreasDirectory` and `AreasListPath`, `Program.BuildWorld`, `AreaSaver` | 6.13 |
 | OLC area edits are persisted as `.are` files rather than as rows | `AreaSaver`, `AreaWriter`, `SaveCommands.Save` | 6.14 |
 | Note boards, the bug, typo, `dump` and `shutdown` reports, and the immortal roster are files under `data/boards` | `NoteRepository`, `WizListRepository`, `BoardSaver` | 6.15 |
 | No boot step lays the database over the file state | `Program.BuildWorld`, which reads every world store from disk and never asks the database | 6.16 |
 | Nothing proves the corpus is read-only | the suite writes only into temporary directories | 6.17 |
 
 The first row was the dangerous one. `Program` built `IAreaSaver` from `AreasDirectory` and
-`AreasListPath`, which default to `ROT1_4Src/area` and its listing. `asave world` by an immortal
+`AreasListPath`, which default to `rot14-src/area` and its listing. `asave world` by an immortal
 would therefore truncate and rewrite all 62 shipped files, and `asave list` would rewrite `area.lst`
-in the writer's own order. `docs/scripting/olc.md` states that nothing writes into `ROT1_4Src/area/`;
+in the writer's own order. `docs/scripting/olc.md` states that nothing writes into `rot14-src/area/`;
 that sentence was false in the default configuration. `git status` stayed clean only because nobody
 typed the command.
 
@@ -2174,7 +2174,7 @@ The programme's rules, fixed here so the milestones cannot drift:
 **Adopting existing data.** The schema constant becomes `0001_initial_schema`, and `data/rotmud.db`
 is adopted rather than dumped and restored, because it holds three character rows and no ledger
 (6.21). Content is measured as empty: the file has three rows in `characters` and none in `bans`,
-`area_documents`, `world_documents`, `notes`, `reports`, or `wizlist`, and `ROT1_4Src/area/wizlist.txt`
+`area_documents`, `world_documents`, `notes`, `reports`, or `wizlist`, and `rot14-src/area/wizlist.txt`
 is empty. The shipped content snapshot therefore starts empty and exists to be replaced by the first
 real one (6.22).
 
@@ -2325,24 +2325,24 @@ Every milestone in the phase is `- [x]`.
     - The document still writes the member, because the serializer context ignores no member, so the JSON carries `"itemType":null` where the C carries no line at all, and both read back as the prototype's type.
     - `Cond` is settled rather than missing, which the milestone asked to record: nothing in ROT 1.4 writes `obj->condition` outside `oset condition`, which edits the index, so the prototype figure `stat obj` prints is the one a player file would hold.
 
-- [x] **6.13** The write guard: no path under `ROT1_4Src` is ever a write target
+- [x] **6.13** The write guard: no path under `rot14-src` is ever a write target
   - **Scope:**
     - The area loader and the area saver share `AreasDirectory` and `AreasListPath`, and both default to the read-only corpus, so every `asave` form rewrites ground truth.
     - Separate the read path from the write path: the two loader options keep their defaults, a new `RotMud:Areas:WriteDirectory` (default `data/areas`) and `RotMud:Areas:WriteListPath` (default `data/areas/area.lst`) become the saver's targets, and `AreaSaver` refuses any resolved path that is the corpus root or under it, logs the refusal, and answers the builder instead of writing.
     - The interim directory exists only so an edit is not silently dropped before 6.14 gives it a table.
   - **Files:** `src/RotMud.Server/Persistence/AreaSaver.cs`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Program.cs`, `src/RotMud.Server/appsettings.json`, `tests/RotMud.Tests/AreaSaveTests.cs`.
   - **Namespace:** `RotMud.Server.Persistence`, `RotMud.Server.Configuration`.
-  - **Verify:** xUnit `AreaSaveTests` (a target inside `ROT1_4Src` is refused even when it is reached through `..`, and the file is untouched), plus a live `asave list` that reports the refusal and leaves the corpus bytes identical.
+  - **Verify:** xUnit `AreaSaveTests` (a target inside `rot14-src` is refused even when it is reached through `..`, and the file is untouched), plus a live `asave list` that reports the refusal and leaves the corpus bytes identical.
   - **Depends:** 4.9, 0.5.
   - **Outcome:**
     - The keys are flat, `RotMud:AreasWriteDirectory` and `RotMud:AreasWriteListPath`, not the nested `RotMud:Areas:...` this row spelled, because `ServerOptions` binds the whole `RotMud` section flat and the loader's own keys were already flat. The larger find is that `asave` was unreachable in a live server and not only misdirected: `GameCommandExecutor` builds its own `CommandContext` for every dispatched line and never passed the saver, so the live verb had always answered `Area files are not available here.`, which the unit fixture could not see because it hands `areas:` to the context itself; the executor now carries `IAreaSaver` and passes `areas: _areas`.
-    - Third, the guard runs on the fully resolved target rather than the configured string, so `ROT1_4Src/area/../area` is refused too, and the comparison requires the directory separator so a sibling such as `ROT1_4Src/area-old` stays writable; a symbolic link into the corpus is deliberately not resolved, because this is a configuration check rather than a sandbox.
-    - Fourth, the saver creates its parent directory, which the corpus target never needed, and `data/areas/` joins `.gitignore` so a builder's saved copy stays out of `git status` until 6.14 gives it a table. Verified: `AreaSaveTests` grew four cases (a corpus target refused with the existing file untouched, the `..` spelling refused, a target outside the corpus written with its directory created, and the two option defaults kept off the corpus); live, a Development server whose write keys pointed at `ROT1_4Src/area` logged the startup refusal and answered `Area save refused: the area files are read-only.` to `Torvold`'s `asave list` while `sha256sum -c` reported every corpus file unchanged, and the same command under the defaults wrote `data/areas/area.lst`.
+    - Third, the guard runs on the fully resolved target rather than the configured string, so `rot14-src/area/../area` is refused too, and the comparison requires the directory separator so a sibling such as `rot14-src/area-old` stays writable; a symbolic link into the corpus is deliberately not resolved, because this is a configuration check rather than a sandbox.
+    - Fourth, the saver creates its parent directory, which the corpus target never needed, and `data/areas/` joins `.gitignore` so a builder's saved copy stays out of `git status` until 6.14 gives it a table. Verified: `AreaSaveTests` grew four cases (a corpus target refused with the existing file untouched, the `..` spelling refused, a target outside the corpus written with its directory created, and the two option defaults kept off the corpus); live, a Development server whose write keys pointed at `rot14-src/area` logged the startup refusal and answered `Area save refused: the area files are read-only.` to `Torvold`'s `asave list` while `sha256sum -c` reported every corpus file unchanged, and the same command under the defaults wrote `data/areas/area.lst`.
 - [x] **6.14** Area documents in the database
   - **Scope:**
     - Table `area_documents(area_vnum PK, file_name, text, updated_at)` holds one row per area a builder saved, carrying the `AreaWriter.Write` text. `asave` snapshots that text on the pulse thread and queues it, so the pulse loop still never touches storage and the existing save-worker shape is reused.
     - At boot, after the corpus is loaded, each stored document is parsed with `AreaLoader.Load(ReadOnlySpan<char>, sourceName)` and replaces the area it names, so a saved area survives a restart without a file changing. A stored document that no longer parses is logged and the corpus copy stands, because one bad row must not keep the world from booting.
-    - `asave list` stores the listing under a small `world_documents(name PK, text, updated_at)` key, and the file listing is the seed when that key is absent. `alist` gains an origin column (corpus or database) so a builder can see which copy is live, and `docs/scripting/olc.md` loses the sentence that claims nothing writes into `ROT1_4Src/area/`.
+    - `asave list` stores the listing under a small `world_documents(name PK, text, updated_at)` key, and the file listing is the seed when that key is absent. `alist` gains an origin column (corpus or database) so a builder can see which copy is live, and `docs/scripting/olc.md` loses the sentence that claims nothing writes into `rot14-src/area/`.
     - The interim `data/areas` directory from 6.13 goes with it, along with the `.gitignore` entry that ignores it, because after this milestone no code path writes an area file: `AreaSaver` becomes a queueing adapter over `AreaStore` and `RotMud:AreasWriteDirectory` and `AreasWriteListPath` are removed rather than left pointing at a directory nothing reads.
   - **Files:** `src/RotMud.Server/Persistence/SqliteDatabase.cs`, `AreaStore.cs` (new), `AreaSaveWorker.cs` (new), `src/RotMud.Server/Persistence/AreaSaver.cs`, `src/RotMud.Server/Program.cs`, `src/RotMud.Commands/Olc/SaveCommands.cs`, `docs/scripting/olc.md`, `docs/persistence/schema.md`, `tests/RotMud.Tests/AreaSaveTests.cs`.
   - **Namespace:** `RotMud.Server.Persistence`.
@@ -2376,7 +2376,7 @@ Every milestone in the phase is `- [x]`.
 - [x] **6.16** The two-phase boot
   - **Files:** `src/RotMud.Server/Program.cs` or a new `src/RotMud.Server/Boot/WorldBoot.cs`, `AreaStore.cs`, `NoteRepository.cs`, `WizListRepository.cs`, `docs/architecture/overview.md`, `docs/persistence/save-path.md`, `tests/RotMud.Tests/WorldBootTests.cs` (new).
   - **Namespace:** `RotMud.Server.Persistence` or `RotMud.Server.Boot`.
-  - **Scope:** The rule the audit leaves behind: read the immutable corpus first, then lay the database over it. `WorldBoot` becomes one named sequence with two logged phases, so the order cannot drift as stores are added. Phase one is `ROT1_4Src/area` with its listing, `content/licensing.are`, and `music.txt`, and it fails loudly when the corpus itself is missing. Phase two opens SQLite, imports any legacy board, roster, or area file that predates 6.14 and 6.15, then applies `area_documents`, `world_documents`, `notes`, `reports`, and `wizlist` over the phase-one world. A startup line reports what each phase produced, so an operator can see which copy is live. Characters stay out of this pass: a character is loaded at login, which is already phase two applied per session.
+  - **Scope:** The rule the audit leaves behind: read the immutable corpus first, then lay the database over it. `WorldBoot` becomes one named sequence with two logged phases, so the order cannot drift as stores are added. Phase one is `rot14-src/area` with its listing, `content/licensing.are`, and `music.txt`, and it fails loudly when the corpus itself is missing. Phase two opens SQLite, imports any legacy board, roster, or area file that predates 6.14 and 6.15, then applies `area_documents`, `world_documents`, `notes`, `reports`, and `wizlist` over the phase-one world. A startup line reports what each phase produced, so an operator can see which copy is live. Characters stay out of this pass: a character is loaded at login, which is already phase two applied per session.
   - **Verify:** xUnit `WorldBootTests` (the database wins over a file seed, an absent database leaves the file state, a store registered in only one phase is caught by the ordering test), plus a live boot whose two log lines name the counts.
   - **Depends:** 6.14, 6.15.
   - **Outcome:**
@@ -2388,7 +2388,7 @@ Every milestone in the phase is `- [x]`.
     - Live: the boot logged `Boot phase 1 read 62 area files, 3 licence help entries, and 16 songs` and `Boot phase 2 applied 0 stored area documents and read 0 notes and 0 immortals`, then `World ready with 62 areas, 4072 rooms, 347 help entries, 244 socials, 16 songs, 0 diagnostics`; a missing corpus directory aborted with the message naming `RotMud:AreasDirectory`; and with one stored area document, one note, and one roster row seeded, phase two reported `1 stored area documents and read 1 notes and 1 immortals`, `goto 1` then `look` showed the renamed `Probe Hall`, and `alist` printed `[database]` for Limbo.
 - [x] **6.17** The read-only corpus probe
   - **Scope:**
-    - A test that copies `ROT1_4Src/area` and `content/` into a temporary root, removes write permission from every copied file and directory, points the host at it, and then exercises every path that used to write: `asave world` as a builder, a posted note, a `bug`, `wizlist add`, and a clean shutdown.
+    - A test that copies `rot14-src/area` and `content/` into a temporary root, removes write permission from every copied file and directory, points the host at it, and then exercises every path that used to write: `asave world` as a builder, a posted note, a `bug`, `wizlist add`, and a clean shutdown.
     - It asserts the boot and the stop are clean, that every change is readable from the database afterwards, and that a hash of each corpus file is unchanged. This is the regression test for 6.13 to 6.16: a future store that writes a file fails here rather than on a builder's disk.
   - **Files:** `tests/RotMud.Tests/ReadOnlyCorpusTests.cs` (new), `tests/RotMud.Tests/RotMudServerFactory.cs`, `docs/development/testing.md`.
   - **Namespace:** `RotMud.Tests`.
@@ -2463,7 +2463,7 @@ Every milestone in the phase is `- [x]`.
   - **Scope:**
     - The data a fresh world needs becomes rows in the repository rather than whatever a particular file happened to hold. A snapshot is an ordinary migration whose `up.sql` is `dump --table` output: plain `INSERT` with every column named and rows in primary-key order, and whose `down.sql` deletes exactly the keys it inserted.
     - Nothing makes a seed idempotent except the ledger, and that is deliberate: applying it twice fails on the primary key instead of silently duplicating. The exporter runs against the operator's database and the result is committed, so a deployment gets its content from the same review as its code.
-    - The inventory this milestone starts from is a measured fact rather than a placeholder: `data/rotmud.db` holds three rows in `characters` and none in `bans`, `area_documents`, `world_documents`, `notes`, `reports`, or `wizlist`, and `ROT1_4Src/area/wizlist.txt` is empty, so the shipped `0002_seed_content` carries no rows and exists to be replaced by the first real one.
+    - The inventory this milestone starts from is a measured fact rather than a placeholder: `data/rotmud.db` holds three rows in `characters` and none in `bans`, `area_documents`, `world_documents`, `notes`, `reports`, or `wizlist`, and `rot14-src/area/wizlist.txt` is empty, so the shipped `0002_seed_content` carries no rows and exists to be replaced by the first real one.
     - The legacy `data/boards` import from 6.15 keeps working and gains a proper place: a seed applies before phase two, so once a snapshot carries roster entries the import finds a populated table and does nothing, and while the snapshot is empty the import stays the bootstrap it is today. Either way a database that predates the snapshots converges without a second code path.
   - **Files:** `migrations/0002_seed_content/up.sql` (new), `migrations/0002_seed_content/down.sql` (new), `docs/persistence/schema.md`, `docs/operations/runbook.md`, `tests/RotMud.Tests/MigrationRunnerTests.cs`.
   - **Namespace:** `RotMud.Server.Persistence.Migrations`.
@@ -2558,7 +2558,7 @@ Two caveats stay recorded so nobody rediscovers them:
 - `data/boards` keeps its files after 6.15 as the one-time import source, which the boot reads and never writes.
 
 **Every file store ROT 1.4 writes, and its home in the port.** A re-audit of `fopen` in write mode
-across `ROT1_4Src/src` found eleven stores. Seven became tables; two are dead code in the source
+across `rot14-src/src` found eleven stores. Seven became tables; two are dead code in the source
 itself; two were never state.
 
 | C store | Written by | Home in the port |
@@ -2592,7 +2592,7 @@ audit does not count them twice.
 
 [STATUS: COMPLETE]
 
-`ROT1_4Src/` has no evaluator, so the session, its listener, and its command are port additions. The
+`rot14-src/` has no evaluator, so the session, its listener, and its command are port additions. The
 guide in `docs/scripting/repl-guide.md` is their specification.
 
 - **7.1 to 7.3** built the session and served it. 7.1 found that Roslyn cannot compile a continuation before running it, which turned "compile off-loop, enqueue the invocation" into "the caller picks the thread". 7.2 served the session on loopback, off by default, with the peer re-checked so a widened bind refuses strangers. 7.3 reached the same session from inside the game at `HighImmortal`, which needed a seam in the command layer because the scripting assembly may not be referenced from it.
@@ -2623,7 +2623,7 @@ against a live server holding the full corpus.
   - **Verify:** xUnit `ScriptHostTests`.
   - **Depends:** 2.4.
   - **Outcome:**
-    - Nothing in `ROT1_4Src/` answers this, so the milestone ports nothing: it is the first file in the tree whose contract is a design document rather than a C function, and `docs/scripting/repl-guide.md` says so.
+    - Nothing in `rot14-src/` answers this, so the milestone ports nothing: it is the first file in the tree whose contract is a design document rather than a C function, and `docs/scripting/repl-guide.md` says so.
     - Compilation and execution cannot be separated, which is the one claim that changes the design: Roslyn carries state forward only through `ScriptState<object>.ContinueWithAsync`, which compiles and runs in one step, and a `Script` built with `ContinueWith` and then run re-executes every earlier submission in its chain, so the guide's "compiled on a background thread, invocation enqueued" was not implementable and the caller now picks the thread instead.
     - `SubmitAsync` moves the whole submission to the thread pool and `Submit` runs it inline, which is what 7.3 will want.
     - `Announce` needed a seam rather than a call, because the wiznet broadcaster lives in `RotMud.Commands` and this assembly may not reference it, so the host exposes an `Action<string>` and falls back to the session's own output when nobody attached one.
@@ -2890,10 +2890,10 @@ overlay, and one port-owned file. This phase makes all of it readable as Markdow
 proves mechanically that nothing was lost or reworded, and closes the five records the server never
 loaded.
 
-Two files could not be used directly, because `ROT1_4Src/` is read-only:
+Two files could not be used directly, because `rot14-src/` is read-only:
 
-- `ROT1_4Src/doc/surrender.hlp` holds one well-formed record but no `$` terminator.
-- The third record in `ROT1_4Src/area/helpclan.are` is missing the tilde after `-1 Justice Just ice`, so `LoadHelps` would swallow the body into the keyword and read the `#` of the next section as a level.
+- `rot14-src/doc/surrender.hlp` holds one well-formed record but no `$` terminator.
+- The third record in `rot14-src/area/helpclan.are` is missing the tilde after `-1 Justice Just ice`, so `LoadHelps` would swallow the body into the keyword and read the `#` of the next section as a level.
 
 The five records therefore live in a port-owned copy, appended after the corpus so they can never
 shadow a corpus topic.
@@ -3062,7 +3062,7 @@ default skip, so a misaimed `kill` still cannot land on the speaker.
 - [x] **11.11** Two spell lines use the caster's pronoun for the victim
   - **Scope:**
     - Symptom: `frenzy` answered `$N doesn't look like $e wants to fight anymore.`, so a male caster facing a female target read `she` as `he`; `change sex` answered `$N has already had $s(?) sex changed.` with the caster's possessive and a literal `(?)`. Ground truth: both strings are verbatim from `magic.c:3172` and `magic.c:1518`, so this is a source fault rather than a port divergence.
-    - Fix: `$e` and `$s` became `$E` and `$S`, and the placeholder is gone. This is a deliberate text deviation from `ROT1_4Src`, recorded as an architectural decision in `CHANGELOG.md`; it changes no gameplay and only makes the sentence name the right character.
+    - Fix: `$e` and `$s` became `$E` and `$S`, and the placeholder is gone. This is a deliberate text deviation from `rot14-src`, recorded as an architectural decision in `CHANGELOG.md`; it changes no gameplay and only makes the sentence name the right character.
   - **Files:** `src/RotMud.Commands/Spells/Spells.Utility.cs`, `tests/RotMud.Tests/UtilitySpellTests.cs`.
   - **Namespace:** `RotMud.Commands.Spells`.
   - **Verify:** `Frenzy_ACalmVictimIsDescribedWithTheVictimsPronoun` and `ChangeSex_ASecondCastingDescribesTheVictimWithTheVictimsPronoun`.
@@ -3084,7 +3084,7 @@ and kept their wording.
   - **Scope:**
     - Symptom: a player logs in and the info channel reads `[INFO] Fuzz has entered RoD.`, and a staff reader sees `Fuzz has entered RoD.` on wiznet. `RoD` is the upstream mud's own name, not this one. Ground truth: the C literals are `do_announce(ch, "has entered RoD.")` (`comm.c:2648`) and `wiznet("$N has entered RoD.", ...)` (`comm.c:2642`, `2650`), so the port copied the name faithfully.
     - Licensing: `.github/copilot-instructions.md` section 14 and `THIRD-PARTY-NOTICES.md` forbid naming the game ROM or Rivers of Mud, and this server calls itself RotMud, so the literal could not stay.
-    - Fix: both constants now say `has entered the realm.`, so the info channel reads `[INFO] Fuzz has entered the realm.` and wiznet reads `Fuzz has entered the realm.` This is a deliberate deviation from `ROT1_4Src`, recorded as an architectural decision in `CHANGELOG.md`.
+    - Fix: both constants now say `has entered the realm.`, so the info channel reads `[INFO] Fuzz has entered the realm.` and wiznet reads `Fuzz has entered the realm.` This is a deliberate deviation from `rot14-src`, recorded as an architectural decision in `CHANGELOG.md`.
   - **Files:** `src/RotMud.Commands/Comm/Announce.cs`, `src/RotMud.Commands/Comm/WiznetLines.cs`, `tests/RotMud.Tests/LicensingComplianceTests.cs`.
   - **Namespace:** `RotMud.Commands.Comm`.
   - **Verify:** `TheArrivalAnnouncementReachesEveryListenerWhoAllowsIt`, `Arrival_ReachesReadersWhoAskedForEitherChannel`, and `ShippedCommandTextDoesNotNameTheUpstreamGame`, which scans every public const string in `RotMud.Commands` for `RoD`, `ROM`, and `Rivers of Mud`.
@@ -3382,7 +3382,7 @@ A milestone that changes behaviour is a defect, not a follow-up.
 
 **Rules this phase does not relax:**
 
-- `ROT1_4Src/` stays read-only.
+- `rot14-src/` stays read-only.
 - Hot paths stay allocation-free.
 - `Random.Shared` stays legal only for gameplay dice, and only behind `GameplayRandom`.
 - Secrets keep `RandomNumberGenerator`.
@@ -4435,6 +4435,31 @@ the seconds unit and lets Grafana scale the axis. And k6 reserves the `scenario`
 executor's own name, so a `--tag scenario=load` is overwritten with `default`; the runs are tagged
 `suite` instead, which is the label the dashboard's variable filters on.
 
+## Phase 14: Legacy Engine Parity Harness
+
+[STATUS: COMPLETE]
+
+`rot14-src/` is behavioral ground truth, but checking a ported behavior against it meant building
+1990s C by hand on whatever compiler the machine happened to ship. Phase 14 puts a copy of that
+source in a container: one command builds it, publishes the classic telnet port and the who-file
+trigger on loopback, and keeps characters across restarts. The container is a comparison server and
+never a gate, so every suite still passes with nothing running. `rot14-src/` is the canonical name
+for that read-only copy; every path, ignore rule, test, tool, and instruction uses it.
+
+| Measure | Value |
+| --- | --- |
+| Engine | ROT 1.4 from `rot14-src`, built in `debian:bookworm-slim` with `gcc` and `make` |
+| Ports | Telnet 4001 and the who-file trigger 4080, both published on `127.0.0.1` only |
+| Persistence | Characters, logs, and the god list in three named volumes; `down --purge` deletes them |
+| Gate changes | None. `tools/rot14-stack.sh` is never called by `tools/test-*`, `tools/smoke.sh`, or a k6 scenario |
+
+- [x] **14.1** Run the original C engine in a container
+  - **Files:** `tools/rot14-stack/Dockerfile`, `tools/rot14-stack/compose.yaml`, `tools/rot14-stack.sh`, `tests/RotMud.Tests.Unit/Tooling/LegacyEngineStackTests.cs`, `tests/classification.json`, `README.md`.
+  - **Namespace:** n/a (tooling and configuration), with the guards in `RotMud.Tests.Unit.Tooling`.
+  - **Change:** `tools/rot14-stack.sh up` builds the read-only source and starts it; `status`, `logs`, `shell`, `build`, `down`, and `down --purge` are the rest. The image compiles with `C_FLAGS="-Wall -O -g -std=gnu17"` because a C23 compiler rejects `typedef unsigned char bool` and `int system();`, installs `csh` for `area/startup` and `libcrypt-dev` for the `-lcrypt` link, deletes the zero-byte checked-in `area/wizlist.txt` that makes `load_wizlist()` exit through `fread_word()` at EOF, and runs as an unprivileged user that owns the tree. A command given to `docker run` or `compose run` replaces the default, so the upstream `csh ./startup` loop still works; the healthcheck reads the listening sockets from `/proc/net/tcp` rather than dialing them, so it does not write a client line every five seconds.
+  - **Verify:** `tools/rot14-stack.sh up` reached a healthy container and printed the endpoints; a character was created, saved with `save`, quit, and logged back in with its password over 4001; setting `Levl` to 110 and `Sec` to 9 while the character was offline produced `Welcome Immortal!`; connecting to 4080 rewrote `area/rot.who` with the online row; and `csh ./startup` booted the same image through the upstream script and logged to `../log/1000.log`. Five unit cases guard the loopback ports, the C17 mode, the shell and crypt packages, the removed wizlist, and the unprivileged user.
+  - **Depends:** n/a.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -4452,6 +4477,7 @@ executor's own name, so a `--tag scenario=load` is overwritten with `default`; t
   - Inside the phase, Wave B depends on Wave A, Waves C and D depend on the split in 12.17, and Wave E depends on the tools and inventory it uses.
   - Milestone 0.9 (CI) stays optional and independent; Phase 12 adds local tooling only.
   - Grafana k6 is invoked as an external binary, never as a package or project reference: `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
+- Phase 14 has no dependencies. It builds the read-only C source into a comparison container and changes no gate.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 
 ## Development log
@@ -4482,3 +4508,5 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Improve README.md
 - Containerize
 - Self contained executable
+- Welcome/Greeting message
+

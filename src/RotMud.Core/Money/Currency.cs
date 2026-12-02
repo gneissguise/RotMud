@@ -3,7 +3,7 @@ namespace RotMud.Core.Money;
 /// <summary>
 /// ROT's three-tier coinage: <see cref="Platinum"/>, <see cref="Gold"/>, and
 /// <see cref="Silver"/>. Mirrors the <c>platinum</c>, <c>gold</c>, and
-/// <c>silver</c> fields of <c>char_data</c> in <c>ROT1_4Src/src/merc.h</c>.
+/// <c>silver</c> fields of <c>char_data</c> in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 /// <remarks>
 /// <para>

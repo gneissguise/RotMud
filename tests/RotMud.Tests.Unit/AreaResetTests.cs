@@ -435,7 +435,7 @@ public class AreaResetTests
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
 
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
@@ -445,6 +445,6 @@ public class AreaResetTests
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("Could not find ROT1_4Src/area/area.lst.");
+        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
     }
 }

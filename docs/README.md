@@ -1,7 +1,7 @@
 # RotMud Reference Documentation
 
 Deep-dive manuals for the RotMud engine. They record two things: the behavior of
-the ROT 1.4 source under `ROT1_4Src/`, and how the C# port implements it. Start
+the ROT 1.4 source under `rot14-src/`, and how the C# port implements it. Start
 with [the quickstart](quickstart.md) to get a server running, then come back
 here for the area you are working on. The repository `README.md` has the build
 steps and `ROADMAP.md` has the milestone state.
@@ -115,7 +115,7 @@ across runs, which no gate depends on.
 ## Formats
 
 - [Area file specification](formats/area-file-spec.md): the legacy `.are`
-  grammar found under `ROT1_4Src/area/`.
+  grammar found under `rot14-src/area/`.
 - [Bitvectors and flags](formats/bitvectors-and-flags.md): letter tokens to
   64-bit masks for act, affected, shield, wear, room, item, offense, immunity,
   form, part, communication, and wiznet flags.
@@ -309,7 +309,7 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 
 ## Conventions
 
-- `ROT1_4Src/` is behavioral ground truth. Where a document and the C source
+- `rot14-src/` is behavioral ground truth. Where a document and the C source
   disagree, the C source wins and the document is corrected.
 - Source paths are cited per section so claims can be verified.
 - Milestone references map to `ROADMAP.md`.
@@ -319,7 +319,7 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   is already established in the same section.
 - Use "hit points" in prose, and `Hit` or `MaxHit` for domain fields.
 - Write plain punctuation. No em dashes or en dashes.
-- The reference set was last checked against `ROT1_4Src/` and the port on 2026-11-04.
+- The reference set was last checked against `rot14-src/` and the port on 2026-11-04.
 
 ## Maintenance
 

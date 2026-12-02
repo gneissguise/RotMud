@@ -266,7 +266,7 @@ at the next reset.
 | `asave list` | The area listing |
 
 The write replaces a row in `area_documents` and nothing is written under
-`ROT1_4Src/`, which stays read-only ground truth. `alist` tells you which copy is
+`rot14-src/`, which stays read-only ground truth. `alist` tells you which copy is
 live afterwards, and a stored document that no longer parses is ignored at boot so
 the corpus copy stays in service. The format rules a saved area must satisfy are in
 [the OLC reference](../scripting/olc.md), section 5.

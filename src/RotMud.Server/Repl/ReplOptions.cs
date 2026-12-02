@@ -8,7 +8,7 @@ namespace RotMud.Server.Repl;
 /// </remarks>
 public sealed class ReplOptions
 {
-    /// <summary>The port <c>ROT1_4Src</c> has no equivalent for, chosen once and kept.</summary>
+    /// <summary>The port <c>rot14-src</c> has no equivalent for, chosen once and kept.</summary>
     public const int DefaultPort = 4040;
 
     /// <summary>Whether the listener starts with the host.</summary>

@@ -5,7 +5,7 @@ namespace RotMud.Tests.Integration;
 /// <summary>
 /// Behavioral tests for <see cref="ConnectionChannel"/>. The one-command-per-pulse
 /// hold and the flood cutoff mirror <c>incomm</c> and the input-overflow handling
-/// in <c>ROT1_4Src/src/comm.c</c>.
+/// in <c>rot14-src/src/comm.c</c>.
 /// </summary>
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Fast")]

@@ -12,7 +12,7 @@ namespace RotMud.Server.Loop;
 /// <remarks>
 /// <para>
 /// Not a phase. <c>update_handler</c> calls <c>aggr_update</c> after the whole phase block
-/// (<c>ROT1_4Src/src/update.c:1222</c>), so a plain <see cref="PulsePhase.Every"/> handler
+/// (<c>rot14-src/src/update.c:1222</c>), so a plain <see cref="PulsePhase.Every"/> handler
 /// is the exact equivalent: the loop sorts handlers by phase, and
 /// <see cref="PulsePhase.Every"/> sorts last.
 /// </para>

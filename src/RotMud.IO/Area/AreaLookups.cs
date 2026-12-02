@@ -5,7 +5,7 @@ namespace RotMud.IO.Area;
 
 /// <summary>
 /// Word-to-number tables used by the area loader. Names, order, and values
-/// match the C tables in <c>ROT1_4Src/src/const.c</c>, <c>tables.c</c>,
+/// match the C tables in <c>rot14-src/src/const.c</c>, <c>tables.c</c>,
 /// <c>clans.c</c>, and <c>handler.c</c>. Word lookups use <c>str_prefix</c>
 /// semantics: the input must be a case-insensitive prefix of a table name.
 /// </summary>

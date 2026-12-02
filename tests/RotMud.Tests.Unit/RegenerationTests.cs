@@ -6,7 +6,7 @@ namespace RotMud.Tests.Unit;
 
 /// <summary>
 /// The three <c>*_gain</c> functions and <c>gain_condition</c>, ported from
-/// <c>ROT1_4Src/src/update.c</c>. Every figure is worked out by hand from the source, with a room
+/// <c>rot14-src/src/update.c</c>. Every figure is worked out by hand from the source, with a room
 /// rate of 100 so that the ninetieths scaling is close to, but not exactly, neutral.
 /// </summary>
 [Trait("Suite", "Unit")]

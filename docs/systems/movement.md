@@ -2,7 +2,7 @@
 
 **Status:** Reference. Sector costs, the flight and haste modifiers, gates walked
 as exits, and the chain that drifts between rooms. Values come from
-`ROT1_4Src/src/const.c`, `act_move.c`, and `db.c`, and were checked against the
+`rot14-src/src/const.c`, `act_move.c`, and `db.c`, and were checked against the
 port on 2026-11-04.
 
 ## Travel cost

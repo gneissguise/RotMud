@@ -15,7 +15,7 @@ namespace RotMud.Server.Net;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Ported from <c>ROT1_4Src/src/comm.c:1966</c> (<c>nanny</c>), its <c>check_playing</c>
+/// Ported from <c>rot14-src/src/comm.c:1966</c> (<c>nanny</c>), its <c>check_playing</c>
 /// helper, and the <c>CON_BREAK_CONNECT</c> state. Everything here runs on the pulse
 /// thread, because attaching a character touches the world and the session index.
 /// </para>

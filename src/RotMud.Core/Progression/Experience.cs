@@ -13,7 +13,7 @@ public readonly record struct ExperienceGrant(IReadOnlyList<LevelGain> Gained, l
 
 /// <summary>
 /// Experience costs and grants, the <c>exp_per_level</c> and <c>gain_exp</c> port
-/// from <c>ROT1_4Src/src/skills.c:539</c> and <c>update.c:257</c>.
+/// from <c>rot14-src/src/skills.c:539</c> and <c>update.c:257</c>.
 /// </summary>
 /// <remarks>
 /// <para>

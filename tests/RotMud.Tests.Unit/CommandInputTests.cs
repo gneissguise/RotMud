@@ -4,7 +4,7 @@ namespace RotMud.Tests.Unit;
 
 /// <summary>
 /// Behavioral tests for <see cref="CommandInput"/>. The rules come from
-/// <c>read_from_buffer</c> in <c>ROT1_4Src/src/comm.c:1475</c>: printable-only
+/// <c>read_from_buffer</c> in <c>rot14-src/src/comm.c:1475</c>: printable-only
 /// filtering, backspace, the 254-character cap, blank lines becoming a space,
 /// and the <c>!</c> repeat counters.
 /// </summary>

@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/olc_save.c).
+// Ported from RoT 1.4 (rot14-src/src/olc_save.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using System.Globalization;
@@ -92,7 +92,7 @@ public static class AreaWriter
     /// <returns>The text of <c>area.lst</c>.</returns>
     /// <remarks>
     /// The five fixed entries are the source's: the help, social, rotation, and group files this
-    /// project reads from <c>content/</c> and <c>ROT1_4Src/area/</c>.
+    /// project reads from <c>content/</c> and <c>rot14-src/area/</c>.
     /// </remarks>
     public static string WriteAreaList(IEnumerable<DomainArea> areas)
     {

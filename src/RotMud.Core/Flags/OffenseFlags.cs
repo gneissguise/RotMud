@@ -4,7 +4,7 @@ namespace RotMud.Core.Flags;
 /// <c>OFF_*</c> and <c>ASSIST_*</c> bits of <c>mob_index_data.off_flags</c>. The
 /// assist bits share this vector even though they are not attacks. Bits 22 to
 /// 25 (<c>W</c> to <c>Z</c>) are unused. Values follow
-/// <c>ROT1_4Src/src/merc.h</c>.
+/// <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum OffenseFlags : ulong

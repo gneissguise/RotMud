@@ -2,7 +2,7 @@ namespace RotMud.IO.Ansi;
 
 /// <summary>
 /// ANSI SGR sequence tables for the ROT brace tokens, mirroring
-/// <c>colour</c> and <c>colour_channel</c> in <c>ROT1_4Src/src/comm.c</c>.
+/// <c>colour</c> and <c>colour_channel</c> in <c>rot14-src/src/comm.c</c>.
 /// </summary>
 public static class AnsiPalette
 {

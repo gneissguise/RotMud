@@ -2,7 +2,7 @@
 
 **Status:** Reference. Channel gating, the three spoken ranges, tells and their
 buffer, the follow and group links, and what a clan index means. Values come from
-`ROT1_4Src/src/act_comm.c`, `clans.c`, `handler.c`, and `act_move.c`, and were
+`rot14-src/src/act_comm.c`, `clans.c`, `handler.c`, and `act_move.c`, and were
 checked against the port on 2026-11-04.
 
 ## Channels

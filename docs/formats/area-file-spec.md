@@ -4,9 +4,9 @@
 `src/RotMud.IO/Area/AreaLoader.cs` through
 `src/RotMud.IO/Lexing/AreaSpanLexer.cs`. Checked against the port on 2026-11-04.
 
-The files under `ROT1_4Src/area/` are read exactly as shipped. The loader never
-rewrites them. All behavior below is taken from `ROT1_4Src/src/db.c`,
-`ROT1_4Src/src/db2.c`, and `ROT1_4Src/src/merc.h`.
+The files under `rot14-src/area/` are read exactly as shipped. The loader never
+rewrites them. All behavior below is taken from `rot14-src/src/db.c`,
+`rot14-src/src/db2.c`, and `rot14-src/src/merc.h`.
 
 ## 1. Cursor primitives
 
@@ -59,7 +59,7 @@ with `$` ends the file.
 | `#SPECIALS` | `load_specials` | Special procedure bindings |
 
 Sections may appear in any order after the header, but records within a section
-must be complete. Files are read in the order `ROT1_4Src/area/area.lst` gives,
+must be complete. Files are read in the order `rot14-src/area/area.lst` gives,
 which is the list the corpus probe loads, all 62 entries in order. The
 `startup` script beside it is a relaunch helper, not a load list.
 

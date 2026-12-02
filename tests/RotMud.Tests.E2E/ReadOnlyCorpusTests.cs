@@ -290,7 +290,7 @@ public class ReadOnlyCorpusTests
     /// <param name="root">Root to fill.</param>
     private static void SeedCorpus(string root)
     {
-        CopyTree(Path.Combine(RepositoryRoot(), "ROT1_4Src", "area"), Path.Combine(root, "area"));
+        CopyTree(Path.Combine(RepositoryRoot(), "rot14-src", "area"), Path.Combine(root, "area"));
         CopyTree(Path.Combine(RepositoryRoot(), "content"), Path.Combine(root, "content"));
         CopyTree(Path.Combine(RepositoryRoot(), "migrations"), Path.Combine(root, "migrations"));
 

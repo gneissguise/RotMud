@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// Extra subset of the <c>ITEM_*</c> macros, read into
 /// <c>obj_index_data.extra_flags</c>. Bit 23 (<c>X</c>) is unused. Values follow
-/// <c>ROT1_4Src/src/merc.h</c>.
+/// <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum ExtraFlags : ulong

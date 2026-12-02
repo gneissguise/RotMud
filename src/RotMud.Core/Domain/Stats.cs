@@ -2,7 +2,7 @@ namespace RotMud.Core.Domain;
 
 /// <summary>
 /// The five attribute indices, from <c>STAT_STR</c> to <c>STAT_CON</c> in
-/// <c>ROT1_4Src/src/merc.h:450</c>.
+/// <c>rot14-src/src/merc.h:450</c>.
 /// </summary>
 /// <remarks>
 /// Stored as constants rather than an enum because the value addresses

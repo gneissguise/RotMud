@@ -5,7 +5,7 @@ using Xunit;
 namespace RotMud.Tests.Integration;
 
 /// <summary>
-/// Loads every file listed in <c>ROT1_4Src/area/area.lst</c> in order. The
+/// Loads every file listed in <c>rot14-src/area/area.lst</c> in order. The
 /// shipped list has 62 files plus the <c>$</c> terminator; the helper files
 /// contain only <c>#HELPS</c> or <c>#SOCIALS</c> and have no area records.
 /// </summary>
@@ -100,7 +100,7 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
                 return candidate;
@@ -109,6 +109,6 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("Could not find ROT1_4Src/area/area.lst.");
+        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
     }
 }

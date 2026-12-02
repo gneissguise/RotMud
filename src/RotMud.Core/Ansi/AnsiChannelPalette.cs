@@ -1,11 +1,11 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/comm.c).
+// Ported from RoT 1.4 (rot14-src/src/comm.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 namespace RotMud.Core.Ansi;
 
 /// <summary>
 /// Channel tokens whose color is player-overridable, in the order used by
-/// <c>colour_channel</c> (<c>ROT1_4Src/src/comm.c</c>).
+/// <c>colour_channel</c> (<c>rot14-src/src/comm.c</c>).
 /// </summary>
 public enum AnsiChannel : byte
 {

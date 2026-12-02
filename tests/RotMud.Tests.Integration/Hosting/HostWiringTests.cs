@@ -34,8 +34,8 @@ public class HostWiringTests
         ServerOptions options = HostBuilders.BindOptions(configuration);
 
         Assert.True(options.AreasEnabled);
-        Assert.Equal("ROT1_4Src/area", options.AreasDirectory);
-        Assert.Equal("ROT1_4Src/area/area.lst", options.AreasListPath);
+        Assert.Equal("rot14-src/area", options.AreasDirectory);
+        Assert.Equal("rot14-src/area/area.lst", options.AreasListPath);
         Assert.Equal("content/licensing.are", options.LicensingHelpPath);
         Assert.False(options.AllowAnyLogin);
         Assert.Equal("data/rotmud.db", options.DatabasePath);

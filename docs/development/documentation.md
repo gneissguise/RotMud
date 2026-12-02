@@ -64,7 +64,7 @@ codes or room numbers, say so under the transcript.
   sanctuary bit into `shielded_by`."
 - Name the source when a rule comes from C: `(fight.c:3112)`. Cite the C#
   type when a rule comes from the port: `CombatMath`.
-- Say "the port" for this codebase and "the source" or "ROT 1.4" for `ROT1_4Src/`.
+- Say "the port" for this codebase and "the source" or "ROT 1.4" for `rot14-src/`.
 
 ## 6. Structure
 

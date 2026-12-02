@@ -10,7 +10,7 @@ character per bit. The port stores `ulong` and exposes each set as a distinct
 
 ## 1. The letter encoding
 
-`flag_convert` in `ROT1_4Src/src/db.c` defines the mapping:
+`flag_convert` in `rot14-src/src/db.c` defines the mapping:
 
 | Token | Bit | Value |
 | --- | --- | --- |

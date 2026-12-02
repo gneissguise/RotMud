@@ -2,7 +2,7 @@ namespace RotMud.Core.Domain;
 
 /// <summary>
 /// The pulse schedule of the original engine. Values come from
-/// <c>PULSE_PER_SECOND</c> and its multiples in <c>ROT1_4Src/src/merc.h</c>.
+/// <c>PULSE_PER_SECOND</c> and its multiples in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 /// <remarks>
 /// One pulse is 250 ms, so <see cref="PulseViolence"/> is 3 s,
@@ -86,7 +86,7 @@ public enum PulsePhase
 
 /// <summary>
 /// Counts down the timed phases exactly as <c>update_handler</c> does
-/// (<c>ROT1_4Src/src/update.c:1178</c>).
+/// (<c>rot14-src/src/update.c:1178</c>).
 /// </summary>
 /// <remarks>
 /// The C counters are file-scope statics initialised to zero, and each is

@@ -10,7 +10,7 @@ namespace RotMud.Server.Net;
 
 /// <summary>
 /// The masked credential change behind <c>password</c>, the port of <c>do_password</c>
-/// (<c>ROT1_4Src/src/act_info.c:3552</c>).
+/// (<c>rot14-src/src/act_info.c:3552</c>).
 /// </summary>
 /// <remarks>
 /// <para>

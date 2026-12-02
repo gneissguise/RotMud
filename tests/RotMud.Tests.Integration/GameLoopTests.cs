@@ -6,7 +6,7 @@ namespace RotMud.Tests.Integration;
 
 /// <summary>
 /// Behavioral tests for <see cref="GameLoop"/>. The ordering under test comes from
-/// <c>game_loop_unix</c> and <c>update_handler</c> in <c>ROT1_4Src/src/comm.c</c>
+/// <c>game_loop_unix</c> and <c>update_handler</c> in <c>rot14-src/src/comm.c</c>
 /// and <c>update.c</c>, plus the one-command-per-pulse hold documented in
 /// <c>docs/architecture/overview.md</c>.
 /// </summary>

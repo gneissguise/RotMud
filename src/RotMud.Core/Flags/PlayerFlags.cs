@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// <c>PLR_*</c> bits of the shared <c>char_data.act</c> field. The C engine
 /// selects this interpretation when <c>IS_NPC</c> is false. Gaps at bits 10,
-/// 14, 18, 19, 21, and 26 are unused in <c>ROT1_4Src/src/merc.h</c>.
+/// 14, 18, 19, 21, and 26 are unused in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum PlayerFlags : ulong

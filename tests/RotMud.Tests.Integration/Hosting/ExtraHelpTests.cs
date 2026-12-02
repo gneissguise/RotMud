@@ -12,9 +12,9 @@ namespace RotMud.Tests.Integration;
 /// the three clan pages from a file that is not listed in <c>area.lst</c>.
 /// </summary>
 /// <remarks>
-/// Two upstream files cannot be loaded as they sit. <c>ROT1_4Src/doc/surrender.hlp</c> carries one
+/// Two upstream files cannot be loaded as they sit. <c>rot14-src/doc/surrender.hlp</c> carries one
 /// record but no section terminator, so <c>LoadHelps</c> would read past the end looking for a
-/// <c>$</c> keyword. <c>ROT1_4Src/area/helpclan.are</c>'s third record is missing the tilde after
+/// <c>$</c> keyword. <c>rot14-src/area/helpclan.are</c>'s third record is missing the tilde after
 /// its keyword line, so the body would be swallowed into the keyword and the next number read
 /// would land on <c>#$</c>. Neither file may be edited, so the port keeps one copy of the five
 /// records in <c>content/game-help.are</c>, with the missing terminator restored, and loads it

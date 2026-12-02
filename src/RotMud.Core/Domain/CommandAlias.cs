@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/alias.c and ROT1_4Src/src/merc.h).
+// Ported from RoT 1.4 (rot14-src/src/alias.c and rot14-src/src/merc.h).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 namespace RotMud.Core.Domain;

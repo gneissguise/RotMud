@@ -27,7 +27,7 @@
 | **Reset** | A repop instruction (`M`, `O`, `P`, `G`, `E`, `D`, `R`) executed when an area resets. |
 | **ROM 2.4** | The Diku/Merc derivative that ROT 1.4 is based on. Vintage ROM areas need normalization. |
 | **Room** | A location with a description, flags, exits, and contents. Identified by vnum. |
-| **ROT 1.4** | The reference server under `ROT1_4Src/`. Its behavior wins over port assumptions. |
+| **ROT 1.4** | The reference server under `rot14-src/`. Its behavior wins over port assumptions. |
 | **Sector** | The terrain type of a room, used for movement cost and weather. |
 | **SGR** | Select Graphic Rendition, the ANSI escape sequence family used for color and blink (`ESC[...m`). |
 | **`sh_int`** | Signed 16-bit integer in the C source, used for vitals and many counters. Cap 32,767. |

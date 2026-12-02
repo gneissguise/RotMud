@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// <c>FORM_*</c> bits of <c>mob_index_data.form</c>. Bits 5, 19, and 20 are
-/// unused. Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// unused. Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum FormFlags : ulong

@@ -163,7 +163,7 @@ public sealed class StaticSiteServerFactory : ProbeServerFactory
 /// </summary>
 /// <remarks>
 /// The paths are absolute so nothing falls back to the repository's own corpus: a probe that
-/// read the real <c>ROT1_4Src</c> would prove nothing about the copy it hardened. The scripts
+/// read the real <c>rot14-src</c> would prove nothing about the copy it hardened. The scripts
 /// directory is included for the same reason, since the migration pass is the other reader of
 /// immutable inputs.
 /// </remarks>

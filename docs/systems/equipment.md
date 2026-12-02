@@ -2,7 +2,7 @@
 
 **Status:** Reference. What wearing a piece does to the wearer, the two affect
 lists, the two-handed rules, and how an object decays. Values come from
-`ROT1_4Src/src/handler.c` and `update.c`, and were checked against the port on
+`rot14-src/src/handler.c` and `update.c`, and were checked against the port on
 2026-11-04.
 
 ## Wearing an object

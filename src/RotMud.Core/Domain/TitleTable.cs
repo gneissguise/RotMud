@@ -1,7 +1,7 @@
 namespace RotMud.Core.Domain;
 
 /// <summary>
-/// <c>title_table</c> from <c>ROT1_4Src/src/const.c</c>: the class titles a
+/// <c>title_table</c> from <c>rot14-src/src/const.c</c>: the class titles a
 /// character is known by at each level.
 /// </summary>
 /// <remarks>

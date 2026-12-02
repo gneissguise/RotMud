@@ -8,7 +8,7 @@ namespace RotMud.Core.Domain;
 
 /// <summary>
 /// A live character: either a player avatar or an instanced mobile. Mirrors the
-/// runtime half of <c>char_data</c> in <c>ROT1_4Src/src/merc.h</c>.
+/// runtime half of <c>char_data</c> in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 /// <remarks>
 /// <para>

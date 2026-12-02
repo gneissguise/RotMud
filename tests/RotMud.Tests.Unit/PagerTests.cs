@@ -8,7 +8,7 @@ namespace RotMud.Tests.Unit;
 
 /// <summary>
 /// The pager behind <c>help</c> and the other long listings: <c>page_to_char</c> and
-/// <c>show_string</c> from <c>ROT1_4Src/src/comm.c</c>.
+/// <c>show_string</c> from <c>rot14-src/src/comm.c</c>.
 /// </summary>
 /// <remarks>
 /// The interesting cases are all about consumption. A waiting page swallows the next line,

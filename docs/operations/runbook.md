@@ -50,8 +50,8 @@ settings are:
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `RotMud:AreasEnabled` | `true` | Load the area corpus at boot |
-| `RotMud:AreasListPath` | `ROT1_4Src/area/area.lst` | Area load order |
-| `RotMud:AreasDirectory` | `ROT1_4Src/area` | Area file directory the loader reads |
+| `RotMud:AreasListPath` | `rot14-src/area/area.lst` | Area load order |
+| `RotMud:AreasDirectory` | `rot14-src/area` | Area file directory the loader reads |
 | `RotMud:StartRoomVnum` | `3001` | Room the transient `admin` character joins in, for the REPL and `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
@@ -332,7 +332,7 @@ Checks to run before opening a public instance:
   the banner text, but the live build is what players see.
 - Confirm `credits` prints the DikuMud credits from `help.are`, and that
   `help merc`, `help rom`, and `help rot` all resolve at a normal player level.
-- Confirm `ROT1_4Src/` is unmodified in the deployed tree, so the original
+- Confirm `rot14-src/` is unmodified in the deployed tree, so the original
   copyright notices and licence files ship with the build.
 - Confirm the game takes no payment and is reachable from the public internet,
   per the RoT terms.

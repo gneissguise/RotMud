@@ -3,7 +3,7 @@
 **Status:** Reference. The shape of the world graph, the game clock and the
 weather, the per-player clock, the tick order, area resets, mobile movement,
 special procedures, and the music phase. Values come from
-`ROT1_4Src/src/update.c`, `db.c`, `special.c`, and `act_move.c`, and were checked
+`rot14-src/src/update.c`, `db.c`, `special.c`, and `act_move.c`, and were checked
 against the port on 2026-11-04.
 
 ## The entity graph

@@ -118,8 +118,8 @@ corpus file keeps its hash, and boots a fresh database from a scripts directory 
 ## Pulse schedule
 
 `PULSE_PER_SECOND` is 4, so one pulse is 250 ms. Phase lengths come from
-`ROT1_4Src/src/merc.h` and the order from `update_handler` in
-`ROT1_4Src/src/update.c`.
+`rot14-src/src/merc.h` and the order from `update_handler` in
+`rot14-src/src/update.c`.
 
 | Phase | Constant | Pulses | Wall clock | Work |
 | --- | --- | --- | --- | --- |

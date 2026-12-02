@@ -7,7 +7,7 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// Behavioral tests for <see cref="MobProgParser"/>. The grammar, the five <c>cmd_eval</c> argument
 /// shapes, and every fault the source's driver logs a bug for come from
-/// <c>program_flow</c> in <c>ROT1_4Src/src/mob_prog.c</c>.
+/// <c>program_flow</c> in <c>rot14-src/src/mob_prog.c</c>.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
@@ -511,7 +511,7 @@ public class MobProgParserTests
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
                 return candidate;
@@ -520,6 +520,6 @@ public class MobProgParserTests
             directory = directory.Parent;
         }
 
-        throw new DirectoryNotFoundException("ROT1_4Src/area was not found above the test binary");
+        throw new DirectoryNotFoundException("rot14-src/area was not found above the test binary");
     }
 }

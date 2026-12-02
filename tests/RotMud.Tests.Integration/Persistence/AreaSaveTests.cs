@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/olc_save.c).
+// Ported from RoT 1.4 (rot14-src/src/olc_save.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -692,7 +692,7 @@ public class AreaSaveTests
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
 
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
@@ -702,7 +702,7 @@ public class AreaSaveTests
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("Could not find ROT1_4Src/area/area.lst.");
+        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
     }
 
     /// <summary>An in-memory <see cref="IAreaSaver"/> that records what a command asked for.</summary>

@@ -2,7 +2,7 @@
 
 **Status:** Reference. Per-verb porting notes for every bound row: what the handler
 does and, where it matters, the order in which it refuses. Behaviour comes from
-`ROT1_4Src/` and was checked against the port on 2026-11-04.
+`rot14-src/` and was checked against the port on 2026-11-04.
 
 Three command pages, three jobs:
 

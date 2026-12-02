@@ -2,7 +2,7 @@ namespace RotMud.Core.Domain;
 
 /// <summary>
 /// A live area: the runtime half of <c>area_data</c> in
-/// <c>ROT1_4Src/src/merc.h</c>. Holds the area's prototype lists plus the
+/// <c>rot14-src/src/merc.h</c>. Holds the area's prototype lists plus the
 /// bookkeeping <c>area_update</c> needs.
 /// </summary>
 /// <remarks>

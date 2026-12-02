@@ -4,7 +4,7 @@ namespace RotMud.Core.Progression;
 
 /// <summary>
 /// Time played, the <c>played</c>, <c>logon</c>, and <c>last_level</c> arithmetic from
-/// <c>ROT1_4Src/src/merc.h:2170</c>, <c>handler.c:790</c>, and <c>update.c:80</c>.
+/// <c>rot14-src/src/merc.h:2170</c>, <c>handler.c:790</c>, and <c>update.c:80</c>.
 /// </summary>
 /// <remarks>
 /// <para>

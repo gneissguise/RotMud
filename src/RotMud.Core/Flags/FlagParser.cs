@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// Parses ROT flag expressions exactly as <c>fread_flag</c> in
-/// <c>ROT1_4Src/src/db.c</c> does, but from a complete span instead of a file
+/// <c>rot14-src/src/db.c</c> does, but from a complete span instead of a file
 /// cursor.
 /// </summary>
 /// <remarks>

@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/const.c, race_table).
+// Ported from RoT 1.4 (rot14-src/src/const.c, race_table).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Core.Flags;

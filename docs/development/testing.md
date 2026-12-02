@@ -241,7 +241,7 @@ matters, and pair it with a benchmark for statistical confidence.
 
 Milestone 1.7 is implemented by `ShippedCorpusTests`:
 
-1. Read `ROT1_4Src/area/area.lst` and stop at the `$` terminator.
+1. Read `rot14-src/area/area.lst` and stop at the `$` terminator.
 2. Load every listed file in order (62 files in the shipped list).
 3. Assert no exceptions, ROT flavor, nonempty header file and area names.
 4. Assert the five helper files have no area records and every area file has
@@ -467,7 +467,7 @@ The seams Phase 12 adds, and the classification each one serves:
 - `Argon2Options` and `OriginPolicy` make the security policy assertable at the
   floor and cheaply elsewhere.
 - `IAreaFileSource` and the fixture corpus make boot, fuzz, and golden tests
-  independent of `ROT1_4Src/`.
+  independent of `rot14-src/`.
 
 Implemented in the first pass, with the tests that pin them:
 

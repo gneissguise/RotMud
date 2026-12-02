@@ -5,7 +5,7 @@ namespace RotMud.Tests.Unit;
 /// <summary>
 /// Behavioral tests for <see cref="PulseConstants"/> and
 /// <see cref="PulseScheduler"/>. Periods come from <c>merc.h:207-212</c> and the
-/// firing order from <c>update_handler</c> in <c>ROT1_4Src/src/update.c</c>.
+/// firing order from <c>update_handler</c> in <c>rot14-src/src/update.c</c>.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]

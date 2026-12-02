@@ -17,7 +17,7 @@ Five passes, all read-only:
    console, static state, allocation, and null-forgiving patterns across `src/`.
 3. Per-project reads, breadth first: Server, Core, IO, Commands, Scripting, Tests.
 4. Confirmation: each candidate was re-read at the cited line, and where ROT 1.4 could explain
-   the shape, checked against `ROT1_4Src/`. Candidates that turned out safe moved to
+   the shape, checked against `rot14-src/`. Candidates that turned out safe moved to
    "Checked and safe" instead of the tables.
 5. Triage: severity, fix shape, mechanical versus design, and existing test coverage.
 
@@ -142,7 +142,7 @@ These were reported or suspected during the sweep and are correct as written. Th
 nobody spends a second pass on them.
 
 - `GameObject.TrueWeight` adding `item.TotalWeight` per child matches `get_true_weight` at
-  `ROT1_4Src/src/handler.c:2668`, which calls `get_obj_weight` on each child. The child's own
+  `rot14-src/src/handler.c:2668`, which calls `get_obj_weight` on each child. The child's own
   multiplier applying is source behaviour, not a port bug.
 - `pending.Result` at `src/RotMud.Server/Net/LoginFlow.cs:334` is guarded by
   `IsCompletedSuccessfully` and the `ValueTask` is not read again on that path.
@@ -172,7 +172,7 @@ nobody spends a second pass on them.
 
 - `src/RotMud.Server/wwwroot/terminal.js` and the rest of the browser client, beyond reading it
   once for the shutdown and heartbeat findings.
-- `tools/*.py` and `ROT1_4Src/` (ground truth only).
+- `tools/*.py` and `rot14-src/` (ground truth only).
 - The OLC editors beyond the call sites named above, and the SQL text of the migrations.
 - The benchmark harness beyond the dry smoke run.
 - Test code style; only the missing coverage listed in the Test column was examined.

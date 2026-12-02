@@ -9,7 +9,7 @@ namespace RotMud.IO.Area;
 /// <summary>
 /// Loads one ROT 1.4 <c>.are</c> file and normalizes ROM 2.4 flag semantics.
 /// Section dispatch, field order, and the legacy conversions mirror
-/// <c>boot_db</c>, <c>db2.c</c>, and the loaders in <c>ROT1_4Src/src/db.c</c>.
+/// <c>boot_db</c>, <c>db2.c</c>, and the loaders in <c>rot14-src/src/db.c</c>.
 /// </summary>
 /// <remarks>
 /// <para>

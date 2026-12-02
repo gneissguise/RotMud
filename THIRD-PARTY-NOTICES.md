@@ -10,7 +10,7 @@ material. The upstream terms below govern this repository as a whole and bind
 anyone who distributes it or runs the game.
 
 The authoritative files also ship inside the unmodified reference tree at
-`ROT1_4Src/doc/`: `license.doc` (DikuMud), `license.txt` (Merc), `rom.license`,
+`rot14-src/doc/`: `license.doc` (DikuMud), `license.txt` (Merc), `rom.license`,
 `rom.credits`, and `rot.license`. The copies below exist so the terms travel
 with a distribution that omits the reference tree.
 
@@ -18,10 +18,10 @@ with a distribution that omits the reference tree.
 
 | Layer | Copyright | Terms |
 | --- | --- | --- |
-| DikuMud | 1990, 1991 Sebastian Hammer, Michael Seifert, Hans Henrik Staerfeldt, Tom Madsen, Katja Nyboe | `ROT1_4Src/doc/license.doc` |
-| Merc Diku Mud | 1992, 1993 Michael Chastain, Michael Quan, Mitchell Tse | `ROT1_4Src/doc/license.txt` |
-| ROM 2.4 beta | 1993, 1994 Russ Taylor | `ROT1_4Src/doc/rom.license` |
-| RoT 1.4 | 1996, 1997 Russ Walsh | `ROT1_4Src/doc/rot.license` |
+| DikuMud | 1990, 1991 Sebastian Hammer, Michael Seifert, Hans Henrik Staerfeldt, Tom Madsen, Katja Nyboe | `rot14-src/doc/license.doc` |
+| Merc Diku Mud | 1992, 1993 Michael Chastain, Michael Quan, Mitchell Tse | `rot14-src/doc/license.txt` |
+| ROM 2.4 beta | 1993, 1994 Russ Taylor | `rot14-src/doc/rom.license` |
+| RoT 1.4 | 1996, 1997 Russ Walsh | `rot14-src/doc/rot.license` |
 | RotMud C# port | 2026 Justin Greisiger Frost | [LICENSE](LICENSE) |
 
 ## How each obligation is met
@@ -29,17 +29,17 @@ with a distribution that omits the reference tree.
 | Obligation | Source | Where |
 | --- | --- | --- |
 | No profit, no charging for distribution | Diku, Merc, ROM, RoT | MIT grants no commercial rights over upstream material; operators must not charge. Stated in [README](README.md). |
-| Do not remove copyright notices from the supplied sources | Diku, Merc | `ROT1_4Src/` is committed unmodified and treated as read-only ground truth. |
-| The Diku licence must always travel with copies | Diku | Reproduced verbatim below and present at `ROT1_4Src/doc/license.doc`. |
+| Do not remove copyright notices from the supplied sources | Diku, Merc | `rot14-src/` is committed unmodified and treated as read-only ground truth. |
+| The Diku licence must always travel with copies | Diku | Reproduced verbatim below and present at `rot14-src/doc/license.doc`. |
 | Original authors' names in the login sequence | Diku | `LoginOptions.Banner` in `src/RotMud.Server/Net/LoginOptions.cs`. Covered by `LicensingComplianceTests`. |
-| A `credits` command with names, addresses, and the DikuMud notice | Diku | `CreditsCommand` resolves `help diku`, which is the shipped entry in `ROT1_4Src/area/help.are`. |
+| A `credits` command with names, addresses, and the DikuMud notice | Diku | `CreditsCommand` resolves `help diku`, which is the shipped entry in `rot14-src/area/help.are`. |
 | `help merc` reports the Merc terms | Merc | `content/licensing.are`, `MERC` entry. |
 | Login notice for ROM 2.4 and RoT 1.4 | ROM, RoT | `LoginOptions.Banner`. |
 | `help rom` and `help rot` readable by every player | ROM, RoT | `content/licensing.are`, level `-1` entries. |
 | Do not name the game ROM or Rivers of Mud | ROM | The game is named RotMud and describes itself as a port of RoT 1.4. |
 | Game must stay reachable from the internet | RoT | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. |
 | Notify the DikuMud creators and the ROM author before opening the game | Diku, ROM | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. Cannot be automated. |
-| Help text from the reference tree that the boot never loaded | RoT | `content/game-help.are` copies four records: three clan pages from `ROT1_4Src/area/helpclan.are` and the surrender page from `ROT1_4Src/doc/surrender.hlp`. The wording is unmodified; the only change is the tilde and section terminators those two files are missing. |
+| Help text from the reference tree that the boot never loaded | RoT | `content/game-help.are` copies four records: three clan pages from `rot14-src/area/helpclan.are` and the surrender page from `rot14-src/doc/surrender.hlp`. The wording is unmodified; the only change is the tilde and section terminators those two files are missing. |
 
 The C# port adds no restriction of its own. Do not stub out `credits`, do not
 edit the `diku`, `merc`, `rom`, or `rot` help entries, and do not trim the
@@ -297,7 +297,7 @@ russ@rot.com
 
 ## ROM 2.4 credits (`rom.credits`)
 
-Copied verbatim from `ROT1_4Src/doc/rom.credits` for completeness. These are in
+Copied verbatim from `rot14-src/doc/rom.credits` for completeness. These are in
 addition to the Diku and Merc credits.
 
 ```text

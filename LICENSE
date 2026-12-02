@@ -6,7 +6,7 @@ under the DikuMud, Merc, ROM, and RoT terms, which are reproduced verbatim in
 THIRD-PARTY-NOTICES.md and which bind every distribution and every running
 instance of this software.
 
-If you redistribute this repository, keep ROT1_4Src/ and THIRD-PARTY-NOTICES.md
+If you redistribute this repository, keep rot14-src/ and THIRD-PARTY-NOTICES.md
 with it. In particular the upstream terms forbid selling the code or running
 the game for profit, require the original authors to appear in the login
 sequence, require a working `credits` command and the `diku`, `merc`, `rom`,

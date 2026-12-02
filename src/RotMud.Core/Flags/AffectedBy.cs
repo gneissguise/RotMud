@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// <c>AFF_*</c> bits of <c>char_data.affected_by</c>. Sanctuary and the
 /// protections live in <see cref="ShieldFlags"/>, not here. Bits 1, 7, 13, and
-/// 14 are unused in <c>ROT1_4Src/src/merc.h</c>.
+/// 14 are unused in <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum AffectedBy : ulong

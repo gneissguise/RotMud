@@ -129,7 +129,7 @@ sensitive regardless of client behavior.
 
 ## 6. Login state machine
 
-States come from `ROT1_4Src/src/merc.h`. The port keeps the same order.
+States come from `rot14-src/src/merc.h`. The port keeps the same order.
 
 | State | Value | Client sends | Notes |
 | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ before it stops, so a shutdown does not lose it.
 ### Refused names
 
 A name is refused, never trimmed or quietly replaced. The rules are `check_parse_name`
-(`ROT1_4Src/src/comm.c`), applied in the source's order and case-insensitively: a prefix of a
+(`rot14-src/src/comm.c`), applied in the source's order and case-insensitively: a prefix of a
 reserved word (`all`, `auto`, `immortal`, `self`, `you`, `loner`, `honor`, and the rest), an
 `Alander` variant, a name one of the `clan_table` names is a prefix of, one carrying `immortal`, a
 space, or one of the screened words, a length under two or over twelve, a character that is not a

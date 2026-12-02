@@ -3,7 +3,7 @@
 **Status:** Reference. Everything a staff member runs that reaches past their own
 character: the command dumps, travel, the connection directory, wiznet, logging
 and snooping, switching bodies, the dumps, the pager, and the password exchange.
-Values come from `ROT1_4Src/src/act_wiz.c`, `act_info.c`, `comm.c`, and `interp.c`,
+Values come from `rot14-src/src/act_wiz.c`, `act_info.c`, `comm.c`, and `interp.c`,
 and were checked against the port on 2026-11-04.
 
 ## The command table dumps

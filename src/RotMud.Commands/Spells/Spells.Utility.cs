@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/magic.c).
+// Ported from RoT 1.4 (rot14-src/src/magic.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Commands.Combat;
@@ -549,7 +549,7 @@ public static partial class Spells
             {
                 // The source writes "$e", the caster's pronoun, in a sentence about $N, and
                 // the port corrects it to "$E". This is a deliberate text deviation from
-                // ROT1_4Src; see the 2026-11-08 architectural decision in CHANGELOG.md.
+                // rot14-src; see the 2026-11-08 architectural decision in CHANGELOG.md.
                 Act.Write(
                     context.For(caster),
                     "$N doesn't look like $E wants to fight anymore.",

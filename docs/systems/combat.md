@@ -2,7 +2,7 @@
 
 **Status:** Reference. The violence round, the damage ladder, the eleven combat
 skills, who may be attacked, and what a death leaves behind. Values come from
-`ROT1_4Src/src/fight.c`, `update.c`, and `handler.c`, and were checked against
+`rot14-src/src/fight.c`, `update.c`, and `handler.c`, and were checked against
 the port on 2026-11-04.
 
 The engine lives in the command layer, in `RotMud.Commands.Combat.Fight`,

@@ -3,7 +3,7 @@
 **Status:** Reference. The affect engine, the tick that ages an affect, casting
 order, every spell family the port carries, the weapon procs, the shields, the
 pets a spell can make, and `identify`. Values come from
-`ROT1_4Src/src/magic.c`, `magic2.c`, `effects.c`, `handler.c`, and `update.c`,
+`rot14-src/src/magic.c`, `magic2.c`, `effects.c`, `handler.c`, and `update.c`,
 and were checked against the port on 2026-11-04.
 
 An affect is one spell or item effect sitting on a character. It does two things at

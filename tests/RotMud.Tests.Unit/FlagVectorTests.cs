@@ -7,7 +7,7 @@ namespace RotMud.Tests.Unit;
 
 /// <summary>
 /// Structural checks for every flag vector plus spot checks against
-/// <c>ROT1_4Src/src/merc.h</c>. Structural checks catch shift typos and
+/// <c>rot14-src/src/merc.h</c>. Structural checks catch shift typos and
 /// accidental multi-bit members; spot checks pin the bits that are easy to get
 /// wrong, such as the <c>aa</c> to <c>gg</c> range and the sanctuary gap.
 /// </summary>

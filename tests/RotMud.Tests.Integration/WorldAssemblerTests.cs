@@ -7,7 +7,7 @@ namespace RotMud.Tests.Integration;
 /// <summary>
 /// Behavioral tests for <see cref="WorldAssembler"/>. The cross-file joins and the
 /// <c>ROOM_NO_MOB</c> rule come from <c>fix_exits</c> in
-/// <c>ROT1_4Src/src/db.c</c>; the corpus case assembles every file listed in
+/// <c>rot14-src/src/db.c</c>; the corpus case assembles every file listed in
 /// <c>area.lst</c> the way <c>boot_db</c> does.
 /// </summary>
 [Trait("Suite", "Integration")]
@@ -224,7 +224,7 @@ public sealed class WorldAssemblerTests(ITestOutputHelper output)
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {
                 return candidate;
@@ -233,6 +233,6 @@ public sealed class WorldAssemblerTests(ITestOutputHelper output)
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("Could not find ROT1_4Src/area/area.lst.");
+        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
     }
 }

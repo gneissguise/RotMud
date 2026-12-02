@@ -2,7 +2,7 @@
 
 **Status:** Reference. The transport, login flow, SQLite persistence, and
 loopback C# session are implemented, and the session sits behind an
-authenticated immortal gate. Constants are from `ROT1_4Src/src/merc.h`, and the
+authenticated immortal gate. Constants are from `rot14-src/src/merc.h`, and the
 password and token rules in section 4 are live code in `RotMud.Server/Security`.
 Checked against the port on 2026-11-04.
 

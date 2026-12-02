@@ -2,7 +2,7 @@ namespace RotMud.Scripting.Repl;
 
 /// <summary>The session command a line asked for instead of C#.</summary>
 /// <remarks>
-/// The spelling is a port decision: ROT 1.4 has no REPL, so nothing in <c>ROT1_4Src/</c> answers
+/// The spelling is a port decision: ROT 1.4 has no REPL, so nothing in <c>rot14-src/</c> answers
 /// these. They follow the colon convention every interactive C# prompt uses, and
 /// <c>docs/scripting/repl-guide.md</c> records the list.
 /// </remarks>

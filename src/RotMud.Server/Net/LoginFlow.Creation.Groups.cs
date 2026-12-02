@@ -9,7 +9,7 @@ namespace RotMud.Server.Net;
 /// <summary>
 /// The last three states of <c>nanny</c>: the customization question
 /// (<c>CON_DEFAULT_CHOICE</c>), the group menu (<c>CON_GEN_GROUPS</c>), and the weapon pick
-/// (<c>CON_PICK_WEAPON</c>) from <c>ROT1_4Src/src/comm.c:2467-2576</c>.
+/// (<c>CON_PICK_WEAPON</c>) from <c>rot14-src/src/comm.c:2467-2576</c>.
 /// </summary>
 /// <remarks>
 /// <para>

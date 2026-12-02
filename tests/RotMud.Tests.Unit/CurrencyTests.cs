@@ -6,7 +6,7 @@ namespace RotMud.Tests.Unit;
 /// Behavioral tests for <see cref="Currency"/>. The exchange rates, the
 /// platinum ceiling, and the carry weight formula come from <c>add_cost</c>,
 /// <c>deduct_cost</c>, and the <c>get_carry_weight</c> macro in
-/// <c>ROT1_4Src/src/</c>.
+/// <c>rot14-src/src/</c>.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]

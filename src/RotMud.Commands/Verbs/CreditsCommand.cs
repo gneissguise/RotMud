@@ -4,7 +4,7 @@ namespace RotMud.Commands.Verbs;
 
 /// <summary>
 /// The <c>credits</c> command, which <c>do_credits</c> defines as a lookup of the
-/// <c>diku</c> help entry (<c>ROT1_4Src/src/act_info.c:2975</c>).
+/// <c>diku</c> help entry (<c>rot14-src/src/act_info.c:2975</c>).
 /// </summary>
 /// <remarks>
 /// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See

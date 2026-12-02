@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/mob_prog.c, the seven trigger entry points).
+// Ported from RoT 1.4 (rot14-src/src/mob_prog.c, the seven trigger entry points).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using System.Globalization;

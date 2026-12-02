@@ -5,7 +5,7 @@ namespace RotMud.Server.Net;
 
 /// <summary>
 /// The pager: stages long text on the descriptor and hands it out one screen at a time.
-/// This is <c>page_to_char</c> and <c>show_string</c> (<c>ROT1_4Src/src/comm.c:2980</c>).
+/// This is <c>page_to_char</c> and <c>show_string</c> (<c>rot14-src/src/comm.c:2980</c>).
 /// </summary>
 /// <remarks>
 /// <para>

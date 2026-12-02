@@ -76,7 +76,7 @@ public sealed record PlayerRace
 }
 
 /// <summary>
-/// The playable half of <c>race_table</c> from <c>ROT1_4Src/src/const.c:227</c>,
+/// The playable half of <c>race_table</c> from <c>rot14-src/src/const.c:227</c>,
 /// in source order so the index is the value <c>race_lookup</c> returns.
 /// </summary>
 /// <remarks>

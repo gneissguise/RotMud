@@ -4,7 +4,7 @@
 the session and its globals, the loopback listener, the in-game `eval` command,
 the thread-safety review, the credential gate, and the development `admin`
 account with its `.env` reader. Checked against the port on 2026-11-04. Nothing
-in `ROT1_4Src/` answers this: RoT 1.4 has no evaluator, so
+in `rot14-src/` answers this: RoT 1.4 has no evaluator, so
 the REPL is a port addition rather than a port, and the contract below is the
 design rather than a citation.
 

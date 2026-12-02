@@ -11,7 +11,7 @@ using RotMud.Server.Security;
 namespace RotMud.Server.Net;
 
 /// <summary>
-/// The port of <c>nanny</c> (<c>ROT1_4Src/src/comm.c:1966</c>), limited to the
+/// The port of <c>nanny</c> (<c>rot14-src/src/comm.c:1966</c>), limited to the
 /// states Phase 3 needs: <see cref="ConnectionState.GetName"/>,
 /// <see cref="ConnectionState.GetOldPassword"/>, and
 /// <see cref="ConnectionState.Playing"/>.

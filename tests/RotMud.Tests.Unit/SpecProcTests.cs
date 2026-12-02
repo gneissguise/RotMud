@@ -679,7 +679,7 @@ public class SpecProcTests
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area");
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
 
             if (File.Exists(Path.Combine(candidate, "area.lst")))
             {

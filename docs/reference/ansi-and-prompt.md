@@ -3,7 +3,7 @@
 **Status:** Reference. `src/RotMud.IO/Ansi/AnsiParser.cs` and
 `src/RotMud.Server/Net/PromptWriter.cs` implement it. Behaviour is taken from
 `send_to_char`, `colour`, `write_to_buffer`, and `bust_a_prompt` in
-`ROT1_4Src/src/comm.c` and the `C_*` constants in `ROT1_4Src/src/merc.h`.
+`rot14-src/src/comm.c` and the `C_*` constants in `rot14-src/src/merc.h`.
 Checked against the port on 2026-11-04.
 
 ## 1. When the transform runs

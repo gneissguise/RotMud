@@ -2,7 +2,7 @@ namespace RotMud.Core.Flags;
 
 /// <summary>
 /// <c>RES_*</c> bits of <c>mob_index_data.res_flags</c>. Same alphabet as
-/// <see cref="ImmunityFlags"/>. Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// <see cref="ImmunityFlags"/>. Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum ResistanceFlags : ulong

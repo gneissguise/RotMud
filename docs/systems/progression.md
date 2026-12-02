@@ -1,6 +1,6 @@
 # Classes, Races, and Progression
 
-**Status:** Reference. Values come from `ROT1_4Src/src/merc.h`, `const.c`,
+**Status:** Reference. Values come from `rot14-src/src/merc.h`, `const.c`,
 `class.c`, `skills.c`, and `update.c`, and were checked against the port on
 2026-11-04.
 

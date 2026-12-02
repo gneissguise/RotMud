@@ -1,7 +1,7 @@
 # Regeneration and the Tick
 
 **Status:** Reference. The regen formulas, the four condition counters, the light
-timer, the idle timer, and the void. Values come from `ROT1_4Src/src/update.c`
+timer, the idle timer, and the void. Values come from `rot14-src/src/update.c`
 and `merc.h`, and were checked against the port on 2026-11-04.
 
 Regeneration belongs to `char_update` on the tick phase (every 240 pulses, 60 s) and

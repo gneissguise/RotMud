@@ -1,5 +1,5 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/healer.c, ROT1_4Src/src/repent.c,
-// ROT1_4Src/src/curse.c).
+// Ported from RoT 1.4 (rot14-src/src/healer.c, rot14-src/src/repent.c,
+// rot14-src/src/curse.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Commands.Combat;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the in-game help manual under docs/game from the ROT 1.4 help data.
 
-The server loads help records from every file in ROT1_4Src/area/area.lst that
+The server loads help records from every file in rot14-src/area/area.lst that
 carries a #HELPS section, then appends the licence overlay in
 content/licensing.are, then the port's own content/game-help.are. This script
 reads exactly those files in exactly that order and writes one Markdown page per
@@ -31,7 +31,7 @@ import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AREA_DIR = ROOT / "ROT1_4Src" / "area"
+AREA_DIR = ROOT / "rot14-src" / "area"
 AREA_LIST = AREA_DIR / "area.lst"
 LICENSING = ROOT / "content" / "licensing.are"
 EXTRA = ROOT / "content" / "game-help.are"

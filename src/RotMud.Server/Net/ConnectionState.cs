@@ -2,7 +2,7 @@ namespace RotMud.Server.Net;
 
 /// <summary>
 /// Login and play states of a descriptor, numbered exactly as the <c>CON_*</c>
-/// constants in <c>ROT1_4Src/src/merc.h:318-335</c>.
+/// constants in <c>rot14-src/src/merc.h:318-335</c>.
 /// </summary>
 /// <remarks>
 /// Phase 3 only reaches <see cref="GetName"/>, <see cref="GetOldPassword"/>, and

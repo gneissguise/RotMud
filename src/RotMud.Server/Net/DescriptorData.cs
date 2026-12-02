@@ -8,7 +8,7 @@ namespace RotMud.Server.Net;
 /// <summary>
 /// One connected descriptor: the inbound mailbox, the outbound queue, the login
 /// state, and the character it drives. This is the port's
-/// <c>DESCRIPTOR_DATA</c> (<c>ROT1_4Src/src/merc.h:347</c>).
+/// <c>DESCRIPTOR_DATA</c> (<c>rot14-src/src/merc.h:347</c>).
 /// </summary>
 /// <remarks>
 /// <para>

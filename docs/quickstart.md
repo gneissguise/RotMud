@@ -18,7 +18,7 @@ The boot prints what it loaded. These are the lines worth reading:
 ```text
 Migrations: 0 applied, 0 pending, at version 2.
 Character store ready at .../data/rotmud.db (schema 2).
-Boot phase 1 read 62 area files, 3 licence help entries, and 16 songs from .../ROT1_4Src/area.
+Boot phase 1 read 62 area files, 3 licence help entries, and 16 songs from .../rot14-src/area.
 Boot phase 1 read 5 extra help entries from .../content/game-help.are.
 World ready with 62 areas, 4072 rooms, 352 help entries, 244 socials, 16 songs, 0 diagnostics.
 Reset 62 areas: 2803 mobiles and 2911 objects are alive.

@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/magic.c, ROT1_4Src/src/magic2.c, ROT1_4Src/src/act_enter.c).
+// Ported from RoT 1.4 (rot14-src/src/magic.c, rot14-src/src/magic2.c, rot14-src/src/act_enter.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using Talk = RotMud.Commands.Comm.Comm;

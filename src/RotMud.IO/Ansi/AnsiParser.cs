@@ -7,7 +7,7 @@ namespace RotMud.IO.Ansi;
 
 /// <summary>
 /// One-pass transform of ROT brace tokens into ANSI SGR sequences, following
-/// <c>colour</c> and <c>colour_channel</c> in <c>ROT1_4Src/src/comm.c</c>.
+/// <c>colour</c> and <c>colour_channel</c> in <c>rot14-src/src/comm.c</c>.
 /// </summary>
 /// <remarks>
 /// <para>

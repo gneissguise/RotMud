@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/magic.c).
+// Ported from RoT 1.4 (rot14-src/src/magic.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Commands.Combat;

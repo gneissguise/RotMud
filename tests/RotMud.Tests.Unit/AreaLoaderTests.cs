@@ -832,7 +832,7 @@ public class AreaLoaderTests
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "ROT1_4Src", "area", name);
+            string candidate = Path.Combine(directory.FullName, "rot14-src", "area", name);
             if (File.Exists(candidate))
             {
                 return candidate;
@@ -841,6 +841,6 @@ public class AreaLoaderTests
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException($"Could not find ROT1_4Src/area/{name}.");
+        throw new InvalidOperationException($"Could not find rot14-src/area/{name}.");
     }
 }

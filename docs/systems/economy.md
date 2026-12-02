@@ -1,7 +1,7 @@
 # Currency and Shops
 
 **Status:** Reference. The three currency tiers, the carry weight they cost, and
-how a shop prices a buy and a sell. Values come from `ROT1_4Src/src/handler.c`,
+how a shop prices a buy and a sell. Values come from `rot14-src/src/handler.c`,
 `act_obj.c`, and `shop.c`, and were checked against the port on 2026-11-04.
 
 ## Currency

@@ -3,7 +3,7 @@ namespace RotMud.Core.Flags;
 /// <summary>
 /// <c>COMM_*</c> bits of <c>char_data.comm</c>. Used for players and mobiles.
 /// <see cref="NoAnnounce"/> is macro <c>ee</c>, bit 30, written as token
-/// <c>e</c>. Values follow <c>ROT1_4Src/src/merc.h</c>.
+/// <c>e</c>. Values follow <c>rot14-src/src/merc.h</c>.
 /// </summary>
 [Flags]
 public enum CommFlags : ulong

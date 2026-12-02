@@ -11,7 +11,7 @@ namespace RotMud.Server.Net;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Ported from <c>ROT1_4Src/src/comm.c:2221-2430</c>. The prompts, refusals, race
+/// Ported from <c>rot14-src/src/comm.c:2221-2430</c>. The prompts, refusals, race
 /// and class listings, and the alignment values match the source. Two Argon2id
 /// calls happen off the pulse loop, so the plaintext password lives only as long
 /// as the line that produced it and only the PHC string is kept.

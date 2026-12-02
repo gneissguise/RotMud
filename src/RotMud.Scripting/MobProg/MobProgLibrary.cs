@@ -1,4 +1,4 @@
-// Ported from RoT 1.4 (ROT1_4Src/src/db.c, mprog_list and get_mprog_index).
+// Ported from RoT 1.4 (rot14-src/src/db.c, mprog_list and get_mprog_index).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using RotMud.Core.Domain;
