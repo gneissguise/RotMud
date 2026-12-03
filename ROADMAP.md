@@ -4638,8 +4638,8 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Improve/balance classes and races
 - API/web option to see who is online
 - Mapping system
-- Improve README.md
 - Containerize
 - Self contained executable
 - Welcome/Greeting message
+- Improve README.md
 

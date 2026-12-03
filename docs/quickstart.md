@@ -1,7 +1,7 @@
 # Quickstart
 
-**Status:** Operator guide. Every command and transcript on this page was run
-against this build on 2026-11-04.
+**Status:** Operator guide. The run and connect commands on this page were
+checked against this build on 2026-12-03.
 
 Five minutes from a clone to a fight, a shop, and a live C# session.
 
@@ -12,6 +12,11 @@ dotnet build RotMud.slnx
 dotnet test --solution RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
+
+`dotnet run` uses the `http` launch profile, which binds
+`http://localhost:5286`. Pass `--no-launch-profile` for
+`http://localhost:5000`, or set `ASPNETCORE_URLS` for any other address. The
+README lists the built-binary and published-build routes as well.
 
 The boot prints what it loaded. These are the lines worth reading:
 
@@ -29,31 +34,43 @@ step.
 
 ## 2. Connect
 
-Open `http://localhost:5000` in a browser. The page is a real terminal: it
+Open the URL the boot printed in a browser. The page is a real terminal: it
 connects to `/ws` on its own, draws the server's colours through xterm.js, keeps
-5000 lines of scrollback, and hides a password as it is typed.
+5000 lines of scrollback, and hides a password as it is typed. The `http` launch
+profile binds `http://localhost:5286`; `--no-launch-profile` binds
+`http://localhost:5000`.
 
-Any WebSocket client works too, with text frames as player input:
+Any WebSocket client works too, with text frames as player input. `websocat`
+needs `--no-line`, or its line mode turns the server's line breaks into spaces:
 
 ```bash
-node one-liner.mjs ws://localhost:5000/ws
+websocat --text --no-line ws://localhost:5286/ws
 ```
+
+The server sends `server.hello` on upgrade, so a name can be the first line. Add
+`--binary-prefix='@BIN@'` when you also want to see or send the binary control
+frames. The README has a minimal Node example, and
+[the WebSocket protocol](protocol/websocket.md) is the frame contract.
 
 ## 3. Log in
 
-A name that does not exist starts character creation: password, race, sex,
-class, alignment, an optional customization menu, and a weapon pick. A name that
-exists asks for its password. This is the real session, ANSI colour stripped:
+A name that does not exist starts character creation: a name confirmation, the
+password twice, race, sex, class, alignment, an optional customization menu, and
+a weapon pick. A name that exists asks for its password. Either way the message
+of the day follows, and it pages on `[Hit Return to continue]` before the first
+prompt. This is the real session, ANSI colour stripped:
 
 ```text
 Welcome to RotMud, a C# port of the RoT 1.4 codebase.
 Based on RoT 1.4, copyright 1996-1997 Russ Walsh, which builds on
 ROM 2.4 beta, copyright 1993-1994 Russ Taylor, on Merc Diku Mud,
 and on Diku Mud.
-
-By what name do you wish to be known? torvold
+Diku Mud is copyright (C) 1990, 1991 by Sebastian Hammer,
+Michael Seifert, Hans Henrik Staerfeldt, Tom Madsen, and Katja Nyboe.
+Type 'credits' or 'help diku' for the full credits.
+What name do you wish to use? torvold
 Password:
-Welcome, Torvold.
+Welcome to ROT 1.4.  Please do not feed the immortals.
 ```
 
 The banner is required by the upstream licences. Do not trim it; see
@@ -122,7 +139,17 @@ Players found: 1   Most on today: 1
 
 The REPL listens on `127.0.0.1:4040` when `RotMud:Repl:Enabled` is on, and it
 only attaches to a staff character who is **already logged in**, so keep the
-game session open in the other window. It asks for the same name and password.
+game session open in the other window. Start the server with the listener on,
+then connect with any TCP client:
+
+```bash
+RotMud__Repl__Enabled=true \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+
+socat - TCP:127.0.0.1:4040
+```
+
+It asks for the same name and password.
 
 ```text
 Name: torvold

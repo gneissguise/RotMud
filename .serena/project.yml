@@ -69,7 +69,7 @@ line_ending:
 # Valid values: LSP, JetBrains
 # Note: the backend is fixed at startup. If a project with a different backend
 # is activated post-init, an error will be returned.
-language_backend:
+language_backend: LSP
 
 # The interface through which the agent (LLM) accesses Serena's functionality (overrides the global setting).
 # Valid values: tools, REPL (see the global configuration for details); leave empty to use the global setting.
@@ -118,7 +118,10 @@ ls_additional_workspace_folders: []
 #     - "**/bin/**"
 #     - "**/obj/**"
 # Note: global ignored_paths from serena_config.yml are also applied additively.
-ignored_paths: []
+ignored_paths: 
+  - "**/bin/**"
+  - "**/obj/**"
+  - "**/TestResults/**"
 
 # whether the project is in read-only mode
 # If set to true, all editing tools will be disabled and attempts to use them will result in an error
@@ -168,7 +171,10 @@ added_modes:
 
 # initial prompt for the project. It will always be given to the LLM upon activating the project
 # (contrary to the memories, which are loaded on demand).
-initial_prompt: ""
+initial_prompt: |
+  This is a C# Multi-User Dungeon (MUD) engine ported from a C codebase. The original implementation is under the directory "rot14-src/", which is left read-only.
+  Use symbol-level tools (find_symbol, find_referencing_symbols, replace_symbol_body)
+  to navigate and refactor command handlers, tick/combat loops, entity/room models, and network sessions.
 
 # time budget (seconds) per tool call for the retrieval of additional symbol information
 # such as docstrings or parameter information.

@@ -27,6 +27,12 @@ The ANSI palette is CSS: `style.css` declares `--ansi-*` variables and
 `terminal.js` reads them into the xterm theme, so the frame and the terminal
 cannot drift apart.
 
+Open the client at the server root: `http://localhost:5286/` on the launch
+profiles, `http://localhost:5000/` with `--no-launch-profile`, or whatever
+`Now listening on:` reports. `terminal.js` derives the socket URL from the page
+origin (`ws:` or `wss:`, the same host and port, then `/ws`), so no configuration
+is needed on the client.
+
 ## 2. Boot sequence
 
 1. Load `index.html`, create the terminal, and attach the fit addon. **Done in 8.2.** The scripts

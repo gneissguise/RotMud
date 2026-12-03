@@ -3,7 +3,7 @@
 **Status:** Reference. The `/ws` endpoint, control messages, login flow,
 outbound writer, origin allowlist, heartbeat, and browser client are live. This
 page is the canonical wire contract; the client page links here. Checked against
-the port on 2026-11-04.
+the port on 2026-12-03.
 
 The transport replaces Telnet with WebSocket over Kestrel. The browser client
 renders with xterm.js. There is no Telnet negotiation, no IAC byte stream, and
@@ -24,6 +24,31 @@ no server-side terminal emulation.
 The text/binary split is the protocol's type discriminator. A game line never
 needs JSON parsing, and a control message is never mistaken for player input.
 
+### Connecting by hand
+
+```bash
+websocat --text --no-line ws://localhost:5000/ws
+```
+
+`--no-line` keeps the `\r\n` breaks the server sends. Without it, websocat's
+line mode collapses each break into a space, which turns a page of output into
+one long line. Text frames are player input, so a name can be the first line.
+
+`client.hello` is optional. The server sends `server.hello` as soon as the
+upgrade completes, and the client frame only selects the protocol version, so a
+client that omits it still reaches the name prompt. Add
+`--binary-prefix='@BIN@'` to print the binary control frames and to send one: a
+line beginning with that prefix leaves as a binary frame with the prefix
+stripped.
+
+```text
+@BIN@{"type":"server.hello","protocol":1,"encoding":"utf-8","ansi":true,"maxLine":254}
+@BIN@{"type":"server.state","state":"get-name"}
+Welcome to RotMud, a C# port of the RoT 1.4 codebase.
+...
+What name do you wish to use?
+```
+
 ## 2. Connection sequence
 
 ```mermaid
@@ -32,9 +57,10 @@ sequenceDiagram
     participant S as Kestrel
     C->>S: WebSocket upgrade /ws
     S-->>C: 101 Switching Protocols
-    C->>S: binary client.hello
     S-->>C: binary server.hello
+    S-->>C: binary server.state get-name
     S-->>C: text login banner
+    C->>S: binary client.hello (optional version check)
     C->>S: text player name
     S-->>C: binary server.echo mask=true
     C->>S: text password
@@ -42,6 +68,10 @@ sequenceDiagram
     Note over C,S: Login state machine continues
     S-->>C: text game output + prompt
 ```
+
+The server greets first. `server.hello`, `server.state`, and the banner arrive as
+soon as the upgrade completes, and `client.hello` is only a version check, so a
+client may send it later or omit it.
 
 ## 3. Text frames
 

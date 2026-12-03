@@ -170,11 +170,106 @@ It fails on a vulnerable package, a formatting change, a secret when `gitleaks`
 is installed, or a test that hangs past the runner's deadline. `--fast` skips
 the suite, and reports land under `artifacts/security`.
 
-Run the server:
+### Run the server
 
-```
+From source, in the development loop:
+
+```bash
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
+
+`dotnet run` uses the `http` launch profile in
+`src/RotMud.Server/Properties/launchSettings.json`, which sets the Development
+environment and binds `http://localhost:5286`. The `https` profile also binds
+`https://localhost:7029`:
+
+```bash
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https
+```
+
+Pass `--no-launch-profile` for Kestrel's default `http://localhost:5000`, and set
+`ASPNETCORE_URLS` to choose any other address or a wider interface:
+
+```bash
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
+ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
+```
+
+Read the `Now listening on:` line at boot. That URL serves the browser client,
+the WebSocket endpoint, and `/healthz`, which answers with the loaded counts.
+
+A built binary, started from the project directory so that `wwwroot` and the
+relative settings resolve:
+
+```bash
+dotnet build RotMud.slnx -c Release
+cd src/RotMud.Server
+ASPNETCORE_URLS=http://127.0.0.1:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
+```
+
+A published build, which is how a deployment runs:
+
+```bash
+dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -o ./publish
+cd publish
+ASPNETCORE_URLS=http://0.0.0.0:5000 \
+RotMud__AreasDirectory=/srv/rotmud/rot14-src/area \
+RotMud__AreasListPath=/srv/rotmud/rot14-src/area/area.lst \
+RotMud__LicensingHelpPath=/srv/rotmud/content/licensing.are \
+RotMud__ExtraHelpPath=/srv/rotmud/content/game-help.are \
+RotMud__MigrationsDirectory=/srv/rotmud/migrations \
+RotMud__DatabasePath=/var/lib/rotmud/rotmud.db \
+dotnet RotMud.Server.dll
+```
+
+The publish directory ships `wwwroot`, but not `rot14-src`, `content`, or
+`migrations`, and no `RotMud.slnx` sits above it, so every relative setting
+resolves inside that directory. Copy the game data beside the DLL, or point the
+keys at absolute paths as above; only the database directory has to be writable.
+Add `--self-contained` to publish when the target machine has no .NET runtime.
+
+In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
+launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
+runs the Debug build and opens the URL from the boot line.
+
+The C# session is a second listener: it starts only with
+`RotMud__Repl__Enabled=true`, and the local `.env` section below has the
+development account and a full session. `tools/smoke.sh` and `tools/k6.sh` boot
+throwaway servers of their own on ephemeral ports, so neither is a way to host a
+game.
+
+### Connect to the server
+
+| Client | Use |
+| --- | --- |
+| Browser | `http://localhost:5286/`, the xterm.js client, which opens `/ws` on the page's own origin |
+| Terminal, `websocat` | `websocat --text --no-line ws://127.0.0.1:5286/ws` |
+| Any WebSocket client | Open `/ws` and send text frames, one line per message |
+| C# session | `socat - TCP:127.0.0.1:4040`, when the REPL is enabled |
+| Health | `curl http://localhost:5286/healthz` |
+
+Use the port the boot printed. `websocat --text` on its own runs its line mode,
+which collapses the server's `\r\n` breaks into spaces; `--no-line` preserves
+them, so use it whenever you intend to read the output. Add
+`--binary-prefix='@BIN@'` to see the binary control frames and to send one.
+`client.hello` is optional: the server sends `server.hello` as soon as the
+upgrade completes, and a name as the first text frame works without it. The
+wire contract is in [the WebSocket protocol](docs/protocol/websocket.md).
+
+A minimal Node client, which prints server text and ignores control frames:
+
+```bash
+node --input-type=module -e '
+const socket = new WebSocket("ws://127.0.0.1:5286/ws");
+socket.onmessage = (event) => {
+  if (typeof event.data === "string") process.stdout.write(event.data);
+};
+process.stdin.on("data", (chunk) => socket.send(chunk.toString()));
+'
+```
+
+Behind a TLS proxy the scheme is `wss://`, and a browser's `Origin` must appear
+in `RotMud:Web:AllowedOrigins`; an empty list allows the page's own origin only.
 
 Run the benchmarks (always in Release):
 

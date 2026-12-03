@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. Covers the server as shipped: WebSocket endpoint,
 game loop, SQLite persistence, OLC, the REPL, the browser client, and the
-migration ledger. Checked against the port on 2026-11-04.
+migration ledger. Checked against the port on 2026-12-03.
 
 ## 1. Build and run
 
@@ -12,25 +12,59 @@ dotnet test --solution RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
+`dotnet run` uses the `http` launch profile from
+`src/RotMud.Server/Properties/launchSettings.json`: Development, and
+`http://localhost:5286`. The `https` profile adds `https://localhost:7029`;
+`--no-launch-profile` falls back to Kestrel's `http://localhost:5000`, and
+`ASPNETCORE_URLS` overrides either:
+
+```bash
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
+ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
+```
+
+A built binary runs from the project directory, which is the content root:
+
+```bash
+dotnet build RotMud.slnx -c Release
+cd src/RotMud.Server
+ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
+```
+
 Release build for deployment:
 
 ```bash
 dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -o ./publish
+cd publish
+ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet RotMud.Server.dll
 ```
 
 The published output is framework-dependent unless `--self-contained` is
 passed. The pipeline target is `net11.0` and `global.json` pins SDK 11.0.100.
 
+A publish directory has no `RotMud.slnx` above it, so every relative setting
+resolves inside that directory. `wwwroot` ships with it; `rot14-src`, `content`,
+and `migrations` do not. Copy them beside the DLL, or set
+`RotMud:AreasDirectory`, `RotMud:AreasListPath`, `RotMud:LicensingHelpPath`,
+`RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and `RotMud:DatabasePath`
+to absolute paths. Only the database directory is written.
+
+In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
+launch profile, and `RotMud: Server (open browser)` (F5) runs the Debug build and
+opens the URL from the boot line.
+
 ## 2. Ports and endpoints
 
 | Port | Endpoint | Status |
 | --- | --- | --- |
-| 5000 | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
-| 5000 | WebSocket `/ws` | Live |
+| 5000 by default, 5286 on the launch profiles | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
+| The same port as the root | WebSocket `/ws` | Live |
 | 4040 | C# session, loopback only | Live, and off unless enabled |
 
-Kestrel uses the default URL when `ASPNETCORE_URLS` is unset. Set it explicitly
-in containers:
+The launch profile changes the port, not the endpoints. Kestrel uses the default
+URL when `ASPNETCORE_URLS` is unset and no profile applies. Set it explicitly in
+containers:
 
 ```bash
 ASPNETCORE_URLS=http://0.0.0.0:5000
@@ -40,6 +74,22 @@ Never expose port 4040. It is bound to `127.0.0.1`, it refuses non-loopback peer
 even if the bind address is widened, and since 7.5 it also asks for an immortal
 account and password, but it evaluates C# inside the running world: reachable is
 reachable, so keep it local.
+
+### Ways to connect
+
+| Client | Command | Notes |
+| --- | --- | --- |
+| Browser | `http://localhost:5286/` | The xterm.js client, which opens `/ws` on the page's own origin |
+| `websocat` | `websocat --text --no-line ws://127.0.0.1:5286/ws` | Text frames are player input. `--no-line` keeps the server's `\r\n` breaks; without it websocat's line mode turns them into spaces |
+| `websocat` with control frames | `websocat --text --no-line --binary-prefix='@BIN@' ws://127.0.0.1:5286/ws` | The prefix marks incoming binary frames, and a line beginning with it leaves as one |
+| Any WebSocket client | Open `/ws` and send text frames | `client.hello` is optional; the server sends `server.hello` on upgrade |
+| C# session | `socat - TCP:127.0.0.1:4040` | Loopback, `RotMud:Repl:Enabled=true`, and an immortal already in play |
+| Health | `curl http://localhost:5286/healthz` | JSON with `status`, `areas`, `rooms`, `characters`, and `connections` |
+| Original C engine | `telnet 127.0.0.1 4001` | The comparison stack, not the port |
+
+An empty `RotMud:Web:AllowedOrigins` accepts the page's own origin only. A
+non-browser client that sends no `Origin` header is always accepted. Behind a
+TLS proxy, use `wss://` and list the public origin.
 
 ## 3. Configuration
 

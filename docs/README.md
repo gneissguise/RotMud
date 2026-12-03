@@ -28,6 +28,7 @@ phase is implemented.
 | Goal | Order |
 | --- | --- |
 | Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
+| Connect a client | [Quickstart](quickstart.md), [WebSocket protocol](protocol/websocket.md), [browser terminal](client/web-terminal.md) |
 | Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
 | Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md), [item authoring](operations/item-authoring.md), [item editing](operations/item-editing.md), [item flags](operations/item-flags.md), [item cookbook](operations/item-cookbook.md) |

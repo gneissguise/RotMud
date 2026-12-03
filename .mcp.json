@@ -1,0 +1,18 @@
+{
+	"mcpServers": {
+		"serena": {
+			"type": "stdio",
+			"command": "/home/justin/.local/bin/serena",
+			"args": [
+				"start-mcp-server",
+				"--context",
+				"vscode",
+				"--project",
+				"/home/justin/repos/mud-rot-csharp"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
