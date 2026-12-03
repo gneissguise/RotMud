@@ -83,13 +83,14 @@ dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~CommandTableOrde
 `CommandTableOrderingTests` pins the 306 source names in order, followed by the two port rows, so a
 row inserted in the wrong place fails before it can change an abbreviation.
 
-The remaining work is one optional milestone:
+The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, NOT STARTED, with 19 slices.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
 family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.29.
-Milestone 0.9 is the only open Phase 0 item.
+Milestone 0.9 is the only open Phase 0 item; Phase 16 changes no player-facing row.
 
 **Correction (2026-11-04): `RemoveCarried` order.** `obj_from_char` (`handler.c:1583`) calls
 `unequip_char` before it unlinks. `Character.RemoveCarried` did not, so a piece detached without a
@@ -4592,6 +4593,235 @@ port name. They are documented exceptions, not regressions.
   - **Verify:** `dotnet build RotMud.slnx` is clean, `tools/test-unit.sh` and `tools/test-integration.sh` pass, and `tools/parity.sh` completes with zero unexpected differences. The report lists only the required banner, the `RoD` rename, and any documented timing exception.
   - **Depends:** 15.1, 15.2, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.11, 15.12, 15.13.
 
+## Phase 16: Native-Performance Refactoring and Port-Era Debt
+
+[STATUS: NOT STARTED]
+
+The port is behaviourally complete through Phase 15 and already holds four hot paths at zero
+managed allocation: dispatch, area lexing, prompt writing, and the ANSI transform. What remains
+is the debt a faithful C port accumulates in the places the first allocation budgets did not
+reach: pointer-shaped entity lists, per-pulse snapshots, a linear equipment scan, per-line
+strings, file-scope re-entrancy state, reflection at startup, and a server whose observability
+stops at four counters. Phase 16 removes that debt in small, reversible slices without changing
+a player-visible byte.
+
+The target is two tiers, because the engine is not one process shape. `RotMud.Core`,
+`RotMud.IO`, and `RotMud.Commands` become trim-safe and Native AOT compatible: no reflection,
+no runtime type discovery, no reflection-based serialization. `RotMud.Server` and
+`RotMud.Scripting` stay on the JIT because the MobProg compiler and the REPL are Roslyn
+consumers, and Roslyn cannot be AOT compiled. A new `RotMud.Headless` host proves the first
+tier by publishing AOT and replaying a command script against the shipped corpus.
+
+| Priority | Slices | Why |
+| --- | --- | --- |
+| P0 | 16.1 to 16.11 | AOT boundary and the largest remaining hot-path allocations and algorithmic scans |
+| P1 | 16.12 to 16.16 | Testability, OpenTelemetry, Prometheus, k6 control surface, hidden state removal |
+| P2 | 16.17 to 16.18 | Readability and open-closed structure for the two largest C-shaped files |
+| Gate | 16.19 | Full verification, including parity, k6, allocations, benchmarks, and AOT publish |
+
+**Ground rules.**
+
+- No slice may change a player-visible byte. A slice that changes output is a defect, not a
+  follow-up.
+- The automatic loop stays `dotnet build RotMud.slnx`, `tools/test-unit.sh`, and
+  `tools/test-integration.sh`. Performance, parity, k6, security, and AOT are on-demand gates
+  until 16.19.
+- A performance slice adds an allocation budget or a benchmark that fails without it. A slice
+  that touches output runs `tools/parity.sh` and reports no new unexpected difference.
+- `rot14-src/` stays read-only, and the licensing banner, `credits`, and the four licence help
+  entries are untouched.
+- `Channel<string>` stays the mailbox contract. A slice may remove the second string a line
+  allocates; it may not remove the one the contract requires.
+- No interface is introduced for a single implementation that does not cross an I/O or
+  determinism boundary. No factory, mediator, or inheritance layer is introduced to look
+  architectural.
+
+### Wave A: AOT boundary and hot paths
+
+- [ ] **16.1** Measure the debt before removing it
+  - **Files:** `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, new `benchmarks/RotMud.Benchmarks/Combat/CombatPulseBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/EntityListBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `docs/development/testing.md`.
+  - **Namespace:** `RotMud.Tests.Performance`, `RotMud.Benchmarks`, `RotMud.Tests.Unit`.
+  - **Change:** add budgets and benchmarks that pin the paths the following slices touch: a 1,000-character `ViolenceUpdate`, a 1,000-character `AggressionUpdate`, a 1,000-object `ObjUpdate`, a 1,000-item carry-list unlink, a room-occupant walk, and both skill lookups. Add source scans that fail when reflection appears under Core, IO, or Commands, when `WearLoc` is assigned outside the domain types, and when `NextInRoom` or `NextContent` is assigned outside `Room`, `Character.Equipment`, and `GameObject`. Record the current numbers in the output and tighten each budget in the slice that improves it.
+  - **Features:** `GC.GetAllocatedBytesForCurrentThread`, BenchmarkDotNet `[MemoryDiagnoser]`, `[ShortRunJob]`, `Regex` source scans in the style of `ArchitectureTests`.
+  - **Verify:** the new benchmarks run under `tools/test-perf.sh --no-bench` where they are budgets and under the full gate where they are benchmarks; the source scans pass on the current tree; the measured numbers are printed so the next slice has a before value.
+  - **Parity risk:** none. The slice adds tests and measurements only.
+  - **Depends:** nothing.
+
+- [ ] **16.2** Mark the engine layers AOT compatible and prove it with a headless host
+  - **Files:** `Directory.Build.props`, `src/RotMud.Core/RotMud.Core.csproj`, `src/RotMud.IO/RotMud.IO.csproj`, `src/RotMud.Commands/RotMud.Commands.csproj`, new `src/RotMud.Headless/RotMud.Headless.csproj`, new `src/RotMud.Headless/Program.cs`, `RotMud.slnx`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, new `docs/development/aot.md`.
+  - **Namespace:** `RotMud.Headless`, plus the existing namespaces.
+  - **Change:** set `IsAotCompatible` and `EnableTrimAnalyzer` on the three engine libraries. Add a console host that loads the shipped corpus with `AreaLoader`, assembles a world, creates a character, runs a short step script through `Interpreter` with a recording sink, writes `CharacterSaveData` through its source-generated JSON context, and reads it back. The host references only Core, IO, and Commands, never Server or Scripting. Publish it with `PublishAot` for one runtime identifier. Add the headless host to the `ConsoleIsConfinedToTheHostAndTheLastResortLog` allowlist, because it is the only non-server entry point that owns a standard stream.
+  - **Features:** Native AOT, `IsAotCompatible`, `EnableTrimAnalyzer`, `PublishAot`, `JsonSerializerContext` (already present), `SearchValues<T>` (already present), `stackalloc` and `Span<T>` (already present).
+  - **Verify:** `dotnet publish src/RotMud.Headless -c Release -r linux-x64 -p:PublishAot=true` completes with zero `IL2xxx` and `IL3xxx` warnings, the published binary replays the script against the corpus, and its transcript matches a new golden. `dotnet build RotMud.slnx` stays clean.
+  - **Parity risk:** low. The host reuses the production loader, interpreter, and save document; it does not fork them. The transcript golden proves the path is the same one the server uses.
+  - **Depends:** 16.1.
+
+- [ ] **16.3** Remove reflection from the server's startup and health paths
+  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `src/RotMud.Server/Hosting/HealthJsonContext.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Boot/HostBuilders.cs`.
+  - **Namespace:** `RotMud.Server.Hosting`, `RotMud.Server.Boot`.
+  - **Change:** enable the configuration binding source generator and bind `ServerOptions` and `ReplOptions` through it. Replace `Results.Json(HealthSnapshot.From(...))` with `Results.Json(snapshot, HealthJsonContext.Default.HealthSnapshot)`. Replace the two `ActivatorUtilities.CreateInstance` calls for the authenticators with explicit constructor calls from resolved services.
+  - **Features:** `EnableConfigurationBindingGenerator`, `JsonSerializerContext`, `JsonTypeInfo<T>`, explicit dependency construction.
+  - **Verify:** `ConfigurationTests`, `CompositionTests`, and the `/healthz` integration probe pass; a `PublishTrimmed` build of the server reports no new trim warning from these files; the options still bind every default in `appsettings.json`.
+  - **Parity risk:** low. The binder and serializer produce the same values; the probe compares the JSON body and the bound defaults.
+  - **Depends:** 16.1.
+
+- [ ] **16.4** Reuse the pulse scratch buffers
+  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Combat/Fight.Assist.cs`, `src/RotMud.Server/Loop/MobileUpdateHandler.cs`, `src/RotMud.Commands/World/CharUpdate.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, new `src/RotMud.Core/Domain/EntitySnapshot.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
+  - **Namespace:** `RotMud.Commands.Combat`, `RotMud.Server.Loop`, `RotMud.Commands.World`, `RotMud.Core.Domain`.
+  - **Change:** replace every `Character[] characters = [.. _world.Characters]`, `GameObject[] objects = [.. world.GameObjects]`, and `Character[] occupants = [.. Occupants(room)]` with a pooled snapshot. The snapshot is a `ref struct` over an `ArrayPool<T>` rental with a count, a `ReadOnlySpan<T>` view, and a `Dispose` that returns the array. `AggressionUpdate` reuses one occupant list per pulse instead of allocating an array per player. The loop is single-threaded and the rental is per pulse, so a nested call cannot reuse a buffer already in flight.
+  - **Features:** `ArrayPool<T>.Shared`, `Span<T>` and `ReadOnlySpan<T>`, `ref struct`, `try`/`finally`, `stackalloc` for small fixed counts.
+  - **Verify:** a new `PulseStaysWithinItsBudget` case builds 1,000 characters and 1,000 objects, warms three pulses, and asserts zero managed bytes per pulse with a null sink and no fights. `CombatHandlerTests`, `AssistTests`, `MultiCombatantTests`, `CharUpdateTests`, `ObjectDecayTests`, and `CharLifecycleTests` stay green. The k6 memory gate still reports a settled RSS.
+  - **Parity risk:** medium. A snapshot that is reused while a nested call re-enters the same buffer would corrupt the round. The rental is per pulse and never stored, and the combat tests pin the death and removal order.
+  - **Depends:** 16.1.
+
+- [ ] **16.5** Make the equipment lookup O(1)
+  - **Files:** `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Character.Equipment.cs`, `src/RotMud.Core/Domain/GameObject.cs`, `src/RotMud.Core/Serialization/CharacterSaveData.cs`, `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Core.Serialization`, `RotMud.Commands`.
+  - **Change:** add a `GameObject?[WearSlots.Count]` slot cache to `Character`. `GetEquipment` becomes one index. `Wear` and `Unwear` maintain the cache. `RemoveCarried` already unwears before it unlinks. Route the four direct `WearLoc` writes through `Character.SetWearLoc`, and rebuild the cache after a save load and after the staff clone. Add an architecture scan that forbids `WearLoc =` outside `Character.Equipment.cs` and the `GameObject` constructor.
+  - **Features:** array index, `readonly` field, `[MethodImpl(MethodImplOptions.AggressiveInlining)]` on `GetEquipment`, `CollectionsMarshal` not required.
+  - **Verify:** `EntityGraphTests`, `WearCommandTests`, `RemoveCommandTests`, `ObjectCommandTests`, `CombatMathTests`, and `CharacterSaveDataTests` stay green. A new property case performs random wear, unwear, extract, and save-load sequences and asserts that for every worn item `GetEquipment(item.WearLoc)` returns it and no slot holds two items. A benchmark shows the scan is gone.
+  - **Parity risk:** medium. The cache is an index over the carried list, not a second source of truth; the rebuild after load and clone plus the property case are what keep it honest. A direct `WearLoc` write that bypasses the setter is the one way to desync it, which is why the architecture scan exists.
+  - **Depends:** 16.1.
+
+- [ ] **16.6** Give the fixed-size C arrays an inline representation
+  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, new `src/RotMud.Core/Domain/ObjectValueSet.cs`, `src/RotMud.Core/Domain/Room.cs`, new `src/RotMud.Core/Domain/ExitSet.cs`, `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `src/RotMud.Commands/Olc/ObjectEditor.cs`, `tests/RotMud.Tests.Unit/AreaLoaderTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands`.
+  - **Change:** replace the per-instance `int[5]` on `GameObject` with `[InlineArray(5)] ObjectValueSet`, and the per-room `Exit?[12]` with `[InlineArray(12)] ExitSet`. Both expose a `Length`, a `ref` indexer, an `AsSpan`, and value equality. The prototype's `ObjectData.Value` stays an `int[]` in this slice, so the loader and writer keep their current shape. The constructor copies element by element instead of cloning. The two `Array.Copy` sites become span copies. `ObjectValueSet` keeps an implicit conversion to `int[]` for the existing tests and the save document, which allocates only off the hot path.
+  - **Features:** `[InlineArray]` (C# 12), `ref` indexer, implicit `Span<T>` conversion, `IEquatable<T>`, `readonly struct`, collection expressions.
+  - **Verify:** `AreaLoaderTests` object values, `ObjectCommandTests`, `LookCommandTests` exits, `ObjectDecayTests`, and the area and prompt goldens stay green. A new allocation budget for object creation and room construction asserts the array rentals are gone.
+  - **Parity risk:** low. Indexing, length, and iteration are source-compatible. The value type's equality is written over all elements so a record that carries it keeps its current semantics.
+  - **Depends:** 16.1.
+
+- [ ] **16.7** Unlink entity lists in constant time
+  - **Files:** `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Room.cs`, `src/RotMud.Core/Domain/Character.Equipment.cs`, `src/RotMud.Core/Domain/GameObject.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `tests/RotMud.Tests.Unit/EntityGraphTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`.
+  - **Change:** add a `PrevInRoom` link to `Character` and a `PrevContent` link to `GameObject`. Maintain both in the five add and remove paths (`Room.AddCharacter` and `RemoveCharacter`, `Room.AddObject` and `RemoveObject`, `Character.AddCarried` and `RemoveCarried`, `GameObject.AddContent` and `RemoveContent`). The unlink no longer walks to find the previous node. Iteration order and head insertion stay exactly as they are.
+  - **Features:** intrusive doubly linked list, `ref` access, `readonly` helpers, no allocation.
+  - **Verify:** `EntityGraphTests`, `RoomSearch` and `ObjectSearch` tests, `MovementCommands` and `GetCommand` tests, and the inventory golden stay green. A property case inserts and removes random occupants and contents and compares the walk with a reference `List<T>` after every step. The architecture scan from 16.1 proves no other file writes the links.
+  - **Parity risk:** medium. Every add and remove must set both directions, and an exception mid-removal must not leave a stale pointer. The links are confined to `Room`, `Character.Equipment`, and `GameObject`, and the property case covers the order.
+  - **Depends:** 16.1.
+
+- [ ] **16.8** Make live-object removal O(1) without changing order
+  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, `src/RotMud.Core/Domain/WorldRegistry.cs`, `src/RotMud.Commands/Lookup/WorldSearch.cs`, `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, `tests/RotMud.Tests.Unit/CharLifecycleTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands`.
+  - **Change:** replace the `List<GameObject>` world list with an append-ordered live-object list with O(1) removal. The representation is an intrusive `NextLive` and `PrevLive` pair on `GameObject` plus head and tail on the world, or a list with a membership index and tombstones if the intrusive links prove noisier. The four reverse scans that use `world.GameObjects` by index become a reverse walk over the new view. `Count` stays the live count.
+  - **Features:** intrusive list, `struct` enumerator, `ref readonly` access, no allocation.
+  - **Verify:** `CharLifecycleTests`, `ObjectDecayTests`, `WorldSearch` tests, `LootTests`, and the persistence round trip stay green. A property case creates and removes random objects and compares the forward and reverse walks with a reference list. The `/healthz` object count and the `areas` report still count live objects.
+  - **Parity risk:** medium. Two staff scans walk backwards because they remove while they walk; the reverse view must support that. The property case and the loot tests pin the order.
+  - **Depends:** 16.7.
+
+- [ ] **16.9** Stop allocating a second string for every input line
+  - **Files:** `src/RotMud.Server/Net/CommandInput.cs`, `src/RotMud.Server/Net/SessionConnectionLoop.cs`, `tests/RotMud.Tests.Unit/CommandInputTests.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
+  - **Namespace:** `RotMud.Server.Net`.
+  - **Change:** keep the last command in a fixed `char[CommandInput.MaxInputLength]` plus a length, not a string. `LastCommand` becomes a property that materialises a string on demand for tests and the spam report, and the internal comparisons and `!` replay use a `ReadOnlySpan<char>` view. The mailbox still receives the one string the `Channel<string>` contract requires.
+  - **Features:** `Span<char>`, `ReadOnlySpan<char>`, `SequenceEqual`, `MemoryExtensions`, `[MethodImpl(AggressiveInlining)]`.
+  - **Verify:** every existing `CommandInputTests` case, including blank lines, repeat warnings, forced quit, and `!` replay, stays green. A new allocation budget calls `Canonicalize` fifty times after a warmup and asserts zero managed bytes for the canonicalisation itself.
+  - **Parity risk:** low. The stored text is the same, including the single space a blank line becomes; the tests pin every branch.
+  - **Depends:** 16.1.
+
+- [ ] **16.10** Bucket the skill names and freeze the flag names
+  - **Files:** `src/RotMud.Core/Domain/SkillTable.cs`, `src/RotMud.Core/Flags/FlagTables.cs`, `src/RotMud.Core/Flags/FlagNames.cs`, new `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, `tests/RotMud.Tests.Unit/Progression/SkillSweepTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Core.Flags`.
+  - **Change:** build a first-character bucket index for `SkillTable` in the same shape `CommandTable` uses, and scan one bucket in `Lookup` and `FindSpell`. Build a `FrozenDictionary<string, FlagEntry>` per flag table and resolve a builder's span through `AlternateLookup<ReadOnlySpan<char>>`, keeping the settable filter and the source order. Make `FlagNames` append into a `StringBuilder` with a measured capacity instead of allocating a `List<string>` per call.
+  - **Features:** `FrozenDictionary` (System.Collections.Frozen), `AlternateLookup<ReadOnlySpan<char>>`, static bucket arrays, `StringBuilder`, `SearchValues<T>` where a delimiter set helps.
+  - **Verify:** `SkillSweepTests`, `SpellSweepTests`, `CastCommandTests`, `SkillCommandTests`, `FlagParserTests`, and the OLC flag tests stay green. A table-driven case resolves every skill name, every unique prefix, and an ambiguous prefix, and every settable flag word, with the same answer as before. The new benchmark reports the before and after scan cost.
+  - **Parity risk:** low for the skill path, which keeps exact-first and unique-prefix semantics. The flag path must keep the settable filter and the table order in `FlagNames` output, which the OLC and stat tests pin.
+  - **Depends:** 16.1.
+
+- [ ] **16.11** Make the MobProg invocation context a value
+  - **Files:** `src/RotMud.Core/Domain/ProgContext.cs`, `src/RotMud.Core/Domain/IProgRuntime.cs`, `src/RotMud.Commands/MobCmds/MobProgRuntime.cs`, `src/RotMud.Scripting/MobProg/MobProgTranspiler.cs` if the emitted signature changes, `tests/RotMud.Tests.Unit/MobStatementTests.cs`, `tests/RotMud.Tests.Unit/MobProgCompilerTests.cs`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands.MobCmds`, `RotMud.Scripting.MobProg`.
+  - **Change:** change `ProgContext` from a sealed record class to a `readonly record struct`, keep the `required` initialisers and the `with` copy used by `mob call`, and take it by value at the runtime boundary unless a benchmark shows a copy cost. The compiled delegate stays `Action<ProgContext>`.
+  - **Features:** `readonly record struct`, `required` members, `with` expressions, `in` parameters where the runtime does not store the context.
+  - **Verify:** `MobProgCompilerTests`, `MobStatementTests`, `MobProgRuntimeTests`, `MobProgLibraryTests`, and the shipped-corpus boot stay green. An allocation budget runs a trigger with a compiled program and asserts the context allocation is gone.
+  - **Parity risk:** medium. A struct copies on every `with` and every delegate call; the fields are immutable, so the copy is the same values. The tests pin the `mpcall` re-entry and the `$` expansions.
+  - **Depends:** 16.1.
+
+### Wave B: testability and observability
+
+- [ ] **16.12** Instrument the pulse loop with Meter and ActivitySource
+  - **Files:** new `src/RotMud.Server/Diagnostics/RotMudTelemetry.cs`, `src/RotMud.Server/Loop/GameLoop.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Net/SessionConnectionLoop.cs`, `src/RotMud.Server/Persistence/CharacterSaver.cs`, `src/RotMud.Server/Loop/ServerMetrics.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, new `tests/RotMud.Tests.Unit/Diagnostics/TelemetryTests.cs`.
+  - **Namespace:** `RotMud.Server.Diagnostics`, plus the wiring namespaces.
+  - **Change:** add one `Meter` named `RotMud` and one `ActivitySource` named `RotMud.Server`. Instruments: pulse duration histogram, pulse count, command duration histogram, command count, command failure count, and observable gauges for active sessions, world characters, heap bytes, and total allocated bytes. Spans: `pulse`, `command`, `session`, and `save`. Every recording checks `Instrument.Enabled` and uses a `TagList` with a small fixed set of low-cardinality tags. No character name ever becomes a tag. The gauges read `ServerMetrics` and `GC`, never a live world list.
+  - **Features:** `System.Diagnostics.Metrics.Meter`, `Counter<T>`, `Histogram<T>`, `ObservableGauge<T>`, `System.Diagnostics.ActivitySource`, `ActivityListener`, `TagList`, `Stopwatch.GetTimestamp` and `Stopwatch.GetElapsedTime`.
+  - **Verify:** a `MeterListener` test sees every instrument and a value after one pulse and one command; an `ActivityListener` test sees the four span names; a zero-listener allocation budget asserts recording costs nothing when no instrument is enabled. `GameLoop` and `ServerMetrics` tests stay green.
+  - **Parity risk:** none. The instrumentation is additive and guarded by `Enabled`.
+  - **Depends:** 16.1.
+
+- [ ] **16.13** Expose the metrics to Prometheus
+  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `tests/RotMud.Tests.Integration/Hosting/MetricsEndpointTests.cs`, new `tests/k6/lib/app-metrics.js`, `tests/k6/load.js`, `docs/operations/`.
+  - **Namespace:** `RotMud.Server.Hosting`.
+  - **Change:** add the OpenTelemetry hosting and Prometheus exporter packages, register the `RotMud` meter and the `RotMud.Server` source with `AddOpenTelemetry().WithMetrics(...).WithTracing(...)`, and map the scraping endpoint at `/metrics`. Make the endpoint configurable and on by default in Development and Production, because it exposes counters only. The k6 load scenario scrapes `/metrics` once and asserts the `rotmud_` family is present, so the app metrics are proved by the same run that drives load.
+  - **Features:** `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.Prometheus.AspNetCore`, `MapPrometheusScrapingEndpoint`, `AddMeter`, `AddSource`.
+  - **Verify:** an integration probe calls `/metrics` after a command and asserts the `rotmud_sessions_active`, `rotmud_pulse_count_total`, and `rotmud_commands_total` families, and that no character name appears. `tools/k6.sh --check` still inspects every script, and `tools/k6.sh load` records a clean app-metrics check beside its existing thresholds.
+  - **Parity risk:** none. The endpoint is additive. The package is confined to `RotMud.Server`, which stays on the JIT.
+  - **Depends:** 16.12.
+
+- [ ] **16.14** Add a gated test-control surface for k6
+  - **Files:** new `src/RotMud.Server/Hosting/TestControlEndpoints.cs`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `tests/RotMud.Tests.Integration/Hosting/TestControlTests.cs`, `tests/RotMud.Tests.Security/Hosting/TestControlRefusalTests.cs`, `tests/k6/load.js`, `tools/k6.sh`.
+  - **Namespace:** `RotMud.Server.Hosting`.
+  - **Change:** add `GET /test/state`, `POST /test/reset`, and `POST /test/seed/rng`, all disabled by default. Enable them only when `RotMud:TestControl:Enabled` is true, the host is Development, the remote address is loopback, and a bearer token matches `RotMud:TestControl:Token` with `CryptographicOperations.FixedTimeEquals`. A disabled or unauthorised call answers 404 so the surface is not discoverable. Reset posts an action to `MudWorld.EnqueueAction`, removes the transient players and the objects they own, resets the areas, and reseeds the world generator; it completes through a `TaskCompletionSource` with a `TimeProvider` deadline. Seed sets one generator seed.
+  - **Features:** Minimal API route group, endpoint filter, `CryptographicOperations.FixedTimeEquals`, `TaskCompletionSource`, `TimeProvider`, `MudWorld.EnqueueAction`.
+  - **Verify:** an integration probe enables the surface, checks the state, seeds a deterministic generator, resets, and asserts the state returns to the boot counts. Four refusal cases cover the flag, the environment, the remote address, and the token. The k6 load scenario uses the reset between iterations against the throwaway server and still passes its thresholds.
+  - **Parity risk:** low while the surface is off, which is the production default. The refusal tests are the guard: a host that binds it outside Development fails the security suite.
+  - **Depends:** 16.12.
+
+- [ ] **16.15** Remove the thread-static weapon re-entrancy flag
+  - **Files:** `src/RotMud.Commands/Verbs/WeaponCheck.cs`, `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Character.Affects.cs`, `src/RotMud.Core/Affects/AffectEngine.cs`, `tests/RotMud.Tests.Unit/AffectEngineTests.cs`, `tests/RotMud.Tests.Unit/CombatHandlerTests.cs`.
+  - **Namespace:** `RotMud.Commands.Verbs`, `RotMud.Core.Domain`, `RotMud.Core.Affects`.
+  - **Change:** replace the `[ThreadStatic] private static bool _dropping` with per-character state, such as a `SuppressWeaponDrop` flag on `Character` set in a `try`/`finally`, or a depth passed from `AffectEngine`. The pulse loop is single-threaded, so the guard belongs to the character whose affect is changing, not to the thread. The flag is cleared on every path, including an exception.
+  - **Features:** per-character state, `try`/`finally`, no thread-static fields.
+  - **Verify:** `AffectEngineTests`, `CombatHandlerTests`, `WearCommandTests`, and `CharUpdateTests` stay green. A new case drops an overweight weapon that carries an affect which re-enters the check, asserts one drop and no recursion, and then runs the same check for a second character to prove the guard did not leak.
+  - **Parity risk:** low. The source's guard is a file-scope static, and the port's character is the single-threaded equivalent. The case that runs two characters pins the difference.
+  - **Depends:** 16.1.
+
+- [ ] **16.16** Create one command context per dispatch
+  - **Files:** new `src/RotMud.Commands/Interp/CommandServices.cs`, `src/RotMud.Commands/Interp/CommandContext.cs`, `src/RotMud.Server/Net/GameCommandExecutor.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `tests/RotMud.Tests.Unit/CompositionTests.cs`.
+  - **Namespace:** `RotMud.Commands.Interp`, `RotMud.Server.Net`.
+  - **Change:** gather the six optional host capabilities into one `CommandServices` value with a `None` singleton. `CommandContext` keeps its public forwarding properties, so no verb changes, but holds one `Services` field instead of six. `GameCommandExecutor` builds the services once and the router passes the same value, so a dispatched command no longer builds a partial context and then a second full one.
+  - **Features:** `readonly record struct` or sealed record, `static readonly None`, forwarding properties, primary constructor.
+  - **Verify:** `CompositionTests`, `CommandSweepTests`, the OLC tests, and the full unit and integration suites stay green. A case asserts `CommandContext.For` preserves the services and the editor, and a benchmark records the smaller struct copy.
+  - **Parity risk:** low. The forwarding properties are the same values; the only change is where they are stored.
+  - **Depends:** 16.1.
+
+### Wave C: readability and open-closed structure
+
+- [ ] **16.17** Split the combat engine into collaborators
+  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `Fight.Skills.cs`, `Fight.Assist.cs`, `Fight.Procs.cs`, new `src/RotMud.Commands/Combat/CombatRound.cs`, new `src/RotMud.Commands/Combat/DamageCalculator.cs`, new `src/RotMud.Commands/Combat/DeathHandler.cs`, new `src/RotMud.Commands/Combat/FleeHandler.cs`, `tests/RotMud.Tests.Unit/Combat/`.
+  - **Namespace:** `RotMud.Commands.Combat`.
+  - **Change:** extract the round (`ViolenceUpdate`, `MultiHit`, `OneHit`, the attack ladders), the damage arithmetic (`ModifyDamage`, immunity, resistance, vulnerability), the death tail (`RawKill`, `MakeCorpse`, the death cry, the carried drop), and the flee step into cohesive types. `Fight` stays as the facade with the current public methods so every call site and test keeps its shape. Use `readonly record struct` for the small damage results and `in` parameters for the hot calls.
+  - **Features:** single-responsibility types, primary constructors, `readonly record struct`, `in` parameters, `sealed` classes, pattern matching.
+  - **Verify:** every combat test, `CombatSoakTests`, the combat goldens, and `tools/parity.sh` stay green. The diff is behavior-preserving, so the parity report must show the same known-difference list.
+  - **Parity risk:** high. The combat order and the message order are the behaviour. The slice lands only after 16.4 and 16.5 have removed the allocation and scan noise, so the diff is structural rather than mixed, and the parity harness is the gate.
+  - **Depends:** 16.4, 16.5.
+
+- [ ] **16.18** Split the area loader into section readers
+  - **Files:** `src/RotMud.IO/Area/AreaLoader.cs`, new `src/RotMud.IO/Area/Readers/AreaDataReader.cs`, `MobileReader.cs`, `ObjectReader.cs`, `RoomReader.cs`, `ResetReader.cs`, `ShopReader.cs`, `MobProgReader.cs`, `HelpReader.cs`, `SocialReader.cs`, `tests/RotMud.Tests.Integration/Boot/ShippedCorpusTests.cs`, `tests/RotMud.Tests.Unit/AreaLoaderTests.cs`.
+  - **Namespace:** `RotMud.IO.Area.Readers`.
+  - **Change:** replace the if/else section chain with a `FrozenDictionary<string, ISectionReader>` over the section names and an `AlternateLookup<ReadOnlySpan<char>>`, so dispatch takes the span without a string. Move each record parser into its own reader that writes into the shared `LoadContext`. Keep the parse order, the pending reset and door handling, the diagnostics, and the ROM 2.4 normalization exactly as they are.
+  - **Features:** `FrozenDictionary`, `AlternateLookup<ReadOnlySpan<char>>`, `ISectionReader` as a small internal seam, pattern matching, collection expressions.
+  - **Verify:** `AreaLoaderTests`, `ShippedCorpusTests`, `AreaSaveTests`, the area goldens, and `WorldBootTests` stay green. A boot-time benchmark records the before and after cost, and a table case walks every section name.
+  - **Parity risk:** medium. The loader is the one place a malformed corpus is diagnosed rather than thrown; a reader that changes the order of a diagnostic or a pending reset changes the boot. The tests and the shipped-corpus boot pin it.
+  - **Depends:** 16.1.
+
+- [ ] **16.19** Run the phase gate
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`, `benchmarks/baselines/benchmarks.json`, `docs/development/testing.md`, `docs/operations/`, `README.md` where the runbook changes.
+  - **Namespace:** n/a.
+  - **Change:** run the whole gate, refresh the benchmark baseline only for the deliberate wins, tighten every allocation budget to the new floor, record the AOT publish and the k6 app-metrics check in the docs, and mark the phase complete.
+  - **Features:** not applicable. The gate is commands and documents.
+  - **Verify:** `dotnet build RotMud.slnx` is clean; `tools/test-unit.sh` and `tools/test-integration.sh` pass; `tools/test-perf.sh` passes with the refreshed baseline; `tools/parity.sh` reports no new unexpected difference; `tools/k6.sh load` passes with the app-metrics check; `tools/test-security.sh` passes with the four test-control refusals; `dotnet publish src/RotMud.Headless -c Release -r linux-x64 -p:PublishAot=true` is warning free; `dotnet publish src/RotMud.Server -c Release -p:PublishTrimmed=true` reports no new trim warning.
+  - **Parity risk:** none beyond the slices it verifies.
+  - **Depends:** 16.1 to 16.18.
+
+**Order of work.** Wave A establishes the AOT boundary and removes the allocations and scans that show up at the Phase 13 load profile. Wave B makes the loop observable and gives k6 a reset it can trust. Wave C reshapes the two largest C-shaped files once the hot paths around them are stable. 16.1 lands first and every performance slice tightens the budget it added.
+
+**What this phase does not do.**
+
+- It does not port new gameplay, commands, spells, or area content.
+- It does not change the prompt, the message text, the flag order, the command table order, or the licence surfaces.
+- It does not replace `Channel<string>`, `Microsoft.Data.Sqlite`, or the Roslyn hosts.
+- It does not make the full server Native AOT; 16.2 defines the boundary that can be proved and leaves the Roslyn tier on the JIT.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -4611,6 +4841,7 @@ port name. They are documented exceptions, not regressions.
   - Grafana k6 is invoked as an external binary, never as a package or project reference: `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
 - Phase 14 has no dependencies. It builds the read-only C source into a comparison container and changes no gate.
 - Phase 15 depends on 14.2, because it corrects the differences that run found.
+- Phase 16 depends on Phase 12 for the seams and suites it tightens, on Phase 13 for the k6 harness that the app metrics join, and on Phase 15 for the parity baseline the output-affecting slices are checked against. It changes no gameplay.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 
 ## Development log
