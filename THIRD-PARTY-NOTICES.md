@@ -22,7 +22,46 @@ with a distribution that omits the reference tree.
 | Merc Diku Mud | 1992, 1993 Michael Chastain, Michael Quan, Mitchell Tse | `rot14-src/doc/license.txt` |
 | ROM 2.4 beta | 1993, 1994 Russ Taylor | `rot14-src/doc/rom.license` |
 | RoT 1.4 | 1996, 1997 Russ Walsh | `rot14-src/doc/rot.license` |
+| RoT 1.4 with OLC, 2023 distribution | Packaged by jordan@itbacon.com; the engine is Russ Walsh's | `rot14-src/README`, archive below |
 | RotMud C# port | 2026 Justin Greisiger Frost | [LICENSE](LICENSE) |
+
+## Provenance of the reference tree
+
+`rot14-src/` is the **RoT MUD v1.4 with OLC 2023** distribution, downloaded
+unmodified from its publisher:
+
+| Item | Value |
+| --- | --- |
+| Announcement | <https://itbacon.com/2023/09/11/rot-mud-v1-4-with-olc-2023/> |
+| Archive | <https://itbacon.com/mud/files/rot1.4wolc2023.tgz> |
+| Archive author and provider | jordan@itbacon.com |
+| Published | 11 September 2023 |
+| Archive size | 1,410,991 bytes |
+| Archive SHA-256 | `537f9958dc9c7af0a68a1f3eebcb16a8c80399d102d135435a51043d40160a7a` |
+
+The publisher describes it as RoT 1.4 with OLC, adjusted so that it compiles on
+a current Ubuntu, and its `rot14-src/README` records the few changes made: the
+default port is 4001 with the who-file trigger on 4080, `rot.who` is written
+under `/tmp`, and the Midgaard donation pit changed from a container to a pit so
+that `donate` works. The packaging is that publisher's; the engine, its
+mechanics, and its copyright remain Russ Walsh's RoT 1.4, under the terms
+reproduced below.
+
+Verify the copy the port was built against, from the repository root:
+
+```bash
+curl -sSLO https://itbacon.com/mud/files/rot1.4wolc2023.tgz
+sha256sum rot1.4wolc2023.tgz
+tar xzf rot1.4wolc2023.tgz
+diff -r rot1.4wolc2023 rot14-src
+rm -rf rot1.4wolc2023 rot1.4wolc2023.tgz
+```
+
+As checked on 2026-12-03, the archive is 184 files and `diff -r` reports no
+difference against the committed tree, so the reference tree can be re-verified
+against the download at any time. `rot14-src/` is never edited, regenerated, or
+reformatted, which is what keeps that comparison meaningful and keeps the
+upstream notices shipping with it.
 
 ## How each obligation is met
 

@@ -1,15 +1,15 @@
 # RotMud
 
 RotMud is a ground-up reimplementation of the ROT 1.4 MUD engine, a ROM-based
-codebase, in modern C# on .NET. The original 1990s C source under `rot14-src/`
+codebase, in modern C# on .NET. The original C source under `rot14-src/` is the
+**RoT MUD v1.4 with OLC** archive published by jordan@itbacon.com in 2023, and it
 is treated as behavioral ground truth. The port preserves ROT's mechanics, area
 file format, command table, and ANSI color system while replacing the C runtime
 with a high-throughput, zero-allocation .NET engine.
 
 ## Status
 
-Playable and complete through Phase 8. Area ingestion, the engine, the WebSocket
-transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
+Playable and complete. Area ingestion, the engine, the WebSocket transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
 and SQLite persistence are in place. The only open item is optional milestone
 0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone ledger.
 
@@ -21,6 +21,33 @@ and SQLite persistence are in place. The only open item is optional milestone
 - [Reference documentation](docs/README.md)
 - [License](LICENSE)
 - [Third-party notices](THIRD-PARTY-NOTICES.md)
+
+## Provenance
+
+The C code this port reimplements is not the 1990s RoT 1.4 tarball. It is the
+**RoT MUD v1.4 with OLC 2023** distribution, published by jordan@itbacon.com on
+11 September 2023:
+
+| Item | Value |
+| --- | --- |
+| Announcement | <https://itbacon.com/2023/09/11/rot-mud-v1-4-with-olc-2023/> |
+| Archive | <https://itbacon.com/mud/files/rot1.4wolc2023.tgz> |
+| Archive author and provider | jordan@itbacon.com |
+| In this repository | `rot14-src/`, committed unmodified and read only |
+
+That archive is RoT 1.4 with Oasis OLC, packaged so it builds on a current
+Ubuntu, with a short `rot14-src/README` that records its own 2023 changes: the
+default port 4001 and the who-file trigger on 4080, `rot.who` written under
+`/tmp`, and the Midgaard donation pit changed from a container to a pit so that
+`donate` works. The port's behaviour is verified against that tree and nothing
+in it is edited, so the notices and licence files it ships keep travelling with
+a build that includes it.
+
+The C engine itself is credited to the chain in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md): Russ Walsh for RoT 1.4, Russ
+Taylor for ROM 2.4 beta, Michael Chastain, Michael Quan, and Mitchell Tse for
+Merc Diku Mud, and Sebastian Hammer, Michael Seifert, Hans Henrik Staerfeldt,
+Tom Madsen, and Katja Nyboe for DikuMud.
 
 ## Design principles
 
@@ -280,7 +307,9 @@ dotnet run -c Release --project benchmarks/RotMud.Benchmarks
 ### The original C engine, side by side
 
 `rot14-src/` is the behavioral ground truth, and `tools/rot14-stack.sh` runs a copy of it in a
-container so a ported behavior can be compared with the engine that defines it:
+container so a ported behavior can be compared with the engine that defines it. The tree is the
+RoT MUD v1.4 with OLC 2023 archive published by jordan@itbacon.com, and [the provenance
+section](#provenance) records where to get it and how to verify the copy:
 
 ```bash
 tools/rot14-stack.sh up
@@ -381,14 +410,17 @@ Kestrel logs once the app is listening.
 - `content/`: engine-owned game data that is not part of the read-only reference
   tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`
   help entries the upstream licences require.
-- `rot14-src/`: original C source and area files (behavioral ground truth).
+- `rot14-src/`: original C source and area files (behavioral ground truth), the
+  RoT MUD v1.4 with OLC 2023 archive, committed unmodified.
 
 ## License
 
 RotMud's own C# code is MIT licensed; see [LICENSE](LICENSE).
 
 The engine is a port of RoT 1.4, which descends from ROM 2.4 beta, Merc Diku
-Mud, and DikuMud. Those upstream terms are not MIT and they bind this
+Mud, and DikuMud. The reference tree is the RoT MUD v1.4 with OLC 2023 archive
+published by jordan@itbacon.com; [Provenance](#provenance) records the URL and
+the archive hash. Those upstream terms are not MIT and they bind this
 repository as a whole. They forbid selling the code or operating the game for
 profit, require the original authors to appear in the login sequence, require a
 `credits` command and the `diku`, `merc`, `rom`, and `rot` help entries, forbid

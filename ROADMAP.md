@@ -5,7 +5,7 @@
 - **Solution:** `RotMud.slnx`
 - **Framework:** .NET 11
 - **Tests:** xUnit v3 4.0.3 on Microsoft.Testing.Platform (Phase 12 splits the suite into five projects)
-- **Ground truth:** `rot14-src/src/` (C reference) and `.github/copilot-instructions.md`
+- **Ground truth:** `rot14-src/src/` (C reference), the RoT MUD v1.4 with OLC 2023 archive from itbacon.com, and `.github/copilot-instructions.md`
 
 `ROADMAP.md` is the single source of truth for implementation progress: milestones, status, and the
 conventions the code is held to. The dated development log and architectural decisions live in
@@ -4642,4 +4642,4 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Self contained executable
 - Welcome/Greeting message
 - Improve README.md
-
+- Responsive / Mobile interfae for web terminal ui

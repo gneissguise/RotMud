@@ -6,6 +6,13 @@ under the DikuMud, Merc, ROM, and RoT terms, which are reproduced verbatim in
 THIRD-PARTY-NOTICES.md and which bind every distribution and every running
 instance of this software.
 
+The reference C tree in rot14-src/ is the RoT MUD v1.4 with OLC 2023
+distribution published by jordan@itbacon.com on 11 September 2023,
+https://itbacon.com/mud/files/rot1.4wolc2023.tgz. It is reproduced unmodified,
+so the copyright notices and licence files it ships keep travelling with it.
+THIRD-PARTY-NOTICES.md records the archive size and SHA-256 so a copy can be
+verified.
+
 If you redistribute this repository, keep rot14-src/ and THIRD-PARTY-NOTICES.md
 with it. In particular the upstream terms forbid selling the code or running
 the game for profit, require the original authors to appear in the login

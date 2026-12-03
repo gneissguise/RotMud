@@ -158,5 +158,11 @@ docs: add contribution guidelines
   `merc`, `rom`, and `rot` help entries exist to satisfy the licence. Do not
   stub them out, retitle them, or edit their text.
 - `rot14-src/` is read-only ground truth. Never edit it to make a test pass.
+- That tree is the **RoT MUD v1.4 with OLC 2023** distribution from
+  <https://itbacon.com/mud/files/rot1.4wolc2023.tgz>, published by
+  jordan@itbacon.com on 11 September 2023. Do not replace it with another RoT
+  archive, a newer download, or a regenerated tree. If the provenance ever
+  changes, record the new URL, size, and SHA-256 in `THIRD-PARTY-NOTICES.md` in
+  the same change.
 - `LoginOptions.Banner` must keep the DikuMud author names and the RoT and ROM
   notices. `LicensingComplianceTests` asserts it.
