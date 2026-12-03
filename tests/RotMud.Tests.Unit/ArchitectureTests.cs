@@ -23,6 +23,18 @@ public class ArchitectureTests
         @"\bDateTime(Offset)?\.Now\b",
         RegexOptions.CultureInvariant);
 
+    private static readonly Regex RuntimeReflection = new(
+        @"\b(?:Activator\.CreateInstance|Type\.GetType|Expression\.Compile|MethodInfo|FieldInfo|PropertyInfo|GetMethod\s*\(|GetField\s*\(|GetProperty\s*\(|GetProperties\s*\(|GetTypes\s*\(|GetCustomAttribute|Assembly\.Load|MakeGenericType|MakeGenericMethod)\b",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex WearLocAssignment = new(
+        @"\bWearLoc\s*=(?!=)",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex EntityLinkAssignment = new(
+        @"\b(?:NextInRoom|NextContent)\s*=(?!=)",
+        RegexOptions.CultureInvariant);
+
     [Fact]
     public void SharedRandomAppearsOnlyInGameplayRandom()
     {
@@ -112,6 +124,80 @@ public class ArchitectureTests
         Assert.True(
             hits.Count == 0,
             $"Core and IO run on the hot path. Use spans instead of LINQ, Split, Substring, Replace, or Regex: {string.Join(", ", hits)}.");
+    }
+
+    [Fact]
+    public void EngineLayersContainNoRuntimeReflection()
+    {
+        string[] engineRoots = ["src/RotMud.Core", "src/RotMud.IO", "src/RotMud.Commands"];
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => engineRoots.Any(root => entry.Path.StartsWith(root + "/", StringComparison.Ordinal)))
+                .Where(entry => RuntimeReflection.IsMatch(entry.Line))
+                .Select(entry => $"{entry.Path}: {entry.Line.Trim()}")
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"Core, IO, and Commands are the Native AOT tier and must stay reflection free. Found: {string.Join(" | ", hits)}.");
+    }
+
+    [Fact]
+    public void WearLocIsAssignedOnlyInTheDomain()
+    {
+        // The three non-domain writers are the port-era sites 16.5 routes through the domain.
+        // The list is a ratchet: a fourth writer fails now, and 16.5 shrinks the list to the
+        // two domain files.
+        string[] allowed =
+        [
+            "src/RotMud.Core/Domain/Character.Equipment.cs",
+            "src/RotMud.Core/Domain/GameObject.cs",
+            "src/RotMud.Core/Serialization/CharacterSaveData.cs",
+            "src/RotMud.Commands/Combat/Fight.cs",
+            "src/RotMud.Commands/Verbs/StaffWorldCommands.cs",
+        ];
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => WearLocAssignment.IsMatch(entry.Line))
+                .Select(entry => entry.Path)
+                .Where(path => !allowed.Contains(path, StringComparer.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"WearLoc is written by the domain and by the three sites 16.5 retires. Found a new writer in: {string.Join(", ", hits)}.");
+    }
+
+    [Fact]
+    public void EntityLinksAreAssignedOnlyInTheDomain()
+    {
+        string[] allowed =
+        [
+            "src/RotMud.Core/Domain/Character.Equipment.cs",
+            "src/RotMud.Core/Domain/GameObject.cs",
+            "src/RotMud.Core/Domain/Room.cs",
+        ];
+
+        List<string> hits =
+        [
+            .. ScanSource()
+                .Where(entry => EntityLinkAssignment.IsMatch(entry.Line))
+                .Select(entry => entry.Path)
+                .Where(path => !allowed.Contains(path, StringComparer.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.True(
+            hits.Count == 0,
+            $"NextInRoom and NextContent are maintained by Room, Character.Equipment, and GameObject only. Found: {string.Join(", ", hits)}.");
     }
 
     [Fact]

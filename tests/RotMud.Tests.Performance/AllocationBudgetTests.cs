@@ -1,5 +1,7 @@
 using System.Buffers;
+using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Commands.World;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
 using RotMud.IO.Ansi;
@@ -10,8 +12,8 @@ using RotMud.TestKit;
 namespace RotMud.Tests.Performance;
 
 /// <summary>
-/// Allocation budgets for the hot paths k6 cannot see: dispatch, lexing, prompt writing, and the
-/// ANSI transform. Every budget is zero, because the steady state of each path is allocation-free.
+/// Allocation budgets for the hot paths k6 cannot see. The original four are zero; the three
+/// Phase 16.1 snapshot ceilings record the port-era debt until 16.4 pools it.
 /// </summary>
 [Trait("Suite", "Performance")]
 [Trait("Speed", "Fast")]
@@ -110,6 +112,218 @@ public class AllocationBudgetTests
         Assert.True(allocated <= Budget.Ansi, $"ANSI transform allocated {allocated} bytes/write");
     }
 
+    [Fact]
+    public void ViolenceUpdateStaysWithinItsBudget()
+    {
+        MudWorld world = CreateCrowd(1_000);
+        Fight fight = new(world, new NullSink(), new Random(1));
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            fight.ViolenceUpdate();
+        }
+
+        long allocated = Measure(() => fight.ViolenceUpdate(), iterations: 5);
+        _output.WriteLine($"violence update (1000 characters): {allocated} bytes/pulse");
+
+        Assert.True(
+            allocated <= Budget.ViolenceUpdate,
+            $"ViolenceUpdate allocated {allocated} bytes/pulse for 1000 characters");
+    }
+
+    [Fact]
+    public void AggressionUpdateStaysWithinItsBudget()
+    {
+        MudWorld world = CreateCrowd(1_000);
+        Fight fight = new(world, new NullSink(), new Random(1));
+
+        for (int warm = 0; warm < 2; warm++)
+        {
+            fight.AggressionUpdate();
+        }
+
+        long allocated = Measure(() => fight.AggressionUpdate(), iterations: 3);
+        _output.WriteLine($"aggression update (1000 characters, one room): {allocated} bytes/pulse");
+
+        Assert.True(
+            allocated <= Budget.AggressionUpdate,
+            $"AggressionUpdate allocated {allocated} bytes/pulse for 1000 characters");
+    }
+
+    [Fact]
+    public void ObjectUpdateStaysWithinItsBudget()
+    {
+        MudWorld world = CreateObjectCrowd(1_000);
+        NullSink sink = new();
+        Random random = new(1);
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            ObjUpdate.Tick(world, sink, random);
+        }
+
+        long allocated = Measure(() => ObjUpdate.Tick(world, sink, random), iterations: 10);
+        _output.WriteLine($"object update (1000 objects): {allocated} bytes/tick");
+
+        Assert.True(
+            allocated <= Budget.ObjectUpdate,
+            $"ObjUpdate allocated {allocated} bytes/tick for 1000 objects");
+    }
+
+    [Fact]
+    public void CarryListUnlinkStaysAllocationFree()
+    {
+        // Warm the unlink path before the measured call, then measure one tail removal.
+        (Character warmCarrier, GameObject warmTail) = CreateCarrier(1_000);
+        warmCarrier.RemoveCarried(warmTail);
+
+        (Character carrier, GameObject tail) = CreateCarrier(1_000);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        carrier.RemoveCarried(tail);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        _output.WriteLine($"carry unlink (1000 items, tail): {allocated} bytes");
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public void RoomOccupantWalkStaysAllocationFree()
+    {
+        (Room room, Character[] occupants) = CreateOccupants(1_000);
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = Walk(room);
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        int count = Walk(room);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        _output.WriteLine($"room occupant walk (1000 occupants): {allocated} bytes");
+        Assert.Equal(0, allocated);
+        Assert.Equal(occupants.Length, count);
+    }
+
+    [Fact]
+    public void SkillLookupStaysAllocationFree()
+    {
+        Character character = new(1, "Tester") { Level = 50 };
+        int exact = SkillTable.Lookup("fireball");
+        int prefix = SkillTable.FindSpell("fireb", character);
+        Assert.NotEqual(-1, exact);
+        Assert.NotEqual(-1, prefix);
+
+        int found = 0;
+
+        for (int warm = 0; warm < 10; warm++)
+        {
+            found += SkillTable.Lookup("fireball");
+            found += SkillTable.FindSpell("fireb", character);
+        }
+
+        found = 0;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (int iteration = 0; iteration < 100; iteration++)
+        {
+            found += SkillTable.Lookup("fireball");
+            found += SkillTable.FindSpell("fireb", character);
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        _output.WriteLine($"skill lookup (100 exact and prefix): {allocated} bytes");
+        Assert.Equal(0, allocated);
+        Assert.Equal(100 * (exact + prefix), found);
+    }
+
+    private static MudWorld CreateCrowd(int count)
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+
+        for (int index = 0; index < count; index++)
+        {
+            CommandFixtures.CreatePlayer(world, "Player" + index, room);
+        }
+
+        return world;
+    }
+
+    private static MudWorld CreateObjectCrowd(int count)
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        ObjectData prototype = new()
+        {
+            Vnum = 4000,
+            Name = "object",
+            ShortDescription = "an object",
+            Description = "",
+        };
+
+        for (int index = 0; index < count; index++)
+        {
+            GameObject item = new(prototype);
+            world.AddGameObject(item);
+            room.AddObject(item);
+        }
+
+        return world;
+    }
+
+    private static (Character Carrier, GameObject Tail) CreateCarrier(int count)
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        Character carrier = CommandFixtures.CreatePlayer(world, "Carrier", room);
+        ObjectData prototype = new()
+        {
+            Vnum = 4001,
+            Name = "object",
+            ShortDescription = "an object",
+            Description = "",
+        };
+
+        GameObject? tail = null;
+
+        for (int index = 0; index < count; index++)
+        {
+            GameObject item = new(prototype);
+            carrier.AddCarried(item);
+            tail ??= item;
+        }
+
+        return (carrier, tail!);
+    }
+
+    private static (Room Room, Character[] Occupants) CreateOccupants(int count)
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        Character[] occupants = new Character[count];
+
+        for (int index = 0; index < count; index++)
+        {
+            occupants[index] = CommandFixtures.CreatePlayer(world, "Occupant" + index, room);
+        }
+
+        return (room, occupants);
+    }
+
+    private static int Walk(Room room)
+    {
+        int count = 0;
+
+        for (Character? occupant = room.People; occupant is not null; occupant = occupant.NextInRoom)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
     private static long Measure(Action action, int iterations)
     {
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -164,5 +378,12 @@ public class AllocationBudgetTests
         public const long Lexing = 0;
         public const long Prompt = 0;
         public const long Ansi = 0;
+
+        // Phase 16.1 records the current cost of the port-era snapshots. Phase 16.4 tightens
+        // the first three to zero once the snapshots are pooled. The ceilings are loose enough
+        // to survive runtime variance and tight enough to catch an added copy.
+        public const long ViolenceUpdate = 16 * 1024;
+        public const long AggressionUpdate = 64 * 1024 * 1024;
+        public const long ObjectUpdate = 16 * 1024;
     }
 }

@@ -1,14 +1,13 @@
 using BenchmarkDotNet.Attributes;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
-using RotMud.Core.Domain.Notes;
 
 namespace RotMud.Benchmarks.Commands;
 
 [MemoryDiagnoser]
 public class CommandDispatchBenchmarks
 {
-    private readonly NullSink _sink = new();
+    private readonly BenchmarkSink _sink = BenchmarkSink.Instance;
     private readonly Interpreter _interpreter = new();
     private readonly Random _random = new(1);
     private MudWorld _world = null!;
@@ -54,53 +53,4 @@ public class CommandDispatchBenchmarks
     [Benchmark]
     public void Look() =>
         _interpreter.Execute(new CommandContext(_character, _world, _sink, _random), "look");
-
-    private sealed class NullSink : ICommandSink
-    {
-        public void Send(Character target, ReadOnlySpan<char> text)
-        {
-        }
-
-        public void SendLine(Character target, ReadOnlySpan<char> text)
-        {
-        }
-
-        public void CloseSession(Character target)
-        {
-        }
-
-        public void SaveCharacter(Character target)
-        {
-        }
-
-        public void DeleteCharacter(Character target)
-        {
-        }
-
-        public void SaveBoards(NoteBook book)
-        {
-        }
-
-        public void LogReport(ReadOnlySpan<char> channel, Character author, ReadOnlySpan<char> text)
-        {
-        }
-
-        public void SnoopLine(Character target, ReadOnlySpan<char> line)
-        {
-        }
-
-        public void SaveWizards(WizList roster)
-        {
-        }
-
-        public void LogCommand(Character author, ReadOnlySpan<char> line)
-        {
-        }
-
-        public void Page(Character target, ReadOnlySpan<char> text)
-        {
-        }
-
-        public bool BeginPasswordChange(Character target) => false;
-    }
 }

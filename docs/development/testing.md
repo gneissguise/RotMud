@@ -30,7 +30,7 @@ which classification owns what, and section 20 has the two terminal journeys.
 | Hang deadline | `--timeout 2m` plus `Microsoft.Testing.Extensions.HangDump` 2.5.3, from `Directory.Build.props` |
 | Dead support | `.editorconfig` promotes `IDE0051` and `IDE0052` to errors under `tests/`, with `EnforceCodeStyleInBuild` on for the test projects and the kit |
 | References | Core, IO, Commands, Scripting, Server |
-| Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.15.8 |
+| Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.16.0-preview.2 |
 
 ## 2. Running tests
 
@@ -327,11 +327,28 @@ three iterations, and divides the delta by the iteration count, so a one-time JI
 cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
 `ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
 
+Phase 16.1 adds six cases that record the port-era debt before Phase 16 removes it:
+
+| Test | Path | Ceiling in 16.1 |
+| --- | --- | --- |
+| `ViolenceUpdateStaysWithinItsBudget` | `Fight.ViolenceUpdate` with 1,000 characters | 16 KiB |
+| `AggressionUpdateStaysWithinItsBudget` | `Fight.AggressionUpdate` with 1,000 players in one room | 64 MiB |
+| `ObjectUpdateStaysWithinItsBudget` | `ObjUpdate.Tick` with 1,000 objects | 16 KiB |
+| `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
+| `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
+| `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
+
+The first three ceilings are deliberately loose and the last three are zero. The 16.1 run measured
+8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression pass, 8,024 bytes for the
+object snapshot, and 0 for the carry unlink, occupant walk, and skill lookups. Phase 16.4 pools the
+snapshots and tightens the first three to zero; the last three are ratchets that must never grow.
+
 ### Benchmark baselines
 
 The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area lexing, ANSI
-transformation, prompt writing, dice, and the world lookups. The gate runs the short job and
-compares the result with the committed baseline:
+transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink and occupant
+walks, and skill lookup. The gate runs the short job and compares the result with the committed
+baseline:
 
 ```bash
 tools/test-perf.sh             # budgets, then every benchmark, then the comparer
@@ -380,6 +397,27 @@ passed it injects `--filter *`, because the switcher otherwise prompts.
 `WordScanBenchmarks` compares a span word scan with `string.Split` and must report 0 B allocated on
 the span path, which is why `StringSplit` stays in the baseline with its 648 B: the pair documents
 the gap the span path closes.
+
+Phase 16.1 moved the harness to BenchmarkDotNet 0.16.0-preview.2. The 0.15.8 toolchain cannot map
+the `net11.0` target to a runtime moniker and fails during validation, so the gate could not run its
+own measurements on .NET 11. The preview release is a test-only dependency and the newest version
+that recognizes this target.
+
+### Source guardrails
+
+`ArchitectureTests` enforces three Phase 16 boundaries against the source rather than a document:
+
+- `EngineLayersContainNoRuntimeReflection` refuses `Activator.CreateInstance`, `Type.GetType`,
+  `Expression.Compile`, `MethodInfo`, `GetMethod`, `GetProperties`, `GetCustomAttribute`,
+  `Assembly.Load`, and the generic `Make*` calls under Core, IO, and Commands.
+- `WearLocIsAssignedOnlyInTheDomain` allows the two domain files and a three-file ratchet of the
+  port-era writers Phase 16.5 removes. A fourth writer fails immediately; the ratchet shrinks as
+  16.5 lands.
+- `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom` and `NextContent` writes only in
+  `Room`, `Character.Equipment`, and `GameObject`.
+
+The scans read the same `ScanSource` helper as the existing `Random.Shared`, wall-clock, and LINQ
+guards, so a rule that drifts fails the unit suite.
 
 ## 8. Continuous integration
 

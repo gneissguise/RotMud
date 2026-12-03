@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, NOT STARTED, with 19 slices.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 complete.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
 family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.29.
@@ -4595,7 +4595,7 @@ port name. They are documented exceptions, not regressions.
 
 ## Phase 16: Native-Performance Refactoring and Port-Era Debt
 
-[STATUS: NOT STARTED]
+[STATUS: IN PROGRESS]
 
 The port is behaviourally complete through Phase 15 and already holds four hot paths at zero
 managed allocation: dispatch, area lexing, prompt writing, and the ANSI transform. What remains
@@ -4638,12 +4638,12 @@ tier by publishing AOT and replaying a command script against the shipped corpus
 
 ### Wave A: AOT boundary and hot paths
 
-- [ ] **16.1** Measure the debt before removing it
-  - **Files:** `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, new `benchmarks/RotMud.Benchmarks/Combat/CombatPulseBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/EntityListBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `docs/development/testing.md`.
+- [x] **16.1** Measure the debt before removing it
+  - **Files:** `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, new `benchmarks/RotMud.Benchmarks/Combat/CombatPulseBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/EntityListBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/BenchmarkSink.cs`, `benchmarks/RotMud.Benchmarks/Commands/CommandDispatchBenchmarks.cs`, `benchmarks/RotMud.Benchmarks/RotMud.Benchmarks.csproj`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `docs/development/testing.md`.
   - **Namespace:** `RotMud.Tests.Performance`, `RotMud.Benchmarks`, `RotMud.Tests.Unit`.
-  - **Change:** add budgets and benchmarks that pin the paths the following slices touch: a 1,000-character `ViolenceUpdate`, a 1,000-character `AggressionUpdate`, a 1,000-object `ObjUpdate`, a 1,000-item carry-list unlink, a room-occupant walk, and both skill lookups. Add source scans that fail when reflection appears under Core, IO, or Commands, when `WearLoc` is assigned outside the domain types, and when `NextInRoom` or `NextContent` is assigned outside `Room`, `Character.Equipment`, and `GameObject`. Record the current numbers in the output and tighten each budget in the slice that improves it.
+  - **Change:** add budgets and benchmarks that pin the paths the following slices touch: a 1,000-character `ViolenceUpdate`, a 1,000-character `AggressionUpdate`, a 1,000-object `ObjUpdate`, a 1,000-item carry-list unlink, a room-occupant walk, and both skill lookups. Add source scans that fail when reflection appears under Core, IO, or Commands, when `WearLoc` is assigned outside the domain types, and when `NextInRoom` or `NextContent` is assigned outside `Room`, `Character.Equipment`, and `GameObject`. The `WearLoc` scan starts with the three port-era writers 16.5 removes as an exact ratchet, so a fourth writer fails now. Move the harness to BenchmarkDotNet 0.16.0-preview.2 because 0.15.8 cannot map `net11.0` to a runtime moniker, and replace the private `CommandDispatchBenchmarks.NullSink` with one shared `BenchmarkSink`. Record the current numbers in the output and tighten each budget in the slice that improves it.
   - **Features:** `GC.GetAllocatedBytesForCurrentThread`, BenchmarkDotNet `[MemoryDiagnoser]`, `[ShortRunJob]`, `Regex` source scans in the style of `ArchitectureTests`.
-  - **Verify:** the new benchmarks run under `tools/test-perf.sh --no-bench` where they are budgets and under the full gate where they are benchmarks; the source scans pass on the current tree; the measured numbers are printed so the next slice has a before value.
+  - **Verify:** `tools/test-perf.sh --no-bench` passes all 17 performance cases; the three new benchmark classes run under the short job; the source scans pass on the current tree. The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression pass, 8,024 bytes for the object snapshot, and 0 for the carry unlink, occupant walk, and skill lookups. The committed baseline records 4.42 us and 8,024 bytes for `ViolenceUpdate`, 17.27 ms and 7.90 MiB for `AggressionUpdate`, 18.62 us for the carry tail unlink, 21.35 us for the occupant walk, and 188.9 ns for the exact skill lookup.
   - **Parity risk:** none. The slice adds tests and measurements only.
   - **Depends:** nothing.
 
