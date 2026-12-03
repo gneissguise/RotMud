@@ -41,7 +41,7 @@ public sealed partial class Character
             LongDescription = prototype.LongDescription,
             Description = prototype.Description,
             Level = prototype.Level,
-            Sex = prototype.Sex == 3 ? random.Next(1, 3) : prototype.Sex,
+            Sex = prototype.Sex == 3 ? Roll.Range(random, 1, 2) : prototype.Sex,
             Race = prototype.Race,
             Group = prototype.Group,
             Position = prototype.StartPosition,
@@ -81,7 +81,7 @@ public sealed partial class Character
     /// <c>number_range(1,3)</c> switch in <c>create_mobile</c>: slash, pound, or
     /// pierce.
     /// </summary>
-    private static int RollDamageType(Random random) => random.Next(1, 4) switch
+    private static int RollDamageType(Random random) => Roll.Range(random, 1, 3) switch
     {
         1 => 3,
         2 => 7,

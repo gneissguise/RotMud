@@ -110,32 +110,54 @@ round for a person to read.
 | Notes | run notes, aborted steps, and system overrides |
 | Artifacts | the transcripts, control frames, server logs, the C player file, and the database |
 
-## Known differences the driver handles
+## Deterministic random stream
 
-The two engines do not ask the same questions for a new name. The C engine asks
-`Did I get that right, <name> (Y/N)?` and then for the new password. The port asks for a password
-first, treats the unknown name as a new character, and then asks for the new password. The creation
-action accepts either order and logs both prompt sequences. The report puts the sequence difference
-in the known section.
+The two engines share a 31-bit generator for a parity run. `tools/parity.sh` sets
+`MUD_PARITY_SEED` (default `424242`) and `MUD_PARITY_TRACE` for the C container, and sets
+`RotMud__ParitySeed` and `RotMud__ParityTracePath` for the port. The C image compiles
+`tools/rot14-stack/parityrng.c` into `/tmp` and preloads it only when the seed is present; the
+normal comparison stack still uses glibc `random()`. The port registers `ParityRandom` only when
+the seed is configured and keeps `GameplayRandom.Shared` otherwise.
 
-The C engine pages the message of the day; the port resolves it to `No help on that word.` instead.
-The pager action advances the C pages until a prompt appears, and the creation capture keeps both.
+Both sides write every raw draw to a trace. `tools/parity.sh` copies the C trace and runs the
+driver's `rng` mode after the scenario; it reports how many draws matched and stops at the first
+value that differs. A trace that simply ends earlier is a note rather than a failure, because the
+C engine keeps ticking while the port is stopped.
 
-The port starts a new character with colour on, while the C source leaves `PLR_COLOUR` off. The
-scenario probes both directions: it turns the port off (the C is already off), scores, turns the
-port back on, and scores again. The report records the raw brace tokens the port emits when colour
-is off, which the C source strips. The baseline and the rest of the run keep the C with colour off
-and the port with colour on, and the comparer strips ANSI before a text comparison.
+The two engines still consume different numbers of draws during combat, so a kill's random reward
+and a level-up's random vital gain are not reproducible even with the shared stream. The post-combat
+`experience`, `hit_max`, `mana_max`, and `move_max` values are shown side by side in the State table
+and excluded from exact comparison; the earlier values in the same run are compared normally.
 
-Two more differences are reported rather than hidden. The C score prints each stat as
-`permanent(current)` and the port prints the current value only, and the C inventory groups duplicate
-items as `(2) ...` while the port lists each copy. The comparer matches the extracted values and
-the item multisets, and puts the formatting and listing order in the known section.
+The helpers in `src/RotMud.Core/Dice/Roll.cs` mirror `number_range`, `number_percent`, and
+`number_bits`, including the power-of-two mask and the rejection loops. A plain `Random` still
+works for a unit test by using `Next() >> 6` as the raw draw, but only a `ParityRandom` or another
+`INumberSource` promises the C stream.
 
-The C source compares the whole argument to `practice`, so `practice 'enhanced damage'` fails there
-and `practice enhanced damage` succeeds. The port reads one word and strips the quotes, so the
-quoted form succeeds and the unquoted form finds one practice left. The scenario spends the extra
-session on the original after the probe, so the final practice count and percentage match.
+## Accepted differences
+
+Three contract exceptions remain and are marked known in the step file:
+
+- The C greeting is `This is Greeting #N` plus the DikuMUD, Merc, ROM, and ROT notices. The port
+  prints `LoginOptions.Banner`, which carries the notices the licences require and must not be
+  trimmed.
+- The C arrival line says `has entered RoD.`; the port says `entered the realm`, because the project
+  contract forbids naming Rivers of Mud.
+- The port is named RotMud, so its welcome line and banner identify the port rather than claiming to
+  be the original game.
+
+The run also marks two timing notes as known: an adept special procedure can speak between two
+captures, and the C pager can leave a blank line at a page boundary. A difference in capture order is
+not a gameplay difference; read the surrounding transcript before treating one as a regression.
+
+Every Phase 14 presentation difference is expected to be gone: the name confirmation, the login MOTD
+on new and returning characters, the pack `Ok.`, the race and class blank lines, the unread-note
+line, the colour default and colour-off stripping, the `permanent(current)` score, the inventory
+grouping and order, and the whole-argument `practice` lookup.
+
+The corpse residue in the reconnect room is a death-cry body part. Its roll follows the same
+draw-count limit as combat, so the two rooms can name different parts even though the stream matched
+to that point. It is a timing and RNG note, not a corpse-formation defect.
 
 ## Reading a run
 

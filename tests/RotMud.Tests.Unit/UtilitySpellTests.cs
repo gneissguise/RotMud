@@ -372,7 +372,7 @@ public class UtilitySpellTests
         // The source writes "$e" here, which is the caster's pronoun; the port uses the
         // victim's. A male caster and a female victim make the difference visible.
         Assert.Contains(
-            "the victim doesn't look like she wants to fight anymore.",
+            "The victim doesn't look like she wants to fight anymore.",
             sink.TextFor(caster));
     }
 
@@ -399,7 +399,7 @@ public class UtilitySpellTests
         Spells.Find(SpellSlots.ChangeSex)!(context, SpellSlots.ChangeSex, 20, caster, victim, null);
 
         // The source writes "$s(?)"; the port uses the victim's possessive and no placeholder.
-        Assert.Contains("the victim has already had her sex changed.", sink.TextFor(caster));
+        Assert.Contains("The victim has already had her sex changed.", sink.TextFor(caster));
     }
 
     [Fact]

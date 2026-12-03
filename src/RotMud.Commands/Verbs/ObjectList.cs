@@ -261,6 +261,11 @@ internal static class ObjectList
     /// <summary>The <c>(%2d) </c> count column that replaces an unmerged line's indent.</summary>
     private static string CountColumn(int count)
     {
+        if (count == 1)
+        {
+            return "     ";
+        }
+
         string number = count.ToString(CultureInfo.InvariantCulture);
         return count < 10 ? "( " + number + ") " : "(" + number + ") ";
     }

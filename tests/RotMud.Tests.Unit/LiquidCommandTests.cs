@@ -185,7 +185,7 @@ public class LiquidCommandTests
         f.Carry(Drink(5322, "mug", capacity: 5, amount: 5, liquid: 1));
 
         Assert.Contains(
-            "a mug is already filled to the top.",
+            "A mug is already filled to the top.",
             f.Run("pour flask mug"),
             StringComparison.Ordinal);
     }

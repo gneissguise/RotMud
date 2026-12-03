@@ -47,13 +47,13 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
         // so the buffer is waited for rather than sampled: a one-shot read here failed about one run
         // in five on a machine whose first frame landed after the state changed.
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Welcome to RotMud");
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "By what name do you wish to be known?");
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
 
         // The login prompt is the last thing the server sends, so the cursor has to be on it rather
         // than on a fresh line below it.
         string cursor = await BrowserJourney.Terminal.CursorTextAsync(journey.Page);
 
-        Assert.EndsWith("By what name do you wish to be known?", cursor.TrimEnd(), StringComparison.Ordinal);
+        Assert.EndsWith("What name do you wish to use?", cursor.TrimEnd(), StringComparison.Ordinal);
 
         journey.AssertNoLoadFailures();
     }
@@ -181,7 +181,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
                 const line = buffer.getLine(buffer.baseY + buffer.cursorY);
 
                 return line !== null
-                    && line.translateToString(true).trimEnd().endsWith("By what name do you wish to be known?");
+                    && line.translateToString(true).trimEnd().endsWith("What name do you wish to use?");
             }
             """,
             null,

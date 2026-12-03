@@ -203,6 +203,7 @@ public static class Act
         Span<char> buffer = stackalloc char[ActBufferLength];
         int length = 0;
         int literalStart = 0;
+        bool capitalized = false;
 
         for (int index = 0; index < format.Length; index++)
         {
@@ -219,64 +220,65 @@ public static class Act
                 break;
             }
 
-            length = Append(context, recipient, format[literalStart..index], buffer, length);
+            length = Append(context, recipient, ref capitalized, format[literalStart..index], buffer, length);
 
             switch (format[next])
             {
                 case '$':
-                    length = Append(context, recipient, "$", buffer, length);
+                    length = Append(context, recipient, ref capitalized, "$", buffer, length);
                     break;
 
                 case 'n':
-                    length = Append(context, recipient, SendToCharacter.Pers(actor), buffer, length);
+                    length = Append(context, recipient, ref capitalized, SendToCharacter.Pers(actor), buffer, length);
                     break;
 
                 case 'N':
                     if (victim is not null)
                     {
-                        length = Append(context, recipient, SendToCharacter.Pers(victim), buffer, length);
+                        length = Append(context, recipient, ref capitalized, SendToCharacter.Pers(victim), buffer, length);
                     }
 
                     break;
 
                 case 'e':
-                    length = Append(context, recipient, Pronoun(HeShe, actor.Sex), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HeShe, actor.Sex), buffer, length);
                     break;
 
                 case 'E':
-                    length = Append(context, recipient, Pronoun(HeShe, victim?.Sex ?? 0), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HeShe, victim?.Sex ?? 0), buffer, length);
                     break;
 
                 case 'm':
-                    length = Append(context, recipient, Pronoun(HimHer, actor.Sex), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HimHer, actor.Sex), buffer, length);
                     break;
 
                 case 'M':
-                    length = Append(context, recipient, Pronoun(HimHer, victim?.Sex ?? 0), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HimHer, victim?.Sex ?? 0), buffer, length);
                     break;
 
                 case 's':
-                    length = Append(context, recipient, Pronoun(HisHer, actor.Sex), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HisHer, actor.Sex), buffer, length);
                     break;
 
                 case 'S':
-                    length = Append(context, recipient, Pronoun(HisHer, victim?.Sex ?? 0), buffer, length);
+                    length = Append(context, recipient, ref capitalized, Pronoun(HisHer, victim?.Sex ?? 0), buffer, length);
                     break;
 
                 case 't':
                 case 'T':
                 case 'd':
-                    length = Append(context, recipient, text, buffer, length);
+                    length = Append(context, recipient, ref capitalized, text, buffer, length);
                     break;
 
                 case 'p':
-                    length = Append(context, recipient, ObjectDescription(obj, recipient, actor), buffer, length);
+                    length = Append(context, recipient, ref capitalized, ObjectDescription(obj, recipient, actor), buffer, length);
                     break;
 
                 case 'P':
                     length = Append(
                         context,
                         recipient,
+                        ref capitalized,
                         ObjectDescription(victimObject, recipient, actor),
                         buffer,
                         length);
@@ -285,11 +287,11 @@ public static class Act
                 case 'G':
                     // The deity a room's refusal is attributed to, which depends on the
                     // speaker's alignment rather than on who is reading.
-                    length = Append(context, recipient, actor.Alignment < 0 ? "Belan" : "Thoth", buffer, length);
+                    length = Append(context, recipient, ref capitalized, actor.Alignment < 0 ? "Belan" : "Thoth", buffer, length);
                     break;
 
                 default:
-                    length = Append(context, recipient, " <@@@> ", buffer, length);
+                    length = Append(context, recipient, ref capitalized, " <@@@> ", buffer, length);
                     break;
             }
 
@@ -297,11 +299,11 @@ public static class Act
             literalStart = next + 1;
         }
 
-        length = Append(context, recipient, format[literalStart..], buffer, length);
+        length = Append(context, recipient, ref capitalized, format[literalStart..], buffer, length);
 
         // act_new terminates every message itself, so callers pass the bare
         // sentence and never add a line break of their own.
-        length = Append(context, recipient, "\n\r", buffer, length);
+        length = Append(context, recipient, ref capitalized, "\n\r", buffer, length);
 
         if (length > 0)
         {
@@ -323,10 +325,26 @@ public static class Act
     private static int Append(
         in CommandContext context,
         Character recipient,
+        ref bool capitalized,
         ReadOnlySpan<char> text,
         Span<char> buffer,
         int length)
     {
+        if (!capitalized && !text.IsEmpty)
+        {
+            // act_new uppercases the first byte of the expanded buffer, so a message that
+            // starts with $p reads like a sentence. A leading colour token is left alone
+            // because it is not a letter.
+            buffer[length++] = char.ToUpperInvariant(text[0]);
+            text = text[1..];
+            capitalized = true;
+        }
+
+        if (text.IsEmpty)
+        {
+            return length;
+        }
+
         if (length + text.Length > buffer.Length)
         {
             context.Sink.Send(recipient, buffer[..length]);

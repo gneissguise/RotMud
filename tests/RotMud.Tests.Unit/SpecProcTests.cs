@@ -160,7 +160,7 @@ public class SpecProcTests
     {
         // 32 is a clean draw of zero on five bits, and eleven on the awareness roll, so the
         // thief is not caught.
-        Harness harness = Setup(SpecFun.Thief, roll: 32);
+        Harness harness = Setup(SpecFun.Thief, sequence: [0, 11, 19, 19]);
         Character mark = Player(harness);
 
         mark.Currency = new Currency(0, 100, 200);
@@ -509,6 +509,7 @@ public class SpecProcTests
         SpecFun function,
         int roll = 0,
         int level = 20,
+        int[]? sequence = null,
         params MobileData[] others)
     {
         List<MobileData> mobiles = [Prototype(GuardVnum, function, level, group: 0)];
@@ -537,7 +538,7 @@ public class SpecProcTests
         room.AddCharacter(mobile);
 
         RecordingSink sink = new();
-        ScriptedRandom random = new(roll);
+        Random random = sequence is null ? new ScriptedRandom(roll) : new ScriptedSequence(sequence);
 
         return new Harness(
             world,

@@ -1,4 +1,5 @@
 using RotMud.Core.Combat;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 
 namespace RotMud.Core.Progression;
@@ -138,16 +139,16 @@ public static class LevelUp
         int dexterity = character.GetCurrentStat(Stats.Dexterity);
 
         int hitPoints = ConstitutionBonusAt(constitution)
-            + random.Next(ClassTable.HitPointMinimum(character.Class), ClassTable.HitPointMaximum(character.Class) + 1);
+            + Roll.Range(random, ClassTable.HitPointMinimum(character.Class), ClassTable.HitPointMaximum(character.Class));
 
-        int mana = random.Next(4, ((4 * intelligence) + wisdom) / 2 + 1);
+        int mana = Roll.Range(random, 4, ((4 * intelligence) + wisdom) / 2);
 
         if (!ClassTable.GainsMana(character.Class))
         {
             mana /= 3;
         }
 
-        int movement = random.Next(1, ((constitution + dexterity) / 5) + 1);
+        int movement = Roll.Range(random, 1, (constitution + dexterity) / 5);
 
         hitPoints = hitPoints * 9 / 10;
         hitPoints = hitPoints * 7 / 4;

@@ -25,6 +25,7 @@ compose_file=$root/tools/rot14-stack/compose.yaml
 port=${MUD_ROT14_PORT:-4001}
 www_port=${MUD_ROT14_WWW_PORT:-4080}
 project=${MUD_ROT14_PROJECT:-}
+parity_seed=${MUD_PARITY_SEED:-}
 
 usage() {
     echo "usage: tools/rot14-stack.sh [--check] up|build|down [--purge]|status|logs|shell" >&2
@@ -32,10 +33,10 @@ usage() {
 
 compose() {
     if [[ -n $project ]]; then
-        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port \
+        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port MUD_PARITY_SEED=$parity_seed \
             "$docker" compose -p "$project" -f "$compose_file" "$@"
     else
-        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port \
+        MUD_ROT14_PORT=$port MUD_ROT14_WWW_PORT=$www_port MUD_PARITY_SEED=$parity_seed \
             "$docker" compose -f "$compose_file" "$@"
     fi
 }

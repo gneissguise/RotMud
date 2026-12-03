@@ -841,6 +841,128 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
+    public void FromCharacter_OmitsKeysAndValuelessMaps()
+    {
+        MudWorld world = CreateWorldWith(
+            new ObjectData
+            {
+                Vnum = 3110,
+                Name = "key brass",
+                ShortDescription = "a brass key",
+                Description = "A brass key lies here.",
+                ItemType = ItemTypes.Key,
+            },
+            new ObjectData
+            {
+                Vnum = 3111,
+                Name = "map blank",
+                ShortDescription = "a blank map",
+                Description = "A blank map lies here.",
+                ItemType = ItemTypes.Map,
+            },
+            new ObjectData
+            {
+                Vnum = 3112,
+                Name = "map marked",
+                ShortDescription = "a marked map",
+                Description = "A marked map lies here.",
+                ItemType = ItemTypes.Map,
+                Value = [5, 0, 0, 0, 0],
+            });
+
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", world.GetRoom(3001)!);
+        actor.AddCarried(Spawn(world, 3110));
+        actor.AddCarried(Spawn(world, 3111));
+        actor.AddCarried(Spawn(world, 3112));
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        Assert.DoesNotContain(save.Items, item => item.Vnum == 3110);
+        Assert.DoesNotContain(save.Items, item => item.Vnum == 3111);
+        Assert.Contains(save.Items, item => item.Vnum == 3112);
+
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        Assert.Null(CarriedCopy(restored, 3110));
+        Assert.Null(CarriedCopy(restored, 3111));
+        Assert.NotNull(CarriedCopy(restored, 3112));
+    }
+
+    [Fact]
+    public void FromCharacter_DropsOverLevelItemsButKeepsContainersAndPits()
+    {
+        MudWorld world = CreateWorldWith(
+            new ObjectData
+            {
+                Vnum = 3120,
+                Name = "sword high",
+                ShortDescription = "a high sword",
+                Description = "A high sword lies here.",
+                ItemType = ItemTypes.Weapon,
+                Level = 22,
+            },
+            new ObjectData
+            {
+                Vnum = 3121,
+                Name = "sword low",
+                ShortDescription = "a low sword",
+                Description = "A low sword lies here.",
+                ItemType = ItemTypes.Weapon,
+                Level = 3,
+            },
+            new ObjectData
+            {
+                Vnum = 3122,
+                Name = "chest high",
+                ShortDescription = "a high chest",
+                Description = "A high chest lies here.",
+                ItemType = ItemTypes.Container,
+                Level = 22,
+            },
+            new ObjectData
+            {
+                Vnum = 3123,
+                Name = "pit high",
+                ShortDescription = "a high pit",
+                Description = "A high pit lies here.",
+                ItemType = ItemTypes.Pit,
+                Level = 22,
+            });
+
+        Character actor = CommandFixtures.CreatePlayer(world, "Tester", world.GetRoom(3001)!);
+        actor.AddCarried(Spawn(world, 3120));
+        actor.AddCarried(Spawn(world, 3121));
+        actor.AddCarried(Spawn(world, 3122));
+        actor.AddCarried(Spawn(world, 3123));
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+
+        Assert.DoesNotContain(save.Items, item => item.Vnum == 3120);
+        Assert.Contains(save.Items, item => item.Vnum == 3121);
+        Assert.Contains(save.Items, item => item.Vnum == 3122);
+        Assert.Contains(save.Items, item => item.Vnum == 3123);
+    }
+
+    [Fact]
+    public void ApplyTo_RestoresTheCarriedOrder()
+    {
+        (MudWorld world, Character actor, _, _) = Carrier();
+
+        CharacterSaveData save = CharacterSaveData.FromCharacter(actor, StoredAt);
+        Character restored = new(world.NewCharacterId(), "Tester");
+        save.ApplyTo(restored, world);
+
+        List<int> order = [];
+        for (GameObject? item = restored.Carrying; item is not null; item = item.NextContent)
+        {
+            order.Add(item.Vnum);
+        }
+
+        Assert.Equal([3102, 3101], order);
+    }
+
+    [Fact]
     public void ApplyTo_RestoresTheInstanceHalfOfACarriedObject()
     {
         (MudWorld world, Character actor, GameObject vest, _) = Carrier();

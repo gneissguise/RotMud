@@ -71,6 +71,35 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
         return new ValueTask<LoginResult>(Task.Run(() => RunAsync(request, cancellationToken), cancellationToken));
     }
 
+    /// <inheritdoc/>
+    public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken)
+    {
+        string normalized = CharacterSaveData.NormalizeName(name);
+
+        if (normalized.Length == 0)
+        {
+            return ValueTask.FromResult(false);
+        }
+
+        return new ValueTask<bool>(Task.Run(
+            async () =>
+            {
+                try
+                {
+                    return await _repository.LoadPasswordHashAsync(normalized, cancellationToken).ConfigureAwait(false) is not null;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            },
+            cancellationToken));
+    }
+
     private async Task<LoginResult> RunAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         string normalized = CharacterSaveData.NormalizeName(request.Name);

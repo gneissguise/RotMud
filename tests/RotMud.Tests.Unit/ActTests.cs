@@ -32,6 +32,43 @@ public class ActTests
     }
 
     [Fact]
+    public void WriteUppercasesTheFirstLetterOfAnObjectMessage()
+    {
+        (MudWorld world, _, Character actor, RecordingSink sink) = Setup();
+        GameObject sword = new(new ObjectData
+        {
+            Vnum = 3100,
+            Name = "sword",
+            ShortDescription = "an elven longsword",
+            Description = "",
+        });
+
+        Act.Write(new CommandContext(actor, world, sink), "$p feels a little clumsy in your hands.", ActTarget.ToChar, null, sword);
+
+        Assert.Equal("An elven longsword feels a little clumsy in your hands.\n\r", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void WriteLeavesALeadingColourTokenAlone()
+    {
+        (MudWorld world, _, Character actor, RecordingSink sink) = Setup();
+
+        Act.Write(new CommandContext(actor, world, sink), "{xa small stone sits here.", ActTarget.ToChar);
+
+        Assert.Equal("{xa small stone sits here.\n\r", sink.TextFor(actor));
+    }
+
+    [Fact]
+    public void WriteUppercasesAOneCharacterMessage()
+    {
+        (MudWorld world, _, Character actor, RecordingSink sink) = Setup();
+
+        Act.Write(new CommandContext(actor, world, sink), "a", ActTarget.ToChar);
+
+        Assert.Equal("A\n\r", sink.TextFor(actor));
+    }
+
+    [Fact]
     public void WriteExpandsTheObjectTokens()
     {
         (MudWorld world, Room room, Character actor, RecordingSink sink) = Setup();
@@ -85,7 +122,7 @@ public class ActTests
 
         Act.Write(new CommandContext(guard, world, sink), "$n has arrived.", ActTarget.ToRoom);
 
-        Assert.Contains("the city guard has arrived.", sink.TextFor(bystander), StringComparison.Ordinal);
+        Assert.Contains("The city guard has arrived.", sink.TextFor(bystander), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -194,7 +231,7 @@ public class ActTests
 
         Act.Write(new CommandContext(actor, world, sink), "$e shrugs $s shoulders.", ActTarget.ToChar);
 
-        Assert.Equal("it shrugs its shoulders.\n\r", sink.TextFor(actor));
+        Assert.Equal("It shrugs its shoulders.\n\r", sink.TextFor(actor));
     }
 
     [Fact]

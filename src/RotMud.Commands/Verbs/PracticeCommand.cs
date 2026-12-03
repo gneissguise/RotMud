@@ -54,7 +54,9 @@ public static class PracticeCommand
             return;
         }
 
-        ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
+        // do_practice hands the whole argument to find_spell, so a quoted multi-word name is
+        // not the same as the unquoted one.
+        ReadOnlySpan<char> name = argument.Trim();
 
         if (name.IsEmpty)
         {

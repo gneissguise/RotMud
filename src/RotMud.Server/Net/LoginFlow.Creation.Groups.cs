@@ -177,10 +177,6 @@ public sealed partial class LoginFlow
         draft.SetLearned(skill, CreationWeaponSkill);
         _writer.WriteLine(session, "");
 
-        // nanny sends "motd" and then enters the world. The port has no CON_READ_MOTD stage,
-        // so the entry is written here and registration follows.
-        WriteHelp(session, "motd", draft);
-
         FinishCreation(session);
     }
 

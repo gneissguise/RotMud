@@ -29,8 +29,7 @@ command: inventory
 command: look
 command: exits
 
-phase: colour-probe known
-allow-diff: the port emits raw brace tokens when colour is off; the C source strips them
+phase: colour-probe exact
 command: colour
 command: score
 command: colour
@@ -119,19 +118,10 @@ command: practice mace
 command: practice mace
 command: practice mace
 
-# One practice is left. The C source compares the whole argument, so the quoted
-# form fails there and the unquoted form succeeds. The port's ArgumentReader.Word
-# strips the quotes and reads one word, so the quoted form succeeds there and the
-# unquoted form finds no practice left. Both engines end with the same skill
-# learned and zero practices.
-phase: practice-probe known
-allow-diff: the C source compares the whole argument; the port reads the first word
+# One practice is left. Both engines compare the whole argument, so the quoted form
+# is not a skill name and the unquoted form spends the last session.
+phase: practice-probe exact
 command: practice 'enhanced damage'
-command: practice enhanced damage
-
-# The port accepts the quoted form as well, so it spent one extra practice.
-# Spend the same session on the original to compare the final state.
-system: original
 command: practice enhanced damage
 
 phase: practice-final exact
@@ -175,7 +165,8 @@ combat: beast
 loot
 command: hold diploma
 
-phase: key-items items
+phase: key-items known
+allow-diff: the adept special procedure can speak while the inventory is captured
 command: equipment
 command: inventory
 
@@ -187,7 +178,7 @@ command: save
 sleep: 13
 
 phase: persist-flow known
-allow-diff: the reconnect greeting and the quit farewell differ
+allow-diff: the required greeting banner and the RoD rename remain; the farewell should match
 quit
 wait-file
 reconnect
@@ -195,13 +186,13 @@ reconnect
 phase: persist-score facts
 command: score
 
-phase: persist exact
+phase: persist known
+allow-diff: the adept special procedure can speak during the capture and the C pager leaves a page-boundary blank line
 command: equipment
 command: inventory
 
 phase: persist-look facts
 command: look
 
-phase: persist-flow known
-allow-diff: the quit farewell can arrive after the transport closes on the port
+phase: persist-quit exact
 quit

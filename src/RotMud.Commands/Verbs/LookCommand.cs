@@ -289,14 +289,21 @@ public static class LookCommand
         ShowCharacters(context, room);
     }
 
-    /// <summary>Lists visible objects, one short description per line.</summary>
+    /// <summary>Lists visible objects, one long description per line, the source's room branch.</summary>
     private static void ShowObjects(in CommandContext context, GameObject? list)
     {
         for (GameObject? item = list; item is not null; item = item.NextContent)
         {
-            if (Visibility.CanSeeObject(context.Character, item, context.World))
+            if (!Visibility.CanSeeObject(context.Character, item, context.World))
             {
-                SendToCharacter.WriteLine(context, item.ShortDescription);
+                continue;
+            }
+
+            string text = ObjectList.Format(context.Character, item, shortForm: false);
+
+            if (text.Length > 0)
+            {
+                SendToCharacter.WriteLine(context, text);
             }
         }
     }

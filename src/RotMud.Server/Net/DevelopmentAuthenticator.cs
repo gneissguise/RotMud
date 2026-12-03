@@ -35,4 +35,12 @@ public sealed class DevelopmentAuthenticator : ILoginAuthenticator
 
         return ValueTask.FromResult(LoginResult.Success(save));
     }
+
+    /// <inheritdoc/>
+    public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _ = name;
+        return ValueTask.FromResult(false);
+    }
 }

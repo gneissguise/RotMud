@@ -23,6 +23,9 @@ public class LoginTakeoverTests
 
         public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
             ValueTask.FromResult(_result);
+
+        public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(_result.Outcome != LoginOutcome.NewCharacter);
     }
 
     private sealed class RejectingRegistrar : ICharacterRegistrar
@@ -206,7 +209,7 @@ public class LoginTakeoverTests
         List<(WebSocketMessageType Type, string Payload)> frames = harness.Handle(second, "n");
 
         Assert.Equal(ConnectionState.GetName, second.State);
-        Assert.Contains("wish to be known", Harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to use", Harness.Text(frames), StringComparison.Ordinal);
         Assert.False(first.IsClosed);
         Assert.NotNull(first.Character);
     }

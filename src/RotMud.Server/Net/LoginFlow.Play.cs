@@ -29,6 +29,38 @@ public sealed partial class LoginFlow
     private const string PleaseAnswerMessage = "Please type Y or N? ";
 
     /// <summary>
+    /// Shows the message of the day and waits for one line, the <c>CON_READ_MOTD</c> state.
+    /// </summary>
+    /// <param name="session">Session that just authenticated.</param>
+    /// <param name="save">Verified document.</param>
+    private void BeginMotd(DescriptorData session, CharacterSaveData save)
+    {
+        session.PendingSave = save;
+        session.TrySetState(ConnectionState.ReadMotd);
+        SendState(session);
+
+        string? motd = FindHelp("motd", save.Level);
+
+        _writer.WriteText(session, motd ?? "No help on that word.");
+        _writer.WriteText(session, "\n\r");
+    }
+
+    /// <summary>
+    /// Answers <c>CON_READ_MOTD</c>; any line enters the world, as the source does.
+    /// </summary>
+    /// <param name="session">Session reading the MOTD.</param>
+    /// <param name="line">Line that acknowledged the MOTD.</param>
+    private void HandleReadMotd(DescriptorData session, ReadOnlySpan<char> line)
+    {
+        _ = line;
+
+        if (session.PendingSave is CharacterSaveData save)
+        {
+            EnterWorld(session, save);
+        }
+    }
+
+    /// <summary>
     /// Attaches a loaded document and drops the session into play.
     /// </summary>
     /// <param name="session">Session entering the world.</param>
@@ -45,14 +77,17 @@ public sealed partial class LoginFlow
         SendState(session);
         _sessions.BindCharacter(session);
 
-        _writer.WriteLine(session, "Welcome, " + character.Name + ".");
+        _writer.WriteLine(session, "Welcome to ROT 1.4.  Please do not feed the immortals.");
 
         if (isNew)
         {
             // nanny hands out the pack and the maps, then points a raw recruit at the
             // newbie help entry before the first prompt.
             NewbieEquipment.GiveStartingEquipment(_world, character);
+            _writer.WriteLine(session, "Ok.");
+            _writer.WriteText(session, "\n\r");
             _executor.Execute(session, "help newbie info");
+            _writer.WriteText(session, "\n\r");
         }
 
         // nanny dismisses any of the entering player's own alternate characters that are
@@ -72,6 +107,7 @@ public sealed partial class LoginFlow
         }
 
         _executor.Execute(session, "look auto");
+        _executor.Execute(session, "unread");
 
         if (!character.IsImmortal)
         {
@@ -205,7 +241,7 @@ public sealed partial class LoginFlow
             return;
         }
 
-        EnterWorld(session, save);
+        BeginMotd(session, save);
     }
 
     /// <summary>

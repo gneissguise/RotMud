@@ -91,15 +91,15 @@ public class CharUpdateTests
 
         // Any hour at five or under flickers, so the last one warns before it dies.
         Assert.Equal(1, torch.Value[2]);
-        Assert.Contains("a torch flickers.", sink.TextFor(subject));
+        Assert.Contains("A torch flickers.", sink.TextFor(subject));
 
         CharUpdate.Tick(world, sink, new ScriptedRandom(1));
 
         Assert.Equal(0, room.Light);
         Assert.Null(subject.GetEquipment(WearSlots.Light));
         Assert.DoesNotContain(torch, world.GameObjects);
-        Assert.Contains("a torch goes out.", sink.TextFor(watcher));
-        Assert.Contains("a torch flickers and goes out.", sink.TextFor(subject));
+        Assert.Contains("A torch goes out.", sink.TextFor(watcher));
+        Assert.Contains("A torch flickers and goes out.", sink.TextFor(subject));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class CharUpdateTests
         CharUpdate.Tick(world, sink, new ScriptedRandom(1));
 
         Assert.Equal(5, torch.Value[2]);
-        Assert.Contains("a torch flickers.", sink.TextFor(subject));
+        Assert.Contains("A torch flickers.", sink.TextFor(subject));
     }
 
     [Fact]

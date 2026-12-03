@@ -38,6 +38,17 @@ public class KillRewardTests
     }
 
     [Fact]
+    public void Compute_TheNeutralAlignmentBonusStartsBelowMinusFiveHundred()
+    {
+        Character killer = Player(level: 20, alignment: 0);
+
+        int near = KillReward.Compute(killer, Mobile(level: 20, alignment: -400), 20, new ScriptedRandom(0));
+        int far = KillReward.Compute(killer, Mobile(level: 20, alignment: -600), 20, new ScriptedRandom(0));
+
+        Assert.True(far > near, $"expected {far} > {near}");
+    }
+
+    [Fact]
     public void Compute_AFurtherAboveVictimPaysMore()
     {
         Character killer = Player(level: 20, alignment: 0);
@@ -112,11 +123,12 @@ public class KillRewardTests
             DefaultPosition = Positions.Standing,
         };
 
-    private static Character Mobile(int level) =>
+    private static Character Mobile(int level, int alignment = 0) =>
         new(2, "mobile")
         {
             Level = level,
             Act = ActFlags.IsNpc | ActFlags.Warrior,
+            Alignment = alignment,
             Position = Positions.Standing,
             DefaultPosition = Positions.Standing,
         };

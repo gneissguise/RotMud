@@ -261,7 +261,7 @@ public class LookCommandTests
         world.AddGameObject(lamp);
         room.AddObject(lamp);
 
-        Assert.Contains("a brass lamp", CommandFixtures.Run(world, character, "look"), StringComparison.Ordinal);
+        Assert.Contains("A dented brass lamp.", CommandFixtures.Run(world, character, "look"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -510,7 +510,7 @@ public class LookCommandTests
 
         string text = CommandFixtures.Run(world, character, "look in chest");
 
-        Assert.Contains("a chest holds:", text, StringComparison.Ordinal);
+        Assert.Contains("A chest holds:", text, StringComparison.Ordinal);
         Assert.Contains("a loaf of bread", text, StringComparison.Ordinal);
     }
 

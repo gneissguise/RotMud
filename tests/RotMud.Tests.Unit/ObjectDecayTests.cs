@@ -65,7 +65,7 @@ public class ObjectDecayTests
 
         RecordingSink sink = Tick(world);
 
-        Assert.Contains("a trinket crumbles into dust.", sink.TextFor(ch));
+        Assert.Contains("A trinket crumbles into dust.", sink.TextFor(ch));
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public class ObjectDecayTests
         Assert.DoesNotContain(corpse, world.GameObjects);
         Assert.Same(room, loot.InRoom);
         Assert.Contains(loot, world.GameObjects);
-        Assert.Contains("a trinket decays into dust.", sink.TextFor(ch));
+        Assert.Contains("A trinket decays into dust.", sink.TextFor(ch));
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class ObjectDecayTests
 
         RecordingSink sink = Tick(world);
 
-        Assert.Contains("a trinket crumbles into dust.", sink.TextFor(ch));
+        Assert.Contains("A trinket crumbles into dust.", sink.TextFor(ch));
         Assert.Equal("", sink.TextFor(bystander));
     }
 
@@ -204,8 +204,8 @@ public class ObjectDecayTests
 
         RecordingSink sink = Tick(world);
 
-        Assert.Contains("a trinket crumbles into dust.", sink.TextFor(ch));
-        Assert.Contains("a trinket crumbles into dust.", sink.TextFor(bystander));
+        Assert.Contains("A trinket crumbles into dust.", sink.TextFor(ch));
+        Assert.Contains("A trinket crumbles into dust.", sink.TextFor(bystander));
     }
 
     [Fact]

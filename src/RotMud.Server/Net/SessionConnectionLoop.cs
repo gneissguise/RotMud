@@ -133,7 +133,10 @@ public sealed class SessionConnectionLoop
         using CancellationTokenSource linked =
             CancellationTokenSource.CreateLinkedTokenSource(requestAborted, _session.Lifetime);
 
-        Task sendTask = SendLoopAsync(linked.Token);
+        // The send loop must outlive a requested close long enough to drain the farewell.
+        // Complete the output channel in the finally block to end it; only a host shutdown
+        // cancels requestAborted.
+        Task sendTask = SendLoopAsync(requestAborted);
 
         try
         {

@@ -107,6 +107,43 @@ public class SkillCommandTests
     }
 
     [Fact]
+    public void Practice_QuotedMultiWordName_Refuses()
+    {
+        (MudWorld world, Character actor, RecordingSink sink) = Setup();
+        CommandFixtures.CreateMobile(world, "guildmaster", "the guildmaster", world.GetRoom(3001)!)
+            .Act |= ActFlags.Practice;
+
+        int skill = SkillTable.Lookup("enhanced damage");
+        actor.SetLearned(skill, 1);
+        actor.Level = SkillTable.LevelOf(skill, actor.Class);
+        actor.Practice = 5;
+
+        PracticeCommand.Execute(new CommandContext(actor, world, sink), "'enhanced damage'");
+
+        Assert.Contains("You can't practice that.", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.Equal(5, actor.Practice);
+    }
+
+    [Fact]
+    public void Practice_UnquotedMultiWordName_RaisesTheSkill()
+    {
+        (MudWorld world, Character actor, RecordingSink sink) = Setup();
+        CommandFixtures.CreateMobile(world, "guildmaster", "the guildmaster", world.GetRoom(3001)!)
+            .Act |= ActFlags.Practice;
+
+        int skill = SkillTable.Lookup("enhanced damage");
+        actor.SetLearned(skill, 1);
+        actor.Level = SkillTable.LevelOf(skill, actor.Class);
+        actor.Practice = 5;
+
+        PracticeCommand.Execute(new CommandContext(actor, world, sink), "enhanced damage");
+
+        Assert.True(actor.GetLearned(skill) > 1);
+        Assert.Equal(4, actor.Practice);
+        Assert.Contains("You practice enhanced damage.", sink.TextFor(actor), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Practice_AnUnknownSkill_Refuses()
     {
         (MudWorld world, Character actor, RecordingSink sink) = Setup();

@@ -266,15 +266,19 @@ public static class ScoreCommand
 
     private static void WriteAttributes(in CommandContext context, Character character)
     {
-        string line = "{xStr: {R" + Stat(character, Stats.Strength)
-            + "{x  Int: {R" + Stat(character, Stats.Intelligence)
-            + "{x  Wis: {R" + Stat(character, Stats.Wisdom)
-            + "{x  Dex: {R" + Stat(character, Stats.Dexterity)
-            + "{x  Con: {R" + Stat(character, Stats.Constitution)
+        string line = "{xStr: " + Attribute(character, Stats.Strength)
+            + "  Int: " + Attribute(character, Stats.Intelligence)
+            + "  Wis: " + Attribute(character, Stats.Wisdom)
+            + "  Dex: " + Attribute(character, Stats.Dexterity)
+            + "  Con: " + Attribute(character, Stats.Constitution)
             + "{x";
 
         SendToCharacter.WriteLine(context, line);
     }
+
+    private static string Attribute(Character character, int index) =>
+        "{R" + VerbText.Number(PermanentStat(character, index))
+        + "{x({r" + VerbText.Number(character.GetCurrentStat(index)) + "{x)";
 
     private static void WriteCurrency(in CommandContext context, Character character)
     {
@@ -372,6 +376,6 @@ public static class ScoreCommand
         SendToCharacter.WriteLine(context, "{xYou are " + Colour + Phrase + target + ".{x");
     }
 
-    private static string Stat(Character character, int index) =>
-        VerbText.Number(character.GetCurrentStat(index));
+    private static int PermanentStat(Character character, int index) =>
+        character.PermStats.Length == Stats.Count ? character.PermStats[index] : Stats.Default;
 }

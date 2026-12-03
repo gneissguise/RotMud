@@ -158,9 +158,10 @@ public static class NewbieEquipment
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(character);
 
+        GameObject? pack = CanPack(character) ? GiveSurvivalPack(world, character) : null;
         GiveMaps(world, character);
 
-        return CanPack(character) ? GiveSurvivalPack(world, character) : null;
+        return pack;
     }
 
     private static GameObject Spawn(MudWorld world, ObjectData prototype)

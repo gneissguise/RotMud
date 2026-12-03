@@ -707,15 +707,15 @@ public class ObjectCommandTests
     }
 
     [Theory]
-    [InlineData(100, "a long sword feels like a part of you!")]
+    [InlineData(100, "A long sword feels like a part of you!")]
     [InlineData(99, "You feel quite confident with a long sword.")]
     [InlineData(86, "You feel quite confident with a long sword.")]
     [InlineData(85, "You are skilled with a long sword.")]
     [InlineData(71, "You are skilled with a long sword.")]
     [InlineData(70, "Your skill with a long sword is adequate.")]
     [InlineData(51, "Your skill with a long sword is adequate.")]
-    [InlineData(50, "a long sword feels a little clumsy in your hands.")]
-    [InlineData(26, "a long sword feels a little clumsy in your hands.")]
+    [InlineData(50, "A long sword feels a little clumsy in your hands.")]
+    [InlineData(26, "A long sword feels a little clumsy in your hands.")]
     [InlineData(25, "You fumble and almost drop a long sword.")]
     [InlineData(2, "You fumble and almost drop a long sword.")]
     [InlineData(1, "You don't even know which end is up on a long sword.")]

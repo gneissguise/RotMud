@@ -16,13 +16,25 @@ namespace RotMud.TestKit;
 /// means every skill check succeeds.
 /// </para>
 /// </remarks>
-public sealed class ScriptedRandom : Random
+public sealed class ScriptedRandom : Random, RotMud.Core.Dice.INumberSource, RotMud.Core.Dice.IPercentSource, RotMud.Core.Dice.IScriptedRandom
 {
     private readonly int _value;
 
     /// <summary>Creates a generator that always answers <paramref name="value"/>.</summary>
     /// <param name="value">Scripted answer.</param>
     public ScriptedRandom(int value) => _value = value;
+
+    /// <inheritdoc />
+    public int NumberMm() => _value & 0x1FFFFFF;
+
+    /// <inheritdoc />
+    public int Percent() => 1 + (_value % 100);
+
+    /// <inheritdoc />
+    public int Range(int from, int to) => to <= from ? from : from + (_value % (to - from + 1));
+
+    /// <inheritdoc />
+    public int Bits(int width) => _value & ((1 << width) - 1);
 
     /// <inheritdoc />
     public override int Next(int maxValue) => maxValue <= 0 ? 0 : _value % maxValue;

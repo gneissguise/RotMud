@@ -42,6 +42,22 @@ public sealed class ServerOptions
     public string[] AllowedOrigins { get; set; } = [];
 
     /// <summary>
+    /// Seed for the deterministic parity generator, from <c>MUD_PARITY_SEED</c> or
+    /// <c>RotMud:ParitySeed</c>. Null keeps the normal gameplay generator.
+    /// </summary>
+    /// <remarks>
+    /// The parity harness sets this together with the C container's <c>LD_PRELOAD</c> shim so
+    /// both engines draw from the same stream. It is never a production setting.
+    /// </remarks>
+    public int? ParitySeed { get; set; }
+
+    /// <summary>
+    /// Path that receives every deterministic parity draw, from
+    /// <c>RotMud__ParityTrace</c>. Null writes no trace.
+    /// </summary>
+    public string? ParityTracePath { get; set; }
+
+    /// <summary>
     /// Accepts every login with a transient character. Development only: when it
     /// is off, logins go through Argon2id and the character repository.
     /// </summary>

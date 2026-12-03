@@ -60,6 +60,17 @@ public class AnsiParserTests
         Assert.Equal(expected, Transform(token));
     }
 
+    [Theory]
+    [InlineData("{rred{x", "red")]
+    [InlineData("{Bblue{x and {Ggreen{x", "blue and green")]
+    [InlineData("{{red}", "{red}")]
+    [InlineData("trailing{", "trailing")]
+    [InlineData("plain", "plain")]
+    public void PlainStateStripsBraceTokens(string source, string expected)
+    {
+        Assert.Equal(expected, Transform(source, AnsiColorState.Plain));
+    }
+
     [Fact]
     public void DoubleBraceProducesOneLiteralBrace()
     {
@@ -142,9 +153,9 @@ public class AnsiParserTests
     }
 
     [Fact]
-    public void DisabledStateLeavesBracesIntact()
+    public void DisabledStateStripsTheTokens()
     {
-        Assert.Equal("{Rred{x", Transform("{Rred{x", AnsiColorState.Plain));
+        Assert.Equal("red", Transform("{Rred{x", AnsiColorState.Plain));
     }
 
     [Fact]

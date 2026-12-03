@@ -592,19 +592,37 @@ public sealed record CharacterSaveData
 
         for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
         {
-            items.Add(CaptureItem(item));
+            if (CaptureItem(item, character.Level) is ItemSaveData saved)
+            {
+                items.Add(saved);
+            }
         }
 
         return items;
     }
 
-    private static ItemSaveData CaptureItem(GameObject item)
+    private static ItemSaveData? CaptureItem(GameObject item, int characterLevel)
     {
+        // fwrite_obj's castrate list: an over-level item is dropped unless it is a container
+        // or pit, a key is never written, and a map with no value is never written.
+        if ((characterLevel < item.Level - 2
+                && item.Level > 19
+                && item.ItemType != ItemTypes.Container
+                && item.ItemType != ItemTypes.Pit)
+            || item.ItemType == ItemTypes.Key
+            || (item.ItemType == ItemTypes.Map && item.Value[0] == 0))
+        {
+            return null;
+        }
+
         List<ItemSaveData> contents = [];
 
         for (GameObject? nested = item.Contains; nested is not null; nested = nested.NextContent)
         {
-            contents.Add(CaptureItem(nested));
+            if (CaptureItem(nested, characterLevel) is ItemSaveData saved)
+            {
+                contents.Add(saved);
+            }
         }
 
         return new ItemSaveData
@@ -873,11 +891,16 @@ public sealed record CharacterSaveData
 
         ApplyTo(character);
 
-        foreach (ItemSaveData item in Items ?? [])
+        // AddCarried prepends, and fwrite_obj writes the carried list tail first, so walking
+        // the saved list backwards restores the order the character had before the save.
+        if (Items is { } items)
         {
-            if (RestoreItem(world, item) is GameObject restored)
+            for (int index = items.Count - 1; index >= 0; index--)
             {
-                character.AddCarried(restored);
+                if (RestoreItem(world, items[index]) is GameObject restored)
+                {
+                    character.AddCarried(restored);
+                }
             }
         }
     }
@@ -951,9 +974,9 @@ public sealed record CharacterSaveData
             saved.Value.AsSpan(0, count).CopyTo(item.Value);
         }
 
-        foreach (ItemSaveData nested in saved.Contents)
+        for (int index = saved.Contents.Count - 1; index >= 0; index--)
         {
-            if (RestoreItem(world, nested) is GameObject content)
+            if (RestoreItem(world, saved.Contents[index]) is GameObject content)
             {
                 item.AddContent(content);
             }

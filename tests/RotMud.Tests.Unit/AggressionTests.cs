@@ -14,8 +14,16 @@ namespace RotMud.Tests.Unit;
 public class AggressionTests
 {
     /// <summary>Always passes a one-in-two roll, so a gate test never depends on chance.</summary>
-    private sealed class WillingRandom : Random
+    private sealed class WillingRandom : Random, RotMud.Core.Dice.INumberSource
     {
+        public int NumberMm() => 1;
+
+        public int Percent() => 1;
+
+        public int Range(int from, int to) => from;
+
+        public int Bits(int width) => 1;
+
         public override int Next(int maxValue) => maxValue <= 1 ? 0 : 1;
 
         public override int Next(int minValue, int maxValue) => minValue;

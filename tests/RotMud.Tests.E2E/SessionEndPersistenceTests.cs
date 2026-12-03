@@ -130,7 +130,7 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
         WebSocketClient client = _factory.Server.CreateWebSocketClient();
         WebSocket socket = await client.ConnectAsync(new Uri(_factory.Server.BaseAddress, "ws"), cancellationToken);
 
-        await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cancellationToken);
         await SendTextAsync(socket, name + "\n", cancellationToken);
 
         await ReadUntilAsync(socket, frame => Text(frame, "Password: "), cancellationToken);

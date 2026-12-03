@@ -86,13 +86,27 @@ public static class ServerComposition
         // needs to agree with look about dusk.
         services.AddSingleton(sp => new PromptWriter(sp.GetRequiredService<MudWorld>()));
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(GameplayRandom.Shared);
-        services.AddSingleton(sp => HostBuilders.BuildWorld(
-            sp.GetRequiredService<ServerOptions>(),
-            environment,
-            sp.GetRequiredService<ILoggerFactory>(),
-            sp.GetRequiredService<AreaStore>(),
-            sp.GetRequiredService<IDatabase>()));
+        services.AddSingleton<Random>(sp =>
+        {
+            ServerOptions options = sp.GetRequiredService<ServerOptions>();
+            return options.ParitySeed is int seed
+                ? new ParityRandom(seed, options.ParityTracePath)
+                : GameplayRandom.Shared;
+        });
+        services.AddSingleton(sp =>
+        {
+            MudWorld world = HostBuilders.BuildWorld(
+                sp.GetRequiredService<ServerOptions>(),
+                environment,
+                sp.GetRequiredService<ILoggerFactory>(),
+                sp.GetRequiredService<AreaStore>(),
+                sp.GetRequiredService<IDatabase>());
+
+            // Command contexts default to the world generator, so a parity run needs the
+            // same seeded stream here as the pulse handlers receive.
+            world.Generator = sp.GetRequiredService<Random>();
+            return world;
+        });
         services.AddSingleton<LoginOptions>();
         services.AddSingleton(sp => HostBuilders.BuildDatabase(
             sp.GetRequiredService<ServerOptions>(),

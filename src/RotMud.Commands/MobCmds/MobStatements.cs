@@ -1029,7 +1029,7 @@ public static class MobStatements
 
         for (int attempt = 0; attempt < 6; attempt++)
         {
-            int door = context.Generator.Next(8);
+            int door = Roll.Bits(context.Generator, 3);
 
             if (door > 5)
             {

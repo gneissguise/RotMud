@@ -25,6 +25,9 @@ public class LoginFlowTests
 
         public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
             ValueTask.FromResult(_result);
+
+        public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(_result.Outcome != LoginOutcome.NewCharacter);
     }
 
     private sealed class DeferredAuthenticator : ILoginAuthenticator
@@ -35,6 +38,9 @@ public class LoginFlowTests
 
         public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
             new(_result.Task);
+
+        public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(true);
     }
 
     /// <summary>
@@ -197,7 +203,7 @@ public class LoginFlowTests
         List<(WebSocketMessageType Type, string Payload)> frames = harness.Begin();
 
         Assert.True(harness.HasControl(frames, "server.hello"));
-        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to use", harness.Text(frames), StringComparison.Ordinal);
         Assert.Equal(ConnectionState.GetName, harness.Session.State);
     }
 
@@ -228,7 +234,7 @@ public class LoginFlowTests
         Assert.Equal(ConnectionState.GetName, harness.Session.State);
         Assert.Equal("", harness.Session.PendingName);
         Assert.Contains(LoginFlow.IllegalNameMessage, harness.Text(frames), StringComparison.Ordinal);
-        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to use", harness.Text(frames), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -246,7 +252,7 @@ public class LoginFlowTests
         Assert.Equal(ConnectionState.GetName, harness.Session.State);
         Assert.Equal("", harness.Session.PendingName);
         Assert.Contains(LoginFlow.ReservedNameMessage, harness.Text(frames), StringComparison.Ordinal);
-        Assert.Contains("wish to be known", harness.Text(frames), StringComparison.Ordinal);
+        Assert.Contains("wish to use", harness.Text(frames), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -269,6 +275,7 @@ public class LoginFlowTests
         Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")), pool);
         harness.Begin();
         harness.Handle("Aria");
+        harness.Handle("Y");
         harness.Handle("hunter2");
 
         Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
@@ -314,7 +321,7 @@ public class LoginFlowTests
             Assert.Contains(line, text, StringComparison.Ordinal);
         }
 
-        Assert.Contains("wish to be known", text, StringComparison.Ordinal);
+        Assert.Contains("wish to use", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -393,9 +400,8 @@ public class LoginFlowTests
         Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
         harness.Control.SetWizardLock(true);
         harness.Begin();
-        harness.Handle("Aria");
 
-        string text = harness.Text(harness.Handle("hunter2"));
+        string text = harness.Text(harness.Handle("Aria"));
 
         Assert.Contains("The game is wizlocked.", text, StringComparison.Ordinal);
         Assert.Equal(WebSocketCloseCode.PolicyViolation, harness.Session.RequestedCloseCode);
@@ -407,12 +413,65 @@ public class LoginFlowTests
         Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
         harness.Control.SetNewPlayerLock(true);
         harness.Begin();
-        harness.Handle("Aria");
 
-        string text = harness.Text(harness.Handle("hunter2"));
+        string text = harness.Text(harness.Handle("Aria"));
 
         Assert.Contains("The game is newlocked.", text, StringComparison.Ordinal);
         Assert.Equal(WebSocketCloseCode.PolicyViolation, harness.Session.RequestedCloseCode);
+    }
+
+    [Fact]
+    public void NewNameAsksForConfirmationBeforeAPassword()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Begin();
+
+        string text = harness.Text(harness.Handle("Aria"));
+
+        Assert.Contains("Did I get that right, Aria (Y/N)? ", text, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.ConfirmNewName, harness.Session.State);
+        Assert.False(harness.Session.IsMasking);
+    }
+
+    [Fact]
+    public void ConfirmingNewNameStartsCreation()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Begin();
+        harness.Handle("Aria");
+
+        string text = harness.Text(harness.Handle("Y"));
+
+        Assert.Contains("New character.", text, StringComparison.Ordinal);
+        Assert.Contains("Give me a password for Aria:", text, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
+        Assert.True(harness.Session.IsMasking);
+    }
+
+    [Fact]
+    public void DecliningNewNameReturnsToTheNamePrompt()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Begin();
+        harness.Handle("Aria");
+
+        string text = harness.Text(harness.Handle("N"));
+
+        Assert.Contains("Ok, what IS it, then?", text, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.GetName, harness.Session.State);
+    }
+
+    [Fact]
+    public void InvalidNewNameConfirmationAsksAgain()
+    {
+        Harness harness = new(new FixedAuthenticator(LoginResult.NewCharacter("Aria")));
+        harness.Begin();
+        harness.Handle("Aria");
+
+        string text = harness.Text(harness.Handle("maybe"));
+
+        Assert.Contains("Please type Yes or No?", text, StringComparison.Ordinal);
+        Assert.Equal(ConnectionState.ConfirmNewName, harness.Session.State);
     }
 
     [Fact]
@@ -452,6 +511,10 @@ public class LoginFlowTests
         // queue the attach rather than sampling the queue.
         await harness.World.WaitForActionAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         harness.World.DrainActions();
+
+        Assert.Equal(ConnectionState.ReadMotd, harness.Session.State);
+
+        harness.Handle("");
 
         Assert.NotNull(harness.Session.Character);
         Assert.Equal("Probe", harness.Session.Character.Name);

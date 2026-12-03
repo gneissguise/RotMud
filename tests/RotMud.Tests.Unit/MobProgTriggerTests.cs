@@ -378,9 +378,33 @@ public class MobProgTriggerTests
     }
 
     /// <summary>A generator that counts its draws and answers like a fixed script.</summary>
-    private sealed class CountingRandom(int value) : Random
+    private sealed class CountingRandom(int value) : Random, RotMud.Core.Dice.INumberSource
     {
         public int Rolls { get; private set; }
+
+        public int NumberMm()
+        {
+            Rolls++;
+            return value;
+        }
+
+        public int Percent()
+        {
+            Rolls++;
+            return 1 + (value % 100);
+        }
+
+        public int Range(int from, int to)
+        {
+            Rolls++;
+            return to <= from ? from : from + (value % (to - from + 1));
+        }
+
+        public int Bits(int width)
+        {
+            Rolls++;
+            return value & ((1 << width) - 1);
+        }
 
         public override int Next(int maxValue)
         {

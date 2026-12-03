@@ -15,13 +15,28 @@ namespace RotMud.TestKit;
 /// the draws is what the test is about.
 /// </para>
 /// </remarks>
-public sealed class ScriptedSequence : Random
+public sealed class ScriptedSequence : Random, RotMud.Core.Dice.INumberSource, RotMud.Core.Dice.IPercentSource, RotMud.Core.Dice.IScriptedRandom
 {
     private readonly Queue<int> _values;
 
     /// <summary>Creates a generator that answers each value once, in order.</summary>
     /// <param name="values">Answers to give, one per draw.</param>
     public ScriptedSequence(params int[] values) => _values = new Queue<int>(values);
+
+    /// <inheritdoc />
+    public int NumberMm() => _values.Count > 0 ? _values.Dequeue() : 0;
+
+    /// <inheritdoc />
+    public int Percent() => _values.Count > 0 ? 1 + (_values.Dequeue() % 100) : 1;
+
+    /// <inheritdoc />
+    public int Range(int from, int to) =>
+        to <= from ? from : from + (Take() % (to - from + 1));
+
+    /// <inheritdoc />
+    public int Bits(int width) => Take() & ((1 << width) - 1);
+
+    private int Take() => _values.Count > 0 ? _values.Dequeue() : 0;
 
     /// <inheritdoc />
     public override int Next(int maxValue) => _values.Count > 0 ? _values.Dequeue() % maxValue : 0;

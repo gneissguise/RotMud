@@ -223,7 +223,7 @@ public class ReadOnlyCorpusTests
         WebSocketClient client = factory.Server.CreateWebSocketClient();
         WebSocket socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, "ws"), cancellationToken);
 
-        await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cancellationToken);
         await SendTextAsync(socket, Builder + "\n", cancellationToken);
 
         await ReadUntilAsync(socket, frame => Text(frame, "Password: "), cancellationToken);

@@ -33,8 +33,8 @@ internal static class NewPlayer
             Level = 1,
             Position = Positions.Standing,
             DefaultPosition = Positions.Standing,
-            Comm = CommFlags.Compact | CommFlags.Prompt,
-            Act = (ActFlags)(ulong)PlayerFlags.Colour,
+            Comm = CommFlags.Compact | CommFlags.Prompt | CommFlags.Combine,
+            Act = 0,
 
             // new_char sets armor[i] = 100 for all four slots.
             ArmorClass = [100, 100, 100, 100],

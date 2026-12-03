@@ -385,10 +385,18 @@ public class ChainGateTests
     }
 
     /// <summary>A generator that answers each draw from a queue, then repeats the last value.</summary>
-    private sealed class QueueRandom(params int[] values) : Random
+    private sealed class QueueRandom(params int[] values) : Random, RotMud.Core.Dice.INumberSource, RotMud.Core.Dice.IPercentSource, RotMud.Core.Dice.IScriptedRandom
     {
         private readonly Queue<int> _values = new(values);
         private int _last;
+
+        public int NumberMm() => Take();
+
+        public int Percent() => 1 + (Take() % 100);
+
+        public int Range(int from, int to) => to <= from ? from : from + (Take() % (to - from + 1));
+
+        public int Bits(int width) => Take() & ((1 << width) - 1);
 
         public override int Next(int maxValue) => maxValue <= 0 ? 0 : Take() % maxValue;
 
@@ -400,9 +408,10 @@ public class ChainGateTests
             if (_values.Count > 0)
             {
                 _last = _values.Dequeue();
+                return _last;
             }
 
-            return _last;
+            return 0;
         }
     }
 }

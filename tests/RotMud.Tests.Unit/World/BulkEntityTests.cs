@@ -47,7 +47,7 @@ public class BulkEntityTests
 
         string listing = scene.RunAndRead("look");
 
-        Assert.Equal(Many, CountLines(listing, Scene.Pebble));
+        Assert.Equal(Many, CountLines(listing, Scene.PebbleDescription));
     }
 
     /// <summary>
@@ -367,6 +367,8 @@ public class BulkEntityTests
     {
         public const string Pebble = "a pebble";
 
+        public const string PebbleDescription = "A small grey pebble.";
+
         public Scene()
         {
             World = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
@@ -424,7 +426,7 @@ public class BulkEntityTests
                 Vnum = 3200,
                 Name = name,
                 ShortDescription = Pebble,
-                Description = "A small grey pebble.",
+                Description = PebbleDescription,
                 WearFlags = WearFlags.Take,
             });
 

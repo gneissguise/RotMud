@@ -48,7 +48,7 @@ public static class AnsiParser
 
         if (!state.Enabled)
         {
-            WriteUtf8(source, output);
+            WriteUncoloured(source, output);
             return;
         }
 
@@ -343,6 +343,40 @@ public static class AnsiParser
         }
 
         output.Advance(written);
+    }
+
+    private static void WriteUncoloured(ReadOnlySpan<char> source, IBufferWriter<byte> output)
+    {
+        while (!source.IsEmpty)
+        {
+            int brace = source.IndexOf('{');
+
+            if (brace < 0)
+            {
+                WriteUtf8(source, output);
+                return;
+            }
+
+            if (brace > 0)
+            {
+                WriteUtf8(source[..brace], output);
+            }
+
+            source = source[(brace + 1)..];
+
+            if (source.IsEmpty)
+            {
+                // A trailing brace has no token to drop.
+                return;
+            }
+
+            if (source[0] == '{')
+            {
+                WriteUtf8("{", output);
+            }
+
+            source = source[1..];
+        }
     }
 
     private static void WriteUtf8(ReadOnlySpan<char> text, IBufferWriter<byte> output)

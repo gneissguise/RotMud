@@ -154,7 +154,7 @@ public class PickCommandTests
         f.CloseAndLockNorth();
 
         Assert.Contains(
-            "the guard is standing too close to the lock.",
+            "The guard is standing too close to the lock.",
             f.Run("pick n"),
             StringComparison.Ordinal);
         Assert.Equal(ExitFlags.IsDoor | ExitFlags.Closed | ExitFlags.Locked, f.North.Flags);

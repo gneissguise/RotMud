@@ -50,7 +50,7 @@ public sealed partial class LoginFlow
 
         WriteMasking(session, true);
 
-        _writer.WriteText(session, "\n\rNew character.\n\rGive me a password for " + name + ": ");
+        _writer.WriteText(session, "New character.\n\rGive me a password for " + name + ": ");
 
         if (session.TrySetState(ConnectionState.GetNewPassword))
         {
@@ -197,7 +197,7 @@ public sealed partial class LoginFlow
         SendState(session);
 
         _writer.WriteLine(session, RaceHeader);
-        _writer.WriteLine(session, "");
+        _writer.WriteText(session, "\n\r");
 
         int column = 0;
 
@@ -304,7 +304,7 @@ public sealed partial class LoginFlow
         SendState(session);
 
         _writer.WriteLine(session, ClassHeader);
-        _writer.WriteLine(session, "");
+        _writer.WriteText(session, "\n\r");
 
         // comm.c offers one half of the table: the first seven classes for an ordinary
         // character, the second seven for one rebuilt by a reroll.

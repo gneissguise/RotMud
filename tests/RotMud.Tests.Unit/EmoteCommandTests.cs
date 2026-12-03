@@ -215,10 +215,10 @@ public class EmoteCommandTests
 
         string text = f.Run("mquest sword");
 
-        Assert.Contains("a sword is now a quest item.", text, StringComparison.Ordinal);
+        Assert.Contains("A sword is now a quest item.", text, StringComparison.Ordinal);
         Assert.NotEqual(0UL, (ulong)(sword.ExtraFlags & ExtraFlags.Quest));
 
-        Assert.Contains("a sword is no longer a quest item.", f.Run("mquest sword"), StringComparison.Ordinal);
+        Assert.Contains("A sword is no longer a quest item.", f.Run("mquest sword"), StringComparison.Ordinal);
         Assert.Equal(0UL, (ulong)(sword.ExtraFlags & ExtraFlags.Quest));
     }
 
@@ -228,7 +228,7 @@ public class EmoteCommandTests
         Fixture f = Setup(immortal: true);
         GameObject sword = f.Give("sword");
 
-        Assert.Contains("a sword is now a questpoint item.", f.Run("mpoint sword"), StringComparison.Ordinal);
+        Assert.Contains("A sword is now a questpoint item.", f.Run("mpoint sword"), StringComparison.Ordinal);
         Assert.NotEqual(0UL, (ulong)(sword.ExtraFlags & ExtraFlags.QuestPoint));
     }
 

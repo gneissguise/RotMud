@@ -120,7 +120,7 @@ public sealed class ConcurrentPlayerTests : IClassFixture<RotMudServerFactory>
             .ConnectAsync(new Uri(_factory.Server.BaseAddress, "ws"), cancellationToken)
             .ConfigureAwait(false);
 
-        await ReadUntilAsync(socket, "wish to be known", cancellationToken).ConfigureAwait(false);
+        await ReadUntilAsync(socket, "wish to use", cancellationToken).ConfigureAwait(false);
         await SendAsync(socket, name + "\n", cancellationToken).ConfigureAwait(false);
         await ReadUntilAsync(socket, "\"mask\":true", cancellationToken).ConfigureAwait(false);
         await SendAsync(socket, "hunter2\n", cancellationToken).ConfigureAwait(false);

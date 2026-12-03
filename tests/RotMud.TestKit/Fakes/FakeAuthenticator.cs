@@ -15,6 +15,13 @@ public sealed class FakeAuthenticator : ILoginAuthenticator
     public void Add(string name, string password) => _accounts.Add(name, password);
 
     /// <inheritdoc/>
+    public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(_accounts.ContainsKey(name));
+    }
+
+    /// <inheritdoc/>
     public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         Attempts++;

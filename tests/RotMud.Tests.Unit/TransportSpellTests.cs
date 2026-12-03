@@ -28,7 +28,7 @@ public class TransportSpellTests
     private const int FillerVnum = 3510;
 
     private const int Success = 0;
-    private const int Failure = 999;
+    private const int Failure = 99;
 
     [Fact]
     public void Transport_WithoutAnObject_AsksWhatToSend()
@@ -214,11 +214,11 @@ public class TransportSpellTests
         Assert.Null(f.Caster.Carrying);
         Assert.Equal(before - cost, f.Caster.Vitals.Mana);
 
-        Assert.Contains("a ruby glows", text);
+        Assert.Contains("A ruby glows", text);
         Assert.Contains("then disappears.", text);
 
         string recipient = f.Sink.TextFor(f.Recipient);
-        Assert.Contains("a ruby suddenly appears in your inventory.", recipient);
+        Assert.Contains("A ruby suddenly appears in your inventory.", recipient);
 
         string bystander = f.Sink.TextFor(f.Bystander);
         Assert.Contains("glows", bystander);

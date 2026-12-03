@@ -19,7 +19,7 @@ namespace RotMud.IO.Ansi;
 /// </remarks>
 public readonly struct AnsiColorState
 {
-    /// <summary>Colour transform disabled. Text is copied with braces intact.</summary>
+    /// <summary>Colour transform disabled. Brace tokens are stripped, matching the C no-colour path.</summary>
     public static AnsiColorState Plain => default;
 
     /// <summary>Colour enabled with the default palette and no default foreground.</summary>

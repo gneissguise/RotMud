@@ -41,7 +41,7 @@ WORKDIR /opt/rot14/area
 # files, so every start does the same and the area directory's relative paths resolve as they do
 # for a hand-built server. A command given to docker run or compose run replaces this one, which
 # is what makes `csh ./startup` usable.
-CMD ["/bin/sh", "-c", "cp ../bin/rot ./rot && exec ./rot \"${ROT_PORT:-4001}\" \"${ROT_WWW_PORT:-4080}\""]
+CMD ["/bin/sh", "-c", "if [ -n \"$MUD_PARITY_SEED\" ]; then gcc -shared -fPIC -O2 -o /tmp/parityrng.so /opt/rot14/parityrng.c -ldl && export LD_PRELOAD=/tmp/parityrng.so; fi; cp ../bin/rot ./rot && exec ./rot \"${ROT_PORT:-4001}\" \"${ROT_WWW_PORT:-4080}\""]
 
 EXPOSE 4001 4080
 

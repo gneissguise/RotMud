@@ -13,14 +13,37 @@ public class AnsiPropertiesTests
     private static readonly Gen<string> Tokens = Bounded.Text("ab{}rRxyz 0123\n", 24);
 
     [FsCheck.Xunit.Property(MaxTest = 200)]
-    public Property DisabledOutputIsTheSourceBytes() =>
+    public Property DisabledOutputStripsBraceTokens() =>
         Prop.ForAll(Tokens.ToArbitrary(), source =>
         {
             ArrayBufferWriter<byte> output = new();
             AnsiParser.Write(source, output, AnsiColorState.Plain);
 
-            return output.WrittenSpan.SequenceEqual(Encoding.UTF8.GetBytes(source));
+            return output.WrittenSpan.SequenceEqual(Encoding.UTF8.GetBytes(Strip(source)));
         });
+
+    private static string Strip(string source)
+    {
+        StringBuilder text = new();
+
+        for (int index = 0; index < source.Length; index++)
+        {
+            if (source[index] != '{')
+            {
+                text.Append(source[index]);
+                continue;
+            }
+
+            index++;
+
+            if (index < source.Length && source[index] == '{')
+            {
+                text.Append('{');
+            }
+        }
+
+        return text.ToString();
+    }
 
     [FsCheck.Xunit.Property(MaxTest = 200)]
     public Property EnabledOutputNeverThrows() =>

@@ -58,7 +58,7 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         using CancellationTokenSource cts = new(Timeout);
         using WebSocket socket = await ConnectAsync(cts.Token);
 
-        await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cts.Token);
+        await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cts.Token);
 
         await SendTextAsync(socket, "Prober\n", cts.Token);
         Frame masked = await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: true), cts.Token);
@@ -227,7 +227,7 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     // loaded mobile already answers to.
     private static async Task LoginAsync(WebSocket socket, string name, CancellationToken cancellationToken)
     {
-        await ReadUntilAsync(socket, frame => Text(frame, "wish to be known"), cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cancellationToken);
         await SendTextAsync(socket, name + "\n", cancellationToken);
         await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: true), cancellationToken);
         await SendTextAsync(socket, "hunter2\n", cancellationToken);

@@ -170,12 +170,12 @@ public class PromptByteTests
     }
 
     [Fact]
-    public void ColourDisabledRecipientsKeepBraceTokens()
+    public void ColourDisabledRecipientsLoseBraceTokens()
     {
         (DescriptorData session, Character character) = CreatePlayingSession();
         character.Prompt = "{Rred{x";
 
-        Assert.Equal("{Rred{x", FlushPrompt(session));
+        Assert.Equal("red", FlushPrompt(session));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class PromptByteTests
         npc.Prompt = "{Rred{x";
         session.Character = npc;
 
-        Assert.Equal("{Rred{x", FlushPrompt(session));
+        Assert.Equal("red", FlushPrompt(session));
     }
 
     [Fact]
@@ -255,8 +255,8 @@ public class PromptByteTests
 
         string output = FlushPrompt(session);
 
-        Assert.Contains("Orc{x: [{C**********{x]{x\r\n", output, StringComparison.Ordinal);
-        Assert.Contains("You: [{C**********{x]\r\n", output, StringComparison.Ordinal);
+        Assert.Contains("Orc: [**********]\r\n", output, StringComparison.Ordinal);
+        Assert.Contains("You: [**********]\r\n", output, StringComparison.Ordinal);
         Assert.EndsWith("<100hp 100m 100mv> ", output, StringComparison.Ordinal);
     }
 

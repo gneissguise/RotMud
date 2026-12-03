@@ -16,12 +16,20 @@ services:
     ports:
       - "127.0.0.1:${MUD_ROT14_PORT:-4001}:4001"
       - "127.0.0.1:${MUD_ROT14_WWW_PORT:-4080}:4080"
+    environment:
+      # Empty keeps the normal engine. tools/parity.sh sets a seed so the C container and the
+      # port draw from the same deterministic stream.
+      MUD_PARITY_SEED: ${MUD_PARITY_SEED:-}
+      MUD_PARITY_TRACE: ${MUD_PARITY_TRACE:-}
     volumes:
       # Characters, logs, and the god list outlive the container so a comparison session is not
       # restarted from a fresh login. down --purge deletes all three.
       - rot14-player:/opt/rot14/player
       - rot14-log:/opt/rot14/log
       - rot14-gods:/opt/rot14/gods
+      # Read-only source for the optional RNG shim. The container compiles it into /tmp only
+      # when MUD_PARITY_SEED is set, so the normal stack never loads it.
+      - ../../tools/rot14-stack/parityrng.c:/opt/rot14/parityrng.c:ro
     restart: unless-stopped
     stop_grace_period: 5s
     security_opt:

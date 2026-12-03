@@ -49,7 +49,7 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "By what name do you wish to be known?");
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
         await journey.SubmitAsync(Name);
 
         // The first password is the credential check, and an unused name passes it whatever is
@@ -156,7 +156,7 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "By what name do you wish to be known?");
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
         await journey.SubmitAsync("refusee");
 
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Password:");

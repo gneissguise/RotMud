@@ -49,7 +49,7 @@ public class MobCommandTests
 
         MobInterpreter.Execute(new CommandContext(mobile, world, sink), "echo hi");
 
-        Assert.Contains("hi", sink.TextFor(player), StringComparison.Ordinal);
+        Assert.Contains("Hi", sink.TextFor(player), StringComparison.Ordinal);
         Assert.Equal("", sink.TextFor(mobile));
     }
 
@@ -65,7 +65,7 @@ public class MobCommandTests
         MobInterpreter.Execute(context, "ec first");
         MobInterpreter.Execute(context, "ek second");
 
-        Assert.Equal("first\n\r", sink.TextFor(player));
+        Assert.Equal("First\n\r", sink.TextFor(player));
     }
 
     [Fact]

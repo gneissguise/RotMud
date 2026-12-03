@@ -243,7 +243,7 @@ public class RecordCommandTests
         // lowercase short description.
         Assert.Contains("You give a long sword to the trainer.", output, StringComparison.Ordinal);
         Assert.Contains(
-            "the trainer gives an ornate long sword{x to you.",
+            "The trainer gives an ornate long sword{x to you.",
             output,
             StringComparison.Ordinal);
     }

@@ -97,8 +97,8 @@ public readonly record struct DiceRoll
         int sum = 0;
         for (int die = 0; die < Count; die++)
         {
-            // Next(Sides) yields 0 through Sides - 1, so + 1 yields one face.
-            sum = unchecked(sum + random.Next(Sides) + 1);
+            // dice() in db.c adds number_range(1, size) for each die.
+            sum = unchecked(sum + RotMud.Core.Dice.Roll.Range(random, 1, Sides));
         }
 
         return sum;

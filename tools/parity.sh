@@ -114,6 +114,8 @@ original_port=$(pick_port)
 original_www_port=$(pick_port)
 port_port=$(pick_port)
 project=rotmud-parity-$(date +%s)-$$
+parity_seed=${MUD_PARITY_SEED:-424242}
+parity_trace=/opt/rot14/log/parityrng.log
 
 port_pid=""
 container=""
@@ -147,7 +149,8 @@ stop_original() {
     copy_original_artifacts
     if [[ $started_original -eq 1 && $keep -eq 0 ]]; then
         MUD_ROT14_PROJECT=$project MUD_ROT14_PORT=$original_port \
-            MUD_ROT14_WWW_PORT=$original_www_port \
+            MUD_ROT14_WWW_PORT=$original_www_port MUD_PARITY_SEED=$parity_seed \
+            MUD_PARITY_TRACE=$parity_trace \
             "$root/tools/rot14-stack.sh" down --purge >/dev/null 2>&1 || true
     fi
 }
@@ -172,7 +175,8 @@ echo "parity: building the port"
 echo "parity: starting the original engine on 127.0.0.1:$original_port"
 started_original=1
 MUD_ROT14_PROJECT=$project MUD_ROT14_PORT=$original_port \
-    MUD_ROT14_WWW_PORT=$original_www_port \
+    MUD_ROT14_WWW_PORT=$original_www_port MUD_PARITY_SEED=$parity_seed \
+    MUD_PARITY_TRACE=$parity_trace \
     "$root/tools/rot14-stack.sh" up >"$out/logs/original-up.log" 2>&1
 container=$("$docker" compose -p "$project" -f "$root/tools/rot14-stack/compose.yaml" ps -q rot14)
 
@@ -181,6 +185,8 @@ server=$root/src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll
 
 ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AllowAnyLogin=false \
+    RotMud__ParitySeed="$parity_seed" \
+    RotMud__ParityTracePath="$out/logs/port-rng.log" \
     RotMud__DatabasePath="$out/work/rotmud.db" \
     RotMud__AreasDirectory="$root/rot14-src/area" \
     RotMud__AreasListPath="$root/rot14-src/area/area.lst" \
@@ -223,6 +229,8 @@ status=0
     --websocat "$websocat" || status=$?
 
 copy_original_artifacts
+
+"$python" "$root/tools/parity/driver.py" rng --out "$out" || status=$?
 
 if [[ $keep -eq 1 ]]; then
     echo "parity: keeping both engines"

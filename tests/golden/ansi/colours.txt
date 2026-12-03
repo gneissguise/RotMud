@@ -9,5 +9,5 @@ unknown	{qzap{x	\e[0mzap\e[0m
 channel	{Ssay{x{Tshout{x	\e[0;35msay\e[0m\e[0;31mshout\e[0m
 witness	{kwitness{x	\e[0mwitness\e[0m
 default-foreground	{qred{x	\e[0m\e[0;37mred\e[0m
-plain	{rred{x	{rred{x
+plain	{rred{x	red
 no-tokens	nothing to transform	nothing to transform

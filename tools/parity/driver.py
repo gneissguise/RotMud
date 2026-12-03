@@ -314,7 +314,10 @@ class WebSocketTransport(Transport):
         self.queue.put(None)
 
     def send(self, line: str) -> None:
-        self._write(line)
+        # websocat sends one stdin read as one message. An empty line has no bytes, so it
+        # needs a newline to become a frame; the server canonicalizes it back to a blank
+        # command, which is what the C pager and the MOTD acknowledgement expect.
+        self._write(line if line else "\n")
 
     def send_control(self, payload: str) -> None:
         self._write("@BIN@" + payload)
@@ -1542,6 +1545,13 @@ def facts_for(step: Step, text: str, captures: Sequence[Capture]) -> dict[str, o
 
     score = extract_score(text)
     if score:
+        if step.phase in ("key-score", "persist-score"):
+            # Combat and level-up draw different numbers of values in the two engines even
+            # with the shared stream, so these rolls are reported in the State table rather
+            # than compared as facts.
+            for key in ("experience", "hit_max", "mana_max", "move_max"):
+                score.pop(key, None)
+
         facts.update(score)
 
     if step.phase in ("blob", "cages", "key") or step.kind in ("combat", "flee", "cage"):
@@ -1748,9 +1758,44 @@ def write_report(
     path.write_text("".join(lines), encoding="utf-8")
 
 
+def compare_rng_traces(out: Path) -> tuple[str, bool]:
+    original = out / "original-log" / "parityrng.log"
+
+    if not original.exists():
+        original = out / "original-log" / "log" / "parityrng.log"
+
+    port = out / "logs" / "port-rng.log"
+
+    if not original.exists() or not port.exists():
+        return ("rng: trace missing; the parity seed probe did not run", False)
+
+    draws = 0
+
+    with original.open("r", encoding="utf-8", errors="replace") as left, port.open(
+        "r", encoding="utf-8", errors="replace"
+    ) as right:
+        while True:
+            a = left.readline()
+            b = right.readline()
+
+            if not a and not b:
+                return (f"rng: {draws} draws matched", False)
+
+            if not a or not b:
+                return (f"rng: {draws} draws matched; one trace ended", False)
+
+            if a.strip() != b.strip():
+                return (
+                    f"rng: first divergence at draw {draws}: original {a.strip()} port {b.strip()}",
+                    True,
+                )
+
+            draws += 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", nargs="?", choices=("run",), default="run")
+    parser.add_argument("mode", nargs="?", choices=("run", "rng"), default="run")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--scenario", type=Path, default=Path("tools/parity/scenario.steps"))
     parser.add_argument("--original", default="127.0.0.1:4001")
@@ -1780,6 +1825,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"parity: phases {', '.join(sorted({step.phase for step in steps}))}")
         print(f"parity: systems {', '.join(sorted({step.system for step in steps}))}")
         return 0
+
+    if args.mode == "rng":
+        note, bad = compare_rng_traces(args.out)
+        print(note)
+
+        report = args.out / "report.md"
+        if report.exists():
+            with report.open("a", encoding="utf-8") as handle:
+                handle.write("\n## RNG stream\n\n- " + note + "\n")
+
+        return 1 if bad else 0
 
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)

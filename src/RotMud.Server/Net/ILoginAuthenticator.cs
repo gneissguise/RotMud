@@ -119,4 +119,15 @@ public interface ILoginAuthenticator
     /// <param name="cancellationToken">Cancels the attempt when the connection drops.</param>
     /// <returns>The outcome.</returns>
     ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Whether a stored character already uses this name.</summary>
+    /// <param name="name">Name to probe, with the first letter capitalised.</param>
+    /// <param name="cancellationToken">Cancels the probe when the connection drops.</param>
+    /// <returns>True when a stored row exists.</returns>
+    /// <remarks>
+    /// The C nanny loads the character before it decides between the old-password prompt and the
+    /// new-name confirmation, so the port needs the same yes-or-no answer without hashing an empty
+    /// password. The probe reveals only what the source already reveals at that prompt.
+    /// </remarks>
+    ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken);
 }

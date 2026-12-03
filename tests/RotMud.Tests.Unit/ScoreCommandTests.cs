@@ -76,7 +76,7 @@ public class ScoreCommandTests
         string text = sink.TextFor(actor);
 
         Assert.Contains("You have {G90{x/{B100{x hit, {G80{x/{B110{x mana, {G70{x/{B120{x movement.", text, StringComparison.Ordinal);
-        Assert.Contains("Str: {R13{x  Int: {R13{x  Wis: {R13{x  Dex: {R13{x  Con: {R13{x", text, StringComparison.Ordinal);
+        Assert.Contains("Str: {R13{x({r13{x)  Int: {R13{x({r13{x)  Wis: {R13{x({r13{x)  Dex: {R13{x({r13{x)  Con: {R13{x({r13{x)", text, StringComparison.Ordinal);
         Assert.Contains("You have {Y1{x platinum, {Y2{x gold and {Y3{x silver coins.", text, StringComparison.Ordinal);
     }
 
@@ -152,7 +152,7 @@ public class ScoreCommandTests
         actor.ModStats[Stats.Strength] = 4;
         ScoreCommand.Execute(new CommandContext(actor, world, sink), "");
 
-        Assert.Contains("Str: {R17{x", sink.TextFor(actor), StringComparison.Ordinal);
+        Assert.Contains("Str: {R13{x({r17{x)", sink.TextFor(actor), StringComparison.Ordinal);
     }
 
     [Fact]

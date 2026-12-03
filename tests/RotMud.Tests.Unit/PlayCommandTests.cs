@@ -234,7 +234,7 @@ public class PlayCommandTests
         handler.Execute();
 
         Assert.Contains(
-            "a jukebox starts playing {NU2, Bullet the Blue Sky{x.",
+            "A jukebox starts playing {NU2, Bullet the Blue Sky{x.",
             fixture.Sink.TextFor(fixture.Player),
             StringComparison.Ordinal);
 
@@ -243,7 +243,7 @@ public class PlayCommandTests
         handler.Execute();
 
         Assert.Contains(
-            "a jukebox bops: '{NIn the howling wind{x'",
+            "A jukebox bops: '{NIn the howling wind{x'",
             fixture.Sink.TextFor(fixture.Player),
             StringComparison.Ordinal);
 

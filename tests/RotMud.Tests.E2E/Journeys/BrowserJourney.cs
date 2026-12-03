@@ -91,7 +91,7 @@ public sealed class BrowserJourney : IAsyncDisposable
     /// <returns>A task that completes once the game prompt is drawn.</returns>
     public async Task LoginAsync(string name, string password)
     {
-        await Terminal.WaitForTextAsync(Page, "By what name do you wish to be known?");
+        await Terminal.WaitForTextAsync(Page, "What name do you wish to use?");
         await SubmitAsync(name);
         await Terminal.WaitForTextAsync(Page, "Password:");
         await SubmitAsync(password);

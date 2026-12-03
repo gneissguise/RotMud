@@ -321,7 +321,7 @@ public class StatusSpellTests
         Spells.Invisibility(context, SpellSlots.Invisibility, 20, caster, null, rock);
 
         Assert.True((rock.ExtraFlags & ExtraFlags.Invis) != 0);
-        Assert.Contains("a trinket fades out of sight.", sink.TextFor(caster));
+        Assert.Contains("A trinket fades out of sight.", sink.TextFor(caster));
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public class StatusSpellTests
         Spells.Poison(context, SpellSlots.Poison, 20, caster, null, bread);
 
         Assert.Equal(1, bread.Value[3]);
-        Assert.Contains("a trinket is infused with poisonous vapors.", sink.TextFor(caster));
+        Assert.Contains("A trinket is infused with poisonous vapors.", sink.TextFor(caster));
     }
 
     [Fact]
@@ -411,7 +411,7 @@ public class StatusSpellTests
         Spells.Poison(context, SpellSlots.Poison, 20, caster, null, sword);
 
         Assert.True(((WeaponFlags)sword.Value[4] & WeaponFlags.Poison) != 0);
-        Assert.Contains("a trinket is coated with deadly venom.", sink.TextFor(caster));
+        Assert.Contains("A trinket is coated with deadly venom.", sink.TextFor(caster));
     }
 
     [Fact]

@@ -30,7 +30,7 @@ namespace RotMud.Core.Progression;
 /// </remarks>
 public static class KillReward
 {
-    private const int GoodBoundary = 350;
+    private const int GoodBoundary = 500;
 
     /// <summary>
     /// Experience a kill pays one member of a group, adjusting that member's alignment on

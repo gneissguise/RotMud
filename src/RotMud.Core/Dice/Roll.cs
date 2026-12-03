@@ -27,7 +27,42 @@ public static class Roll
     {
         ArgumentNullException.ThrowIfNull(random);
 
-        return to <= from ? from : random.Next(from, to + 1);
+        if (random is IScriptedRandom scripted)
+        {
+            return scripted.Range(from, to);
+        }
+
+        // number_range from db.c:3475. The power-of-two mask and the retry are part of the
+        // source's arithmetic, not an implementation detail: they change which rolls land in
+        // the range and how many draws a call consumes.
+        if (from == 0 && to == 0)
+        {
+            return 0;
+        }
+
+        int count = to - from + 1;
+
+        if (count <= 1)
+        {
+            return from;
+        }
+
+        int power = 2;
+
+        while (power < count)
+        {
+            power <<= 1;
+        }
+
+        int number;
+
+        do
+        {
+            number = NumberMm(random) & (power - 1);
+        }
+        while (number >= count);
+
+        return from + number;
     }
 
     /// <summary>
@@ -38,12 +73,12 @@ public static class Roll
     /// <param name="number">Base value.</param>
     /// <returns>The base, one less, or one more.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="random"/> is null.</exception>
-    public static int Fuzzy(Random random, int number) => Bits(random, 2) switch
+    public static int Fuzzy(Random random, int number) => Math.Max(1, Bits(random, 2) switch
     {
         0 => number - 1,
         3 => number + 1,
         _ => number,
-    };
+    });
 
     /// <summary>A value in the low <paramref name="width"/> bits of the generator.</summary>
     /// <param name="random">Generator to draw from.</param>
@@ -57,7 +92,7 @@ public static class Roll
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(width, 30);
 
-        return random.Next(1 << width);
+        return random is IScriptedRandom scripted ? scripted.Bits(width) : NumberMm(random) & ((1 << width) - 1);
     }
 
     /// <summary>A percentage roll from 1 to 100, <c>number_percent</c>.</summary>
@@ -68,6 +103,27 @@ public static class Roll
     {
         ArgumentNullException.ThrowIfNull(random);
 
-        return random.Next(1, 101);
+        if (random is IScriptedRandom scripted)
+        {
+            return scripted.Percent();
+        }
+
+        if (random is IPercentSource source)
+        {
+            return source.Percent();
+        }
+
+        int percent;
+
+        do
+        {
+            percent = NumberMm(random) & 127;
+        }
+        while (percent > 99);
+
+        return 1 + percent;
     }
+
+    private static int NumberMm(Random random) =>
+        random is INumberSource source ? source.NumberMm() : random.Next() >> 6;
 }

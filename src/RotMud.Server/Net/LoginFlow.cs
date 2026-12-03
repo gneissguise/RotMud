@@ -29,8 +29,10 @@ namespace RotMud.Server.Net;
 /// about a rejected attempt is logged.
 /// </para>
 /// <para>
-/// A rejected credential produces one message for both a missing account and a
-/// wrong password, so the flow does not leak whether a name exists.
+/// The name probe runs before the password so a new name can ask for the source's
+/// <c>Did I get that right</c> confirmation. That reveals whether a name exists, exactly as
+/// <c>nanny</c> does at <c>CON_GET_NAME</c>; a rejected password still produces one message
+/// for both a missing account and a wrong password.
 /// </para>
 /// </remarks>
 public sealed partial class LoginFlow : ILoginGate
@@ -39,7 +41,7 @@ public sealed partial class LoginFlow : ILoginGate
     public const int MaxNameLength = NameRules.MaximumLength;
 
     /// <summary>Prompt shown while collecting a name.</summary>
-    public const string NamePrompt = "By what name do you wish to be known? ";
+    public const string NamePrompt = "What name do you wish to use? ";
 
     /// <summary>Prompt shown while collecting a password.</summary>
     public const string PasswordPrompt = "Password: ";
@@ -217,6 +219,10 @@ public sealed partial class LoginFlow : ILoginGate
                 HandlePassword(session, line);
                 break;
 
+            case ConnectionState.ConfirmNewName:
+                HandleConfirmNewName(session, line);
+                break;
+
             case ConnectionState.GetNewPassword:
                 HandleNewPassword(session, line);
                 break;
@@ -251,6 +257,10 @@ public sealed partial class LoginFlow : ILoginGate
 
             case ConnectionState.PickWeapon:
                 HandlePickWeapon(session, line);
+                break;
+
+            case ConnectionState.ReadMotd:
+                HandleReadMotd(session, line);
                 break;
 
             case ConnectionState.BreakConnect:
@@ -299,16 +309,125 @@ public sealed partial class LoginFlow : ILoginGate
             return;
         }
 
-        session.PendingName = candidate;
-        session.TrySetState(ConnectionState.GetOldPassword);
-        SendState(session);
+        ProbeName(session, candidate);
+    }
 
-        if (session.TrySetMasking(true))
+    private void ProbeName(DescriptorData session, string candidate)
+    {
+        ValueTask<bool> pending;
+
+        try
         {
-            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, true));
+            pending = _authenticator.CharacterExistsAsync(candidate, session.Lifetime);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            ApplyNameProbe(session, candidate, exists: false);
+            return;
         }
 
-        _writer.WriteText(session, PasswordPrompt);
+        if (pending.IsCompletedSuccessfully)
+        {
+            ApplyNameProbe(session, candidate, pending.Result);
+            return;
+        }
+
+        _ = CompleteNameProbeAsync(session, candidate, pending);
+    }
+
+    private async Task CompleteNameProbeAsync(DescriptorData session, string candidate, ValueTask<bool> pending)
+    {
+        bool exists;
+
+        try
+        {
+            exists = await pending.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            exists = false;
+        }
+
+        _world.EnqueueAction(() => ApplyNameProbe(session, candidate, exists));
+    }
+
+    private void ApplyNameProbe(DescriptorData session, string candidate, bool exists)
+    {
+        if (session.IsClosed || session.State != ConnectionState.GetName)
+        {
+            return;
+        }
+
+        session.PendingName = candidate;
+
+        if (exists)
+        {
+            session.TrySetState(ConnectionState.GetOldPassword);
+            SendState(session);
+            WriteMasking(session, true);
+            _writer.WriteText(session, PasswordPrompt);
+            return;
+        }
+
+        // nanny tests the two locks and the newbie ban before it confirms a new name.
+        if (_control.WizardLock)
+        {
+            RefuseAndClose(session, "The game is wizlocked.");
+            return;
+        }
+
+        if (_control.NewPlayerLock)
+        {
+            RefuseAndClose(session, "The game is newlocked.");
+            return;
+        }
+
+        if (_bans.Current.Matches(session.RemoteAddress, BanFlags.Newbies))
+        {
+            RefuseAndClose(session, "New players are not allowed from your site.");
+            return;
+        }
+
+        session.TrySetState(ConnectionState.ConfirmNewName);
+        SendState(session);
+        WriteMasking(session, false);
+        _writer.WriteText(session, "Did I get that right, " + candidate + " (Y/N)? ");
+    }
+
+    private void HandleConfirmNewName(DescriptorData session, ReadOnlySpan<char> line)
+    {
+        ReadOnlySpan<char> trimmed = line.Trim();
+
+        if (trimmed.IsEmpty)
+        {
+            _writer.WriteText(session, "Please type Yes or No? ");
+            return;
+        }
+
+        switch (char.ToLowerInvariant(trimmed[0]))
+        {
+            case 'y':
+                BeginCreation(session, session.PendingName);
+                break;
+
+            case 'n':
+                _writer.WriteText(session, "Ok, what IS it, then? ");
+                session.TrySetState(ConnectionState.GetName);
+                SendState(session);
+                break;
+
+            default:
+                _writer.WriteText(session, "Please type Yes or No? ");
+                break;
+        }
     }
 
     private void HandlePassword(DescriptorData session, ReadOnlySpan<char> line)
