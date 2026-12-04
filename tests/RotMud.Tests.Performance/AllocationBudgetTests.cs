@@ -12,8 +12,9 @@ using RotMud.TestKit;
 namespace RotMud.Tests.Performance;
 
 /// <summary>
-/// Allocation budgets for the hot paths k6 cannot see. The original four are zero; the three
-/// Phase 16.1 snapshot ceilings record the port-era debt until 16.4 pools it.
+/// Allocation budgets for the hot paths k6 cannot see. Every case is a zero-byte ratchet:
+/// Phase 16.4 replaced the port-era entity snapshots with pooled <see cref="EntitySnapshot{T}"/>
+/// views, so a regression shows up as an allocation rather than as a slower run.
 /// </summary>
 [Trait("Suite", "Performance")]
 [Trait("Speed", "Fast")]
@@ -171,6 +172,38 @@ public class AllocationBudgetTests
     }
 
     [Fact]
+    public void PulseStaysWithinItsBudget()
+    {
+        MudWorld world = CreateCrowd(1_000);
+        AddObjects(world, 1_000);
+        NullSink sink = new();
+        Random random = new(1);
+        Fight fight = new(world, sink, random);
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            fight.ViolenceUpdate();
+            fight.AggressionUpdate();
+            ObjUpdate.Tick(world, sink, random);
+        }
+
+        long allocated = Measure(
+            () =>
+            {
+                fight.ViolenceUpdate();
+                fight.AggressionUpdate();
+                ObjUpdate.Tick(world, sink, random);
+            },
+            iterations: 3);
+
+        _output.WriteLine($"pulse (1000 characters, 1000 objects): {allocated} bytes/pulse");
+
+        Assert.True(
+            allocated <= Budget.Pulse,
+            $"a pulse allocated {allocated} bytes for 1000 characters and 1000 objects");
+    }
+
+    [Fact]
     public void CarryListUnlinkStaysAllocationFree()
     {
         // Warm the unlink path before the measured call, then measure one tail removal.
@@ -254,6 +287,12 @@ public class AllocationBudgetTests
     private static MudWorld CreateObjectCrowd(int count)
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        AddObjects(world, count);
+        return world;
+    }
+
+    private static void AddObjects(MudWorld world, int count)
+    {
         Room room = world.GetRoom(3001)!;
         ObjectData prototype = new()
         {
@@ -269,8 +308,6 @@ public class AllocationBudgetTests
             world.AddGameObject(item);
             room.AddObject(item);
         }
-
-        return world;
     }
 
     private static (Character Carrier, GameObject Tail) CreateCarrier(int count)
@@ -378,12 +415,9 @@ public class AllocationBudgetTests
         public const long Lexing = 0;
         public const long Prompt = 0;
         public const long Ansi = 0;
-
-        // Phase 16.1 records the current cost of the port-era snapshots. Phase 16.4 tightens
-        // the first three to zero once the snapshots are pooled. The ceilings are loose enough
-        // to survive runtime variance and tight enough to catch an added copy.
-        public const long ViolenceUpdate = 16 * 1024;
-        public const long AggressionUpdate = 64 * 1024 * 1024;
-        public const long ObjectUpdate = 16 * 1024;
+        public const long ViolenceUpdate = 0;
+        public const long AggressionUpdate = 0;
+        public const long ObjectUpdate = 0;
+        public const long Pulse = 0;
     }
 }

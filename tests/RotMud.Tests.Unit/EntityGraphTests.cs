@@ -71,6 +71,35 @@ public class EntityGraphTests
     }
 
     [Fact]
+    public void RoomCharacterSnapshot_MatchesTheWalkAndRespectsTheBuffer()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Character first = new(1, "first");
+        Character second = new(2, "second");
+        Character third = new(3, "third");
+
+        room.AddCharacter(first);
+        room.AddCharacter(second);
+        room.AddCharacter(third);
+
+        Character[] occupants = new Character[3];
+        int copied = room.CopyCharacters(occupants);
+        string[] names = new string[copied];
+
+        for (int index = 0; index < copied; index++)
+        {
+            names[index] = occupants[index].Name;
+        }
+
+        Assert.Equal(3, room.CharacterCount);
+        Assert.Equal(WalkRoom(room), names);
+
+        Character[] shortBuffer = new Character[2];
+        Assert.Equal(2, room.CopyCharacters(shortBuffer));
+        Assert.Equal(["third", "second"], [shortBuffer[0].Name, shortBuffer[1].Name]);
+    }
+
+    [Fact]
     public void FightingPair_FormsACycleThatTraversesSafely()
     {
         Character attacker = new(1, "attacker");

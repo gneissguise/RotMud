@@ -125,4 +125,31 @@ public static class Aggression
 
         return chosen;
     }
+
+    /// <summary>
+    /// Draws one candidate from a span, the allocation-free form used by the aggression pass.
+    /// </summary>
+    /// <param name="candidates">Eligible victims, in the source's room order.</param>
+    /// <param name="random">Gameplay generator.</param>
+    /// <returns>The chosen victim, or null when there is none.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="random"/> is null.</exception>
+    public static Character? ChooseVictim(ReadOnlySpan<Character> candidates, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+
+        Character? chosen = null;
+        int seen = 0;
+
+        foreach (Character candidate in candidates)
+        {
+            if (Roll.Range(random, 0, seen) == 0)
+            {
+                chosen = candidate;
+            }
+
+            seen++;
+        }
+
+        return chosen;
+    }
 }

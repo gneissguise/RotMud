@@ -143,9 +143,9 @@ public sealed partial class Fight
     /// </remarks>
     public void ViolenceUpdate()
     {
-        Character[] characters = [.. _world.Characters];
+        using EntitySnapshot<Character> characters = new(_world.Characters);
 
-        foreach (Character ch in characters)
+        foreach (Character ch in characters.Span)
         {
             if (ch.Fighting is not Character victim || ch.InRoom is null)
             {
@@ -1683,9 +1683,9 @@ public sealed partial class Fight
 
         if ((ch.Offense & OffenseFlags.AreaAttack) != 0 && ch.InRoom is Room room)
         {
-            Character[] occupants = [.. Occupants(room)];
+            using EntitySnapshot<Character> occupants = EntitySnapshot<Character>.FromRoom(room);
 
-            foreach (Character other in occupants)
+            foreach (Character other in occupants.Span)
             {
                 if (!ReferenceEquals(other, victim) && ReferenceEquals(other.Fighting, ch))
                 {
@@ -1912,7 +1912,7 @@ public sealed partial class Fight
         int members = 0;
         int groupLevels = 0;
 
-        foreach (Character gch in Occupants(room))
+        for (Character? gch = room.People; gch is not null; gch = gch.NextInRoom)
         {
             if (CombatMath.IsSameGroup(gch, ch))
             {
@@ -1931,7 +1931,7 @@ public sealed partial class Fight
 
         Span<char> buffer = stackalloc char[MessageBufferLength];
 
-        foreach (Character gch in Occupants(room))
+        for (Character? gch = room.People; gch is not null; gch = gch.NextInRoom)
         {
             if (!CombatMath.IsSameGroup(gch, ch) || gch.IsNpc)
             {
@@ -2625,14 +2625,6 @@ public sealed partial class Fight
             }
 
             item = next;
-        }
-    }
-
-    private static IEnumerable<Character> Occupants(Room room)
-    {
-        for (Character? other = room.People; other is not null; other = other.NextInRoom)
-        {
-            yield return other;
         }
     }
 }

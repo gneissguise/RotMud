@@ -92,10 +92,10 @@ public static class CharUpdate
         ArgumentNullException.ThrowIfNull(random);
 
         Fight fight = new(world, sink, random);
-        Character[] characters = [.. world.Characters];
+        using EntitySnapshot<Character> characters = new(world.Characters);
         Character? quitting = null;
 
-        foreach (Character character in characters)
+        foreach (Character character in characters.Span)
         {
             CommandContext context = new(character, world, sink, random);
 

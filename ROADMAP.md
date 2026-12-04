@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1, 16.2, and 16.3 complete and 16.4 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.4 complete and 16.5 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4607,11 +4607,12 @@ stops at four counters. Phase 16 removes that debt in small, reversible slices w
 a player-visible byte.
 
 The target is two tiers, because the engine is not one process shape. `RotMud.Core`,
-`RotMud.IO`, and `RotMud.Commands` become trim-safe and Native AOT compatible: no reflection,
-no runtime type discovery, no reflection-based serialization. `RotMud.Server` and
-`RotMud.Scripting` stay on the JIT because the MobProg compiler and the REPL are Roslyn
-consumers, and Roslyn cannot be AOT compiled. A new `RotMud.Headless` host proves the first
-tier by publishing AOT and replaying a command script against the shipped corpus.
+`RotMud.IO`, and `RotMud.Commands` are trim-safe and Native AOT compatible: no reflection,
+no runtime type discovery, no reflection-based serialization. The main `RotMud.Server` is
+AOT compiled too. Roslyn cannot be AOT compiled, so the MobProg runtime is a typed interpreter
+and the C# evaluator lives in the optional JIT `RotMud.Scripting.Sidecar`; `RotMud.Server.Repl`
+is the JIT-only library. A `RotMud.Headless` host proves the engine tier by publishing AOT and
+replaying a command script against the shipped corpus.
 
 | Priority | Slices | Why |
 | --- | --- | --- |
@@ -4666,13 +4667,13 @@ tier by publishing AOT and replaying a command script against the shipped corpus
   - **Parity risk:** low. The binder and serializer produce the same values; the probe compares the JSON body and the bound defaults.
   - **Depends:** 16.1.
 
-- [ ] **16.4** Reuse the pulse scratch buffers
-  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Combat/Fight.Assist.cs`, `src/RotMud.Server/Loop/MobileUpdateHandler.cs`, `src/RotMud.Commands/World/CharUpdate.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, new `src/RotMud.Core/Domain/EntitySnapshot.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
-  - **Namespace:** `RotMud.Commands.Combat`, `RotMud.Server.Loop`, `RotMud.Commands.World`, `RotMud.Core.Domain`.
-  - **Change:** replace every `Character[] characters = [.. _world.Characters]`, `GameObject[] objects = [.. world.GameObjects]`, and `Character[] occupants = [.. Occupants(room)]` with a pooled snapshot. The snapshot is a `ref struct` over an `ArrayPool<T>` rental with a count, a `ReadOnlySpan<T>` view, and a `Dispose` that returns the array. `AggressionUpdate` reuses one occupant list per pulse instead of allocating an array per player. The loop is single-threaded and the rental is per pulse, so a nested call cannot reuse a buffer already in flight.
-  - **Features:** `ArrayPool<T>.Shared`, `Span<T>` and `ReadOnlySpan<T>`, `ref struct`, `try`/`finally`, `stackalloc` for small fixed counts.
-  - **Verify:** a new `PulseStaysWithinItsBudget` case builds 1,000 characters and 1,000 objects, warms three pulses, and asserts zero managed bytes per pulse with a null sink and no fights. `CombatHandlerTests`, `AssistTests`, `MultiCombatantTests`, `CharUpdateTests`, `ObjectDecayTests`, and `CharLifecycleTests` stay green. The k6 memory gate still reports a settled RSS.
-  - **Parity risk:** medium. A snapshot that is reused while a nested call re-enters the same buffer would corrupt the round. The rental is per pulse and never stored, and the combat tests pin the death and removal order.
+- [x] **16.4** Reuse the pulse scratch buffers
+  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Combat/Fight.Assist.cs`, `src/RotMud.Server/Loop/MobileUpdateHandler.cs`, `src/RotMud.Commands/World/CharUpdate.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, `src/RotMud.Commands/Verbs/MovementCommands.cs`, new `src/RotMud.Core/Domain/EntitySnapshot.cs`, `src/RotMud.Core/Domain/Room.cs`, `src/RotMud.Core/Combat/Aggression.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `tests/RotMud.Tests.Unit/EntityGraphTests.cs`, `docs/development/testing.md`.
+  - **Namespace:** `RotMud.Commands.Combat`, `RotMud.Server.Loop`, `RotMud.Commands.World`, `RotMud.Core.Domain`, `RotMud.Core.Combat`.
+  - **Change:** added `EntitySnapshot<T>`, a `ref struct` over an `ArrayPool<T>.Shared` rental with a count, a `ReadOnlySpan<T>` view, and a `Dispose` that returns the array with references cleared. It replaces every `Character[] characters = [.. _world.Characters]`, `GameObject[] objects = [.. world.GameObjects]`, and `Character[] occupants = [.. Occupants(room)]` in `ViolenceUpdate`, `CheckAssist`, the `mob_hit` area attack, `AggressionUpdate`, `MobileUpdateHandler`, `CharUpdate.Tick`, `ObjUpdate.Tick`, and `MovementCommands.BringFollowers`. `Room` gained `CharacterCount` and `CopyCharacters` so a room snapshot costs one count walk and one copy walk. `AggressionUpdate` keeps dedicated occupant and candidate buffers on the `Fight`, clears them at the end of the pass, and reuses them for every player and aggressor. `ChooseVictim` gained a `ReadOnlySpan<Character>` overload so the candidate list is not rebuilt as a `List<T>`. `GroupGain` walks the room list directly and the allocating `Occupants` iterator was removed.
+  - **Features:** `ArrayPool<T>.Shared`, `Span<T>` and `ReadOnlySpan<T>`, `ref struct`, `using` declarations, `ReadOnlySpan<T>` overload, explicit reference clearing.
+  - **Verify:** `PulseStaysWithinItsBudget` builds 1,000 characters and 1,000 objects, warms three pulses, and asserts zero managed bytes per pulse with a null sink and no fights. The `ViolenceUpdate`, `AggressionUpdate`, and `ObjectUpdate` budgets are tightened from 16 KiB, 64 MiB, and 16 KiB to zero. All 11 allocation cases, `CombatHandlerTests`, `AssistTests`, `MultiCombatantTests`, `CharUpdateTests`, `ObjectDecayTests`, and `CharLifecycleTests` passed, as did full unit 4,394 and integration 1,377. The Native AOT publish stayed warning free. The k6 memory gate still reports settled RSS.
+  - **Parity risk:** medium. The aggression pass owns its buffers for the lifetime of the `Fight`; `MobHit` and `CheckAssist` rent independent snapshots, so a swing started inside the pass cannot overwrite the occupant list it is still walking. Both aggression buffers are cleared after the pass so a dead character is not retained. The combat tests pin the death and removal order.
   - **Depends:** 16.1.
 
 - [ ] **16.5** Make the equipment lookup O(1)

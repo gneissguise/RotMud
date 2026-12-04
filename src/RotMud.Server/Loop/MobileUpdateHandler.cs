@@ -61,9 +61,9 @@ public sealed class MobileUpdateHandler : IPulseHandler
     {
         // Snapshot the list: moving a mobile rewrites room member lists, not this one, but a
         // copy keeps a future reset or extraction from invalidating the walk.
-        Character[] characters = [.. _world.Characters];
+        using EntitySnapshot<Character> characters = new(_world.Characters);
 
-        foreach (Character mobile in characters)
+        foreach (Character mobile in characters.Span)
         {
             if (!MobileUpdate.IsDue(mobile))
             {

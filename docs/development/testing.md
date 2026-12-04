@@ -312,8 +312,8 @@ WebSocket: these measure a single method with no networking, scheduler, or clien
 
 ### Allocation budgets
 
-`tests/RotMud.Tests.Performance/AllocationBudgetTests.cs` asserts that four hot paths allocate
-zero managed bytes once they are warm:
+`tests/RotMud.Tests.Performance/AllocationBudgetTests.cs` asserts that the hot paths below
+allocate zero managed bytes once they are warm:
 
 | Test | Path |
 | --- | --- |
@@ -327,21 +327,24 @@ three iterations, and divides the delta by the iteration count, so a one-time JI
 cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
 `ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
 
-Phase 16.1 adds six cases that record the port-era debt before Phase 16 removes it:
+Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
+All seven entity and lookup ceilings are now zero:
 
-| Test | Path | Ceiling in 16.1 |
+| Test | Path | Ceiling |
 | --- | --- | --- |
-| `ViolenceUpdateStaysWithinItsBudget` | `Fight.ViolenceUpdate` with 1,000 characters | 16 KiB |
-| `AggressionUpdateStaysWithinItsBudget` | `Fight.AggressionUpdate` with 1,000 players in one room | 64 MiB |
-| `ObjectUpdateStaysWithinItsBudget` | `ObjUpdate.Tick` with 1,000 objects | 16 KiB |
+| `ViolenceUpdateStaysWithinItsBudget` | `Fight.ViolenceUpdate` with 1,000 characters | 0 |
+| `AggressionUpdateStaysWithinItsBudget` | `Fight.AggressionUpdate` with 1,000 players in one room | 0 |
+| `ObjectUpdateStaysWithinItsBudget` | `ObjUpdate.Tick` with 1,000 objects | 0 |
+| `PulseStaysWithinItsBudget` | `ViolenceUpdate`, `AggressionUpdate`, and `ObjUpdate` with 1,000 characters and 1,000 objects | 0 |
 | `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
 | `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
 
-The first three ceilings are deliberately loose and the last three are zero. The 16.1 run measured
-8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression pass, 8,024 bytes for the
-object snapshot, and 0 for the carry unlink, occupant walk, and skill lookups. Phase 16.4 pools the
-snapshots and tightens the first three to zero; the last three are ratchets that must never grow.
+The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression
+pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays with
+`EntitySnapshot<T>`, a `ref struct` over an `ArrayPool<T>` rental, and reuses the aggression
+occupant and candidate buffers across the pass. The first pulse that needs a size still rents it;
+warmup covers that one-time cost, and every later pulse is allocation free.
 
 ### Benchmark baselines
 

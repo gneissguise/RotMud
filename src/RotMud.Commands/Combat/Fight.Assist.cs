@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (rot14-src/src/update.c and rot14-src/src/fight.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Buffers;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Combat;
@@ -28,6 +29,13 @@ namespace RotMud.Commands.Combat;
 /// </remarks>
 public sealed partial class Fight
 {
+    // The aggression pass owns these two buffers for the lifetime of the Fight. They are not
+    // handed to nested combat calls: MobHit and CheckAssist rent their own EntitySnapshot, so
+    // a swing started inside this pass cannot overwrite the occupant or candidate list it is
+    // still walking. Both are cleared at the end of the pass so a dead character is released.
+    private Character[]? _aggressionOccupants;
+    private Character[]? _aggressionCandidates;
+
     /// <summary>
     /// What a room hears when a bystander joins a fight, the source's
     /// <c>do_emote(ch, "{Rscreams and attacks!{x")</c>: <c>do_emote</c> is <c>{B$n $T{x</c>
@@ -55,17 +63,32 @@ public sealed partial class Fight
     /// </remarks>
     public void AggressionUpdate()
     {
-        Character[] characters = [.. _world.Characters];
-        List<Character> candidates = [];
+        using EntitySnapshot<Character> characters = new(_world.Characters);
+        int occupantsToClear = 0;
+        int candidatesToClear = 0;
 
-        foreach (Character player in characters)
+        foreach (Character player in characters.Span)
         {
             if (!Aggression.IsSubject(player) || player.InRoom is not Room room)
             {
                 continue;
             }
 
-            Character[] occupants = [.. Occupants(room)];
+            int occupantCount = room.CharacterCount;
+
+            if (occupantCount == 0)
+            {
+                continue;
+            }
+
+            EnsureBuffer(ref _aggressionOccupants, occupantCount);
+            EnsureBuffer(ref _aggressionCandidates, occupantCount);
+
+            Character[] occupantsBuffer = _aggressionOccupants!;
+            Character[] candidateBuffer = _aggressionCandidates!;
+            occupantCount = room.CopyCharacters(occupantsBuffer);
+            ReadOnlySpan<Character> occupants = occupantsBuffer.AsSpan(0, occupantCount);
+            occupantsToClear = Math.Max(occupantsToClear, occupantCount);
 
             foreach (Character aggressor in occupants)
             {
@@ -77,23 +100,27 @@ public sealed partial class Fight
                     continue;
                 }
 
-                candidates.Clear();
+                int candidateCount = 0;
 
                 foreach (Character victim in occupants)
                 {
                     if (Aggression.CanTarget(aggressor, victim)
                         && Visibility.CanSee(aggressor, victim, _world))
                     {
-                        candidates.Add(victim);
+                        candidateBuffer[candidateCount++] = victim;
                     }
                 }
 
-                if (Aggression.ChooseVictim(candidates, _random) is Character target)
+                candidatesToClear = Math.Max(candidatesToClear, candidateCount);
+
+                if (Aggression.ChooseVictim(candidateBuffer.AsSpan(0, candidateCount), _random) is Character target)
                 {
                     MultiHit(aggressor, target, AttackTable.TypeUndefined);
                 }
             }
         }
+
+        ClearBuffers(occupantsToClear, candidatesToClear);
     }
 
     /// <summary>
@@ -117,9 +144,9 @@ public sealed partial class Fight
             return;
         }
 
-        Character[] occupants = [.. Occupants(room)];
+        using EntitySnapshot<Character> occupants = EntitySnapshot<Character>.FromRoom(room);
 
-        foreach (Character rch in occupants)
+        foreach (Character rch in occupants.Span)
         {
             if (!rch.IsAwake || rch.Fighting is not null || ReferenceEquals(rch, ch))
             {
@@ -172,7 +199,7 @@ public sealed partial class Fight
             Character? target = null;
             int count = 0;
 
-            foreach (Character vch in occupants)
+            foreach (Character vch in occupants.Span)
             {
                 if (!ReferenceEquals(vch, ch)
                     && Visibility.CanSee(rch, vch, _world)
@@ -189,6 +216,34 @@ public sealed partial class Fight
                 ScreamAndAttack(rch);
                 MultiHit(rch, target, AttackTable.TypeUndefined);
             }
+        }
+    }
+
+    private static void EnsureBuffer(ref Character[]? buffer, int capacity)
+    {
+        if (buffer is not null && buffer.Length >= capacity)
+        {
+            return;
+        }
+
+        if (buffer is not null)
+        {
+            ArrayPool<Character>.Shared.Return(buffer, clearArray: true);
+        }
+
+        buffer = ArrayPool<Character>.Shared.Rent(capacity);
+    }
+
+    private void ClearBuffers(int occupants, int candidates)
+    {
+        if (occupants > 0 && _aggressionOccupants is not null)
+        {
+            _aggressionOccupants.AsSpan(0, occupants).Clear();
+        }
+
+        if (candidates > 0 && _aggressionCandidates is not null)
+        {
+            _aggressionCandidates.AsSpan(0, candidates).Clear();
         }
     }
 

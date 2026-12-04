@@ -54,6 +54,41 @@ public sealed class Room
     /// <summary>Head of the object list, linked through <see cref="GameObject.NextContent"/>.</summary>
     public GameObject? Contents { get; set; }
 
+    /// <summary>Number of characters linked into the room.</summary>
+    /// <remarks>Walks the linked list; it is a snapshot helper, not a cached count.</remarks>
+    public int CharacterCount
+    {
+        get
+        {
+            int count = 0;
+
+            for (Character? current = People; current is not null; current = current.NextInRoom)
+            {
+                count++;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>Copies the room's character list into a caller-supplied buffer.</summary>
+    /// <remarks>Preserves the <see cref="People"/> list order and stops at the buffer's length.</remarks>
+    /// <param name="destination">Destination buffer, sized by <see cref="CharacterCount"/>.</param>
+    /// <returns>Number of characters copied.</returns>
+    public int CopyCharacters(Span<Character> destination)
+    {
+        int count = 0;
+
+        for (Character? current = People;
+            current is not null && count < destination.Length;
+            current = current.NextInRoom)
+        {
+            destination[count++] = current;
+        }
+
+        return count;
+    }
+
     /// <summary>
     /// Resolved exits, indexed by direction from 0 to 11. Entries stay null where
     /// the area file declares no exit, and <see cref="Exit.ToRoom"/> is null when

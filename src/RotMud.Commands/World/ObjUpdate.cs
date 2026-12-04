@@ -57,10 +57,10 @@ public static class ObjUpdate
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(random);
 
-        GameObject[] objects = [.. world.GameObjects];
+        using EntitySnapshot<GameObject> objects = new(world.GameObjects);
         List<GameObject>? destroyed = null;
 
-        foreach (GameObject item in objects)
+        foreach (GameObject item in objects.Span)
         {
             // A spilled neighbour may have destroyed this one before the sweep reached it.
             if (destroyed is not null && destroyed.Contains(item))

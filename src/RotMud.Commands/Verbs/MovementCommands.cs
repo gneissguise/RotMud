@@ -275,9 +275,9 @@ public static class MovementCommands
     private static void BringFollowers(in CommandContext context, Room from, int door, Room destination)
     {
         Character leader = context.Character;
-        Character[] occupants = [.. Occupants(from)];
+        using EntitySnapshot<Character> occupants = EntitySnapshot<Character>.FromRoom(from);
 
-        foreach (Character follower in occupants)
+        foreach (Character follower in occupants.Span)
         {
             if (!ReferenceEquals(follower.Master, leader))
             {
@@ -308,21 +308,6 @@ public static class MovementCommands
             Act.Write(context.For(follower), "You follow $N.", ActTarget.ToChar, leader);
             Move(context.For(follower), door, quiet: false);
         }
-    }
-
-    /// <summary>Copies a room's occupants, since a follower leaves the room mid-loop.</summary>
-    /// <param name="room">Room to read.</param>
-    /// <returns>The occupants in the source's linked-list order.</returns>
-    private static List<Character> Occupants(Room room)
-    {
-        List<Character> occupants = [];
-
-        for (Character? occupant = room.People; occupant is not null; occupant = occupant.NextInRoom)
-        {
-            occupants.Add(occupant);
-        }
-
-        return occupants;
     }
 
     /// <summary>
