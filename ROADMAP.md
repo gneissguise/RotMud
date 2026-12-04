@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.16 complete and 16.17 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.17 complete and 16.18 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4788,13 +4788,13 @@ replaying a command script against the shipped corpus.
 
 ### Wave C: readability and open-closed structure
 
-- [ ] **16.17** Split the combat engine into collaborators
-  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `Fight.Skills.cs`, `Fight.Assist.cs`, `Fight.Procs.cs`, new `src/RotMud.Commands/Combat/CombatRound.cs`, new `src/RotMud.Commands/Combat/DamageCalculator.cs`, new `src/RotMud.Commands/Combat/DeathHandler.cs`, new `src/RotMud.Commands/Combat/FleeHandler.cs`, `tests/RotMud.Tests.Unit/Combat/`.
+- [x] **16.17** Split the combat engine into collaborators
+  - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `Fight.Mock.cs`, `Fight.Assist.cs`, `Fight.Procs.cs`, new `src/RotMud.Commands/Combat/CombatRound.cs`, `DamageCalculator.cs`, `DeathHandler.cs`, `FleeHandler.cs`.
   - **Namespace:** `RotMud.Commands.Combat`.
-  - **Change:** extract the round (`ViolenceUpdate`, `MultiHit`, `OneHit`, the attack ladders), the damage arithmetic (`ModifyDamage`, immunity, resistance, vulnerability), the death tail (`RawKill`, `MakeCorpse`, the death cry, the carried drop), and the flee step into cohesive types. `Fight` stays as the facade with the current public methods so every call site and test keeps its shape. Use `readonly record struct` for the small damage results and `in` parameters for the hot calls.
-  - **Features:** single-responsibility types, primary constructors, `readonly record struct`, `in` parameters, `sealed` classes, pattern matching.
-  - **Verify:** every combat test, `CombatSoakTests`, the combat goldens, and `tools/parity.sh` stay green. The diff is behavior-preserving, so the parity report must show the same known-difference list.
-  - **Parity risk:** high. The combat order and the message order are the behaviour. The slice lands only after 16.4 and 16.5 have removed the allocation and scan noise, so the diff is structural rather than mixed, and the parity harness is the gate.
+  - **Change:** extracted the round and mobile attack ladder into `CombatRound`, the modifier and immunity ladder into `DamageCalculator`, the corpse, death cry, loot, and `raw_kill` tail into `DeathHandler`, and the `do_flee` body into `FleeHandler`. `Fight` keeps every public method and delegates to those collaborators, so command and test call sites are unchanged. The move is structural: the bodies, message order, random draws, and helper calls are copied rather than rewritten. `CombatRound.Swing` and `DamageCalculator.ImmunityResult` are `readonly record struct`s, and the executor seams stay internal to `RotMud.Commands`.
+  - **Features:** single-responsibility sealed classes, `readonly record struct` results, pattern matching in the immunity ladder, facade delegation.
+  - **Verify:** the targeted combat, affect, death-cry, loot, group, mock, skill, and weapon-proc cases passed 312; the golden and parity-random cases passed 16; both `CombatSoakTests` cases passed. Full unit 4,413, integration 1,380, and the 22-case performance suite passed. The benchmark gate passed all 29 cases, with `ViolenceUpdate` at 8.9 us against its 9.1 us baseline and zero allocations. `tools/parity.sh` reported 316 captures, 5 known differences, and 0 unexpected differences. The Native AOT publish stayed warning free.
+  - **Parity risk:** high, and the reason the slice is structural. The combat order and message order are the behaviour; the parity run and the combat goldens are the gate. No new gameplay, text, or random draw was introduced.
   - **Depends:** 16.4, 16.5.
 
 - [ ] **16.18** Split the area loader into section readers

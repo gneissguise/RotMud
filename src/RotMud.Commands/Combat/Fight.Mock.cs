@@ -91,9 +91,9 @@ public static class MockCommand
 /// <para>
 /// The source duplicates the whole of <c>one_hit</c> to change one call at the end, and it
 /// duplicates the modifiers of <c>damage</c> to change one line. The port shares both: the
-/// swing arithmetic lives in <c>ResolveSwing</c> and the modifiers in <c>ModifyDamage</c> and
-/// <c>ApplyImmunity</c>, so a mock cannot report a number the real blow would not produce,
-/// which is the only thing the verb is for.
+/// swing arithmetic lives in <see cref="CombatRound.ResolveSwing"/> and the modifiers in
+/// <see cref="DamageCalculator"/>, so a mock cannot report a number the real blow would not
+/// produce, which is the only thing the verb is for.
 /// </para>
 /// <para>
 /// What the mock skips, exactly as the source does: no engagement, no invisibility strip, no
@@ -164,7 +164,7 @@ public sealed partial class Fight
         ArgumentNullException.ThrowIfNull(ch);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (ResolveSwing(ch, victim, damageType, secondary) is not Swing swing)
+        if (_round.ResolveSwing(ch, victim, damageType, secondary) is not CombatRound.Swing swing)
         {
             return;
         }
@@ -222,8 +222,8 @@ public sealed partial class Fight
             return false;
         }
 
-        dam = ModifyDamage(dam, ch, victim);
-        dam = ApplyImmunity(dam, victim, damageClass, out _);
+        dam = DamageCalculator.Modify(dam, ch, victim);
+        dam = DamageCalculator.ApplyImmunity(dam, victim, damageClass).Damage;
 
         Report(ch, victim, dam, damageType);
         return true;

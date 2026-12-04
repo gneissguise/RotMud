@@ -44,7 +44,7 @@ public sealed partial class Fight
     /// <param name="ch">Attacker.</param>
     /// <param name="victim">Character struck.</param>
     /// <param name="wield">Weapon that landed the blow.</param>
-    private void ApplyWeaponProcs(Character ch, Character victim, GameObject wield)
+    internal void ApplyWeaponProcs(Character ch, Character victim, GameObject wield)
     {
         WeaponFlags stats = wield.Value.Length > 4 ? (WeaponFlags)wield.Value[4] : WeaponFlags.None;
 

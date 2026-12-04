@@ -137,7 +137,7 @@ public sealed partial class Fight
     /// group, <c>ASSIST_RACE</c>, <c>ASSIST_ALIGN</c>, or <c>ASSIST_VNUM</c>, and then
     /// samples a member of its ally's group to swing at.
     /// </remarks>
-    private void CheckAssist(Character ch, Character victim)
+    internal void CheckAssist(Character ch, Character victim)
     {
         if (ch.InRoom is not Room room)
         {
