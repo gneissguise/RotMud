@@ -1,7 +1,7 @@
 using RotMud.Core.Domain;
 using RotMud.Server.Security;
 
-namespace RotMud.Server.Repl;
+namespace RotMud.Server.Security;
 
 /// <summary>
 /// The development-only <c>admin</c> operator: a transient Implementor that lives for one session

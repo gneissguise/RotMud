@@ -1,8 +1,12 @@
 # REPL Cookbook
 
-**Status:** Reference. Working recipes for the live C# REPL: each one is a
-submission you can paste, ordered from finding your bearings to auditing the whole
-world. Checked against the port on 2026-11-04.
+**Status:** Reference. Working recipes for the C# REPL: each one is a submission
+you can paste, ordered from finding your bearings to auditing the whole world.
+The main AOT app does not host the loopback listener; the live-world recipes
+require a JIT host that references `RotMud.Server.Repl`. The sidecar
+`--interactive` prompt is useful for the recipes that only inspect the shipped
+world, but it cannot see the main app's live characters. Checked against the port
+on 2026-12-03.
 
 Each block below is one submission, meant to be pasted rather than retyped, and
 each stands alone: nothing depends on a variable defined in an earlier block, so
@@ -15,11 +19,11 @@ the next autosave or by the player's next `save`, and it fights any reset handle
 that owns the same field, which [the safety rules](repl-guide.md#7-safety-rules)
 explain.
 
-Every recipe works the same way from either account. With an immortal character
-you sign in as that character and `Self` is them:
+Every live-world recipe works the same way from either account. With an immortal
+character you sign in as that character and `Self` is them:
 
 ```
-nc 127.0.0.1 4040
+nc 127.0.0.1 4040          # JIT host with RotMud.Server.Repl
 Name: Tester
 Password: ********
 ```
@@ -29,9 +33,17 @@ With the development `admin` account
 as `admin` and `Self` is a transient Implementor in the start room:
 
 ```
-nc 127.0.0.1 4040
+nc 127.0.0.1 4040          # JIT host with RotMud.Server.Repl
 Name: admin
 Password: ********
+```
+
+For the sidecar's own world, use the local prompt instead:
+
+```
+dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
+> World.Rooms.Count
+4072
 ```
 
 The account only changes who the session belongs to. The repair happens to

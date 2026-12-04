@@ -3,6 +3,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 using RotMud.Server.Repl;
+using RotMud.Server.Security;
 
 namespace RotMud.TestKit;
 

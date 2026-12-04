@@ -1,10 +1,11 @@
 # Security Model
 
-**Status:** Reference. The transport, login flow, SQLite persistence, and
-loopback C# session are implemented, and the session sits behind an
-authenticated immortal gate. Constants are from `rot14-src/src/merc.h`, and the
-password and token rules in section 4 are live code in `RotMud.Server/Security`.
-Checked against the port on 2026-11-04.
+**Status:** Reference. The transport, login flow, SQLite persistence, and the
+optional JIT scripting sidecar are implemented. The main AOT app does not host a
+loopback C# session; the JIT-only `RotMud.Server.Repl` library and the sidecar
+carry that feature. Constants are from `rot14-src/src/merc.h`, and the password
+and token rules in section 4 are live code in `RotMud.Server/Security`. Checked
+against the port on 2026-12-03.
 
 ## 1. Boundaries
 
@@ -71,13 +72,13 @@ Rules the gate keeps:
   [the REPL guide](../scripting/repl-guide.md#21-signing-in) says to choose one
   that can stand that.
 
-One exception exists, and it is narrow on purpose: when `ADMIN_PASS` is set and
-`IHostEnvironment.IsDevelopment()` is true, the name `admin` opens a session with
-that password and gets a transient Implementor that is built at login and released
-when the session ends. Staging and Production refuse it, the value is never
-stored, and a stored or in-play character of that name is never shadowed. The
-rules above are otherwise unchanged, which is what keeps the exception from
-becoming a second code path a deployment could inherit.
+One exception exists in the JIT-only REPL library, and it is narrow on purpose:
+when a JIT host supplies a development password and
+`IHostEnvironment.IsDevelopment()` is true, the name `admin` opens a session and
+gets a transient Implementor that is built at login and released when the session
+ends. The main AOT app does not register that account or read `ADMIN_PASS`.
+Staging and Production refuse it, the value is never stored, and a stored or
+in-play character of that name is never shadowed.
 
 ## 3. Authorization
 
@@ -211,8 +212,9 @@ The rule for anyone operating this server:
 - Treat a boot warning that names a seeded staff account as an open finding, not
   as noise. It is logged for each staff row whose `updated_at` has not moved
   since the snapshot ran, so it clears itself once the credential changes.
-- Keep `RotMud:Repl:Enabled` off until those credentials are changed, since an
-  immortal login also opens the C# session.
+- Rotate the sidecar token if it leaked, and keep the sidecar on loopback. The
+  main AOT app does not host the old loopback session, so an immortal login no
+  longer opens one.
 - Adding more content snapshots is fine, on the same terms: a snapshot that
   carries credentials is a development fixture, and it says so in its own header.
 

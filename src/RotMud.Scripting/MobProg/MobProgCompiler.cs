@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 using RotMud.Core.Domain;
+using RotMud.MobProg;
 
 namespace RotMud.Scripting.MobProg;
 

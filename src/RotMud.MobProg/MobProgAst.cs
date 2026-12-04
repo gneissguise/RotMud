@@ -1,16 +1,16 @@
 // Ported from RoT 1.4 (rot14-src/src/mob_prog.c, program_flow and cmd_eval).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-namespace RotMud.Scripting.MobProg;
+namespace RotMud.MobProg;
 
 /// <summary>
-/// The statement tree of one <c>#MOBPROGS</c> record, ready for 5.3 to turn into a C# syntax tree.
+/// The statement tree of one <c>#MOBPROGS</c> record, ready for the interpreter or the transpiler.
 /// </summary>
 /// <remarks>
 /// The source does not build a tree: <c>program_flow</c> walks the program a line at a time and
 /// keeps a <c>state[]</c>/<c>cond[]</c> stack to decide what to skip. The port resolves that stack
-/// once, at parse time, into nested blocks, because the transpiler emits braces rather than
-/// jumps.
+/// once, at parse time, into nested blocks, because both the interpreter and the transpiler
+/// execute structured blocks rather than jumps.
 /// </remarks>
 public sealed record MobProgProgram
 {
@@ -33,10 +33,17 @@ public sealed record MobProgAction : MobProgStatement
     /// <summary>
     /// True when the line carries the <c>mob</c> prefix, which sends it to <c>mob_interpret</c>
     /// instead of the ordinary interpreter. The prefix is still part of <see cref="Text"/>; the
-    /// transpiler drops it, because it is a constant and there is no reason to make the statement
-    /// library strip it on every call.
+    /// parser records the stripped form once in <see cref="MobText"/> so neither the interpreter
+    /// nor the transpiler has to strip it on every invocation.
     /// </summary>
     public bool MobOnly { get; init; }
+
+    /// <summary>
+    /// The executable text of a mob-only action, with the <c>mob</c> prefix removed, or null for
+    /// an ordinary action. The parser fills it once; a manually built action may leave it null,
+    /// in which case the interpreter strips <see cref="Text"/>.
+    /// </summary>
+    public string? MobText { get; init; }
 }
 
 /// <summary>

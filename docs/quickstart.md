@@ -137,34 +137,39 @@ Players found: 1   Most on today: 1
 
 ## 7. Open the C# session
 
-The REPL listens on `127.0.0.1:4040` when `RotMud:Repl:Enabled` is on, and it
-only attaches to a staff character who is **already logged in**, so keep the
-game session open in the other window. Start the server with the listener on,
-then connect with any TCP client:
+The C# session is not part of the main AOT app. It is the optional JIT sidecar.
+For a local session, run the sidecar in interactive mode; it loads the shipped
+corpus into its own world and gives you a `> ` prompt:
 
 ```bash
-RotMud__Repl__Enabled=true \
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj
-
-socat - TCP:127.0.0.1:4040
+dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
 ```
-
-It asks for the same name and password.
 
 ```text
-Name: torvold
-Password:
-> Self!.Level
-110
+RotMud scripting sidecar REPL over its own world. :quit closes it.
+> 1 + 1
+2
 > World.Rooms.Count
 4072
-> Self!.Name
-"Torvold"
+> :quit
 ```
 
-`Self` is your live character, `World` is the running world, and a definition on
-one line is still there on the next. The full name list is in the
-[REPL guide](scripting/repl-guide.md).
+For the main app's `eval` path, run the sidecar in TCP mode and point the main
+app at it:
+
+```bash
+dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
+
+RotMud__Scripting__Mode=Sidecar \
+RotMud__Scripting__Sidecar__Port=4041 \
+RotMud__Scripting__Sidecar__Token=change-me \
+dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+```
+
+The sidecar's world is separate from the main app's live world; a submission
+cannot read or mutate the main server's live characters. The full name list and
+the TCP protocol are in the [REPL guide](scripting/repl-guide.md) and the
+[Native AOT reference](development/aot.md).
 
 ## 8. Where next
 

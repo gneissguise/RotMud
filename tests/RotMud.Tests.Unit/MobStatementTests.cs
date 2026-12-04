@@ -3,7 +3,7 @@ using RotMud.Commands.MobCmds;
 using RotMud.Commands.MobProg;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
-using RotMud.Scripting.MobProg;
+using RotMud.MobProg;
 
 namespace RotMud.Tests.Unit;
 

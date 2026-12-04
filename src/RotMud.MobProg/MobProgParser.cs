@@ -1,7 +1,7 @@
 // Ported from RoT 1.4 (rot14-src/src/mob_prog.c, program_flow).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-namespace RotMud.Scripting.MobProg;
+namespace RotMud.MobProg;
 
 /// <summary>
 /// Parses one <c>#MOBPROGS</c> record into a <see cref="MobProgProgram"/>.
@@ -195,10 +195,12 @@ public static class MobProgParser
             }
             else
             {
+                bool mobOnly = Is(line.Word, "mob");
                 Current(open, body).Add(new MobProgAction
                 {
                     Text = line.Text,
-                    MobOnly = Is(line.Word, "mob"),
+                    MobOnly = mobOnly,
+                    MobText = mobOnly ? MobProgText.WithoutPrefix(line.Text) : null,
                 });
             }
         }

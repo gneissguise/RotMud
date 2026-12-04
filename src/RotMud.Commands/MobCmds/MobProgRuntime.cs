@@ -12,7 +12,7 @@ namespace RotMud.Commands.MobCmds;
 
 /// <summary>
 /// The five <c>cmd_eval</c> argument shapes, mirrored from
-/// <c>RotMud.Scripting.MobProg.MobProgCheckShape</c>.
+/// <c>RotMud.MobProg.MobProgCheckShape</c>.
 /// </summary>
 /// <remarks>
 /// The two tables are the same numbering by construction: the transpiler writes the value as a
@@ -39,7 +39,7 @@ internal enum ProgCheckShape : byte
 }
 
 /// <summary>
-/// The <c>fn_keyword</c> table, mirrored from <c>RotMud.Scripting.MobProg.MobProgCheck</c>.
+/// The <c>fn_keyword</c> table, mirrored from <c>RotMud.MobProg.MobProgCheck</c>.
 /// </summary>
 internal enum ProgCheck : byte
 {

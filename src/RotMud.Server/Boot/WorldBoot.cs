@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
-using RotMud.Scripting.MobProg;
+using RotMud.MobProg;
 using RotMud.Server.Persistence;
 
 namespace RotMud.Server.Boot;
@@ -302,7 +302,7 @@ public static class WorldBoot
 
         if (programs.Count > 0)
         {
-            loggers.CreateLogger("RotMud.Scripting.MobProg").LogInformation(
+            loggers.CreateLogger("RotMud.MobProg").LogInformation(
                 "Compiled {Programs} MobProgs; {Failures} could not be built.",
                 programs.Count,
                 programs.Failures.Count);
@@ -310,7 +310,7 @@ public static class WorldBoot
 
         foreach (string failure in programs.Failures)
         {
-            loggers.CreateLogger("RotMud.Scripting.MobProg").LogWarning(
+            loggers.CreateLogger("RotMud.MobProg").LogWarning(
                 "A MobProg could not be built and is disabled: {Failure}", failure);
         }
     }

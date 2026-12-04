@@ -1,5 +1,6 @@
 using RotMud.Core.Domain;
 using RotMud.Server.Repl;
+using RotMud.Server.Security;
 
 namespace RotMud.Tests.Integration;
 

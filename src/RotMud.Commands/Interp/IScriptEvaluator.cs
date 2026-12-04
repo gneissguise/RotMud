@@ -7,10 +7,12 @@ namespace RotMud.Commands.Interp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The session is a Roslyn script host over the live world, and Roslyn lives in
-/// <c>RotMud.Scripting</c>, which this assembly may not reference: the scripting layer generates
-/// calls into this one, so the dependency may only run the other way. The interface lives here
-/// and the implementation in <c>RotMud.Server</c>, where both halves are visible.
+/// A full session is a Roslyn script host, and Roslyn lives in <c>RotMud.Scripting</c>, which
+/// this assembly may not reference: the scripting layer generates calls into this one, so the
+/// dependency may only run the other way. The interface lives here; the implementations live in
+/// <c>RotMud.Scripting.Client</c> for the sidecar and disabled modes and in
+/// <c>RotMud.Server.Repl</c> for the in-process JIT mode. An AOT server can therefore answer
+/// <c>eval</c> without ever loading Roslyn.
 /// </para>
 /// <para>
 /// A submission is not run where it is handed over. <c>eval</c> runs inside a command dispatch,

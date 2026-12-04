@@ -2,8 +2,13 @@
   <Folder Name="/src/">
     <Project Path="src/RotMud.Commands/RotMud.Commands.csproj" />
     <Project Path="src/RotMud.Core/RotMud.Core.csproj" />
+    <Project Path="src/RotMud.Headless/RotMud.Headless.csproj" />
     <Project Path="src/RotMud.IO/RotMud.IO.csproj" />
+    <Project Path="src/RotMud.MobProg/RotMud.MobProg.csproj" />
     <Project Path="src/RotMud.Scripting/RotMud.Scripting.csproj" />
+    <Project Path="src/RotMud.Scripting.Client/RotMud.Scripting.Client.csproj" />
+    <Project Path="src/RotMud.Scripting.Sidecar/RotMud.Scripting.Sidecar.csproj" />
+    <Project Path="src/RotMud.Server.Repl/RotMud.Server.Repl.csproj" />
     <Project Path="src/RotMud.Server/RotMud.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,4 +1,4 @@
-namespace RotMud.Scripting.Repl;
+namespace RotMud.Scripting.Client;
 
 /// <summary>Decides whether a buffered submission is finished or still waiting for more lines.</summary>
 /// <remarks>
@@ -21,7 +21,7 @@ namespace RotMud.Scripting.Repl;
 /// line that opens them.
 /// </para>
 /// </remarks>
-internal static class ScriptSource
+public static class ScriptSource
 {
     /// <summary>True when the text is finished, false when it is still waiting for more.</summary>
     /// <param name="code">The buffered submission.</param>

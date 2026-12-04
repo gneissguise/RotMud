@@ -1,6 +1,6 @@
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
-using RotMud.Scripting.MobProg;
+using RotMud.MobProg;
 
 namespace RotMud.Tests.Unit;
 

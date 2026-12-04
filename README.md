@@ -10,8 +10,9 @@ with a high-throughput, zero-allocation .NET engine.
 ## Status
 
 Playable and complete. Area ingestion, the engine, the WebSocket transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
-and SQLite persistence are in place. The only open item is optional milestone
-0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone ledger.
+SQLite persistence, a Native AOT main server, and an optional JIT scripting sidecar are in place.
+The only open item is optional milestone 0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone
+ledger.
 
 ## Project documents
 
@@ -60,8 +61,9 @@ Tom Madsen, and Katja Nyboe for DikuMud.
   shield, wear, and room flags.
 - WebSocket transport over Kestrel with an xterm.js browser client, replacing
   Telnet.
-- MobProgs are transpiled to C# and compiled to CIL with Roslyn, never
-  interpreted line by line.
+- MobProgs are parsed once at boot and run by an AOT-safe interpreter over the
+  same `ProgContext` surface. The Roslyn transpiler and compiler remain for
+  tooling and tests; they are not on the server's runtime path.
 - Modern persistence: SQLite (WAL) relational shell plus a JSON document body,
   with Argon2id password hashing.
 
@@ -75,6 +77,13 @@ Build the solution:
 
 ```
 dotnet build
+```
+
+`src/RotMud.Server` is the Native AOT main app. `dotnet run` is the development JIT build;
+publish the AOT binary with:
+
+```bash
+dotnet publish src/RotMud.Server -c Release -r linux-x64 -p:PublishAot=true
 ```
 
 After a feature change, run the unit and integration suites:
@@ -92,7 +101,7 @@ has a single command that prints what it found and exits nonzero on a failure.
 | --- | --- | --- |
 | Unit | `tools/test-unit.sh` | Pure logic, parsers, commands, the world in memory, the source and layout scans, and the regression goldens |
 | Integration | `tools/test-integration.sh` | Boot, migrations, repositories, the frame-level protocol, the OLC round trip, and the served site |
-| End to end and QA | `tools/test-e2e.sh` | The browser, the loopback REPL, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
+| End to end and QA | `tools/test-e2e.sh` | The browser, the JIT-only loopback REPL library, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
 | Security | `tools/test-security.sh` | Password policy and the PHC ceilings, the staff rank matrix, transport limits, injection and traversal, log leaks, the package audit, and the fuzz corpus |
 | Performance | `tools/test-perf.sh` | Allocation budgets in process and the benchmark baseline |
 | Smoke | `tools/smoke.sh` | A built server boots, logs in, plays, and stops; `--release` also migrates a database copy first |
@@ -259,11 +268,12 @@ In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without 
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
 runs the Debug build and opens the URL from the boot line.
 
-The C# session is a second listener: it starts only with
-`RotMud__Repl__Enabled=true`, and the local `.env` section below has the
-development account and a full session. `tools/smoke.sh` and `tools/k6.sh` boot
-throwaway servers of their own on ephemeral ports, so neither is a way to host a
-game.
+The C# session is not part of the main AOT app. It is the optional JIT sidecar:
+`dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive` opens a local
+`> ` session over the sidecar's own world. `--port` and `--token` start the TCP
+evaluator the main app uses when `RotMud__Scripting__Mode=Sidecar`. `tools/smoke.sh`
+and `tools/k6.sh` boot throwaway servers of their own on ephemeral ports, so
+neither is a way to host a game.
 
 ### Connect to the server
 
@@ -272,7 +282,7 @@ game.
 | Browser | `http://localhost:5286/`, the xterm.js client, which opens `/ws` on the page's own origin |
 | Terminal, `websocat` | `websocat --text --no-line ws://127.0.0.1:5286/ws` |
 | Any WebSocket client | Open `/ws` and send text frames, one line per message |
-| C# session | `socat - TCP:127.0.0.1:4040`, when the REPL is enabled |
+| C# session | `dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive`, over the sidecar world |
 | Health | `curl http://localhost:5286/healthz` |
 
 Use the port the boot printed. `websocat --text` on its own runs its line mode,
@@ -355,27 +365,23 @@ not already defined, so a real environment always wins. It is git-ignored: copy 
 cp .env.example src/RotMud.Server/.env
 ```
 
-The one key it ships with is `ADMIN_PASS`, the password of a development-only `admin` account for
-the C# session:
+The main app reads the file for its normal settings. The C# session has no in-process
+login in the AOT app; start the sidecar separately:
 
 ```
-ASPNETCORE_ENVIRONMENT=Development \
-RotMud__Repl__Enabled=true \
+# local interactive REPL over the sidecar world
+dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
+
+# or the TCP evaluator used by the main app's `eval`
+dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
+RotMud__Scripting__Mode=Sidecar \
+RotMud__Scripting__Sidecar__Port=4041 \
+RotMud__Scripting__Sidecar__Token=change-me \
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
-
-# other terminal; any TCP client works, ncat, netcat, or socat as here
-socat - TCP:127.0.0.1:4040
-Name: admin
-Password: <whatever ADMIN_PASS holds>
-> Self!.Level
-110
 ```
 
-That account exists only in the Development environment, only while `ADMIN_PASS` is set, and only
-for the session: it is a transient Implementor that joins the world on login and leaves it on quit,
-so nothing is written to the character store. Anywhere else it is refused exactly as an unknown
-name is, and a startup warning says the value is being ignored. `docs/operations/runbook.md` has the
-operator side, and `docs/scripting/repl-guide.md` the session itself.
+The main AOT app registers no development account. `docs/development/aot.md` has the boundary,
+and `docs/scripting/repl-guide.md` the session itself.
 
 ## VS Code tasks
 
@@ -397,8 +403,13 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
 - `src/RotMud.IO`: area lexer and loader, ROM 2.4 normalization, ANSI parser.
 - `src/RotMud.Commands`: command table and interpreter.
-- `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL.
-- `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence.
+- `src/RotMud.Headless`: Native AOT proof host for the engine layers.
+- `src/RotMud.MobProg`: AOT-safe MobProg AST, parser, interpreter, and program index.
+- `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL, JIT only.
+- `src/RotMud.Scripting.Client`: AOT-safe sidecar client, options, and disabled evaluator.
+- `src/RotMud.Scripting.Sidecar`: JIT console and TCP evaluator that host the Roslyn scripting session.
+- `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence, Native AOT published.
+- `src/RotMud.Server.Repl`: JIT-only loopback REPL library, used by the REPL tests.
 - `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance`:
   the five xUnit suites, split by verification classification. `tests/classification.json`
   records which project owns each file.

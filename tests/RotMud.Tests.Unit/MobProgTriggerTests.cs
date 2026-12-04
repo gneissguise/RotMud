@@ -6,7 +6,7 @@ using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
-using RotMud.Scripting.MobProg;
+using RotMud.MobProg;
 
 namespace RotMud.Tests.Unit;
 

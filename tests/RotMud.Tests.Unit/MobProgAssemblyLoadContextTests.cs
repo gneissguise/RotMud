@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using RotMud.Core.Domain;
+using RotMud.MobProg;
 using RotMud.Scripting.MobProg;
 
 namespace RotMud.Tests.Unit;

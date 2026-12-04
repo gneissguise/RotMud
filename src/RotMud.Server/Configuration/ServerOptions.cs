@@ -1,3 +1,5 @@
+using RotMud.Scripting.Client;
+
 namespace RotMud.Server.Configuration;
 
 /// <summary>Options bound from the <c>RotMud</c> configuration section.</summary>
@@ -87,18 +89,8 @@ public sealed class ServerOptions
     public int StartRoomVnum { get; set; } = 3001;
 
     /// <summary>
-    /// Password of the development-only <c>admin</c> REPL account, from <c>ADMIN_PASS</c>.
+    /// The C# evaluator the host uses, bound from <c>RotMud:Scripting</c>. The main AOT app defaults
+    /// to disabled; set <c>Sidecar</c> to use the optional JIT scripting process.
     /// </summary>
-    /// <remarks>
-    /// Empty means the account does not exist. It is honoured only when the host environment is
-    /// Development, so a deployment that sets it anyway is refused and told so at startup.
-    /// <c>docs/operations/runbook.md</c> records the rule.
-    /// </remarks>
-    public string AdminPassword { get; set; } = "";
-
-    /// <summary>
-    /// The loopback C# session, bound from <c>RotMud:Repl</c>. Off unless an operator asks for it,
-    /// because the listener evaluates code inside the running world.
-    /// </summary>
-    public Repl.ReplOptions Repl { get; set; } = new();
+    public ServerScriptingOptions Scripting { get; set; } = new();
 }

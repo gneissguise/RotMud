@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -84,6 +85,13 @@ public static class ServerEndpoints
 
         // Read from the loop's own snapshot: the live lists belong to the pulse thread and a
         // request thread must not walk them, even to count.
-        return Results.Json(HealthSnapshot.From(metrics, await characters.CountAsync()));
+        return Results.Json(
+            HealthSnapshot.From(metrics, await characters.CountAsync()),
+            HealthJsonContext.Default.HealthSnapshot);
     }
 }
+
+/// <summary>Source-generated JSON for the health response, so the AOT artifact never reflects.</summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(HealthSnapshot))]
+internal sealed partial class HealthJsonContext : JsonSerializerContext;

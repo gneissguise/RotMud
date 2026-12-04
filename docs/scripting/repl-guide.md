@@ -1,12 +1,13 @@
 # Admin REPL and Debugging Guide
 
-**Status:** Operator guide for the live C# REPL. Everything it describes is in:
-the session and its globals, the loopback listener, the in-game `eval` command,
-the thread-safety review, the credential gate, and the development `admin`
-account with its `.env` reader. Checked against the port on 2026-11-04. Nothing
-in `rot14-src/` answers this: RoT 1.4 has no evaluator, so
-the REPL is a port addition rather than a port, and the contract below is the
-design rather than a citation.
+**Status:** Operator guide for the C# REPL. The main Native AOT app does not host
+the loopback listener. The JIT-only `RotMud.Server.Repl` library and the optional
+`RotMud.Scripting.Sidecar` provide the session. The sidecar has a local
+`--interactive` prompt over its own corpus world and a token-authenticated TCP
+evaluator for the main app's `eval`. Checked against the port on 2026-12-03.
+Nothing in `rot14-src/` answers this: RoT 1.4 has no evaluator, so the REPL is a
+port addition rather than a port, and the contract below is the design rather
+than a citation.
 
 Read it in two parts. Sections 1 to 4 are the contract. Section 5 points at the two
 companion pages: [the API reference](repl-api.md), which is where to look when a
@@ -16,61 +17,78 @@ of recipes for the problems an operator actually meets. Sections 6 to 9 cover
 
 ## 1. What the REPL is for
 
-The REPL evaluates C# against the live world. It exists for operators who need
-to inspect or repair state without restarting the server: finding a stuck
-mobile, repairing a room, checking a player's flags, or measuring a figure the
-combat pipeline just produced.
+The REPL evaluates C# against the world the host loaded. In the main AOT app it
+runs in the optional sidecar, over the sidecar's own corpus world. A JIT host
+that references `RotMud.Server.Repl` can still evaluate against the live world,
+and the in-game `eval` command uses whatever evaluator the host registered.
 
-It is not a scripting surface for untrusted users. The socket binds to loopback
-only and asks for an immortal account password before it answers anything, and
-the in-game entry point requires immortal access as well.
+It is not a scripting surface for untrusted users. The sidecar binds loopback
+only, requires a shared token in TCP mode, and its interactive mode is a local
+console process. The JIT listener, when a host registers it, asks for an immortal
+account password before it answers anything.
 
-There are two ways in, and everything after this section applies to both:
+There are three ways in:
 
-- Outside the game, over the loopback socket, after signing in as an immortal
-  (section 2).
-- Inside the game, with `eval <expression>` at `HighImmortal` (section 6).
+- Local sidecar prompt: `dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive` (section 2).
+- Sidecar TCP evaluator for `eval`: `--port 4041 --token change-me`.
+- JIT loopback listener and in-game `eval`, when a host references
+  `RotMud.Server.Repl` and registers it (sections 2.1 and 6).
 
 A developer with no immortal character uses the development `admin` account
-instead (section 2.1.1). Every recipe in [the cookbook](repl-cookbook.md) works
-there unchanged, because
-the account's character is an ordinary `Character` at `Levels.Implementor`,
-sitting in the world like any other.
+instead (section 2.1.1) when a JIT host registers the listener. Every recipe in
+[the cookbook](repl-cookbook.md) works there unchanged, because the account's
+character is an ordinary `Character` at `Levels.Implementor`, sitting in the
+world like any other.
 
 ## 2. Connecting
 
-Two entry points hand out the same kind of session:
+The entry points that hand out a session:
 
 | Entry point | How | Gate |
 | --- | --- | --- |
-| Loopback TCP | `nc 127.0.0.1 4040`, then a name and password | An immortal account (`Levels.Immortal`, 102) whose character is already in play |
+| Sidecar interactive | `dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive` | Local console process, no login |
+| Sidecar TCP evaluator | `--port 4041 --token change-me` | Shared token, loopback only |
+| JIT loopback listener | `nc 127.0.0.1 4040`, then a name and password | An immortal account (`Levels.Immortal`, 102) whose character is already in play |
 | In-game command | `eval <expression>` | `Levels.HighImmortal` (105) |
 
-Both are built by `RotMud.Server.Repl.ScriptSessions`, so neither can drift from
-the other in what `World`, `Self`, `Dump`, and `Announce` mean. What differs is
-ownership: a socket session belongs to the connection and is thrown away when it
-closes, while an `eval` session belongs to the character and outlives one
-command.
+The JIT listener and the in-game command are built by
+`RotMud.Server.Repl.ScriptSessions`; the sidecar uses `ScriptHost` directly. All
+of them share the same `World`, `Self`, `Dump`, and `Announce` vocabulary. What
+differs is ownership: a socket session belongs to the connection, an `eval`
+session belongs to the character, and the sidecar session belongs to the sidecar
+process.
 
-The listener binds `127.0.0.1` explicitly. Never bind `0.0.0.0`; the bind address
-is the first boundary, and every accepted peer is checked against
-`IPAddress.IsLoopback` again so a widened bind address still refuses strangers.
-`ReplLogin` is the second boundary, and section 2.1 is what it asks for.
+Both the JIT listener and the sidecar bind `127.0.0.1` explicitly. Never bind
+`0.0.0.0`; the bind address is the first boundary, and the JIT listener checks
+every accepted peer against `IPAddress.IsLoopback` again so a widened bind
+address still refuses strangers. `ReplLogin` is the second boundary for the JIT
+listener, and section 2.1 is what it asks for. The sidecar's second boundary is
+the shared token.
 
-It is also **off by default**. The socket evaluates C# inside the running world,
-so an operator turns it on rather than inheriting it:
+The sidecar is **off unless started**. For the main app's `eval` path:
 
 ```bash
-RotMud__Repl__Enabled=true RotMud__Repl__Port=4040 \
+dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
+RotMud__Scripting__Mode=Sidecar \
+RotMud__Scripting__Sidecar__Port=4041 \
+RotMud__Scripting__Sidecar__Token=change-me \
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
-`RotMud:Repl:MaxSessions` caps how many sessions may be open at once (four by
-default); the fifth connection is answered with a refusal and closed. A port
-already in use is logged and the game starts anyway, because a taken port must
-not cost an outage.
+For a local prompt:
+
+```bash
+dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
+```
+
+The JIT listener still caps sessions with `RotMud:Repl:MaxSessions` when a host
+registers it. The main app has no such listener.
 
 ## 2.1 Signing in
+
+This section applies to the JIT-only loopback listener. The sidecar interactive
+mode has no login gate because it is a local console, and the TCP evaluator
+checks the shared token before it creates a session.
 
 The listener asks for the same credentials the game checks, before it writes
 anything else. What the transcript looks like depends on the client, and the
@@ -491,14 +509,13 @@ Rules:
   the listener, which is the queued broadcast working; the id comparison itself
   proved nothing, because the live loop is pool-hosted and migrates between
   pulses, which is why the affinity claims live in the unit tests.
-- `tools/repl-journey.sh` (12.46): the same session as a person has it, over a pty and a separate
-  process, with the transcript kept. It signs in as `admin`, evaluates `2 + 2`, `Self.Name`, and
-  `World.Rooms.Count` (checked against the room total in `docs/items/areas.csv`), completes a
-  submission that opened a brace on its own line, survives a compile error, reads `:help`, and
-  leaves with `:quit`; then it fails a login three times to reach `Too many attempts. Session
-  closed.`, and connects once more to prove the listener kept serving. It also boots the host once
-  without the option and asserts no listening line, because the session is off by default. The
-  steps are `tests/repl/journey.steps` and `docs/development/testing.md` describes the format.
+- `tools/repl-journey.sh`: the sidecar session as a person has it, over a pty and a separate JIT
+  process, with the transcript kept. It starts `RotMud.Scripting.Sidecar --interactive`, evaluates
+  `2 + 2`, `Self!.Name`, and `World.Rooms.Count` (checked against the room total in
+  `docs/items/areas.csv`), completes a submission that opened a brace on its own line, survives a
+  compile error, reads `:help`, and leaves with `:quit`. The steps are
+  `tests/repl/journey.steps` and `docs/development/testing.md` describes the format. The in-process
+  loopback protocol remains covered by `ReplServerTests` against `RotMud.Server.Repl`.
 - Guide sweep (2026-11-02): every `csharp` block in this file, fifty-three of
   them, was pasted into a session on a server holding the full corpus, one line at
   a time, and checked for a compile error, a thrown exception, or a missing

@@ -35,6 +35,38 @@ public class ArchitectureTests
         @"\b(?:NextInRoom|NextContent)\s*=(?!=)",
         RegexOptions.CultureInvariant);
 
+
+    [Fact]
+    public void TheMainServerStaysOffTheRoslynHost()
+    {
+        XDocument server = XDocument.Load(Path.Combine(Root, "src/RotMud.Server/RotMud.Server.csproj"));
+        string[] references =
+        [
+            .. server.Descendants("ProjectReference")
+                .Select(element => (string?)element.Attribute("Include"))
+                .Where(value => value is not null)
+                .Select(value => value!),
+        ];
+
+        Assert.Contains(server.Descendants("PublishAot"), element => element.Value == "true");
+        Assert.Contains(server.Descendants("IsAotCompatible"), element => element.Value == "true");
+        Assert.Contains(server.Descendants("EnableTrimAnalyzer"), element => element.Value == "true");
+        Assert.Contains(references, path => path.EndsWith("RotMud.Scripting.Client.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, path => path.EndsWith("RotMud.Scripting.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.False(Directory.Exists(Path.Combine(Root, "src/RotMud.Server/Repl")));
+
+        XDocument repl = XDocument.Load(Path.Combine(Root, "src/RotMud.Server.Repl/RotMud.Server.Repl.csproj"));
+        Assert.Contains(
+            repl.Descendants("ProjectReference").Select(element => (string?)element.Attribute("Include")),
+            path => path is not null && path.EndsWith("RotMud.Scripting.csproj", StringComparison.OrdinalIgnoreCase));
+
+        foreach (string project in new[] { "RotMud.MobProg", "RotMud.Scripting.Client" })
+        {
+            XDocument document = XDocument.Load(Path.Combine(Root, $"src/{project}/{project}.csproj"));
+            Assert.Contains(document.Descendants("IsAotCompatible"), element => element.Value == "true");
+        }
+    }
+
     [Fact]
     public void SharedRandomAppearsOnlyInGameplayRandom()
     {
@@ -77,6 +109,10 @@ public class ArchitectureTests
     {
         string[] allowed =
         [
+            "src/RotMud.Headless/Program.cs",
+            "src/RotMud.Scripting.Sidecar/Program.cs",
+            "src/RotMud.Scripting.Sidecar/SidecarConsole.cs",
+            "src/RotMud.Server/Hosting/ServerProgram.cs",
             "src/RotMud.Server/Logging/FileLogWriter.cs",
             "src/RotMud.Server/Program.cs",
         ];

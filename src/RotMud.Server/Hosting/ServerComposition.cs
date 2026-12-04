@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using RotMud.Commands.Interp;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
-using RotMud.Scripting.MobProg;
 using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
 using RotMud.Server.Logging;
@@ -12,8 +11,8 @@ using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Net.Routing;
 using RotMud.Server.Persistence;
-using RotMud.Server.Repl;
 using RotMud.Server.Security;
+using RotMud.Scripting.Client;
 
 namespace RotMud.Server.Hosting;
 
@@ -140,37 +139,19 @@ public static class ServerComposition
         services.AddSingleton<PasswordFlow>();
         services.AddSingleton<IPasswordGate>(sp => sp.GetRequiredService<PasswordFlow>());
 
-        // The loopback C# session. Each client logs in with an immortal account, gets its own
-        // ScriptHost over the one world, and its Announce global reaches the staff channel through
-        // the wiznet broadcaster, because this is the only layer that can see both. The
-        // development account is a transient character in Development, and it is inert everywhere
-        // else.
-        services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Repl);
-        services.AddSingleton(sp => new DevelopmentAdmin(
-            sp.GetRequiredService<MudWorld>(),
-            sp.GetRequiredService<ServerOptions>().StartRoomVnum,
-            sp.GetRequiredService<ServerOptions>().AdminPassword,
-            environment.IsDevelopment()));
-        services.AddSingleton(sp => new ReplLogin(
-            sp.GetRequiredService<ILoginAuthenticator>(),
-            sp.GetRequiredService<MudWorld>(),
-            sp.GetRequiredService<SessionRegistry>(),
-            sp.GetRequiredService<DevelopmentAdmin>(),
-            sp.GetRequiredService<ReplOptions>(),
-            sp.GetRequiredService<ILogger<ReplLogin>>()));
-        services.AddSingleton(sp => new ReplServer(
-            operatorCharacter => ScriptSessions.Create(
-                sp.GetRequiredService<MudWorld>(),
-                sp.GetRequiredService<ICommandSink>(),
-                operatorCharacter),
-            sp.GetRequiredService<ReplLogin>(),
-            sp.GetRequiredService<ReplOptions>(),
-            sp.GetRequiredService<ILogger<ReplServer>>()));
-        services.AddHostedService<ReplService>();
+        // The evaluator seam is always present so the command layer can answer `eval`. The main
+        // app keeps the disabled or sidecar implementation and never references Roslyn; a JIT host
+        // can replace this registration with the in-process console.
+        services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Scripting);
+        services.AddSingleton<IScriptEvaluator>(sp =>
+        {
+            ServerScriptingOptions scripting = sp.GetRequiredService<ServerScriptingOptions>();
+            MudWorld world = sp.GetRequiredService<MudWorld>();
 
-        // eval reaches the same kind of session from inside the game, one per character, and
-        // queues its submission on the pulse loop rather than running it inside the dispatch.
-        services.AddSingleton<IScriptEvaluator, EvalConsole>();
+            return scripting.Mode == ScriptingMode.Sidecar
+                ? new RemoteScriptEvaluator(world, scripting.Sidecar)
+                : new DisabledScriptEvaluator(world);
+        });
 
         // Shutdown drains the persistence queues, so the window has to cover writing every
         // snapshot a halt queued: a bounded queue of 512 rows at local SQLite speed is well

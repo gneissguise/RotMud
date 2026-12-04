@@ -25,7 +25,7 @@ what each one answers.
 | Do the migrations apply and revert, and does a fault leave the store usable? | `MigrationTests`, `FaultTests` |
 | Is a hot path still allocation free and fast enough? | `AllocationBudgetTests`, `test-perf.sh`, `k6` scenarios |
 | Does the wire protocol answer a terminal client the way the protocol page says? | `tools/ws-journey.sh` and its transcript |
-| Does the C# session accept an operator over a pty, span a submission, and survive a compile error? | `tools/repl-journey.sh` and its transcript |
+| Does the sidecar REPL accept an operator over a pty, span a submission, and survive a compile error? | `tools/repl-journey.sh` and its transcript |
 | Does a built server boot, log in, play, and stop inside a minute, and does the upgrade of a database copy still serve a session? | `tools/smoke.sh`, and `--release` against a copy |
 | Can a mortal reach a staff command, and is a stored hash's cost ceiling enforced? | `StaffMatrixTests`, `PhcParsingTests` |
 | Can a name, a table argument, or a description do something other than read as data? | `InjectionTests`, `PathTraversalTests` |

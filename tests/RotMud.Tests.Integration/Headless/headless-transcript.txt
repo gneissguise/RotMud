@@ -1,0 +1,29 @@
+world: 62 areas, 4072 rooms, 1341 mobiles, 1677 objects, 0 diagnostics
+mobprogs: 0 programs, 0 failures
+mobprog: command:say hello | mob:echo hello
+> look
+{eTemple of Thoth{x
+  You are in the southern end of the temple hall in the Temple of Thoth.
+The temple has been constructed from giant marble blocks, eternal in
+appearance, and most of the walls are covered by ancient wall paintings
+picturing gods, giants and peasants.
+   A small doorway leads to the west.
+   Large steps lead down through the grand temple gate, descending the huge
+mound upon which the temple is built and ends on the temple square below.
+   Equally large steps lead UP through a small door into the ENTRANCE to MUD 
+SCHOOL.  (type 'up' to go to MUD SCHOOL.)  A small plaque is on this wall.
+> inventory
+You are carrying:
+Nothing.
+> equipment
+You are using:
+Nothing.
+> exits
+Obvious exits:
+North - By the Temple Altar
+South - The Temple Square
+West  - Donation Room
+Up    - Entrance to Mud School
+> say hello
+You {rs{Ra{ry '{Rhello{x'
+save: 1348 bytes, 0 items, round-trip ok

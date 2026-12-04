@@ -3,27 +3,16 @@
 
 using RotMud.Core.Domain;
 
-namespace RotMud.Scripting.MobProg;
+namespace RotMud.MobProg;
 
 /// <summary>
-/// Every area's compiled programs in one index, the source's global <c>mprog_list</c> viewed
-/// the way a trigger needs it: by vnum.
+/// Every area's runnable programs in one index, keyed by the area a vnum resolves to.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Ported from RoT 1.4, copyright 1996-1997 Russ Walsh. See
-/// <c>THIRD-PARTY-NOTICES.md</c>.
-/// </para>
-/// <para>
 /// The source keeps one linked list of program records and finds them with
 /// <c>get_mprog_index</c>; the port keeps one <see cref="MobProgSet"/> per area, because a set is
 /// what an area reload replaces. <see cref="Find"/> resolves a vnum to its area and asks that
 /// set, which is a dictionary lookup per trigger rather than a walk of a list.
-/// </para>
-/// <para>
-/// <see cref="Compile"/> is the boot and reload step: every record in every area is parsed,
-/// transpiled, compiled, and loaded, and each area's failures are reported with the area's name.
-/// </para>
 /// </remarks>
 public sealed class MobProgLibrary : IDisposable
 {
@@ -49,12 +38,10 @@ public sealed class MobProgLibrary : IDisposable
         }
     }
 
-    /// <summary>Every program that could not be built, with the area that carries it.</summary>
+    /// <summary>Every program that could not be parsed, with the area that carries it.</summary>
     public IReadOnlyList<string> Failures { get; private set; } = [];
 
-    /// <summary>
-    /// Compiles every <c>#MOBPROGS</c> record the world loaded, one area at a time.
-    /// </summary>
+    /// <summary>Parses every <c>#MOBPROGS</c> record the world loaded, one area at a time.</summary>
     /// <param name="world">World whose areas carry the records.</param>
     /// <returns>The library, which the caller disposes when the world is dropped.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
@@ -86,7 +73,7 @@ public sealed class MobProgLibrary : IDisposable
         return library;
     }
 
-    /// <summary>Finds a compiled program by vnum, ready to be invoked.</summary>
+    /// <summary>Finds a program by vnum, ready to be invoked.</summary>
     /// <param name="vnum">Program vnum a binding names.</param>
     /// <returns>The delegate, or null when no loaded area holds that program.</returns>
     public Action<ProgContext>? Find(int vnum)
@@ -99,7 +86,7 @@ public sealed class MobProgLibrary : IDisposable
         return _sets.TryGetValue(area, out MobProgSet? set) ? set.Find(vnum) : null;
     }
 
-    /// <summary>Unloads every area's images. The library cannot answer after this.</summary>
+    /// <summary>Drops every area's programs. The library cannot answer after this.</summary>
     public void Dispose()
     {
         if (_disposed)

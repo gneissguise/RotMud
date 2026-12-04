@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using RotMud.MobProg;
 using RotMud.Scripting.MobProg;
 
 namespace RotMud.Tests.Unit;
@@ -29,7 +30,7 @@ public class MobProgTranspilerTests
 
         Assert.Equal("""
             using RotMud.Core.Domain;
-            using RotMud.Scripting.MobProg;
+            using RotMud.MobProg;
 
             public static class MobProg_1001
             {
@@ -59,7 +60,7 @@ public class MobProgTranspilerTests
 
         Assert.Equal("""
             using RotMud.Core.Domain;
-            using RotMud.Scripting.MobProg;
+            using RotMud.MobProg;
 
             public static class MobProg_7
             {

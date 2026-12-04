@@ -1415,36 +1415,30 @@ the session survived is that the next command still answers.
 
 ### The REPL journey
 
-`tools/repl-journey.sh` is the same idea for the C# session, where the thing an operator does cannot
-be reproduced in process: type a name and a password into a terminal and paste C# into a prompt that
-spans lines. `expect` is not installed here, so the client is `socat` under `script`, which gives the
-session a real pty and writes the typescript that becomes the transcript:
+`tools/repl-journey.sh` drives the optional sidecar REPL, where the thing an operator does cannot be
+reproduced in process: paste C# into a prompt that spans lines and read the result. `expect` is not
+installed here, so the client is `socat` with `EXEC,pty`, which gives the sidecar a real terminal
+and writes the transcript:
 
 ```bash
-tools/repl-journey.sh            # run it, keeping artifacts/repl/server.log and one log per session
-tools/repl-journey.sh --check    # print the client tools found and parse the step file, no server
+tools/repl-journey.sh            # run it, keeping artifacts/repl/sidecar.log
+tools/repl-journey.sh --check    # print the client tools found and parse the step file, no process
 ```
 
-`tests/repl/journey.steps` has four directives: `session: <name>` opens a connection and names its
-transcript, `send:` writes a line, `wait:` is an extended regular expression, and `close:` closes the
-session's input and requires the client to exit 0. Two placeholders keep the file free of drift:
-`@password@` is the password the run booted the development admin account with, and `@rooms@` is the
-room total read from `docs/items/areas.csv`, so the live world's answer is checked against the table
-the repository keeps in step with the corpus rather than against a number written down twice. A
-pattern ends in `[[:space:]]*` where the pty has turned the server's line break into a carriage
+`tests/repl/journey.steps` has four directives: `session: <name>` opens a sidecar process and names
+its transcript, `send:` writes a line, `wait:` is an extended regular expression, and `close:`
+closes the session's input and requires the client to exit 0. `@rooms@` is the room total read
+from `docs/items/areas.csv`, so the sidecar world's answer is checked against the table the
+repository keeps in step with the corpus rather than against a number written down twice. A
+pattern ends in `[[:space:]]*` where the pty has turned the sidecar's line break into a carriage
 return.
 
-The run boots the host twice. The first boot has no `RotMud:Repl` setting at all and asserts the log
-holds no `REPL listening` line, because the session is off by default; it runs from a content root
-with no `.env` beside it, since a `.env` is allowed to turn the session on and a developer's own file
-would hide the default the boot exists to check. The second boot sets `Repl:Enabled` and `Repl:Port`
-zero, reads the bound port from the log, and drives the steps: signing in as `admin`, `2 + 2`,
-`Self.Name`, `World.Rooms.Count`, a submission that opens a brace on its own line and draws the
-`... ` continuation, a compile error the session survives, `:help`, and `:quit`; then three failed
-logins to reach `Too many attempts. Session closed.`, and one more connection to prove the listener
-kept serving. After SIGTERM it also asserts the port refuses a connection, because a listener that
-outlives its host is how a stale session answers a caller who thinks it is talking to the current
-one.
+The journey starts `RotMud.Scripting.Sidecar --interactive`, waits for the banner and prompt, and
+drives `2 + 2`, `Self!.Name`, `World.Rooms.Count`, a submission that opens a brace on its own line
+and draws the `... ` continuation, a compile error the session survives, `:help`, and `:quit`. It
+does not boot the main app or wait on a port: the sidecar process exits with the session. The
+in-process REPL protocol remains covered by `ReplServerTests` against the JIT-only
+`RotMud.Server.Repl` library.
 
 ## Related
 

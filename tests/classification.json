@@ -60,6 +60,8 @@
     "RotMud.Tests.Integration/Commands/CommandSweepTests.cs": "Integration",
     "RotMud.Tests.Integration/ConnectionChannelTests.cs": "Integration",
     "RotMud.Tests.Integration/GameLoopTests.cs": "Integration",
+    "RotMud.Tests.Integration/Headless/HeadlessTranscriptTests.cs": "Integration",
+    "RotMud.Tests.Integration/Scripting/ScriptingSidecarTests.cs": "Integration",
     "RotMud.Tests.Integration/HelpManualTests.cs": "Integration",
     "RotMud.Tests.Integration/Hosting/ClockInjectionTests.cs": "Integration",
     "RotMud.Tests.Integration/Hosting/DotEnvTests.cs": "Integration",

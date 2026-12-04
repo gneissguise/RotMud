@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RotMud.Core.Domain;
+using RotMud.MobProg;
 
 namespace RotMud.Scripting.MobProg;
 
@@ -60,7 +61,7 @@ public static class MobProgTranspiler
             .WithUsings(SyntaxFactory.List(
             [
                 SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RotMud.Core.Domain")),
-                SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RotMud.Scripting.MobProg")),
+                SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RotMud.MobProg")),
             ]))
             .WithMembers(SyntaxFactory.SingletonList<MemberDeclarationSyntax>(
                 SyntaxFactory.ClassDeclaration(ClassPrefix + vnum.ToString())
@@ -104,7 +105,9 @@ public static class MobProgTranspiler
         MobProgAction action => SyntaxFactory.ExpressionStatement(Call(
             action.MobOnly ? "MobCommand" : "Command",
             SyntaxFactory.Argument(StringLiteral(
-                action.MobOnly ? WithoutPrefix(action.Text) : action.Text)))),
+                action.MobOnly
+                    ? action.MobText ?? MobProgText.WithoutPrefix(action.Text)
+                    : action.Text)))),
         MobProgConditional conditional => Conditional(conditional),
         _ => throw new ArgumentOutOfRangeException(
             nameof(statement),
@@ -180,15 +183,4 @@ public static class MobProgTranspiler
             SyntaxKind.StringLiteralExpression,
             SyntaxFactory.Literal(text));
 
-    /// <summary>Drops the <c>mob</c> control word, which <c>mob_interpret</c> would strip itself.</summary>
-    private static string WithoutPrefix(string text)
-    {
-        ReadOnlySpan<char> rest = text.AsSpan();
-        if (rest.StartsWith("mob", StringComparison.OrdinalIgnoreCase))
-        {
-            rest = rest[3..];
-        }
-
-        return rest.TrimStart().ToString();
-    }
 }

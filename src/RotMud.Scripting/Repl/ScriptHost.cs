@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using RotMud.Core.Domain;
 using RotMud.IO.Lexing;
+using RotMud.Scripting.Client;
 
 namespace RotMud.Scripting.Repl;
 

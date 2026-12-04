@@ -64,17 +64,18 @@ Original C source is located in the repo at `rot14-src/` as behavioral ground tr
 
 ---
 
-## 5. MobProg Transpilation to CIL via Roslyn
+## 5. MobProg Execution: AOT Interpreter and Roslyn Tooling
 - **Never interpret MobProgs line-by-line during gameplay.**
-- Transpile legacy scripts (`if ispc($n)`, `level($n) < 10`, `rand(50)`) into equivalent C# syntax trees using Roslyn.
-- Compile into an in-memory assembly using `CSharpCompilation` and emit strongly-typed delegates (`Action<ProgContext>`).
-- Load assemblies into an isolated `AssemblyLoadContext(isCollectible: true)` to support dynamic hot-reloading of areas without restarting the server.
+- The runtime parses each `#MOBPROGS` record once into a typed tree in `RotMud.MobProg` and walks it. The interpreter calls the same `ProgContext.Test`, `Command`, and `MobCommand` surface the generated code used.
+- The main server is Native AOT. It does not compile or load assemblies at runtime and does not use `AssemblyLoadContext`.
+- The Roslyn transpiler and compiler remain in `RotMud.Scripting` for tooling and tests only. Do not put them back on the server runtime path.
 
 ---
 
-## 6. Live Interactive Roslyn REPL
-- Integrated C# REPL running on loopback TCP (`127.0.0.1:4040`) and via in-game Immortal `eval` command. Use `LEVEL_IMMORTAL` (102) for parity with ROT; any higher gate is a deliberate port choice.
-- Persistent state via Roslyn `ScriptState<object>`.
+## 6. Optional JIT C# REPL Sidecar
+- The main AOT app does not host Roslyn. `eval` uses the configured `IScriptEvaluator`: `Disabled`, or `RemoteScriptEvaluator` pointed at the sidecar.
+- `RotMud.Scripting.Sidecar` is the JIT process. `--interactive` opens a local `> ` prompt; `--port` and `--token` expose the loopback TCP evaluator. The sidecar scripts its own corpus world, not the main app's live objects.
+- `RotMud.Server.Repl` is the JIT-only library that holds the old loopback listener and `EvalConsole` for tests and a future JIT host.
 - Expose ambient global context: `World`, `Self`, `Dump(object)`, `Announce(string)`.
 - **Thread Safety:** Script compilation occurs asynchronously, but delegate invocation MUST be enqueued to `MudWorld.EnqueueAction()` to execute inside the pulse step.
 

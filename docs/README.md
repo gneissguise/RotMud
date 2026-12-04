@@ -36,7 +36,7 @@ phase is implemented.
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
-| Verify a change | [Testing and benchmarking](development/testing.md), [test inventory](development/test-inventory.md), [QA checklist](development/qa-checklist.md), [documents](development/documentation.md) |
+| Verify a change | [Testing and benchmarking](development/testing.md), [Native AOT](development/aot.md), [test inventory](development/test-inventory.md), [QA checklist](development/qa-checklist.md), [documents](development/documentation.md) |
 | Write documentation | [Documentation style](development/documentation.md) |
 
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a
@@ -271,6 +271,9 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   the remediation waves planned in `ROADMAP.md`.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
+- [Native AOT and the scripting sidecar](development/aot.md): the main AOT
+  app, the MobProg interpreter, the JIT REPL library, the sidecar protocol, and
+  the publish and run commands.
 - [Test inventory](development/test-inventory.md): what each test class pins,
   layer by layer.
 - [QA checklist](development/qa-checklist.md): the manual checks a person runs before

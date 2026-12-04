@@ -8,16 +8,15 @@ namespace RotMud.Core.Domain;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A transpiled program is a plain C# method over <see cref="ProgContext"/>, so everything it
-/// touches has to be a call the compiler can bind. Core owns the contract because Core is the only
-/// assembly both sides of it can see: <c>RotMud.Scripting</c> generates the calls, and
-/// <c>RotMud.Commands</c> answers them, since only the command layer can resolve a keyword, move a
+/// A parsed program reaches the world only through this interface. Core owns the contract because
+/// Core is the only assembly both sides of it can see: <c>RotMud.MobProg</c> calls it, and
+/// <c>RotMud.Commands</c> answers it, since only the command layer can resolve a keyword, move a
 /// character, or write a line to a descriptor.
 /// </para>
 /// <para>
 /// The test arguments are the numeric values of the checked program's own vocabulary
 /// (<c>MobProgCheck</c>, <c>MobProgActor</c>, and <c>MobProgComparison</c> in
-/// <c>RotMud.Scripting.MobProg</c>), passed as <see cref="int"/> because those types cannot be
+/// <c>RotMud.MobProg</c>), passed as <see cref="int"/> because those types cannot be
 /// named from Core. Generated code casts them, so the source a builder dumps still reads
 /// <c>MobProgCheck.IsPc</c> rather than a bare number.
 /// </para>

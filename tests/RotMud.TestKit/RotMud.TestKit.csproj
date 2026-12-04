@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RotMud.Server\RotMud.Server.csproj" />
+    <ProjectReference Include="..\..\src\RotMud.Server.Repl\RotMud.Server.Repl.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.CodeAnalysis.CSharp;
 using RotMud.Core.Domain;
+using RotMud.MobProg;
 using RotMud.Scripting.MobProg;
 
 namespace RotMud.Tests.Unit;
