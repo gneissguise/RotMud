@@ -1,6 +1,7 @@
 // Ramped load: two hundred concurrent sessions over the shipped world, each running a short pass of
 // commands before it closes, so the pulse loop is measured while it is carrying a crowd.
 import { close, command, connect, login, sessionName } from './lib/protocol.js';
+import { checkAppMetrics } from './lib/app-metrics.js';
 import {
   baseUrl,
   commandErrors,
@@ -85,6 +86,12 @@ export default async function () {
       await close(client);
     }
   }
+}
+
+// The scrape is deliberately after load: the command counter has values then, and the same run
+// that produced them proves the exporter is wired to the meter.
+export function teardown() {
+  checkAppMetrics();
 }
 
 export function handleSummary(data) {

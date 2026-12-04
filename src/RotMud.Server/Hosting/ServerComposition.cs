@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using RotMud.Commands.Interp;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
@@ -117,6 +119,12 @@ public static class ServerComposition
         services.AddSingleton<CharacterDeleter>();
         services.AddSingleton<ServerMetrics>();
         services.AddSingleton<RotMudTelemetry>();
+        services.AddOpenTelemetry()
+            .WithMetrics(metrics => metrics
+                .AddMeter(RotMudTelemetry.MeterName)
+                .AddPrometheusExporter())
+            .WithTracing(tracing => tracing
+                .AddSource(RotMudTelemetry.ActivitySourceName));
         services.AddSingleton<IServerControl, ServerControl>();
         services.AddSingleton<IDatabase>(sp => sp.GetRequiredService<SqliteDatabase>());
         services.AddSingleton(sp => HostBuilders.BuildBans(

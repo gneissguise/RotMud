@@ -60,6 +60,7 @@ opens the URL from the boot line.
 | --- | --- | --- |
 | 5000 by default, 5286 on the launch profiles | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
 | The same port as the root | WebSocket `/ws` | Live |
+| The same port as the root | Prometheus `/metrics` | Enabled by default; counters and gauges only |
 | 4041 | C# scripting sidecar, loopback only | Optional, not part of the main AOT app |
 
 The launch profile changes the port, not the endpoints. Kestrel uses the default
@@ -103,6 +104,7 @@ settings are:
 | `RotMud:AreasDirectory` | `rot14-src/area` | Area file directory the loader reads |
 | `RotMud:StartRoomVnum` | `3001` | Room a transient character joins in for `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
+| `RotMud:MetricsEnabled` | `true` | Map `GET /metrics`; the endpoint exposes counters and gauges only |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
 | `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
 | `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
@@ -209,6 +211,7 @@ data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.
 | --- | --- |
 | `GET /` | HTTP 200, the browser client |
 | `GET /healthz` | HTTP 200 JSON: `status`, `areas`, `rooms`, `characters`, `connections` |
+| `GET /metrics` | HTTP 200 Prometheus text with the `rotmud_` families; set `RotMud:MetricsEnabled=false` to remove the route |
 | Loop pulse counter | Increases 4 times per second |
 | Area count | Nonzero and equal to the entries in `area.lst` |
 | Database | `SELECT 1` succeeds within the busy timeout |
@@ -216,6 +219,21 @@ data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.
 
 A loop that stops advancing is the most serious failure. It means a handler is
 blocking. Capture a stack dump before restarting if the process is still alive.
+
+### Prometheus metrics
+
+`GET /metrics` is the OpenTelemetry Prometheus scrape. It publishes the `RotMud`
+meter: pulse and command duration histograms, pulse, command, and command-failure
+counters, and gauges for active sessions, world characters, managed heap bytes,
+and total allocated bytes. The `RotMud.Server` activity source publishes `pulse`,
+`command`, `session`, and `save` spans to a tracing exporter, but this endpoint
+carries no traces. Tags are limited to transport and outcome words; a character
+name or command line never appears there.
+
+The endpoint is on by default in Development and Production. Set
+`RotMud:MetricsEnabled=false` when a deployment should not expose it. It has no
+authentication and is intended for a loopback scrape, a private network, or a
+reverse proxy that restricts access.
 
 ## 7. Logs
 

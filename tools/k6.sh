@@ -274,6 +274,7 @@ run_scenario() {
     # is told to rather than every percentile k6 computes.
     K6_NO_USAGE_REPORT=true \
         MUD_BASE_URL="ws://127.0.0.1:$port/ws" \
+        MUD_METRICS_URL="$host/metrics" \
         MUD_SCENARIO="$scenario" \
         MUD_SUMMARY_PATH="$out/$step.json" \
         K6_PROMETHEUS_RW_SERVER_URL="$prometheus" \

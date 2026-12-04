@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -59,7 +61,24 @@ public static class ServerEndpoints
         app.UseStaticFiles();
         app.MapRotMudWebSocket();
         app.MapHealth();
+
+        if (app.Services.GetRequiredService<ServerOptions>().MetricsEnabled)
+        {
+            app.MapMetrics();
+        }
+
         return app;
+    }
+
+    /// <summary>Maps the Prometheus scraping endpoint, <c>GET /metrics</c>.</summary>
+    /// <param name="endpoints">Endpoint builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    public static IEndpointRouteBuilder MapMetrics(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+
+        endpoints.MapPrometheusScrapingEndpoint();
+        return endpoints;
     }
 
     /// <summary>Maps the health check.</summary>

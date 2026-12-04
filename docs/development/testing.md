@@ -634,7 +634,10 @@ The scenarios share `tests/k6/lib/protocol.js`, which opens the WebSocket, sends
 `client.hello` control frame, answers `server.ping` with `client.pong`, reads the text frames,
 completes the name and password exchange, matches the prompt that ends a command, and closes with
 1000. They share `tests/k6/lib/metrics.js`, which owns the trends, the error rates, the ceilings,
-and the summary, so a ceiling is changed in one place.
+and the summary, so a ceiling is changed in one place. The load scenario also imports
+`tests/k6/lib/app-metrics.js`; its teardown scrapes the server's `/metrics` once and checks the
+`rotmud_` family, including the session and pulse instruments, beside the black-box thresholds, so
+the same run proves the exporter and the load. The integration probe covers the command counter.
 
 Every scenario asserts the same protocol facts through shared `check` calls, so a regression fails
 the run instead of flattering a latency number: `server.hello` announces protocol 1 and the 254
@@ -683,7 +686,8 @@ the one exemption from the latency ceilings, because a cold start can be slow wi
 The host runs as Development with `RotMud:AllowAnyLogin`, the same transient login the probe hosts
 use, so a session costs no Argon2id hash and no database write. That is what lets one run churn
 thousands of sessions; the real credential path is covered by the integration and security suites.
-Point the wrapper at a throwaway server only.
+Point the wrapper at a throwaway server only. The wrapper passes the ephemeral server's
+`MUD_METRICS_URL`, while a direct run defaults to `http://127.0.0.1:5000/metrics`.
 
 The harness names its sessions from the virtual-user and iteration numbers, spelled as letters under
 a `q` prefix, so every name passes `check_parse_name` and no two live sessions collide.

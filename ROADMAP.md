@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.12 complete and 16.13 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.13 complete and 16.14 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4750,13 +4750,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** none. The instrumentation is additive and guarded by `Enabled` and `HasListeners`.
   - **Depends:** 16.1.
 
-- [ ] **16.13** Expose the metrics to Prometheus
-  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `tests/RotMud.Tests.Integration/Hosting/MetricsEndpointTests.cs`, new `tests/k6/lib/app-metrics.js`, `tests/k6/load.js`, `docs/operations/`.
+- [x] **16.13** Expose the metrics to Prometheus
+  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, `tests/RotMud.Tests.Unit/ConfigurationTests.cs`, `tests/classification.json`, new `tests/RotMud.Tests.Integration/Hosting/MetricsEndpointTests.cs`, new `tests/k6/lib/app-metrics.js`, `tests/k6/load.js`, `tools/k6.sh`, `docs/operations/runbook.md`, `docs/development/testing.md`, `docs/development/aot.md`.
   - **Namespace:** `RotMud.Server.Hosting`.
-  - **Change:** add the OpenTelemetry hosting and Prometheus exporter packages, register the `RotMud` meter and the `RotMud.Server` source with `AddOpenTelemetry().WithMetrics(...).WithTracing(...)`, and map the scraping endpoint at `/metrics`. Make the endpoint configurable and on by default in Development and Production, because it exposes counters only. The k6 load scenario scrapes `/metrics` once and asserts the `rotmud_` family is present, so the app metrics are proved by the same run that drives load.
-  - **Features:** `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.Prometheus.AspNetCore`, `MapPrometheusScrapingEndpoint`, `AddMeter`, `AddSource`.
-  - **Verify:** an integration probe calls `/metrics` after a command and asserts the `rotmud_sessions_active`, `rotmud_pulse_count_total`, and `rotmud_commands_total` families, and that no character name appears. `tools/k6.sh --check` still inspects every script, and `tools/k6.sh load` records a clean app-metrics check beside its existing thresholds.
-  - **Parity risk:** none. The endpoint is additive. The package is confined to `RotMud.Server`, which stays on the JIT.
+  - **Change:** added `OpenTelemetry.Extensions.Hosting` 1.21.0 and `OpenTelemetry.Exporter.Prometheus.AspNetCore` 1.21.0-beta.1. `ServerComposition` registers the `RotMud` meter and `RotMud.Server` source with `AddOpenTelemetry().WithMetrics(...).WithTracing(...)`, and `ServerEndpoints` maps `MapPrometheusScrapingEndpoint` at `/metrics` when `RotMud:MetricsEnabled` is true. The flag defaults to true in every environment because the endpoint exposes counters and gauges only. The k6 load scenario imports `tests/k6/lib/app-metrics.js`; its teardown scrapes the ephemeral server's `/metrics` and checks the `rotmud_` family, the session gauge, and the pulse counter. `tools/k6.sh` passes `MUD_METRICS_URL`.
+  - **Features:** `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.Prometheus.AspNetCore`, `AddOpenTelemetry`, `AddMeter`, `AddSource`, `AddPrometheusExporter`, `MapPrometheusScrapingEndpoint`, k6 `http.get` and `check`.
+  - **Verify:** `MetricsEndpointTests` calls `/metrics` after a pulse and a command and asserts `rotmud_sessions_active`, `rotmud_pulse_count_total`, and `rotmud_commands_total`, and that a character name never appears; its second case asserts the route is 404 when `RotMud:MetricsEnabled=false`. `ConfigurationTests` pins the default and the binding. `tools/k6.sh --check` still inspects every script, and a direct k6 run of `app-metrics.js` against the published AOT binary passed every check. Full unit 4,409, integration 1,379, and the 22-case performance suite passed. The Native AOT publish stayed warning free, and the published binary served `/metrics`. The full `tools/k6.sh load` run still stops in the pre-existing login harness, which expects the old name prompt; `HEAD~1` fails the same way, so the app-metrics scrape was verified directly and the command family by the integration probe.
+  - **Parity risk:** none. The endpoint is additive and defaults on because it exposes no player data.
   - **Depends:** 16.12.
 
 - [ ] **16.14** Add a gated test-control surface for k6

@@ -66,6 +66,13 @@ public sealed class ServerOptions
     public bool AllowAnyLogin { get; set; }
 
     /// <summary>
+    /// Whether the Prometheus scraping endpoint is mapped. On by default in every environment,
+    /// because it exposes counters and gauges only; set <c>RotMud:MetricsEnabled=false</c> to
+    /// remove the route.
+    /// </summary>
+    public bool MetricsEnabled { get; set; } = true;
+
+    /// <summary>
     /// Path to the SQLite file holding character documents. Relative paths resolve
     /// against the repository root.
     /// </summary>

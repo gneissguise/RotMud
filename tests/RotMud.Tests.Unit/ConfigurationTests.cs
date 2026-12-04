@@ -24,6 +24,7 @@ public class ConfigurationTests
             ("RotMud:AreasEnabled", "false"),
             ("RotMud:DatabasePath", "/tmp/test.db"),
             ("RotMud:StartRoomVnum", "4242"),
+            ("RotMud:MetricsEnabled", "false"),
             ("RotMud:Web:AllowedOrigins:0", "https://example.test"),
             ("RotMud:Web:AllowedOrigins:1", "https://other.test"));
 
@@ -32,6 +33,7 @@ public class ConfigurationTests
         Assert.False(options.AreasEnabled);
         Assert.Equal("/tmp/test.db", options.DatabasePath);
         Assert.Equal(4242, options.StartRoomVnum);
+        Assert.False(options.MetricsEnabled);
         Assert.Equal(["https://example.test", "https://other.test"], options.AllowedOrigins);
     }
 
@@ -49,6 +51,7 @@ public class ConfigurationTests
         Assert.Equal("data/rotmud.db", options.DatabasePath);
         Assert.Equal(3001, options.StartRoomVnum);
         Assert.False(options.AllowAnyLogin);
+        Assert.True(options.MetricsEnabled);
         Assert.Empty(options.AllowedOrigins);
     }
 

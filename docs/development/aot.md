@@ -124,5 +124,5 @@ the architecture guard keeps the Roslyn edge out of the main project.
 - The main server binds options through the configuration source generator and health through
   `HealthJsonContext`. New reflection in the startup path should fail the trim and AOT analyzers.
 - The `RotMud` meter, activity source, and health counters are the AOT-safe observability surface.
-  The OpenTelemetry hosting and Prometheus exporter are not added to the main app; that wiring is
-  the next slice.
+  OpenTelemetry hosting and the Prometheus exporter are linked into the main app; the native
+  publish stays warning free and serves `/metrics` from the published binary.
