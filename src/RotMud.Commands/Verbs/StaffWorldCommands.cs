@@ -859,7 +859,8 @@ public static class StaffWorldCommands
         clone.Class = source.Class;
         clone.Enchanted = source.Enchanted;
 
-        Array.Copy(source.Value, clone.Value, Math.Min(source.Value.Length, clone.Value.Length));
+        int valueCount = Math.Min(source.Value.Length, clone.Value.Length);
+        source.Value.AsSpan()[..valueCount].CopyTo(clone.Value.AsSpan());
 
         foreach (Affect affect in source.Affects)
         {

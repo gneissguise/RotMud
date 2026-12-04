@@ -165,6 +165,7 @@
     "RotMud.Tests.Unit/EmoteCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/EnchantTests.cs": "Unit",
     "RotMud.Tests.Unit/EntityGraphTests.cs": "Unit",
+    "RotMud.Tests.Unit/FixedArraySetTests.cs": "Unit",
     "RotMud.Tests.Unit/EquipmentAffectTests.cs": "Unit",
     "RotMud.Tests.Unit/EvalCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/ExperienceTests.cs": "Unit",

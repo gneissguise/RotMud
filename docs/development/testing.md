@@ -328,7 +328,7 @@ cost does not count while a `string` or `byte[]` on the steady path does. The bu
 `ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
 
 Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
-All seven entity and lookup ceilings are now zero:
+The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:
 
 | Test | Path | Ceiling |
 | --- | --- | --- |
@@ -339,12 +339,15 @@ All seven entity and lookup ceilings are now zero:
 | `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
 | `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
+| `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 280 B and 176 B |
 
 The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression
 pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays with
 `EntitySnapshot<T>`, a `ref struct` over an `ArrayPool<T>` rental, and reuses the aggression
 occupant and candidate buffers across the pass. The first pulse that needs a size still rents it;
-warmup covers that one-time cost, and every later pulse is allocation free.
+warmup covers that one-time cost, and every later pulse is allocation free. Phase 16.6 stores the
+five object values and twelve room exits inline, so construction allocates only the managed object
+and its two eager lists, not the old value or exit arrays.
 
 ### Benchmark baselines
 

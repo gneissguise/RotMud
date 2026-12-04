@@ -12,9 +12,9 @@ using RotMud.TestKit;
 namespace RotMud.Tests.Performance;
 
 /// <summary>
-/// Allocation budgets for the hot paths k6 cannot see. Every case is a zero-byte ratchet:
-/// Phase 16.4 replaced the port-era entity snapshots with pooled <see cref="EntitySnapshot{T}"/>
-/// views, so a regression shows up as an allocation rather than as a slower run.
+/// Allocation budgets for the hot paths k6 cannot see. The hot-path cases are zero-byte
+/// ratchets. The construction cases pin the unavoidable object allocation while proving the
+/// five object values and twelve room exits no longer rent separate arrays.
 /// </summary>
 [Trait("Suite", "Performance")]
 [Trait("Speed", "Fast")]
@@ -169,6 +169,37 @@ public class AllocationBudgetTests
         Assert.True(
             allocated <= Budget.ObjectUpdate,
             $"ObjUpdate allocated {allocated} bytes/tick for 1000 objects");
+    }
+
+    [Fact]
+    public void FixedArrayConstructionStaysWithinItsBudget()
+    {
+        ObjectData prototype = new()
+        {
+            Vnum = 4100,
+            Name = "object",
+            ShortDescription = "an object",
+            Description = "",
+        };
+        RoomData roomData = CommandFixtures.CreateRoomData(3001);
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = new GameObject(prototype);
+            _ = new Room(roomData);
+        }
+
+        long objectBytes = Measure(() => _ = new GameObject(prototype), iterations: 100);
+        long roomBytes = Measure(() => _ = new Room(roomData), iterations: 100);
+        _output.WriteLine($"object construction: {objectBytes} bytes");
+        _output.WriteLine($"room construction: {roomBytes} bytes");
+
+        Assert.True(
+            objectBytes <= Budget.ObjectCreation,
+            $"GameObject construction allocated {objectBytes} bytes");
+        Assert.True(
+            roomBytes <= Budget.RoomCreation,
+            $"Room construction allocated {roomBytes} bytes");
     }
 
     [Fact]
@@ -419,5 +450,10 @@ public class AllocationBudgetTests
         public const long AggressionUpdate = 0;
         public const long ObjectUpdate = 0;
         public const long Pulse = 0;
+
+        // These include the managed object itself. A cloned value array or exit array would
+        // add its own header and payload on top, which is what the tight ceilings catch.
+        public const long ObjectCreation = 280;
+        public const long RoomCreation = 176;
     }
 }

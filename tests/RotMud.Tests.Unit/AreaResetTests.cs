@@ -313,8 +313,18 @@ public class AreaResetTests
 
         AreaReset.ResetRoom(world, room, new ScriptedSequence(2, 1, 0));
 
+        int after = 0;
+
+        foreach (Exit? exit in room.Exits)
+        {
+            if (exit is not null)
+            {
+                after++;
+            }
+        }
+
         Assert.Equal(before.Length, room.Exits.Length);
-        Assert.Equal(before.Count(exit => exit is not null), room.Exits.Count(exit => exit is not null));
+        Assert.Equal(before.Count(exit => exit is not null), after);
     }
 
     [Fact]

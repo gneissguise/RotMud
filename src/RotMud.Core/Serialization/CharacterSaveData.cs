@@ -632,7 +632,7 @@ public sealed record CharacterSaveData
             WearLoc = item.WearLoc,
             Timer = item.Timer,
             Enchanted = item.Enchanted,
-            Value = [.. item.Value],
+            Value = item.Value,
             Keywords = item.Keywords,
             ShortDescription = item.ShortDescription,
             Description = item.Description,
@@ -982,7 +982,7 @@ public sealed record CharacterSaveData
         if (saved.Value.Length > 0)
         {
             int count = Math.Min(saved.Value.Length, item.Value.Length);
-            saved.Value.AsSpan(0, count).CopyTo(item.Value);
+            saved.Value.AsSpan(0, count).CopyTo(item.Value.AsSpan());
         }
 
         for (int index = saved.Contents.Count - 1; index >= 0; index--)

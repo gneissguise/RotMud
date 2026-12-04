@@ -23,7 +23,6 @@ public sealed class Room
 
         Prototype = prototype;
         Flags = prototype.Flags;
-        Exits = new Exit?[DoorData.DirectionCount];
     }
 
     /// <summary>Room prototype data from the area file.</summary>
@@ -94,7 +93,13 @@ public sealed class Room
     /// the area file declares no exit, and <see cref="Exit.ToRoom"/> is null when
     /// the target vnum does not resolve.
     /// </summary>
-    public Exit?[] Exits { get; }
+    /// <remarks>
+    /// The slots live in the room itself as an <see cref="ExitSet"/>. The ref return keeps the
+    /// world assembler and the OLC able to replace one direction without copying the room.
+    /// </remarks>
+    public ref ExitSet Exits => ref _exits;
+
+    private ExitSet _exits;
 
     /// <summary>Adds a character at the head of the room list, mirroring <c>char_to_room</c>.</summary>
     /// <param name="character">Detached character.</param>

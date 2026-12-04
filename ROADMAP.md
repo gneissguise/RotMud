@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.5 complete and 16.6 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.6 complete and 16.7 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4685,13 +4685,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** medium. The cache is an index over the carried list, not a second source of truth. `SetWearLoc` is the only writer outside the domain, and the rebuild after load and clone plus the property case keep it honest. A direct `WearLoc` write that bypasses the setter is the one way to desync it, which is why the architecture scan exists.
   - **Depends:** 16.1.
 
-- [ ] **16.6** Give the fixed-size C arrays an inline representation
-  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, new `src/RotMud.Core/Domain/ObjectValueSet.cs`, `src/RotMud.Core/Domain/Room.cs`, new `src/RotMud.Core/Domain/ExitSet.cs`, `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `src/RotMud.Commands/Olc/ObjectEditor.cs`, `tests/RotMud.Tests.Unit/AreaLoaderTests.cs`.
-  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands`.
-  - **Change:** replace the per-instance `int[5]` on `GameObject` with `[InlineArray(5)] ObjectValueSet`, and the per-room `Exit?[12]` with `[InlineArray(12)] ExitSet`. Both expose a `Length`, a `ref` indexer, an `AsSpan`, and value equality. The prototype's `ObjectData.Value` stays an `int[]` in this slice, so the loader and writer keep their current shape. The constructor copies element by element instead of cloning. The two `Array.Copy` sites become span copies. `ObjectValueSet` keeps an implicit conversion to `int[]` for the existing tests and the save document, which allocates only off the hot path.
-  - **Features:** `[InlineArray]` (C# 12), `ref` indexer, implicit `Span<T>` conversion, `IEquatable<T>`, `readonly struct`, collection expressions.
-  - **Verify:** `AreaLoaderTests` object values, `ObjectCommandTests`, `LookCommandTests` exits, `ObjectDecayTests`, and the area and prompt goldens stay green. A new allocation budget for object creation and room construction asserts the array rentals are gone.
-  - **Parity risk:** low. Indexing, length, and iteration are source-compatible. The value type's equality is written over all elements so a record that carries it keeps its current semantics.
+- [x] **16.6** Give the fixed-size C arrays an inline representation
+  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, new `src/RotMud.Core/Domain/ObjectValueSet.cs`, `src/RotMud.Core/Domain/Room.cs`, new `src/RotMud.Core/Domain/ExitSet.cs`, `src/RotMud.Core/Serialization/CharacterSaveData.cs`, `src/RotMud.Commands/Verbs/StaffWorldCommands.cs`, `tests/RotMud.Tests.Unit/AreaResetTests.cs`, new `tests/RotMud.Tests.Unit/FixedArraySetTests.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `tests/classification.json`, `docs/development/testing.md`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Core.Serialization`, `RotMud.Commands`.
+  - **Change:** replaced the per-instance `int[5]` on `GameObject` with `[InlineArray(5)] ObjectValueSet`, and the per-room `Exit?[12]` with `[InlineArray(12)] ExitSet`. Both expose the compiler-generated ref indexer, `Length`, `AsSpan`, pattern-based enumeration, value equality, and an allocating implicit conversion to the old array type. `GameObject.Value` and `Room.Exits` are ref properties over inline fields, so the existing write sites stayed source compatible. The prototype's `ObjectData.Value` and `RoomData.Exits` stay arrays. The constructor copies the five values instead of cloning, the jukebox fill uses a span, and the save restore and staff clone use span copies. `ObjectEditor` needed no change because it edits `ObjectData`, not `GameObject`.
+  - **Features:** `[InlineArray]`, compiler-generated ref indexer, implicit `Span<T>` conversion, `IEquatable<T>`, `AsSpan`, `MemoryMarshal`, collection expressions, span copies.
+  - **Verify:** `AreaLoaderTests`, `ObjectCommandTests`, `LookCommandTests`, `ObjectDecayTests`, `ObjectEditorTests`, `AreaResetTests`, `PromptByteTests`, and the new `FixedArraySetTests` passed, as did the world assembler and area save integration cases. The new `FixedArrayConstructionStaysWithinItsBudget` measures 264 bytes for `new GameObject` and 160 bytes for `new Room` with ceilings of 280 and 176; the old cloned value array and exit array would add their own headers and payloads above those ceilings. `Unsafe.SizeOf<ObjectValueSet>()` is 20 bytes and `Unsafe.SizeOf<ExitSet>()` is 96 bytes. Full unit 4,399, integration 1,377, and the 19-case performance suite passed, and the Native AOT publish stayed warning free.
+  - **Parity risk:** low. Indexing, length, and iteration are source-compatible. The constructor zero-fills any slot beyond the prototype's array, matching the source's fixed five-slot struct, and the value equality is written over every slot.
   - **Depends:** 16.1.
 
 - [ ] **16.7** Unlink entity lists in constant time

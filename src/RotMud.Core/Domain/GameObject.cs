@@ -28,14 +28,14 @@ public sealed class GameObject
         ArgumentNullException.ThrowIfNull(prototype);
 
         Prototype = prototype;
-        Value = (int[])prototype.Value.Clone();
+        _value = new ObjectValueSet(prototype.Value);
 
         // create_object gives a jukebox a queue of nothing: all five values start at minus one,
         // so value[0] says the first song has not started and value[1] says nothing is
         // playing. Without this a box would read as playing song zero, line zero.
         if (prototype.ItemType == ItemTypes.Jukebox)
         {
-            Array.Fill(Value, -1);
+            Value.AsSpan().Fill(-1);
         }
         Level = prototype.Level;
         Cost = prototype.Cost;
@@ -112,7 +112,13 @@ public sealed class GameObject
     public string Killer { get; set; } = "";
 
     /// <summary>Instance copy of the prototype's five value slots.</summary>
-    public int[] Value { get; }
+    /// <remarks>
+    /// The slots live in the object itself as an <see cref="ObjectValueSet"/>. The ref return
+    /// keeps the existing <c>item.Value[2] = ...</c> writes allocation free and source compatible.
+    /// </remarks>
+    public ref ObjectValueSet Value => ref _value;
+
+    private ObjectValueSet _value;
 
     /// <summary>
     /// Level of this instance, matching <c>obj-&gt;level</c>.
