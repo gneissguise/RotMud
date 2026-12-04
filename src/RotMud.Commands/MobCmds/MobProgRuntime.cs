@@ -175,15 +175,13 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <param name="value">The right-hand number of a comparison.</param>
     /// <returns>Whether the check holds.</returns>
     public bool Test(
-        ProgContext context,
+        in ProgContext context,
         int check,
         int actor,
         string operand,
         int comparison,
         int value)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         Character mob = context.Character;
 
         // cmd_eval adopts the triggering character as the program's remembered target before it
@@ -225,9 +223,8 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <summary>Runs one game command as the mobile, the <c>interpret</c> call.</summary>
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="line">The line as written, with its <c>$</c> tokens.</param>
-    public void Command(ProgContext context, string line)
+    public void Command(in ProgContext context, string line)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(line);
 
         using ExpandedLine expanded = MobProgramText.Expand(context, _template.World, line);
@@ -238,9 +235,8 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <summary>Runs one mob-only command as the mobile, the <c>mob_interpret</c> call.</summary>
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="line">The line with its <c>mob</c> prefix already removed.</param>
-    public void MobCommand(ProgContext context, string line)
+    public void MobCommand(in ProgContext context, string line)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(line);
 
         using ExpandedLine expanded = MobProgramText.Expand(context, _template.World, line);
@@ -266,14 +262,12 @@ public sealed class MobProgRuntime : IProgRuntime
     /// released on every path.
     /// </remarks>
     public bool Call(
-        ProgContext context,
+        in ProgContext context,
         int vnum,
         Character? subject,
         GameObject? primary,
         GameObject? secondary)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         if (Programs?.Invoke(vnum) is not Action<ProgContext> program)
         {
             return false;
@@ -352,7 +346,7 @@ public sealed class MobProgRuntime : IProgRuntime
     };
 
     /// <summary>The value shape: <c>rand 30</c>, <c>mobhere fido</c>.</summary>
-    private bool EvaluateValue(ProgContext context, ProgCheck check, string operand, int value)
+    private bool EvaluateValue(in ProgContext context, ProgCheck check, string operand, int value)
     {
         Character mob = context.Character;
 
@@ -381,7 +375,7 @@ public sealed class MobProgRuntime : IProgRuntime
     }
 
     /// <summary>The comparison shape: the left side is a count rather than an actor.</summary>
-    private int LeftValue(ProgContext context, ProgCheck check)
+    private int LeftValue(in ProgContext context, ProgCheck check)
     {
         Character mob = context.Character;
         MudWorld world = _template.World;
@@ -399,7 +393,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
     /// <summary>The actor shape: <c>ispc $n</c> and the rest of the predicates.</summary>
     private bool EvaluateActor(
-        ProgContext context,
+        in ProgContext context,
         ProgCheck check,
         ProgActor actor,
         Character? subject,
@@ -456,7 +450,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
     /// <summary>The actor-and-value shape: <c>carries $n sword</c>.</summary>
     private bool EvaluateActorValue(
-        ProgContext context,
+        in ProgContext context,
         ProgCheck check,
         Character? subject,
         GameObject? item,
@@ -534,7 +528,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
     /// <summary>The actor-and-comparison shape: <c>level $n &lt; 10</c>.</summary>
     private bool EvaluateActorComparison(
-        ProgContext context,
+        in ProgContext context,
         ProgCheck check,
         Character? subject,
         GameObject? item,
@@ -607,7 +601,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
     /// <summary>Resolves the <c>$</c> code a test reads, the actor switch of <c>cmd_eval</c>.</summary>
     private bool TryResolveActor(
-        ProgContext context,
+        in ProgContext context,
         ProgActor actor,
         out Character? subject,
         out GameObject? item)
@@ -797,7 +791,7 @@ public sealed class MobProgRuntime : IProgRuntime
     }
 
     /// <summary>The source's <c>get_random_char</c>: a visible player in the room, by roll.</summary>
-    private Character? RandomCharacter(ProgContext context)
+    private Character? RandomCharacter(in ProgContext context)
     {
         Character mob = context.Character;
         Character? picked = null;
@@ -825,7 +819,7 @@ public sealed class MobProgRuntime : IProgRuntime
     }
 
     /// <summary>The context re-anchored on the program's own mobile.</summary>
-    private CommandContext ContextFor(ProgContext context) => _template.For(context.Character);
+    private CommandContext ContextFor(in ProgContext context) => _template.For(context.Character);
 
     /// <summary><c>is_number</c>: an optional sign followed by digits.</summary>
     internal static bool IsNumber(ReadOnlySpan<char> word)

@@ -175,11 +175,11 @@ public static class HeadlessRunner
     {
         public List<string> Calls { get; } = [];
 
-        public bool Test(ProgContext context, int check, int actor, string operand, int comparison, int value) => true;
+        public bool Test(in ProgContext context, int check, int actor, string operand, int comparison, int value) => true;
 
-        public void Command(ProgContext context, string line) => Calls.Add($"command:{line}");
+        public void Command(in ProgContext context, string line) => Calls.Add($"command:{line}");
 
-        public void MobCommand(ProgContext context, string line) => Calls.Add($"mob:{line}");
+        public void MobCommand(in ProgContext context, string line) => Calls.Add($"mob:{line}");
     }
 
     private sealed class TranscriptSink : ICommandSink

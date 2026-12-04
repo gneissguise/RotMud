@@ -86,11 +86,9 @@ public sealed class MobProgSet : IDisposable
     /// <param name="context">The invocation: the mobile, who it acts on, the room, the argument.</param>
     /// <returns>True when the program ran, false when the set holds no such program.</returns>
     /// <exception cref="ObjectDisposedException">The set has been disposed.</exception>
-    public bool Invoke(int vnum, ProgContext context)
+    public bool Invoke(int vnum, in ProgContext context)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(context);
-
         if (!_programs.TryGetValue(vnum, out Action<ProgContext>? program))
         {
             return false;

@@ -330,7 +330,8 @@ cost does not count while a `string` or `byte[]` on the steady path does. The bu
 Phase 16.9 keeps `CommandInput`'s previous command in a fixed buffer; `LastCommand` materialises a
 string only for the spam report and tests. Phase 16.10 buckets skill names by first letter, and
 `FlagNames` appends into a `StringBuilder` with a measured capacity instead of building a
-`List<string>` first.
+`List<string>` first. Phase 16.11 makes `ProgContext` a `readonly record struct` and passes it by
+`in`, so a compiled MobProg no longer allocates its invocation context.
 
 Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
 The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:
@@ -344,6 +345,7 @@ The entity and lookup ceilings are now zero; Phase 16.6 adds the two constructio
 | `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
 | `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
+| `MobProgInvocationStaysWithinItsBudget` | One compiled conditional program invoked through `MobProgSet` | 0 |
 | `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 312 B and 176 B |
 
 The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression

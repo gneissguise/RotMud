@@ -289,7 +289,7 @@ public class MobProgCompilerTests
         public List<MobProgTestRecord> Tests { get; } = [];
 
         public bool Test(
-            ProgContext context,
+            in ProgContext context,
             int check,
             int actor,
             string operand,
@@ -301,8 +301,8 @@ public class MobProgCompilerTests
             return answer is null || answer(check);
         }
 
-        public void Command(ProgContext context, string line) => Commands.Add(line);
+        public void Command(in ProgContext context, string line) => Commands.Add(line);
 
-        public void MobCommand(ProgContext context, string line) => MobCommands.Add(line);
+        public void MobCommand(in ProgContext context, string line) => MobCommands.Add(line);
     }
 }

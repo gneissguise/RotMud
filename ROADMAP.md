@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.10 complete and 16.11 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.11 complete and 16.12 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4730,12 +4730,12 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** low for the skill path, which keeps exact-first and unique-prefix semantics. The flag path keeps the settable filter and the source order in `FlagNames` output, which the OLC, stat, and new flag-name tests pin.
   - **Depends:** 16.1.
 
-- [ ] **16.11** Make the MobProg invocation context a value
-  - **Files:** `src/RotMud.Core/Domain/ProgContext.cs`, `src/RotMud.Core/Domain/IProgRuntime.cs`, `src/RotMud.Commands/MobCmds/MobProgRuntime.cs`, `src/RotMud.Scripting/MobProg/MobProgTranspiler.cs` if the emitted signature changes, `tests/RotMud.Tests.Unit/MobStatementTests.cs`, `tests/RotMud.Tests.Unit/MobProgCompilerTests.cs`.
-  - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands.MobCmds`, `RotMud.Scripting.MobProg`.
-  - **Change:** change `ProgContext` from a sealed record class to a `readonly record struct`, keep the `required` initialisers and the `with` copy used by `mob call`, and take it by value at the runtime boundary unless a benchmark shows a copy cost. The compiled delegate stays `Action<ProgContext>`.
-  - **Features:** `readonly record struct`, `required` members, `with` expressions, `in` parameters where the runtime does not store the context.
-  - **Verify:** `MobProgCompilerTests`, `MobStatementTests`, `MobProgRuntimeTests`, `MobProgLibraryTests`, and the shipped-corpus boot stay green. An allocation budget runs a trigger with a compiled program and asserts the context allocation is gone.
+- [x] **16.11** Make the MobProg invocation context a value
+  - **Files:** `src/RotMud.Core/Domain/ProgContext.cs`, `src/RotMud.Core/Domain/IProgRuntime.cs`, `src/RotMud.MobProg/MobProgInterpreter.cs`, `src/RotMud.MobProg/MobProgSet.cs`, `src/RotMud.Commands/MobCmds/MobProgRuntime.cs`, `src/RotMud.Commands/MobCmds/MobProgramText.cs`, `src/RotMud.Headless/HeadlessRunner.cs`, `tests/RotMud.Tests.Unit/MobProgRuntimeTests.cs`, `tests/RotMud.Tests.Unit/MobProgRuntimeRecorder.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `docs/development/testing.md`, `docs/scripting/mobprogs-and-roslyn.md`.
+  - **Namespace:** `RotMud.Core.Domain`, `RotMud.MobProg`, `RotMud.Commands.MobCmds`.
+  - **Change:** changed `ProgContext` from a sealed record class to a `readonly record struct`, kept the `required` initialisers and the `with` copy used by `mob call`, and added the explicit parameterless constructor the property initialisers require. `IProgRuntime`, `MobProgSet.Invoke`, `MobProgInterpreter`, `MobProgRuntime`, and `MobProgramText` take the context by `in` because none of them stores it. The compiled delegate stays `Action<ProgContext>`, so the host copies the value once at that boundary. Removed the null checks that no longer type-check, and changed the interpreter's statement walk from `foreach` to an index loop so `IReadOnlyList<T>` does not box an enumerator per block.
+  - **Features:** `readonly record struct`, `required` members, `with` expressions, `in` parameters, interface value semantics, index-based list walk.
+  - **Verify:** `MobProgCompilerTests`, `MobStatementTests`, `MobProgRuntimeTests`, `MobProgSetTests`, the trigger cases, and the shipped-corpus boot stay green. `TheInvocationIsAValueAndWithCopiesOnlyTheChangedField` pins the value type, the `with` copy, the unchanged fields, and the default generator. `MobProgInvocationStaysWithinItsBudget` runs a compiled conditional program one hundred times and measures zero managed bytes per invocation. Full unit 4,407, integration 1,377, and the 21-case performance suite passed, and the Native AOT publish stayed warning free.
   - **Parity risk:** medium. A struct copies on every `with` and every delegate call; the fields are immutable, so the copy is the same values. The tests pin the `mpcall` re-entry and the `$` expansions.
   - **Depends:** 16.1.
 

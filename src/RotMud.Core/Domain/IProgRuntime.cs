@@ -31,12 +31,12 @@ public interface IProgRuntime
     /// <param name="comparison">A <c>MobProgComparison</c> value, or its <c>None</c> member.</param>
     /// <param name="value">The right-hand number of a comparison, or the percentage of <c>rand</c>.</param>
     /// <returns>True when the check holds, exactly as <c>cmd_eval</c> would answer.</returns>
-    bool Test(ProgContext context, int check, int actor, string operand, int comparison, int value);
+    bool Test(in ProgContext context, int check, int actor, string operand, int comparison, int value);
 
     /// <summary>Runs one game command as the mobile, the source's <c>interpret</c> call.</summary>
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="line">The line as written, with its <c>$</c> tokens still in place.</param>
-    void Command(ProgContext context, string line);
+    void Command(in ProgContext context, string line);
 
     /// <summary>
     /// Runs one mob-only command as the mobile, the source's <c>mob_interpret</c> call behind the
@@ -44,5 +44,5 @@ public interface IProgRuntime
     /// </summary>
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="line">The line with the <c>mob</c> prefix removed.</param>
-    void MobCommand(ProgContext context, string line);
+    void MobCommand(in ProgContext context, string line);
 }

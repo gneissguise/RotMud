@@ -27,9 +27,16 @@ namespace RotMud.Core.Domain;
 /// descriptors that Core must not know about.
 /// </para>
 /// <para>
-/// It is a record rather than a class so a nested call can copy it: <c>mpcall</c> re-enters a
-/// program with a different argument while every other field stays as it was, which is
-/// <c>context with { Argument = ... }</c>.
+/// It is a <see langword="readonly"/> record struct rather than a class: every invocation would
+/// otherwise put one short-lived object on the heap, and the fields are immutable once the trigger
+/// builds them. A nested call copies it with <c>context with { Argument = ... }</c>, which is
+/// <c>mpcall</c> re-entering a program with a different argument while every other field stays as
+/// it was.
+/// </para>
+/// <para>
+/// The runtime takes it by readonly reference at the boundary because it never stores the
+/// context; the compiled delegate keeps its <c>Action&lt;ProgContext&gt;</c> shape and copies it
+/// once when the host invokes the program.
 /// </para>
 /// <para>
 /// The program's own vnum is deliberately absent. It belongs to the delegate rather than to the
@@ -37,8 +44,13 @@ namespace RotMud.Core.Domain;
 /// program can change it.
 /// </para>
 /// </remarks>
-public sealed record ProgContext
+public readonly record struct ProgContext
 {
+    /// <summary>Builds a context with the trigger defaults; the character is still required.</summary>
+    public ProgContext()
+    {
+    }
+
     /// <summary>
     /// The mobile the program belongs to, the <c>mob</c> parameter of <c>program_flow</c> and
     /// the <c>ch</c> of every statement in <c>mob_cmds.c</c>.

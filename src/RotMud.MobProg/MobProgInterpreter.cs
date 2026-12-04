@@ -28,19 +28,19 @@ public static class MobProgInterpreter
     /// <param name="program">The parsed program.</param>
     /// <param name="context">The invocation the program runs against.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
-    public static void Run(MobProgProgram program, ProgContext context)
+    public static void Run(MobProgProgram program, in ProgContext context)
     {
         ArgumentNullException.ThrowIfNull(program);
-        ArgumentNullException.ThrowIfNull(context);
-
         Execute(program.Body, context);
     }
 
     /// <summary>Runs a statement list. Returns true when a <c>break</c> left the program.</summary>
-    private static bool Execute(IReadOnlyList<MobProgStatement> statements, ProgContext context)
+    private static bool Execute(IReadOnlyList<MobProgStatement> statements, in ProgContext context)
     {
-        foreach (MobProgStatement statement in statements)
+        for (int index = 0; index < statements.Count; index++)
         {
+            MobProgStatement statement = statements[index];
+
             switch (statement)
             {
                 case MobProgBreak:
@@ -85,7 +85,7 @@ public static class MobProgInterpreter
     }
 
     /// <summary>Folds the tests left to right, evaluating every one.</summary>
-    private static bool Evaluate(IReadOnlyList<MobProgTest> tests, ProgContext context)
+    private static bool Evaluate(IReadOnlyList<MobProgTest> tests, in ProgContext context)
     {
         if (tests.Count == 0)
         {
@@ -105,7 +105,7 @@ public static class MobProgInterpreter
         return result;
     }
 
-    private static bool Test(MobProgTest test, ProgContext context) =>
+    private static bool Test(MobProgTest test, in ProgContext context) =>
         context.Test(
             (int)test.Check,
             (int)test.Actor,

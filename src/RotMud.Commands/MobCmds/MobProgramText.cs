@@ -58,9 +58,8 @@ public static class MobProgramText
     /// <param name="world">Live world, used for the visibility the source applies.</param>
     /// <param name="format">Line as written, with its <c>$</c> tokens.</param>
     /// <returns>The expanded text, which the caller must dispose.</returns>
-    public static ExpandedLine Expand(ProgContext context, MudWorld world, ReadOnlySpan<char> format)
+    public static ExpandedLine Expand(in ProgContext context, MudWorld world, ReadOnlySpan<char> format)
     {
-        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(world);
 
         if (format.IsEmpty)
@@ -80,7 +79,7 @@ public static class MobProgramText
     }
 
     private static int ExpandInto(
-        ProgContext context,
+        in ProgContext context,
         MudWorld world,
         ReadOnlySpan<char> format,
         Span<char> destination)
@@ -129,7 +128,7 @@ public static class MobProgramText
     /// <param name="rch">The random character, computed once per call.</param>
     private static ReadOnlySpan<char> Token(
         char code,
-        ProgContext context,
+        in ProgContext context,
         MudWorld world,
         Character mob,
         Character? ch,
@@ -282,7 +281,7 @@ public static class MobProgramText
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="world">Live world, for the visibility test.</param>
     /// <returns>The chosen character, or null.</returns>
-    private static Character? RandomCharacter(ProgContext context, MudWorld world)
+    private static Character? RandomCharacter(in ProgContext context, MudWorld world)
     {
         Character mob = context.Character;
         Character? picked = null;

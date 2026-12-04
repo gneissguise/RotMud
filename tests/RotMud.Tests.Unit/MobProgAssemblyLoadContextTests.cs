@@ -182,15 +182,15 @@ public class MobProgAssemblyLoadContextTests
         public List<string> Commands { get; } = [];
 
         public bool Test(
-            ProgContext context,
+            in ProgContext context,
             int check,
             int actor,
             string operand,
             int comparison,
             int value) => true;
 
-        public void Command(ProgContext context, string line) => Commands.Add(line);
+        public void Command(in ProgContext context, string line) => Commands.Add(line);
 
-        public void MobCommand(ProgContext context, string line) => Commands.Add(line);
+        public void MobCommand(in ProgContext context, string line) => Commands.Add(line);
     }
 }

@@ -396,9 +396,11 @@ Failures never take down the loop.
 - `ProgContext` is the only ambient state a program sees. It exposes the mobile
   (`Character`), the character the program acts on (`Victim`), the room the
   mobile started in (`Room`), the trigger's raw argument text (`Argument`), the
-  gameplay generator (`Generator`), and the `Runtime` seam. The statement
-  library that turns that state into output and world changes is section 9's
-  subject, not the record's.
+  gameplay generator (`Generator`), and the `Runtime` seam. It is a
+  `readonly record struct`, so an invocation lives on the stack; the runtime
+  takes it by `in` and the compiled delegate copies it once when the host calls
+  the program. The statement library that turns that state into output and world
+  changes is section 9's subject, not the struct's.
 - Delegates are synchronous and return `void`. They cannot spawn tasks, await,
   or capture the context beyond the call.
 - All commands emitted by a program go through the same interpreter and output

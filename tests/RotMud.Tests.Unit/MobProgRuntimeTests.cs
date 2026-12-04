@@ -1,5 +1,6 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.MobCmds;
+using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.MobProg;
@@ -164,6 +165,22 @@ public class MobProgRuntimeTests
         // the program's remembered target before it evaluates anything, so the test now holds.
         Assert.True(runtime.Test(invocation, check: 23, actor: 2, operand: "", comparison: 0, value: 0));
         Assert.Same(player, mobile.ProgTarget);
+    }
+
+    [Fact]
+    public void TheInvocationIsAValueAndWithCopiesOnlyTheChangedField()
+    {
+        Character mobile = new(1, "guard");
+        ProgContext original = new() { Character = mobile, Argument = "first" };
+
+        ProgContext copy = original with { Argument = "second" };
+
+        Assert.True(typeof(ProgContext).IsValueType);
+        Assert.Equal("first", original.Argument);
+        Assert.Equal("second", copy.Argument);
+        Assert.Same(mobile, copy.Character);
+        Assert.Same(GameplayRandom.Shared, original.Generator);
+        Assert.Same(original.Generator, copy.Generator);
     }
 
     [Fact]

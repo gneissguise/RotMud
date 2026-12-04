@@ -6,6 +6,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
 using RotMud.IO.Ansi;
 using RotMud.IO.Lexing;
+using RotMud.MobProg;
 using RotMud.Server.Net;
 using RotMud.TestKit;
 
@@ -324,6 +325,38 @@ public class AllocationBudgetTests
         Assert.Equal(100 * (exact + prefix), found);
     }
 
+    [Fact]
+    public void MobProgInvocationStaysWithinItsBudget()
+    {
+        using MobProgSet programs = MobProgSet.Compile(
+            "budget.are",
+            [new MobProgData { Vnum = 500, Source = "if ispc $n\nendif" }]);
+
+        ProgContext context = new()
+        {
+            Character = new Character(1, "guard"),
+            Runtime = new NullProgRuntime(),
+        };
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            Assert.True(programs.Invoke(500, context));
+        }
+
+        long allocated = Measure(
+            () =>
+            {
+                _ = programs.Invoke(500, context);
+            },
+            iterations: 100);
+
+        _output.WriteLine($"MobProg invocation: {allocated} bytes/invocation");
+
+        Assert.True(
+            allocated <= Budget.MobProgInvocation,
+            $"MobProg invocation allocated {allocated} bytes/invocation");
+    }
+
     private static MudWorld CreateCrowd(int count)
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
@@ -462,6 +495,26 @@ public class AllocationBudgetTests
         return tokens;
     }
 
+    /// <summary>A runtime whose answers need no world, so the measured work is the invocation itself.</summary>
+    private sealed class NullProgRuntime : IProgRuntime
+    {
+        public bool Test(
+            in ProgContext context,
+            int check,
+            int actor,
+            string operand,
+            int comparison,
+            int value) => true;
+
+        public void Command(in ProgContext context, string line)
+        {
+        }
+
+        public void MobCommand(in ProgContext context, string line)
+        {
+        }
+    }
+
     private static class Budget
     {
         public const long Dispatch = 0;
@@ -473,6 +526,7 @@ public class AllocationBudgetTests
         public const long AggressionUpdate = 0;
         public const long ObjectUpdate = 0;
         public const long Pulse = 0;
+        public const long MobProgInvocation = 0;
 
         // These include the managed object itself. A cloned value array or exit array would
         // add its own header and payload on top, which is what the tight ceilings catch.
