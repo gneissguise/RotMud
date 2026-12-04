@@ -34,7 +34,7 @@ public class ArchitectureTests
         RegexOptions.CultureInvariant);
 
     private static readonly Regex EntityLinkAssignment = new(
-        @"\b(?:NextInRoom|NextContent)\s*=(?!=)",
+        @"\b(?:NextInRoom|PrevInRoom|NextContent|PrevContent)\s*=(?!=)",
         RegexOptions.CultureInvariant);
 
 
@@ -231,7 +231,7 @@ public class ArchitectureTests
 
         Assert.True(
             hits.Count == 0,
-            $"NextInRoom and NextContent are maintained by Room, Character.Equipment, and GameObject only. Found: {string.Join(", ", hits)}.");
+            $"NextInRoom, PrevInRoom, NextContent, and PrevContent are maintained by Room, Character.Equipment, and GameObject only. Found: {string.Join(", ", hits)}.");
     }
 
     [Fact]

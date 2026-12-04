@@ -47,10 +47,10 @@ public sealed class Room
     /// </summary>
     public int Light { get; set; }
 
-    /// <summary>Head of the character list, linked through <see cref="Character.NextInRoom"/>.</summary>
+    /// <summary>Head of the character list, linked through <see cref="Character.NextInRoom"/> and <see cref="Character.PrevInRoom"/>.</summary>
     public Character? People { get; set; }
 
-    /// <summary>Head of the object list, linked through <see cref="GameObject.NextContent"/>.</summary>
+    /// <summary>Head of the object list, linked through <see cref="GameObject.NextContent"/> and <see cref="GameObject.PrevContent"/>.</summary>
     public GameObject? Contents { get; set; }
 
     /// <summary>Number of characters linked into the room.</summary>
@@ -114,7 +114,15 @@ public sealed class Room
         }
 
         character.InRoom?.RemoveCharacter(character);
-        character.NextInRoom = People;
+        Character? head = People;
+        character.NextInRoom = head;
+        character.PrevInRoom = null;
+
+        if (head is not null)
+        {
+            head.PrevInRoom = character;
+        }
+
         People = character;
         character.InRoom = this;
         character.Zone = Area;
@@ -153,26 +161,23 @@ public sealed class Room
             Light--;
         }
 
-        if (ReferenceEquals(People, character))
+        if (character.PrevInRoom is Character previous)
         {
-            People = character.NextInRoom;
+            previous.NextInRoom = character.NextInRoom;
         }
         else
         {
-            Character? previous = People;
-            while (previous is not null && !ReferenceEquals(previous.NextInRoom, character))
-            {
-                previous = previous.NextInRoom;
-            }
+            People = character.NextInRoom;
+        }
 
-            if (previous is not null)
-            {
-                previous.NextInRoom = character.NextInRoom;
-            }
+        if (character.NextInRoom is Character next)
+        {
+            next.PrevInRoom = character.PrevInRoom;
         }
 
         character.WasInRoom = this;
         character.NextInRoom = null;
+        character.PrevInRoom = null;
         character.InRoom = null;
 
         if (!character.IsNpc && Area is not null && Area.PlayerCount > 0)
@@ -196,7 +201,15 @@ public sealed class Room
         ArgumentNullException.ThrowIfNull(item);
 
         item.Detach();
-        item.NextContent = Contents;
+        GameObject? head = Contents;
+        item.NextContent = head;
+        item.PrevContent = null;
+
+        if (head is not null)
+        {
+            head.PrevContent = item;
+        }
+
         Contents = item;
         item.InRoom = this;
     }
@@ -213,25 +226,22 @@ public sealed class Room
             return;
         }
 
-        if (ReferenceEquals(Contents, item))
+        if (item.PrevContent is GameObject previous)
         {
-            Contents = item.NextContent;
+            previous.NextContent = item.NextContent;
         }
         else
         {
-            GameObject? previous = Contents;
-            while (previous is not null && !ReferenceEquals(previous.NextContent, item))
-            {
-                previous = previous.NextContent;
-            }
+            Contents = item.NextContent;
+        }
 
-            if (previous is not null)
-            {
-                previous.NextContent = item.NextContent;
-            }
+        if (item.NextContent is GameObject next)
+        {
+            next.PrevContent = item.PrevContent;
         }
 
         item.NextContent = null;
+        item.PrevContent = null;
         item.InRoom = null;
     }
 }

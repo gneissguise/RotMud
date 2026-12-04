@@ -14,7 +14,7 @@ namespace RotMud.Core.Domain;
 /// <para>
 /// Characters form cyclic object graphs on purpose. <see cref="Fighting"/> points
 /// back at the opponent, <see cref="InRoom"/> pairs with <see cref="Room.People"/>
-/// through <see cref="NextInRoom"/>, and <see cref="Leader"/> pairs with followers
+/// through <see cref="NextInRoom"/> and <see cref="PrevInRoom"/>, and <see cref="Leader"/> pairs with followers
 /// found by scanning the character list, because ROT has no <c>follower</c> field.
 /// The managed garbage collector reclaims these cycles, which is why the engine
 /// does not need arena indexing or reference counting.
@@ -557,6 +557,9 @@ public sealed partial class Character
 
     /// <summary>Next character in the containing room's <see cref="Room.People"/> list.</summary>
     public Character? NextInRoom { get; set; }
+
+    /// <summary>Previous character in the containing room's <see cref="Room.People"/> list.</summary>
+    public Character? PrevInRoom { get; set; }
 
     /// <summary>Room currently occupied, or null when nowhere or inside an object.</summary>
     public Room? InRoom { get; set; }

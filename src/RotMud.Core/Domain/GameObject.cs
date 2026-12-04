@@ -190,11 +190,14 @@ public sealed class GameObject
     /// </remarks>
     public List<Affect> Affects { get; } = [];
 
-    /// <summary>Head of the contained object list, linked through <see cref="NextContent"/>.</summary>
+    /// <summary>Head of the contained object list, linked through <see cref="NextContent"/> and <see cref="PrevContent"/>.</summary>
     public GameObject? Contains { get; set; }
 
     /// <summary>Next object in the containing list: room, character, or container.</summary>
     public GameObject? NextContent { get; set; }
+
+    /// <summary>Previous object in the containing list: room, character, or container.</summary>
+    public GameObject? PrevContent { get; set; }
 
     /// <summary>Container this object sits inside, if any.</summary>
     public GameObject? InObject { get; set; }
@@ -433,7 +436,15 @@ public sealed class GameObject
         }
 
         item.Detach();
-        item.NextContent = Contains;
+        GameObject? head = Contains;
+        item.NextContent = head;
+        item.PrevContent = null;
+
+        if (head is not null)
+        {
+            head.PrevContent = item;
+        }
+
         Contains = item;
         item.InObject = this;
         return true;
@@ -467,25 +478,22 @@ public sealed class GameObject
             return;
         }
 
-        if (ReferenceEquals(Contains, item))
+        if (item.PrevContent is GameObject previous)
         {
-            Contains = item.NextContent;
+            previous.NextContent = item.NextContent;
         }
         else
         {
-            GameObject? previous = Contains;
-            while (previous is not null && !ReferenceEquals(previous.NextContent, item))
-            {
-                previous = previous.NextContent;
-            }
+            Contains = item.NextContent;
+        }
 
-            if (previous is not null)
-            {
-                previous.NextContent = item.NextContent;
-            }
+        if (item.NextContent is GameObject next)
+        {
+            next.PrevContent = item.PrevContent;
         }
 
         item.NextContent = null;
+        item.PrevContent = null;
         item.InObject = null;
     }
 }

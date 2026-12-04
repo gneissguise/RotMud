@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.6 complete and 16.7 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.7 complete and 16.8 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4694,13 +4694,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** low. Indexing, length, and iteration are source-compatible. The constructor zero-fills any slot beyond the prototype's array, matching the source's fixed five-slot struct, and the value equality is written over every slot.
   - **Depends:** 16.1.
 
-- [ ] **16.7** Unlink entity lists in constant time
-  - **Files:** `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Room.cs`, `src/RotMud.Core/Domain/Character.Equipment.cs`, `src/RotMud.Core/Domain/GameObject.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `tests/RotMud.Tests.Unit/EntityGraphTests.cs`.
+- [x] **16.7** Unlink entity lists in constant time
+  - **Files:** `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Room.cs`, `src/RotMud.Core/Domain/Character.Equipment.cs`, `src/RotMud.Core/Domain/GameObject.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `tests/RotMud.Tests.Unit/EntityGraphTests.cs`, `benchmarks/baselines/benchmarks.json`, `docs/development/testing.md`.
   - **Namespace:** `RotMud.Core.Domain`.
-  - **Change:** add a `PrevInRoom` link to `Character` and a `PrevContent` link to `GameObject`. Maintain both in the five add and remove paths (`Room.AddCharacter` and `RemoveCharacter`, `Room.AddObject` and `RemoveObject`, `Character.AddCarried` and `RemoveCarried`, `GameObject.AddContent` and `RemoveContent`). The unlink no longer walks to find the previous node. Iteration order and head insertion stay exactly as they are.
-  - **Features:** intrusive doubly linked list, `ref` access, `readonly` helpers, no allocation.
-  - **Verify:** `EntityGraphTests`, `RoomSearch` and `ObjectSearch` tests, `MovementCommands` and `GetCommand` tests, and the inventory golden stay green. A property case inserts and removes random occupants and contents and compares the walk with a reference `List<T>` after every step. The architecture scan from 16.1 proves no other file writes the links.
-  - **Parity risk:** medium. Every add and remove must set both directions, and an exception mid-removal must not leave a stale pointer. The links are confined to `Room`, `Character.Equipment`, and `GameObject`, and the property case covers the order.
+  - **Change:** added a `PrevInRoom` link to `Character` and a `PrevContent` link to `GameObject`. `Room.AddCharacter` and `RemoveCharacter`, `Room.AddObject` and `RemoveObject`, `Character.AddCarried` and `RemoveCarried`, and `GameObject.AddContent` and `RemoveContent` maintain both directions. Head insertion and iteration order are unchanged, and every remove now finds the predecessor directly instead of walking the list. The entity-link architecture scan was widened to `NextInRoom`, `PrevInRoom`, `NextContent`, and `PrevContent`, with the same three domain files allowed.
+  - **Features:** intrusive doubly linked list, direct predecessor updates, no allocation, source-scan ratchet.
+  - **Verify:** `EntityGraphTests`, the room, object, movement, get, and inventory cases passed. The new `EntityLinks_StayInSyncThroughRandomAddAndRemove` property case performs 500 deterministic add and remove steps across room occupants, room objects, carried objects, and container contents, comparing both the forward and backward walk with a reference `List<T>` after every step. The `RemoveCarriedTail` benchmark, which previously walked the list, measured 857 ns for a 1,000-item tail unlink and the baseline was refreshed. Full unit 4,400, integration 1,377, and the 19-case performance suite passed, and the Native AOT publish stayed warning free.
+  - **Parity risk:** medium. Every add and remove must set both directions. The links are confined to `Room`, `Character.Equipment`, and `GameObject`, and the property case covers the order and the predecessor pointers.
   - **Depends:** 16.1.
 
 - [ ] **16.8** Make live-object removal O(1) without changing order

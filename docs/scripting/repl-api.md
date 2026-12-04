@@ -81,7 +81,7 @@ World.Characters.Where(c => c.IsNpc && c.Name.Contains("guard")).ToList()   // l
 | Flag vectors | `Act`, `AffectedBy`, `ShieldedBy`, `Comm`, `Wiznet`, `Immunity`, `Resistance`, `Vulnerability`, `Form`, `Parts`, `Offense` |
 | Affects | `Affects`, the live list, plus `AffectEngine` in [the helper table](#9-helpers-worth-knowing) |
 | Fight and state | `Fighting`, `StartFighting(victim)`, `StopFighting()`, `Wait`, `Daze`, `Timer`, `Hastimer`, `Attacker`, `IsAwake` |
-| Place | `InRoom`, `WasInRoom`, `NextInRoom`, `On`, `MoveToRoom(room)`, `LeaveRoom()`, `Master`, `Leader`, `Pet`, `Reply` |
+| Place | `InRoom`, `WasInRoom`, `NextInRoom`, `PrevInRoom`, `On`, `MoveToRoom(room)`, `LeaveRoom()`, `Master`, `Leader`, `Pet`, `Reply` |
 | Belongings | `Carrying`, `GetEquipment(slot)`, `Wear(item, slot)`, `Unwear(item)`, `CanUse(item)`, `AddCarried(item)`, `RemoveCarried(item)`, `CarryNumber`, `CarryWeight`, `CarryCapacityNumber`, `CarryCapacityWeight` |
 | Display | `ShortDescription`, `LongDescription`, `Description`, `Title`, `WhoDescription`, `Prompt`, `Prefix`, `Color`, `ChannelColours`, `Lines`, `Aliases`, `Forgotten` |
 | Time | `Played`, `Logon`, `LastLevel` |
@@ -98,7 +98,7 @@ character. `Position` and `DefaultPosition` take `Positions` constants, and
 | --- | --- |
 | `Vnum`, `Name`, `Area`, `Prototype` | `Prototype` is the `RoomData` record, which is where the description and the sector live |
 | `Flags`, `Light` | The runtime room flags and the current light count |
-| `People`, `Contents` | Heads of two singly linked lists (`NextInRoom`, `NextContent`) |
+| `People`, `Contents` | Heads of two doubly linked lists (`NextInRoom`/`PrevInRoom`, `NextContent`/`PrevContent`) |
 | `Exits` | Twelve `Exit?` slots, indexed by `Directions` |
 | `AddCharacter`, `RemoveCharacter`, `AddObject`, `RemoveObject` | Membership, on the pulse |
 
@@ -119,7 +119,7 @@ else is how an exit is repaired.
 | --- | --- |
 | Identity | `Vnum`, `Prototype`, `ItemType`, `Keywords`, `ShortDescription`, `Description`, `Level`, `Weight`, `Cost`, `Value` (five slots), `Timer` |
 | Flags | `ExtraFlags`, `WearFlags`, `WearLoc`, `Enchanted`, `Clan`, `Class`, `Owner`, `Killer` |
-| Contents | `Contents`, `NextContent`, `InObject`, `On`, `CarriedBy`, `InRoom` |
+| Contents | `Contents`, `NextContent`, `PrevContent`, `InObject`, `On`, `CarriedBy`, `InRoom` |
 | Queries | `IsTakeable`, `ContentsCount`, `TotalWeight`, `TrueWeight`, `TotalNumber`, `CountUsers()` |
 | Movement | `Detach()`, `MoveToRoom(room)`, `MoveToCharacter(owner)`, `MoveInto(container)`, `AddContent(item)`, `RemoveContent(item)`, `GameObject.FromPrototype(prototype)` |
 | Text and affects | `ExtraDescriptions`, `Affects`, plus `AffectEngine` in [the helper table](#9-helpers-worth-knowing) |

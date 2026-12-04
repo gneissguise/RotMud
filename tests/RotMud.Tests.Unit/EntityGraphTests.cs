@@ -340,6 +340,126 @@ public class EntityGraphTests
     }
 
     [Fact]
+    public void EntityLinks_StayInSyncThroughRandomAddAndRemove()
+    {
+        Room room = MakeRoom(100, "Temple");
+        Character carrier = new(100, "carrier");
+        room.AddCharacter(carrier);
+
+        GameObject container = MakeObject(500, "container");
+        List<Character> roomPool = [];
+        List<GameObject> roomObjectPool = [];
+        List<GameObject> carriedPool = [];
+        List<GameObject> contentPool = [];
+
+        for (int index = 0; index < 8; index++)
+        {
+            roomPool.Add(new Character(200 + index, "occupant" + index));
+            roomObjectPool.Add(MakeObject(600 + index, "room" + index));
+            carriedPool.Add(MakeObject(700 + index, "carried" + index));
+            contentPool.Add(MakeObject(800 + index, "content" + index));
+        }
+
+        List<Character> roomExpected = [carrier];
+        List<GameObject> roomObjectsExpected = [];
+        List<GameObject> carriedExpected = [];
+        List<GameObject> contentsExpected = [];
+        Random random = new(20261203);
+
+        for (int step = 0; step < 500; step++)
+        {
+            switch (random.Next(8))
+            {
+                case 0:
+                    Character occupant = roomPool[random.Next(roomPool.Count)];
+
+                    if (occupant.InRoom is null)
+                    {
+                        room.AddCharacter(occupant);
+                        roomExpected.Insert(0, occupant);
+                    }
+
+                    break;
+                case 1:
+                    if (roomExpected.Count > 0)
+                    {
+                        int index = random.Next(roomExpected.Count);
+                        Character leaving = roomExpected[index];
+                        room.RemoveCharacter(leaving);
+                        roomExpected.RemoveAt(index);
+                    }
+
+                    break;
+                case 2:
+                    GameObject roomObject = roomObjectPool[random.Next(roomObjectPool.Count)];
+
+                    if (roomObject.InRoom is null)
+                    {
+                        room.AddObject(roomObject);
+                        roomObjectsExpected.Insert(0, roomObject);
+                    }
+
+                    break;
+                case 3:
+                    if (roomObjectsExpected.Count > 0)
+                    {
+                        int index = random.Next(roomObjectsExpected.Count);
+                        GameObject leaving = roomObjectsExpected[index];
+                        room.RemoveObject(leaving);
+                        roomObjectsExpected.RemoveAt(index);
+                    }
+
+                    break;
+                case 4:
+                    GameObject carried = carriedPool[random.Next(carriedPool.Count)];
+
+                    if (carried.CarriedBy is null)
+                    {
+                        carrier.AddCarried(carried);
+                        carriedExpected.Insert(0, carried);
+                    }
+
+                    break;
+                case 5:
+                    if (carriedExpected.Count > 0)
+                    {
+                        int index = random.Next(carriedExpected.Count);
+                        GameObject leaving = carriedExpected[index];
+                        carrier.RemoveCarried(leaving);
+                        carriedExpected.RemoveAt(index);
+                    }
+
+                    break;
+                case 6:
+                    GameObject content = contentPool[random.Next(contentPool.Count)];
+
+                    if (content.InObject is null)
+                    {
+                        container.AddContent(content);
+                        contentsExpected.Insert(0, content);
+                    }
+
+                    break;
+                default:
+                    if (contentsExpected.Count > 0)
+                    {
+                        int index = random.Next(contentsExpected.Count);
+                        GameObject leaving = contentsExpected[index];
+                        container.RemoveContent(leaving);
+                        contentsExpected.RemoveAt(index);
+                    }
+
+                    break;
+            }
+
+            AssertRoomCharacterLinks(room, roomExpected);
+            AssertRoomObjectLinks(room, roomObjectsExpected);
+            AssertCarriedLinks(carrier, carriedExpected);
+            AssertContentLinks(container, contentsExpected);
+        }
+    }
+
+    [Fact]
     public void Exit_StartsFromThePrototypeAndKeepsTheResetBaseline()
     {
         DoorData prototype = new()
@@ -535,6 +655,133 @@ public class EntityGraphTests
                 Assert.Equal(slot, item.WearLoc);
             }
         }
+    }
+
+    private static void AssertRoomCharacterLinks(Room room, List<Character> expected)
+    {
+        List<Character> forward = [];
+        Character? previous = null;
+
+        for (Character? current = room.People; current is not null; current = current.NextInRoom)
+        {
+            Assert.Same(previous, current.PrevInRoom);
+            forward.Add(current);
+            previous = current;
+        }
+
+        Assert.Equal(expected, forward);
+        Assert.Null(previous?.NextInRoom);
+
+        if (previous is null)
+        {
+            return;
+        }
+
+        List<Character> backward = [];
+
+        for (Character? current = previous; current is not null; current = current.PrevInRoom)
+        {
+            backward.Add(current);
+        }
+
+        backward.Reverse();
+        Assert.Equal(expected, backward);
+    }
+
+    private static void AssertRoomObjectLinks(Room room, List<GameObject> expected)
+    {
+        List<GameObject> forward = [];
+        GameObject? previous = null;
+
+        for (GameObject? current = room.Contents; current is not null; current = current.NextContent)
+        {
+            Assert.Same(previous, current.PrevContent);
+            Assert.Same(room, current.InRoom);
+            forward.Add(current);
+            previous = current;
+        }
+
+        Assert.Equal(expected, forward);
+        Assert.Null(previous?.NextContent);
+
+        if (previous is null)
+        {
+            return;
+        }
+
+        List<GameObject> backward = [];
+
+        for (GameObject? current = previous; current is not null; current = current.PrevContent)
+        {
+            backward.Add(current);
+        }
+
+        backward.Reverse();
+        Assert.Equal(expected, backward);
+    }
+
+    private static void AssertCarriedLinks(Character carrier, List<GameObject> expected)
+    {
+        List<GameObject> forward = [];
+        GameObject? previous = null;
+
+        for (GameObject? current = carrier.Carrying; current is not null; current = current.NextContent)
+        {
+            Assert.Same(previous, current.PrevContent);
+            Assert.Same(carrier, current.CarriedBy);
+            forward.Add(current);
+            previous = current;
+        }
+
+        Assert.Equal(expected, forward);
+        Assert.Null(previous?.NextContent);
+
+        if (previous is null)
+        {
+            return;
+        }
+
+        List<GameObject> backward = [];
+
+        for (GameObject? current = previous; current is not null; current = current.PrevContent)
+        {
+            backward.Add(current);
+        }
+
+        backward.Reverse();
+        Assert.Equal(expected, backward);
+    }
+
+    private static void AssertContentLinks(GameObject container, List<GameObject> expected)
+    {
+        List<GameObject> forward = [];
+        GameObject? previous = null;
+
+        for (GameObject? current = container.Contains; current is not null; current = current.NextContent)
+        {
+            Assert.Same(previous, current.PrevContent);
+            Assert.Same(container, current.InObject);
+            forward.Add(current);
+            previous = current;
+        }
+
+        Assert.Equal(expected, forward);
+        Assert.Null(previous?.NextContent);
+
+        if (previous is null)
+        {
+            return;
+        }
+
+        List<GameObject> backward = [];
+
+        for (GameObject? current = previous; current is not null; current = current.PrevContent)
+        {
+            backward.Add(current);
+        }
+
+        backward.Reverse();
+        Assert.Equal(expected, backward);
     }
 
     private static string[] WalkRoom(Room room)

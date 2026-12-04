@@ -13,7 +13,7 @@ public sealed partial class Character
     // RebuildEquipment repairs the index after a save load or a clone.
     private readonly GameObject?[] _equipment = new GameObject?[WearSlots.Count];
 
-    /// <summary>Head of the carried object list, linked through <see cref="GameObject.NextContent"/>.</summary>
+    /// <summary>Head of the carried object list, linked through <see cref="GameObject.NextContent"/> and <see cref="GameObject.PrevContent"/>.</summary>
     public GameObject? Carrying { get; set; }
 
     /// <summary>Furniture currently occupied.</summary>
@@ -511,7 +511,15 @@ public sealed partial class Character
         // obj_to_char unlinks the object from a room or container first, so a pick-up does
         // not leave it listed twice.
         item.Detach();
-        item.NextContent = Carrying;
+        GameObject? head = Carrying;
+        item.NextContent = head;
+        item.PrevContent = null;
+
+        if (head is not null)
+        {
+            head.PrevContent = item;
+        }
+
         Carrying = item;
         item.CarriedBy = this;
     }
@@ -539,25 +547,22 @@ public sealed partial class Character
             Unwear(item);
         }
 
-        if (ReferenceEquals(Carrying, item))
+        if (item.PrevContent is GameObject previous)
         {
-            Carrying = item.NextContent;
+            previous.NextContent = item.NextContent;
         }
         else
         {
-            GameObject? previous = Carrying;
-            while (previous is not null && !ReferenceEquals(previous.NextContent, item))
-            {
-                previous = previous.NextContent;
-            }
+            Carrying = item.NextContent;
+        }
 
-            if (previous is not null)
-            {
-                previous.NextContent = item.NextContent;
-            }
+        if (item.NextContent is GameObject next)
+        {
+            next.PrevContent = item.PrevContent;
         }
 
         item.NextContent = null;
+        item.PrevContent = null;
         item.CarriedBy = null;
     }
 }

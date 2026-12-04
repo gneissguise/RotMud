@@ -419,8 +419,8 @@ that recognizes this target.
 - `WearLocIsAssignedOnlyInTheDomain` matches property writes such as `item.WearLoc = slot` and
   allows only `Character.Equipment.cs` and `GameObject.cs`. The save DTO's `WearLoc = item.WearLoc`
   initializer reads the property, so it is not a write and not a false positive.
-- `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom` and `NextContent` writes only in
-  `Room`, `Character.Equipment`, and `GameObject`.
+- `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom`, `PrevInRoom`, `NextContent`, and
+  `PrevContent` writes only in `Room`, `Character.Equipment`, and `GameObject`.
 
 The scans read the same `ScanSource` helper as the existing `Random.Shared`, wall-clock, and LINQ
 guards, so a rule that drifts fails the unit suite.

@@ -63,15 +63,15 @@
       "allocated": 0
     },
     "RotMud.Benchmarks.World.EntityListBenchmarks.GetWieldedEquipment": {
-      "mean_ns": 0.9612,
+      "mean_ns": 1.0165136666666668,
       "allocated": 0
     },
     "RotMud.Benchmarks.World.EntityListBenchmarks.RemoveCarriedTail": {
-      "mean_ns": 23812.3333,
+      "mean_ns": 856.6666666666666,
       "allocated": 0
     },
     "RotMud.Benchmarks.World.EntityListBenchmarks.WalkRoomOccupants": {
-      "mean_ns": 30772.0,
+      "mean_ns": 26262.0,
       "allocated": 0
     },
     "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.GetAreaForVnum_Hit": {
