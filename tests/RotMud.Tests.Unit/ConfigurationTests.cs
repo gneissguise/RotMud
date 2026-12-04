@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using RotMud.Server.Boot;
+using RotMud.Scripting.Client;
 using RotMud.Server.Configuration;
 
 namespace RotMud.Tests.Unit;
@@ -57,6 +58,28 @@ public class ConfigurationTests
         ServerOptions options = HostBuilders.BindOptions(Configuration(("RotMud:AreasEnabled", "True")));
 
         Assert.True(options.AreasEnabled);
+    }
+
+
+    [Fact]
+    public void BindOptions_ReadsTheScriptingSidecarSettings()
+    {
+        IConfiguration configuration = Configuration(
+            ("RotMud:Scripting:Mode", "Sidecar"),
+            ("RotMud:Scripting:Sidecar:Host", "127.0.0.2"),
+            ("RotMud:Scripting:Sidecar:Port", "4242"),
+            ("RotMud:Scripting:Sidecar:Token", "secret"),
+            ("RotMud:Scripting:Sidecar:Timeout", "00:00:07"),
+            ("RotMud:Scripting:Sidecar:MaxRequestChars", "1024"));
+
+        ServerOptions options = HostBuilders.BindOptions(configuration);
+
+        Assert.Equal(ScriptingMode.Sidecar, options.Scripting.Mode);
+        Assert.Equal("127.0.0.2", options.Scripting.Sidecar.Host);
+        Assert.Equal(4242, options.Scripting.Sidecar.Port);
+        Assert.Equal("secret", options.Scripting.Sidecar.Token);
+        Assert.Equal(TimeSpan.FromSeconds(7), options.Scripting.Sidecar.Timeout);
+        Assert.Equal(1024, options.Scripting.Sidecar.MaxRequestChars);
     }
 
     private static IConfiguration Configuration(params (string Key, string Value)[] settings) =>

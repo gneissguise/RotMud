@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -90,8 +89,3 @@ public static class ServerEndpoints
             HealthJsonContext.Default.HealthSnapshot);
     }
 }
-
-/// <summary>Source-generated JSON for the health response, so the AOT artifact never reflects.</summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
-[JsonSerializable(typeof(HealthSnapshot))]
-internal sealed partial class HealthJsonContext : JsonSerializerContext;

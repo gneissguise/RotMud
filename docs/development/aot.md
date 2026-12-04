@@ -121,7 +121,7 @@ the architecture guard keeps the Roslyn edge out of the main project.
 - The sidecar scripts its own world. It cannot read or mutate the main server's live characters
   through this transport.
 - OLC-created MobProgs run through the interpreter. They are not compiled into native code.
-- Startup configuration binding and the remaining reflection in the main server are not removed by
-  this pass. Phase 16.3 still owns the trim-safe startup path.
+- The main server binds options through the configuration source generator and health through
+  `HealthJsonContext`. New reflection in the startup path should fail the trim and AOT analyzers.
 - OpenTelemetry and the Prometheus exporter were not added to the main app; the existing `Meter`
   and health counters are the AOT-safe surface.

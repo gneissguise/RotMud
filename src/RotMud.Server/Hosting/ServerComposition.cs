@@ -169,8 +169,12 @@ public static class ServerComposition
         services.AddHostedService<AreaSaveWorker>();
         services.AddSingleton<IPulseHandler, AutosaveHandler>();
         services.AddSingleton<ILoginAuthenticator>(sp => sp.GetRequiredService<ServerOptions>().AllowAnyLogin
-            ? ActivatorUtilities.CreateInstance<DevelopmentAuthenticator>(sp)
-            : ActivatorUtilities.CreateInstance<PersistentAuthenticator>(sp));
+            ? new DevelopmentAuthenticator(sp.GetRequiredService<TimeProvider>())
+            : new PersistentAuthenticator(
+                sp.GetRequiredService<CharacterRepository>(),
+                sp.GetRequiredService<IPasswordHasher>(),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<ILogger<PersistentAuthenticator>>()));
         services.AddSingleton<LoginFlow>();
         services.AddSingleton<ILoginGate>(sp => sp.GetRequiredService<LoginFlow>());
         services.AddSingleton<Interpreter>();

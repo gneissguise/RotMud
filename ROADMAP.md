@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 and 16.2 complete and 16.3 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1, 16.2, and 16.3 complete and 16.4 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4657,12 +4657,12 @@ tier by publishing AOT and replaying a command script against the shipped corpus
   - **Parity risk:** low. The host reuses the production loader, interpreter, and save document; it does not fork them. The transcript golden proves the path is the same one the server uses.
   - **Depends:** 16.1.
 
-- [ ] **16.3** Remove reflection from the server's startup and health paths
-  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `src/RotMud.Server/Hosting/HealthJsonContext.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Boot/HostBuilders.cs`.
+- [x] **16.3** Remove reflection from the server's startup and health paths
+  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `src/RotMud.Server/Hosting/HealthJsonContext.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Boot/HostBuilders.cs`, `tests/RotMud.Tests.Unit/ConfigurationTests.cs`.
   - **Namespace:** `RotMud.Server.Hosting`, `RotMud.Server.Boot`.
-  - **Change:** enable the configuration binding source generator and bind `ServerOptions` and `ReplOptions` through it. Replace `Results.Json(HealthSnapshot.From(...))` with `Results.Json(snapshot, HealthJsonContext.Default.HealthSnapshot)`. Replace the two `ActivatorUtilities.CreateInstance` calls for the authenticators with explicit constructor calls from resolved services.
-  - **Features:** `EnableConfigurationBindingGenerator`, `JsonSerializerContext`, `JsonTypeInfo<T>`, explicit dependency construction.
-  - **Verify:** `ConfigurationTests`, `CompositionTests`, and the `/healthz` integration probe pass; a `PublishTrimmed` build of the server reports no new trim warning from these files; the options still bind every default in `appsettings.json`.
+  - **Change:** enable `EnableConfigurationBindingGenerator` and let the generated binder handle `ServerOptions` and its nested `ServerScriptingOptions` and `ScriptingSidecarOptions`, including the `AllowedOrigins` array and the sidecar `TimeSpan`. `ReplOptions` moved to the JIT-only `RotMud.Server.Repl` library in Phase 17, so the main app no longer binds it. Move `HealthJsonContext` into its own file and keep `Results.Json(snapshot, HealthJsonContext.Default.HealthSnapshot)`. Replace the two `ActivatorUtilities.CreateInstance` calls for the authenticators with explicit constructors from resolved services. Add a configuration case for the sidecar mode, port, token, timeout, and request limit.
+  - **Features:** `EnableConfigurationBindingGenerator`, generated `Bind` code, `JsonSerializerContext`, `JsonTypeInfo<T>`, explicit dependency construction.
+  - **Verify:** `ConfigurationTests` (now four cases), `CompositionTests`, `HostWiringTests`, and the `/healthz` integration probe pass. `dotnet publish src/RotMud.Server -c Release -r linux-x64 -p:PublishTrimmed=true` reports zero `IL2xxx` and `IL3xxx` warnings, and the AOT publish remains warning free. The generated binder was inspected under `obj/generated` and contains `ServerOptions`, `ServerScriptingOptions`, and `ScriptingSidecarOptions`.
   - **Parity risk:** low. The binder and serializer produce the same values; the probe compares the JSON body and the bound defaults.
   - **Depends:** 16.1.
 
