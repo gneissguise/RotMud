@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.17 complete and 16.18 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.18 complete and 16.19 pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4797,13 +4797,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** high, and the reason the slice is structural. The combat order and message order are the behaviour; the parity run and the combat goldens are the gate. No new gameplay, text, or random draw was introduced.
   - **Depends:** 16.4, 16.5.
 
-- [ ] **16.18** Split the area loader into section readers
-  - **Files:** `src/RotMud.IO/Area/AreaLoader.cs`, new `src/RotMud.IO/Area/Readers/AreaDataReader.cs`, `MobileReader.cs`, `ObjectReader.cs`, `RoomReader.cs`, `ResetReader.cs`, `ShopReader.cs`, `MobProgReader.cs`, `HelpReader.cs`, `SocialReader.cs`, `tests/RotMud.Tests.Integration/Boot/ShippedCorpusTests.cs`, `tests/RotMud.Tests.Unit/AreaLoaderTests.cs`.
+- [x] **16.18** Split the area loader into section readers
+  - **Files:** `src/RotMud.IO/Area/AreaLoader.cs`, new `src/RotMud.IO/Area/Readers/ISectionReader.cs`, `AreaDataReader.cs`, `MobileReader.cs`, `ObjectReader.cs`, `RoomReader.cs`, `ResetReader.cs`, `ShopReader.cs`, `MobProgReader.cs`, `HelpReader.cs`, `SocialReader.cs`, `SpecialReader.cs`, `tests/RotMud.Tests.Unit/AreaLoaderTests.cs`, new `benchmarks/RotMud.Benchmarks/Area/AreaLoaderBenchmarks.cs`, `benchmarks/baselines/benchmarks.json`.
   - **Namespace:** `RotMud.IO.Area.Readers`.
-  - **Change:** replace the if/else section chain with a `FrozenDictionary<string, ISectionReader>` over the section names and an `AlternateLookup<ReadOnlySpan<char>>`, so dispatch takes the span without a string. Move each record parser into its own reader that writes into the shared `LoadContext`. Keep the parse order, the pending reset and door handling, the diagnostics, and the ROM 2.4 normalization exactly as they are.
-  - **Features:** `FrozenDictionary`, `AlternateLookup<ReadOnlySpan<char>>`, `ISectionReader` as a small internal seam, pattern matching, collection expressions.
-  - **Verify:** `AreaLoaderTests`, `ShippedCorpusTests`, `AreaSaveTests`, the area goldens, and `WorldBootTests` stay green. A boot-time benchmark records the before and after cost, and a table case walks every section name.
-  - **Parity risk:** medium. The loader is the one place a malformed corpus is diagnosed rather than thrown; a reader that changes the order of a diagnostic or a pending reset changes the boot. The tests and the shipped-corpus boot pin it.
+  - **Change:** replaced the if/else section chain with a `FrozenDictionary<string, ISectionReader>` and an `AlternateLookup<ReadOnlySpan<char>>`, so dispatch uses the lexer's span without allocating a string. Each record parser moved into its own reader: `AreaDataReader`, `MobileReader`, `ObjectReader`, `RoomReader`, `ResetReader`, `ShopReader`, `MobProgReader`, `HelpReader`, `SocialReader`, and `SpecialReader`. The readers write into the shared `LoadContext`; `Build` delegates the pending reset, door, and MobProg linking passes to the same readers. Parse order, diagnostics, ROM 2.4 normalization, and all record handling are unchanged.
+  - **Features:** `FrozenDictionary`, `AlternateLookup<ReadOnlySpan<char>>`, a small internal `ISectionReader` seam, collection expressions.
+  - **Verify:** `AreaLoaderTests` passed 23, including a table case that walks every section name and checks the unknown name still has no reader. The targeted `ShippedCorpusTests`, `AreaSaveTests`, `WorldBootTests`, `FixtureCorpusTests`, and `AreaFileSourceTests` passed 43. Full unit 4,414, integration 1,380, and the 22-case performance suite passed. The benchmark gate passed all 30 cases: `LoadLimbo` measured 31.7 us after against 31.5 us before, with the same 24,600-byte allocation. `tools/parity.sh` reported 317 captures, 5 known differences, and 0 unexpected differences. The Native AOT publish stayed warning free, and the published binary booted 62 areas, 4,072 rooms, and 2,803 live characters.
+  - **Parity risk:** medium. The loader is where a malformed corpus is diagnosed rather than thrown, so a changed diagnostic order or pending reset would change the boot. The corpus, area golden, boot, and parity runs pin it.
   - **Depends:** 16.1.
 
 - [ ] **16.19** Run the phase gate

@@ -45,6 +45,36 @@ public class AreaLoaderTests
     }
 
     [Fact]
+    public void EverySectionNameResolvesThroughTheReaderTable()
+    {
+        string[] expected =
+        [
+            "AREADATA",
+            "AREA",
+            "HELPS",
+            "MOBILES",
+            "MOBOLD",
+            "MOBPROGS",
+            "OBJECTS",
+            "OBJOLD",
+            "RESETS",
+            "ROOMS",
+            "SHOPS",
+            "SOCIALS",
+            "SPECIALS",
+        ];
+
+        Assert.Equal(expected.Order(), AreaLoader.LoadContext.KnownSectionNames.Order());
+
+        foreach (string section in expected)
+        {
+            Assert.True(AreaLoader.LoadContext.Handles(section), section);
+        }
+
+        Assert.False(AreaLoader.LoadContext.Handles("BOGUS"));
+    }
+
+    [Fact]
     public void Load_Limbo_ParsesHeaderObjectsAndRooms()
     {
         AreaFile area = AreaLoader.Load(CorpusPath("limbo.are"));
