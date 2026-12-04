@@ -96,8 +96,24 @@ public sealed class ServerOptions
     public int StartRoomVnum { get; set; } = 3001;
 
     /// <summary>
+    /// The k6 test-control surface. Off by default; a host that enables it also has to be
+    /// Development, receive the request from loopback, and present the configured bearer token.
+    /// </summary>
+    public ServerTestControlOptions TestControl { get; set; } = new();
+
+    /// <summary>
     /// The C# evaluator the host uses, bound from <c>RotMud:Scripting</c>. The main AOT app defaults
     /// to disabled; set <c>Sidecar</c> to use the optional JIT scripting process.
     /// </summary>
     public ServerScriptingOptions Scripting { get; set; } = new();
+}
+
+/// <summary>The <c>RotMud:TestControl</c> settings, bound beside the server options.</summary>
+public sealed class ServerTestControlOptions
+{
+    /// <summary>Whether <c>/test</c> routes are mapped at all. Off by default.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Bearer token the test-control filter requires. Empty refuses every request.</summary>
+    public string Token { get; set; } = "";
 }

@@ -61,6 +61,7 @@ opens the URL from the boot line.
 | 5000 by default, 5286 on the launch profiles | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
 | The same port as the root | WebSocket `/ws` | Live |
 | The same port as the root | Prometheus `/metrics` | Enabled by default; counters and gauges only |
+| The same port as the root | `/test/state`, `/test/reset`, `/test/seed/rng` | Development, loopback, and bearer token only; disabled by default |
 | 4041 | C# scripting sidecar, loopback only | Optional, not part of the main AOT app |
 
 The launch profile changes the port, not the endpoints. Kestrel uses the default
@@ -105,6 +106,8 @@ settings are:
 | `RotMud:StartRoomVnum` | `3001` | Room a transient character joins in for `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:MetricsEnabled` | `true` | Map `GET /metrics`; the endpoint exposes counters and gauges only |
+| `RotMud:TestControl:Enabled` | `false` | Map the `/test` control routes; also requires Development, loopback, and the token |
+| `RotMud:TestControl:Token` | empty | Bearer token the `/test` routes require; an empty token refuses every request |
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
 | `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
 | `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
@@ -234,6 +237,28 @@ The endpoint is on by default in Development and Production. Set
 `RotMud:MetricsEnabled=false` when a deployment should not expose it. It has no
 authentication and is intended for a loopback scrape, a private network, or a
 reverse proxy that restricts access.
+
+### Test-control surface
+
+The `/test/state`, `/test/reset`, and `/test/seed/rng` routes exist only for the
+throwaway k6 host. They are mapped only when `RotMud:TestControl:Enabled=true`,
+and every request is also refused with 404 unless the host is Development, the
+remote address is loopback, and `Authorization: Bearer <token>` matches
+`RotMud:TestControl:Token` using a constant-time comparison. An empty token
+refuses every request. Leave the surface off in a deployment; the gates make an
+accidental enablement visible, but it is still a test seam.
+
+`GET /test/state` returns `areas`, `rooms`, `characters`, `objects`, and
+`sessions`. `POST /test/reset` removes the live instances, reseeds the gameplay
+generator, repopulates every area, and returns the same state document.
+`POST /test/seed/rng` takes `{"seed": 42}` and replaces the gameplay generator.
+
+```bash
+curl -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/state
+curl -X POST -H 'Authorization: Bearer secret' -H 'Content-Type: application/json' \
+  -d '{"seed": 42}' http://127.0.0.1:5286/test/seed/rng
+curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
+```
 
 ## 7. Logs
 

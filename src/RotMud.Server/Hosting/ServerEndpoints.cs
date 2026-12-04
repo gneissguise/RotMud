@@ -62,9 +62,16 @@ public static class ServerEndpoints
         app.MapRotMudWebSocket();
         app.MapHealth();
 
-        if (app.Services.GetRequiredService<ServerOptions>().MetricsEnabled)
+        ServerOptions options = app.Services.GetRequiredService<ServerOptions>();
+
+        if (options.MetricsEnabled)
         {
             app.MapMetrics();
+        }
+
+        if (options.TestControl.Enabled)
+        {
+            app.MapTestControl();
         }
 
         return app;

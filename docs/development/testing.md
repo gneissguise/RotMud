@@ -638,6 +638,9 @@ and the summary, so a ceiling is changed in one place. The load scenario also im
 `tests/k6/lib/app-metrics.js`; its teardown scrapes the server's `/metrics` once and checks the
 `rotmud_` family, including the session and pulse instruments, beside the black-box thresholds, so
 the same run proves the exporter and the load. The integration probe covers the command counter.
+The same teardown calls `POST /test/reset`; `tools/k6.sh` enables the gated test-control surface,
+passes its loopback token, and the reset returns the throwaway world to its boot shape before the
+wrapper stops the server.
 
 Every scenario asserts the same protocol facts through shared `check` calls, so a regression fails
 the run instead of flattering a latency number: `server.hello` announces protocol 1 and the 254

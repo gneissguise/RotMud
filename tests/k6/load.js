@@ -1,5 +1,7 @@
 // Ramped load: two hundred concurrent sessions over the shipped world, each running a short pass of
 // commands before it closes, so the pulse loop is measured while it is carrying a crowd.
+import { check } from 'k6';
+import http from 'k6/http';
 import { close, command, connect, login, sessionName } from './lib/protocol.js';
 import { checkAppMetrics } from './lib/app-metrics.js';
 import {
@@ -89,8 +91,21 @@ export default async function () {
 }
 
 // The scrape is deliberately after load: the command counter has values then, and the same run
-// that produced them proves the exporter is wired to the meter.
+// that produced them proves the exporter is wired to the meter. The throwaway server also has the
+// gated test-control surface enabled by tools/k6.sh, so the run leaves the world at its boot shape.
 export function teardown() {
+  const controlUrl = __ENV.MUD_TEST_CONTROL_URL;
+  const controlToken = __ENV.MUD_TEST_CONTROL_TOKEN;
+
+  if (controlUrl) {
+    const reset = http.post(`${controlUrl}/reset`, null, {
+      headers: { Authorization: `Bearer ${controlToken || ''}` },
+      timeout: '10s',
+    });
+
+    check(reset, { 'test control reset': (result) => result.status === 200 });
+  }
+
   checkAppMetrics();
 }
 
