@@ -328,7 +328,9 @@ three iterations, and divides the delta by the iteration count, so a one-time JI
 cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
 `ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
 Phase 16.9 keeps `CommandInput`'s previous command in a fixed buffer; `LastCommand` materialises a
-string only for the spam report and tests.
+string only for the spam report and tests. Phase 16.10 buckets skill names by first letter, and
+`FlagNames` appends into a `StringBuilder` with a measured capacity instead of building a
+`List<string>` first.
 
 Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
 The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:
@@ -357,8 +359,8 @@ to `GameObject`, which is why its ceiling is 312 bytes rather than the original 
 
 The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area lexing, ANSI
 transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink, occupant
-walks, equipment lookup, and skill lookup. The gate runs the short job and compares the result with the committed
-baseline:
+walks, equipment lookup, skill lookup, and flag lookup. The gate runs the short job and compares the
+result with the committed baseline:
 
 ```bash
 tools/test-perf.sh             # budgets, then every benchmark, then the comparer
@@ -384,6 +386,11 @@ baseline refresh, which is the reviewable edit:
 ```bash
 python3 tools/bench_compare.py --save benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
 ```
+
+Phase 16.10 measured the skill bucket at 33.8 ns for an exact name, 105.6 ns for a unique prefix,
+and 92.3 ns for `FindSpell`, against the recorded 188.9 ns, 493.2 ns, and 404.7 ns scans. The flag
+tables are only 30 to 70 rows, so a `FrozenDictionary` span lookup measured 31.6 ns against 10.4 ns
+for the source-order span scan; that freeze was rejected and the flag scan stayed linear.
 
 Benchmark rules:
 

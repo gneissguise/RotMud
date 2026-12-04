@@ -170,6 +170,7 @@
     "RotMud.Tests.Unit/EvalCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/ExperienceTests.cs": "Unit",
     "RotMud.Tests.Unit/FileSystemWriteAuditTests.cs": "Unit",
+    "RotMud.Tests.Unit/FlagNamesTests.cs": "Unit",
     "RotMud.Tests.Unit/FlagParserTests.cs": "Unit",
     "RotMud.Tests.Unit/FlagTablesTests.cs": "Unit",
     "RotMud.Tests.Unit/FlagVectorTests.cs": "Unit",

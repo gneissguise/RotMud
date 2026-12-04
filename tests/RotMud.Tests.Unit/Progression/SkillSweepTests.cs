@@ -340,6 +340,88 @@ public class SkillSweepTests
         Assert.Same(arena.Home, arena.Actor.InRoom);
     }
 
+    /// <summary>
+    /// The first-letter buckets still answer every full name, every one-short prefix the way an
+    /// unbucketed scan would, and refuse an ambiguous prefix.
+    /// </summary>
+    [Fact]
+    public void LookupAnswersEveryNameAndPrefixThroughItsBucket()
+    {
+        for (int skill = 0; skill < SkillTable.Count; skill++)
+        {
+            ReadOnlySpan<char> name = SkillTable.NameOf(skill);
+
+            Assert.False(name.IsEmpty);
+            Assert.Equal(skill, SkillTable.Lookup(name));
+            Assert.Equal(skill, SkillTable.Lookup(name.ToString().ToUpperInvariant()));
+
+            if (name.Length < 2)
+            {
+                continue;
+            }
+
+            ReadOnlySpan<char> prefix = name[..^1];
+            int exact = FirstExactMatch(prefix);
+            int expected = exact >= 0
+                ? exact
+                : CountPrefixMatches(prefix, out int only) == 1 ? only : -1;
+
+            Assert.Equal(expected, SkillTable.Lookup(prefix));
+        }
+
+        // fireball, fireproof, and fireshield share the prefix, and no row is named "fire".
+        Assert.Equal(-1, SkillTable.Lookup("fire"));
+    }
+
+    /// <summary>The spell lookup uses the same bucket, including its fallback to the first match.</summary>
+    [Fact]
+    public void FindSpellScansTheSameBucketAsLookup()
+    {
+        Arena arena = new("fireball", engaged: false);
+
+        Assert.Equal(SkillTable.Lookup("fireb"), SkillTable.FindSpell("fireb", arena.Actor));
+
+        // "fire" names no row, so Lookup refuses it and FindSpell keeps its first prefix match.
+        Assert.Equal(-1, SkillTable.Lookup("fire"));
+        Assert.Equal(SkillTable.Lookup("fireball"), SkillTable.FindSpell("fire", arena.Actor));
+    }
+
+    /// <summary>The row whose name exactly equals a word, or -1 when no row does.</summary>
+    private static int FirstExactMatch(ReadOnlySpan<char> word)
+    {
+        for (int skill = 0; skill < SkillTable.Count; skill++)
+        {
+            if (SkillTable.NameOf(skill).Equals(word, StringComparison.OrdinalIgnoreCase))
+            {
+                return skill;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>How many names start with a prefix, and the first of them.</summary>
+    private static int CountPrefixMatches(ReadOnlySpan<char> prefix, out int only)
+    {
+        int count = 0;
+        only = -1;
+
+        for (int skill = 0; skill < SkillTable.Count; skill++)
+        {
+            if (SkillTable.NameOf(skill).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                if (count == 0)
+                {
+                    only = skill;
+                }
+
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     /// <summary>The line the interpreter sends for a position, the <c>WritePositionRefusal</c> table.</summary>
     /// <param name="position">Position the character is in.</param>
     /// <returns>The refusal line, or an empty string for a position that is never refused.</returns>

@@ -74,6 +74,18 @@
       "mean_ns": 26262.0,
       "allocated": 0
     },
+    "RotMud.Benchmarks.World.FlagLookupBenchmarks.Exact": {
+      "mean_ns": 10.425092190504074,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.World.FlagLookupBenchmarks.FormatNames": {
+      "mean_ns": 293.4313003222148,
+      "allocated": 1080
+    },
+    "RotMud.Benchmarks.World.FlagLookupBenchmarks.Prefix": {
+      "mean_ns": 12.733554070194563,
+      "allocated": 0
+    },
     "RotMud.Benchmarks.World.MudWorldLookupBenchmarks.GetAreaForVnum_Hit": {
       "mean_ns": 3.5216521695256233,
       "allocated": 0

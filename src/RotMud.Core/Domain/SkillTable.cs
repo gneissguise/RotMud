@@ -25,6 +25,12 @@ public static partial class SkillTable
     /// <summary>Classes a level and rating array is indexed by.</summary>
     public const int ClassCount = 14;
 
+    // The 26 letters plus one bucket for a name whose first character is not a letter. A
+    // nested holder delays the build until the first lookup, after the generated table has
+    // finished initializing regardless of partial-file order.
+    private const int BucketCount = 27;
+    private static int[][] SkillBuckets => SkillBucketIndex.Buckets;
+
     /// <summary>Level a class can first learn a skill at, or 102 and up when it cannot.</summary>
     /// <param name="skill">Skill slot.</param>
     /// <param name="classIndex">Class index, 0 to <see cref="ClassCount"/> minus one.</param>
@@ -126,7 +132,7 @@ public static partial class SkillTable
         int prefixMatch = -1;
         int prefixMatches = 0;
 
-        for (int skill = 0; skill < SkillNames.Length; skill++)
+        foreach (int skill in SkillBuckets[BucketIndex(word[0])])
         {
             ReadOnlySpan<char> name = SkillNames[skill];
 
@@ -135,8 +141,7 @@ public static partial class SkillTable
                 return skill;
             }
 
-            if (char.ToLowerInvariant(name[0]) == char.ToLowerInvariant(word[0])
-                && name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+            if (name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
             {
                 prefixMatch = skill;
                 prefixMatches++;
@@ -165,12 +170,9 @@ public static partial class SkillTable
 
         int found = -1;
 
-        for (int skill = 0; skill < SkillNames.Length; skill++)
+        foreach (int skill in SkillBuckets[BucketIndex(word[0])])
         {
-            ReadOnlySpan<char> name = SkillNames[skill];
-
-            if (char.ToLowerInvariant(name[0]) != char.ToLowerInvariant(word[0])
-                || !name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+            if (!SkillNames[skill].StartsWith(word, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -187,5 +189,44 @@ public static partial class SkillTable
         }
 
         return found;
+    }
+
+    private static class SkillBucketIndex
+    {
+        public static readonly int[][] Buckets = BuildSkillBuckets();
+    }
+
+    private static int[][] BuildSkillBuckets()
+    {
+        int[] counts = new int[BucketCount];
+
+        for (int skill = 0; skill < SkillNames.Length; skill++)
+        {
+            counts[BucketIndex(SkillNames[skill][0])]++;
+        }
+
+        int[][] buckets = new int[BucketCount][];
+
+        for (int bucket = 0; bucket < BucketCount; bucket++)
+        {
+            buckets[bucket] = new int[counts[bucket]];
+        }
+
+        int[] positions = new int[BucketCount];
+
+        for (int skill = 0; skill < SkillNames.Length; skill++)
+        {
+            int bucket = BucketIndex(SkillNames[skill][0]);
+            buckets[bucket][positions[bucket]++] = skill;
+        }
+
+        return buckets;
+    }
+
+    private static int BucketIndex(char value)
+    {
+        char lower = char.ToLowerInvariant(value);
+
+        return lower is >= 'a' and <= 'z' ? lower - 'a' : BucketCount - 1;
     }
 }

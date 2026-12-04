@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.9 complete and 16.10 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.10 complete and 16.11 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4721,13 +4721,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** low. The stored text is the same, including the single space a blank line becomes, and the tests pin every branch, including the forced-quit replacement and the empty `!` replay.
   - **Depends:** 16.1.
 
-- [ ] **16.10** Bucket the skill names and freeze the flag names
-  - **Files:** `src/RotMud.Core/Domain/SkillTable.cs`, `src/RotMud.Core/Flags/FlagTables.cs`, `src/RotMud.Core/Flags/FlagNames.cs`, new `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, `tests/RotMud.Tests.Unit/Progression/SkillSweepTests.cs`.
+- [x] **16.10** Bucket the skill names and stream the flag names
+  - **Files:** `src/RotMud.Core/Domain/SkillTable.cs`, `src/RotMud.Core/Flags/FlagNames.cs`, `benchmarks/RotMud.Benchmarks/World/SkillLookupBenchmarks.cs`, new `benchmarks/RotMud.Benchmarks/World/FlagLookupBenchmarks.cs`, `benchmarks/baselines/benchmarks.json`, `tests/RotMud.Tests.Unit/Progression/SkillSweepTests.cs`, `tests/RotMud.Tests.Unit/FlagTablesTests.cs`, new `tests/RotMud.Tests.Unit/FlagNamesTests.cs`, `tests/classification.json`, `docs/development/testing.md`.
   - **Namespace:** `RotMud.Core.Domain`, `RotMud.Core.Flags`.
-  - **Change:** build a first-character bucket index for `SkillTable` in the same shape `CommandTable` uses, and scan one bucket in `Lookup` and `FindSpell`. Build a `FrozenDictionary<string, FlagEntry>` per flag table and resolve a builder's span through `AlternateLookup<ReadOnlySpan<char>>`, keeping the settable filter and the source order. Make `FlagNames` append into a `StringBuilder` with a measured capacity instead of allocating a `List<string>` per call.
-  - **Features:** `FrozenDictionary` (System.Collections.Frozen), `AlternateLookup<ReadOnlySpan<char>>`, static bucket arrays, `StringBuilder`, `SearchValues<T>` where a delimiter set helps.
-  - **Verify:** `SkillSweepTests`, `SpellSweepTests`, `CastCommandTests`, `SkillCommandTests`, `FlagParserTests`, and the OLC flag tests stay green. A table-driven case resolves every skill name, every unique prefix, and an ambiguous prefix, and every settable flag word, with the same answer as before. The new benchmark reports the before and after scan cost.
-  - **Parity risk:** low for the skill path, which keeps exact-first and unique-prefix semantics. The flag path must keep the settable filter and the table order in `FlagNames` output, which the OLC and stat tests pin.
+  - **Change:** build a first-character bucket index for `SkillTable` in the same shape `CommandTable` uses, and scan one bucket in `Lookup` and `FindSpell`. Make `FlagNames` append into a `StringBuilder` with a measured capacity instead of allocating a `List<string>` per call. The flag word lookup itself stays a source-order span scan: a `FrozenDictionary` with `AlternateLookup<ReadOnlySpan<char>>` measured 31.6 ns against 10.4 ns for the 30-row `act` table, so freezing it would be a regression. The scan keeps the settable filter and the table order in `FlagNames` output.
+  - **Features:** static bucket arrays, `StringBuilder`, `ReadOnlySpan<char>`, `FrozenDictionary` and `AlternateLookup<ReadOnlySpan<char>>` evaluated and rejected by measurement.
+  - **Verify:** the 294 targeted `SkillSweepTests`, `SpellSweepTests`, `CastCommandTests`, `SkillCommandTests`, `FlagParserTests`, OLC flag, flag-table, and flag-name cases passed. `LookupAnswersEveryNameAndPrefixThroughItsBucket` resolves every full name, its uppercase form, every one-short prefix against a reference scan, and the ambiguous `fire` prefix; `FindSpellScansTheSameBucketAsLookup` covers the spell fallback; `EveryNamedWordResolvesThroughTheSourceOrderScan` resolves every table word and its settable filter; `FlagNamesTests` pins source order and `none`. Full unit 4,406 and integration 1,377 passed, the 20 performance cases passed, and the Native AOT publish stayed warning free. The skill benchmark fell from 188.9 ns to 33.8 ns for an exact name, 493.2 ns to 105.6 ns for a prefix, and 404.7 ns to 92.3 ns for `FindSpell`. The flag benchmark records 10.4 ns exact, 12.7 ns prefix, and 293.4 ns with 1,080 bytes for formatting every extra flag. The full comparer still reports the unchanged occupant walk at 62.6 us against its 16.1 baseline of 26.3 us; that path is not touched by this slice.
+  - **Parity risk:** low for the skill path, which keeps exact-first and unique-prefix semantics. The flag path keeps the settable filter and the source order in `FlagNames` output, which the OLC, stat, and new flag-name tests pin.
   - **Depends:** 16.1.
 
 - [ ] **16.11** Make the MobProg invocation context a value

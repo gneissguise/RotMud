@@ -29,14 +29,17 @@ public static class FlagNames
     /// <summary>Word returned when no bit is set, the source's <c>none</c>.</summary>
     public const string None = "none";
 
-    private const string Separator = " ";
+    private const char Separator = ' ';
+
+    // The full extra-flag vector is the longest output at 234 characters; growth is safe.
+    private const int BuilderCapacity = 256;
 
     /// <summary>Names the <c>AFF_*</c> bits in a vector, the <c>affect_bit_name</c> port.</summary>
     /// <param name="flags">Affected-by vector.</param>
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Affected(AffectedBy flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, (ulong)flags, (ulong)AffectedBy.Blind, "blind");
         Add(names, (ulong)flags, (ulong)AffectedBy.DetectEvil, "detect_evil");
@@ -62,7 +65,7 @@ public static class FlagNames
         Add(names, (ulong)flags, (ulong)AffectedBy.Plague, "plague");
         Add(names, (ulong)flags, (ulong)AffectedBy.DarkVision, "dark_vision");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>SHD_*</c> bits, the <c>shield_bit_name</c> port.</summary>
@@ -70,7 +73,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Shield(ShieldFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, (ulong)flags, (ulong)ShieldFlags.ProtectVoodoo, "prot_voodoo");
         Add(names, (ulong)flags, (ulong)ShieldFlags.Invisible, "invisible");
@@ -81,7 +84,7 @@ public static class FlagNames
         Add(names, (ulong)flags, (ulong)ShieldFlags.ProtectEvil, "prot_evil");
         Add(names, (ulong)flags, (ulong)ShieldFlags.ProtectGood, "prot_good");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>ITEM_*</c> bits, the <c>extra_bit_name</c> port.</summary>
@@ -89,7 +92,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Extra(ExtraFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, (ulong)flags, (ulong)ExtraFlags.Glow, "glow");
         Add(names, (ulong)flags, (ulong)ExtraFlags.Hum, "hum");
@@ -120,7 +123,7 @@ public static class FlagNames
         Add(names, (ulong)flags, (ulong)ExtraFlags.Forced, "forced");
         Add(names, (ulong)flags, (ulong)ExtraFlags.QuestPoint, "questpoint");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>
@@ -218,7 +221,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Weapon(WeaponFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, (ulong)flags, (ulong)WeaponFlags.Flaming, "flaming");
         Add(names, (ulong)flags, (ulong)WeaponFlags.Frost, "frost");
@@ -229,7 +232,7 @@ public static class FlagNames
         Add(names, (ulong)flags, (ulong)WeaponFlags.Shocking, "shocking");
         Add(names, (ulong)flags, (ulong)WeaponFlags.Poison, "poison");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>CONT_*</c> bits, the <c>cont_bit_name</c> port.</summary>
@@ -237,14 +240,14 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Container(int flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, (ulong)flags, ContainerFlags.Closeable, "closable");
         Add(names, (ulong)flags, ContainerFlags.Pickproof, "pickproof");
         Add(names, (ulong)flags, ContainerFlags.Closed, "closed");
         Add(names, (ulong)flags, ContainerFlags.Locked, "locked");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>
@@ -260,11 +263,11 @@ public static class FlagNames
     /// </remarks>
     public static string Act(ulong flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         if ((flags & (ulong)ActFlags.IsNpc) != 0)
         {
-            names.Add("npc");
+            Append(names, "npc");
             Add(names, flags, (ulong)ActFlags.Sentinel, "sentinel");
             Add(names, flags, (ulong)ActFlags.Scavenger, "scavenger");
             Add(names, flags, (ulong)ActFlags.Aggressive, "aggressive");
@@ -292,10 +295,10 @@ public static class FlagNames
             Add(names, flags, (ulong)ActFlags.Gain, "skill_train");
             Add(names, flags, (ulong)ActFlags.UpdateAlways, "update_always");
 
-            return Join(names);
+            return Text(names);
         }
 
-        names.Add("player");
+        Append(names, "player");
         Add(names, flags, (ulong)PlayerFlags.Colour, "colour");
         Add(names, flags, (ulong)PlayerFlags.AutoAssist, "autoassist");
         Add(names, flags, (ulong)PlayerFlags.AutoExit, "autoexit");
@@ -311,7 +314,7 @@ public static class FlagNames
         Add(names, flags, (ulong)PlayerFlags.Freeze, "frozen");
         Add(names, flags, (ulong)PlayerFlags.Twit, "twit");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>COMM_*</c> bits, the <c>comm_bit_name</c> port.</summary>
@@ -319,7 +322,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Comm(CommFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         Add(names, bits, (ulong)CommFlags.Quiet, "quiet");
@@ -345,7 +348,7 @@ public static class FlagNames
         Add(names, bits, (ulong)CommFlags.NoChannels, "no_channels");
         Add(names, bits, (ulong)CommFlags.NoSocial, "nosocial");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>OFF_*</c> and <c>ASSIST_*</c> bits, the <c>off_bit_name</c> port.</summary>
@@ -353,7 +356,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Offense(OffenseFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         Add(names, bits, (ulong)OffenseFlags.AreaAttack, "area attack");
@@ -378,7 +381,7 @@ public static class FlagNames
         Add(names, bits, (ulong)OffenseFlags.AssistGuard, "assist_guard");
         Add(names, bits, (ulong)OffenseFlags.AssistVnum, "assist_vnum");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>FORM_*</c> bits, the <c>form_bit_name</c> port.</summary>
@@ -390,16 +393,16 @@ public static class FlagNames
     /// </remarks>
     public static string Form(FormFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         if ((bits & (ulong)FormFlags.Poison) != 0)
         {
-            names.Add("poison");
+            Append(names, "poison");
         }
         else if ((bits & (ulong)FormFlags.Edible) != 0)
         {
-            names.Add("edible");
+            Append(names, "edible");
         }
 
         Add(names, bits, (ulong)FormFlags.Magical, "magical");
@@ -427,7 +430,7 @@ public static class FlagNames
         Add(names, bits, (ulong)FormFlags.Fish, "fish");
         Add(names, bits, (ulong)FormFlags.ColdBlood, "cold_blooded");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>PART_*</c> bits, the <c>part_bit_name</c> port.</summary>
@@ -435,7 +438,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Parts(PartFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         Add(names, bits, (ulong)PartFlags.Head, "head");
@@ -460,7 +463,7 @@ public static class FlagNames
         Add(names, bits, (ulong)PartFlags.Horns, "horns");
         Add(names, bits, (ulong)PartFlags.Scales, "scales");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>ITEM_*</c> wear bits, the <c>wear_bit_name</c> port.</summary>
@@ -468,7 +471,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Wear(WearFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         Add(names, bits, (ulong)WearFlags.Take, "take");
@@ -490,7 +493,7 @@ public static class FlagNames
         Add(names, bits, (ulong)WearFlags.WearFace, "face");
         Add(names, bits, (ulong)WearFlags.NoSac, "no_sac");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>Names the <c>ROOM_*</c> bits, the <c>room_bit_name</c> port.</summary>
@@ -498,7 +501,7 @@ public static class FlagNames
     /// <returns>Space-separated names, or <c>none</c>.</returns>
     public static string Room(RoomFlags flags)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
         ulong bits = (ulong)flags;
 
         Add(names, bits, (ulong)RoomFlags.Dark, "dark");
@@ -517,7 +520,7 @@ public static class FlagNames
         Add(names, bits, (ulong)RoomFlags.Nowhere, "nowhere");
         Add(names, bits, (ulong)RoomFlags.Locked, "locked");
 
-        return Join(names);
+        return Text(names);
     }
 
     /// <summary>
@@ -572,7 +575,7 @@ public static class FlagNames
         ulong wood,
         ulong silver)
     {
-        List<string> names = [];
+        StringBuilder names = new(BuilderCapacity);
 
         Add(names, flags, summon, "summon");
         Add(names, flags, charm, "charm");
@@ -597,31 +600,26 @@ public static class FlagNames
         Add(names, flags, wood, "wood");
         Add(names, flags, silver, "silver");
 
-        return Join(names);
+        return Text(names);
     }
 
-    private static void Add(List<string> names, ulong flags, ulong bit, string name)
+    private static void Add(StringBuilder names, ulong flags, ulong bit, string name)
     {
         if ((flags & bit) != 0)
         {
-            names.Add(name);
+            Append(names, name);
         }
     }
 
-    private static string Join(List<string> names)
+    private static void Append(StringBuilder names, string name)
     {
-        if (names.Count == 0)
+        if (names.Length > 0)
         {
-            return None;
+            names.Append(Separator);
         }
 
-        StringBuilder builder = new();
-
-        foreach (string name in names)
-        {
-            builder.Append(name).Append(Separator);
-        }
-
-        return builder.ToString(0, builder.Length - Separator.Length);
+        names.Append(name);
     }
+
+    private static string Text(StringBuilder names) => names.Length == 0 ? None : names.ToString();
 }

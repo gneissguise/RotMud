@@ -63,6 +63,24 @@ public class FlagTablesTests
     }
 
     [Fact]
+    public void EveryNamedWordResolvesThroughTheSourceOrderScan()
+    {
+        foreach (FlagTable table in Enum.GetValues<FlagTable>())
+        {
+            foreach (FlagEntry entry in FlagTables.EntriesOf(table))
+            {
+                Assert.True(FlagTables.TryGetBit(table, entry.Name, out ulong bit), $"{table}: {entry.Name}");
+                Assert.Equal(entry.Bit, bit);
+
+                bool settable = FlagTables.TryLookup(table, entry.Name, out ulong lookupBit);
+
+                Assert.Equal(entry.Settable, settable);
+                Assert.Equal(entry.Settable ? entry.Bit : 0UL, lookupBit);
+            }
+        }
+    }
+
+    [Fact]
     public void AStatTableTakesOnlyItsFirstWord()
     {
         Assert.True(FlagTables.TryLookup(FlagTable.Sector, "forest", out ulong forest));
