@@ -21,26 +21,24 @@ namespace RotMud.Commands.Verbs;
 /// </para>
 /// <para>
 /// The source needs a guard here because dropping a weapon unapplies whatever affects it carried,
-/// which re-enters this check. The port keeps the same re-entrancy guard as a per-thread depth
-/// flag.
+/// which can re-enter this check. The port keeps that guard on
+/// <see cref="Character.SuppressWeaponDrop"/> so it follows the character rather than the thread,
+/// and clears it in a <c>finally</c> on every path.
 /// </para>
 /// </remarks>
 internal static class WeaponCheck
 {
-    [ThreadStatic]
-    private static bool _dropping;
-
     /// <summary>Drops the wielded weapon when it is now too heavy, and says so.</summary>
     /// <param name="context">Command context of the character holding it.</param>
     /// <param name="character">Character to check.</param>
     internal static void DropIfTooHeavy(in CommandContext context, Character character)
     {
-        if (_dropping)
+        if (character.SuppressWeaponDrop)
         {
             return;
         }
 
-        _dropping = true;
+        character.SuppressWeaponDrop = true;
 
         try
         {
@@ -54,7 +52,7 @@ internal static class WeaponCheck
         }
         finally
         {
-            _dropping = false;
+            character.SuppressWeaponDrop = false;
         }
     }
 }

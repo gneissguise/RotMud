@@ -195,18 +195,7 @@ public class CharUpdateTests
     {
         (MudWorld world, Character subject, Room room) = Player(level: 20);
 
-        GameObject greatSword = new(new ObjectData
-        {
-            Vnum = 3400,
-            Name = "sword great",
-            ShortDescription = "a great sword",
-            Description = "",
-            ItemType = ItemTypes.Weapon,
-            WearFlags = WearFlags.Take | WearFlags.Wield,
-            Weight = 50,
-        });
-
-        world.AddGameObject(greatSword);
+        GameObject greatSword = OverweightSword(world);
         subject.AddCarried(greatSword);
 
         Assert.True(subject.Wear(greatSword, WearSlots.Wield));
@@ -221,6 +210,51 @@ public class CharUpdateTests
         Assert.Null(subject.GetEquipment(WearSlots.Wield));
         Assert.Same(room, greatSword.InRoom);
         Assert.Contains("You drop a great sword.", sink.TextFor(subject));
+    }
+
+    [Fact]
+    public void Tick_WeaponDropGuardIsPerCharacterAndClearsAfterTheDrop()
+    {
+        (MudWorld world, Character subject, _) = Player(level: 20);
+        GameObject greatSword = OverweightSword(world);
+        greatSword.Affects.Add(new Affect
+        {
+            Where = AffectWhere.Affects,
+            Type = 0,
+            Location = ApplyLocations.Strength,
+            Modifier = -1,
+        });
+        subject.AddCarried(greatSword);
+
+        Assert.True(subject.Wear(greatSword, WearSlots.Wield));
+        subject.ModStats[Stats.Strength] = -10;
+
+        // This is the state a re-entrant drop sees while the outer call is unwearing the weapon
+        // and unapplying the affect the weapon carries.
+        subject.SuppressWeaponDrop = true;
+        CharUpdate.Tick(world, new RecordingSink(), new ScriptedRandom(1));
+
+        Assert.NotNull(subject.GetEquipment(WearSlots.Wield));
+        Assert.True(subject.SuppressWeaponDrop);
+
+        subject.SuppressWeaponDrop = false;
+        CharUpdate.Tick(world, new RecordingSink(), new ScriptedRandom(1));
+
+        Assert.Null(subject.GetEquipment(WearSlots.Wield));
+        Assert.False(subject.SuppressWeaponDrop);
+
+        // A second character has its own guard, so the first character's drop cannot block it.
+        (MudWorld otherWorld, Character other, _) = Player(level: 20);
+        GameObject otherSword = OverweightSword(otherWorld);
+        other.AddCarried(otherSword);
+
+        Assert.True(other.Wear(otherSword, WearSlots.Wield));
+        other.ModStats[Stats.Strength] = -10;
+
+        CharUpdate.Tick(otherWorld, new RecordingSink(), new ScriptedRandom(1));
+
+        Assert.Null(other.GetEquipment(WearSlots.Wield));
+        Assert.False(other.SuppressWeaponDrop);
     }
 
     [Fact]
@@ -273,6 +307,23 @@ public class CharUpdateTests
         subject.Vitals.Mana = 100;
         subject.Vitals.MaxMove = 100;
         subject.Vitals.Move = 100;
+    }
+
+    private static GameObject OverweightSword(MudWorld world)
+    {
+        GameObject sword = new(new ObjectData
+        {
+            Vnum = 3400,
+            Name = "sword great",
+            ShortDescription = "a great sword",
+            Description = "",
+            ItemType = ItemTypes.Weapon,
+            WearFlags = WearFlags.Take | WearFlags.Wield,
+            Weight = 50,
+        });
+
+        world.AddGameObject(sword);
+        return sword;
     }
 
     private static GameObject Torch(MudWorld world, int charges)

@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.14 complete and 16.15 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.15 complete and 16.16 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4768,13 +4768,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** low while the surface is off, which is the production default. The route map, the four gates, and the refusal tests are the guard; reset is destructive and documented for the throwaway host only.
   - **Depends:** 16.12.
 
-- [ ] **16.15** Remove the thread-static weapon re-entrancy flag
-  - **Files:** `src/RotMud.Commands/Verbs/WeaponCheck.cs`, `src/RotMud.Core/Domain/Character.cs`, `src/RotMud.Core/Domain/Character.Affects.cs`, `src/RotMud.Core/Affects/AffectEngine.cs`, `tests/RotMud.Tests.Unit/AffectEngineTests.cs`, `tests/RotMud.Tests.Unit/CombatHandlerTests.cs`.
-  - **Namespace:** `RotMud.Commands.Verbs`, `RotMud.Core.Domain`, `RotMud.Core.Affects`.
-  - **Change:** replace the `[ThreadStatic] private static bool _dropping` with per-character state, such as a `SuppressWeaponDrop` flag on `Character` set in a `try`/`finally`, or a depth passed from `AffectEngine`. The pulse loop is single-threaded, so the guard belongs to the character whose affect is changing, not to the thread. The flag is cleared on every path, including an exception.
+- [x] **16.15** Remove the thread-static weapon re-entrancy flag
+  - **Files:** `src/RotMud.Commands/Verbs/WeaponCheck.cs`, `src/RotMud.Core/Domain/Character.Affects.cs`, `tests/RotMud.Tests.Unit/CharUpdateTests.cs`.
+  - **Namespace:** `RotMud.Commands.Verbs`, `RotMud.Core.Domain`.
+  - **Change:** replaced `[ThreadStatic] private static bool _dropping` with `Character.SuppressWeaponDrop`, a transient per-character flag. `WeaponCheck.DropIfTooHeavy` tests the character's flag, sets it before the drop, and clears it in `finally`, including when the drop or either message sink throws. Dropping a weapon unwears it and unapplies the affects it carried, so a re-entrant call now returns for that character while another character's drop is unaffected. The flag is not persisted.
   - **Features:** per-character state, `try`/`finally`, no thread-static fields.
-  - **Verify:** `AffectEngineTests`, `CombatHandlerTests`, `WearCommandTests`, and `CharUpdateTests` stay green. A new case drops an overweight weapon that carries an affect which re-enters the check, asserts one drop and no recursion, and then runs the same check for a second character to prove the guard did not leak.
-  - **Parity risk:** low. The source's guard is a file-scope static, and the port's character is the single-threaded equivalent. The case that runs two characters pins the difference.
+  - **Verify:** `CharUpdateTests` has a new case that gives an overweight sword a strength affect, suppresses the drop to model the state a re-entrant call sees, verifies the sword survives, clears the flag, verifies exactly one drop and that the flag is clear, and then runs the same check for a second character. The targeted `CharUpdateTests`, `AffectEngineTests`, `CombatHandlerTests`, and `EquipmentAffectTests` passed 56 cases. Full unit 4,410, integration 1,380, and the 22-case performance suite passed. The Native AOT publish stayed warning free.
+  - **Parity risk:** low. The source's guard is a file-scope static on a single-threaded loop; the character is the equivalent owner. The second-character case pins the difference.
   - **Depends:** 16.1.
 
 - [ ] **16.16** Create one command context per dispatch

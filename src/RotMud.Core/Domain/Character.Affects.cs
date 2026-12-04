@@ -27,4 +27,15 @@ public sealed partial class Character
     /// and the sign is inverted, which is why bless stores a negative modifier.
     /// </summary>
     public int SavingThrow { get; set; }
+
+    /// <summary>
+    /// Whether the weapon-drop check is already running for this character.
+    /// </summary>
+    /// <remarks>
+    /// Transient runtime state. Dropping a weapon unwears it, and unwearing unapplies the
+    /// weapon's affects, which is the re-entry the source guards against with a file-scope depth
+    /// counter. Keeping the flag on the character makes the guard follow the character rather
+    /// than the thread. It is never written to the save document.
+    /// </remarks>
+    public bool SuppressWeaponDrop { get; set; }
 }
