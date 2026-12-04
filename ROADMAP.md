@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.8 complete and 16.9 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.9 complete and 16.10 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4712,13 +4712,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** medium. The list append order and both directions are maintained by `LiveObjectList`; the only direct link writers are allowed by the architecture scan. The property case, the reverse staff scans, and the loot tests pin the order.
   - **Depends:** 16.7.
 
-- [ ] **16.9** Stop allocating a second string for every input line
-  - **Files:** `src/RotMud.Server/Net/CommandInput.cs`, `src/RotMud.Server/Net/SessionConnectionLoop.cs`, `tests/RotMud.Tests.Unit/CommandInputTests.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
+- [x] **16.9** Stop allocating a second string for every input line
+  - **Files:** `src/RotMud.Server/Net/CommandInput.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `docs/development/testing.md`.
   - **Namespace:** `RotMud.Server.Net`.
-  - **Change:** keep the last command in a fixed `char[CommandInput.MaxInputLength]` plus a length, not a string. `LastCommand` becomes a property that materialises a string on demand for tests and the spam report, and the internal comparisons and `!` replay use a `ReadOnlySpan<char>` view. The mailbox still receives the one string the `Channel<string>` contract requires.
-  - **Features:** `Span<char>`, `ReadOnlySpan<char>`, `SequenceEqual`, `MemoryExtensions`, `[MethodImpl(AggressiveInlining)]`.
-  - **Verify:** every existing `CommandInputTests` case, including blank lines, repeat warnings, forced quit, and `!` replay, stays green. A new allocation budget calls `Canonicalize` fifty times after a warmup and asserts zero managed bytes for the canonicalisation itself.
-  - **Parity risk:** low. The stored text is the same, including the single space a blank line becomes; the tests pin every branch.
+  - **Change:** `CommandInput` now keeps the last command in a fixed `char[MaxInputLength]` plus a length. Repeat comparisons and `!` replay use a `ReadOnlySpan<char>` over that buffer. `LastCommand` became a property that materialises a string on demand for the spam report and tests, so the per-line path no longer allocates one. The accepted line still becomes exactly one string when `SessionConnectionLoop` enqueues it on the `Channel<string>` mailbox.
+  - **Features:** fixed character buffer, `Span<char>`, `ReadOnlySpan<char>`, `SequenceEqual`, no per-line intermediate string.
+  - **Verify:** all 13 `CommandInputTests` cases passed, including blank lines, repeat warnings, forced quit, line length, and `!` replay. `CommandCanonicalizationStaysWithinItsBudget` calls `Canonicalize` fifty times after a warmup and measures zero managed bytes per line. Full unit 4,401, integration 1,377, and the 20-case performance suite passed, and the Native AOT publish stayed warning free.
+  - **Parity risk:** low. The stored text is the same, including the single space a blank line becomes, and the tests pin every branch, including the forced-quit replacement and the empty `!` replay.
   - **Depends:** 16.1.
 
 - [ ] **16.10** Bucket the skill names and freeze the flag names

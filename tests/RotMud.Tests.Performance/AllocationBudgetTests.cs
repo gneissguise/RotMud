@@ -51,6 +51,28 @@ public class AllocationBudgetTests
     }
 
     [Fact]
+    public void CommandCanonicalizationStaysWithinItsBudget()
+    {
+        CommandInput input = new();
+        char[] buffer = new char[CommandInput.MaxInputLength];
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = input.Canonicalize("look guard", buffer, out _);
+        }
+
+        long allocated = Measure(
+            () => _ = input.Canonicalize("look guard", buffer, out _),
+            iterations: 50);
+
+        _output.WriteLine($"command input: {allocated} bytes/line");
+
+        Assert.True(
+            allocated <= Budget.Canonicalize,
+            $"Canonicalize allocated {allocated} bytes/line");
+    }
+
+    [Fact]
     public void LexingStaysWithinItsBudget()
     {
         for (int warm = 0; warm < 3; warm++)
@@ -446,6 +468,7 @@ public class AllocationBudgetTests
         public const long Lexing = 0;
         public const long Prompt = 0;
         public const long Ansi = 0;
+        public const long Canonicalize = 0;
         public const long ViolenceUpdate = 0;
         public const long AggressionUpdate = 0;
         public const long ObjectUpdate = 0;

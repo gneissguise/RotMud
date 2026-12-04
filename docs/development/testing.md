@@ -321,11 +321,14 @@ allocate zero managed bytes once they are warm:
 | `LexingStaysWithinItsBudget` | `AreaSpanLexer` scanning ten tokens |
 | `PromptWritingStaysWithinItsBudget` | `PromptWriter.WriteText` into a descriptor staging buffer |
 | `AnsiTransformStaysWithinItsBudget` | `AnsiColour.Write` into an `ArrayBufferWriter<byte>` |
+| `CommandCanonicalizationStaysWithinItsBudget` | `CommandInput.Canonicalize` over fifty lines |
 
 The measurement reads `GC.GetAllocatedBytesForCurrentThread()` before and after the work, warms up
 three iterations, and divides the delta by the iteration count, so a one-time JIT or array-pool
 cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
 `ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
+Phase 16.9 keeps `CommandInput`'s previous command in a fixed buffer; `LastCommand` materialises a
+string only for the spam report and tests.
 
 Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
 The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:

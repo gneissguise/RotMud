@@ -33,8 +33,8 @@ public enum CommandInputResult
 /// </para>
 /// <para>
 /// The engine keeps the repeat counters per connection, so hold one instance per
-/// socket. Canonicalisation writes into the caller's buffer, so the only
-/// allocation on the steady path is the copy kept in <see cref="LastCommand"/>.
+/// socket. Canonicalisation writes into the caller's buffer and keeps the previous
+/// command in a fixed buffer, so it does not allocate a string per line.
 /// </para>
 /// <para>
 /// A <c>!</c> with no previous command becomes a blank command, matching the
@@ -58,8 +58,18 @@ public sealed class CommandInput
     /// <summary>Command substituted once a client repeats itself too often.</summary>
     public const string ForcedQuitCommand = "quit";
 
-    /// <summary>Last accepted command, used by <c>!</c> and the repeat counters.</summary>
-    public string LastCommand { get; private set; } = "";
+    private readonly char[] _lastCommand = new char[MaxInputLength];
+    private int _lastCommandLength;
+
+    /// <summary>Last accepted command, materialised on demand for callers that need text.</summary>
+    /// <remarks>
+    /// The repeat counters and <c>!</c> replay use the private fixed buffer directly. This
+    /// property exists for the spam report and the tests, and its string allocation is off the
+    /// per-line path.
+    /// </remarks>
+    public string LastCommand => _lastCommandLength == 0
+        ? ""
+        : new string(_lastCommand.AsSpan(0, _lastCommandLength));
 
     /// <summary>Current run of identical commands.</summary>
     public int RepeatCount { get; private set; }
@@ -121,7 +131,9 @@ public sealed class CommandInput
 
         if (length > 1 || command[0] == '!')
         {
-            if (command[0] != '!' && !command.SequenceEqual(LastCommand))
+            ReadOnlySpan<char> lastCommand = _lastCommand.AsSpan(0, _lastCommandLength);
+
+            if (command[0] != '!' && !command.SequenceEqual(lastCommand))
             {
                 RepeatCount = 0;
             }
@@ -144,14 +156,16 @@ public sealed class CommandInput
             RepeatCount = 0;
             ForcedQuitCommand.AsSpan().CopyTo(buffer);
             length = ForcedQuitCommand.Length;
-            LastCommand = ForcedQuitCommand;
+            ForcedQuitCommand.AsSpan().CopyTo(_lastCommand);
+            _lastCommandLength = ForcedQuitCommand.Length;
             return result;
         }
 
         if (command[0] == '!')
         {
-            LastCommand.AsSpan().CopyTo(buffer);
-            length = LastCommand.Length;
+            _lastCommand.AsSpan(0, _lastCommandLength).CopyTo(buffer);
+            length = _lastCommandLength;
+
             if (length == 0)
             {
                 buffer[length++] = ' ';
@@ -160,7 +174,8 @@ public sealed class CommandInput
             return result;
         }
 
-        LastCommand = new string(command);
+        command.CopyTo(_lastCommand);
+        _lastCommandLength = length;
         return result;
     }
 
