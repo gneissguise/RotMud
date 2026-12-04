@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.7 complete and 16.8 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.8 complete and 16.9 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4703,13 +4703,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** medium. Every add and remove must set both directions. The links are confined to `Room`, `Character.Equipment`, and `GameObject`, and the property case covers the order and the predecessor pointers.
   - **Depends:** 16.1.
 
-- [ ] **16.8** Make live-object removal O(1) without changing order
-  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, `src/RotMud.Core/Domain/WorldRegistry.cs`, `src/RotMud.Commands/Lookup/WorldSearch.cs`, `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, `tests/RotMud.Tests.Unit/CharLifecycleTests.cs`.
+- [x] **16.8** Make live-object removal O(1) without changing order
+  - **Files:** `src/RotMud.Core/Domain/GameObject.cs`, new `src/RotMud.Core/Domain/LiveObjectList.cs`, `src/RotMud.Core/Domain/WorldRegistry.cs`, `src/RotMud.Core/Domain/EntitySnapshot.cs`, `src/RotMud.Commands/Lookup/WorldSearch.cs`, `src/RotMud.Commands/Verbs/StaffInspectionCommands.cs`, `src/RotMud.Commands/World/ObjUpdate.cs`, `tests/RotMud.Tests.Unit/CharLifecycleTests.cs`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `docs/development/testing.md`, `docs/scripting/repl-api.md`.
   - **Namespace:** `RotMud.Core.Domain`, `RotMud.Commands`.
-  - **Change:** replace the `List<GameObject>` world list with an append-ordered live-object list with O(1) removal. The representation is an intrusive `NextLive` and `PrevLive` pair on `GameObject` plus head and tail on the world, or a list with a membership index and tombstones if the intrusive links prove noisier. The four reverse scans that use `world.GameObjects` by index become a reverse walk over the new view. `Count` stays the live count.
-  - **Features:** intrusive list, `struct` enumerator, `ref readonly` access, no allocation.
-  - **Verify:** `CharLifecycleTests`, `ObjectDecayTests`, `WorldSearch` tests, `LootTests`, and the persistence round trip stay green. A property case creates and removes random objects and compares the forward and reverse walks with a reference list. The `/healthz` object count and the `areas` report still count live objects.
-  - **Parity risk:** medium. Two staff scans walk backwards because they remove while they walk; the reverse view must support that. The property case and the loot tests pin the order.
+  - **Change:** replaced the `List<GameObject>` world list with `LiveObjectList`, an append-ordered intrusive list. `GameObject` gained `NextLive`, `PrevLive`, and an internal owner reference; `AddGameObject` appends at the tail and `RemoveGameObject` unlinks in constant time. `GameObjects` is now a `LiveObjectList` with `Count`, `Head`, `Tail`, a struct enumerator, `CopyTo`, and a read-only indexer for tests and staff reads. `EntitySnapshot<GameObject>.FromLiveObjects` copies the chain without the indexer, and the two reverse staff scans walk from `Tail` through `PrevLive`. `GameObject` now carries the three live links, so the Phase 16.6 construction ceiling moved from 280 to 312 bytes.
+  - **Features:** intrusive doubly linked list, struct enumerator, `CopyTo` into a pooled snapshot, O(1) unlink, `IReadOnlyList<T>` compatibility, no allocation on the pulse path.
+  - **Verify:** `CharLifecycleTests`, `ObjectDecayTests`, `IndexTests`, `AreaResetTests`, `LootTests`, `StaffInspectionCommandTests`, `TravelSpellTests`, and the persistence round trip passed. The new `LiveObjectList_StaysInAppendOrderThroughRandomAddAndRemove` property case performs 300 deterministic add and remove steps and compares the forward walk, the reverse walk, the indexer, and `Count` with a reference list after every step. Full unit 4,401, integration 1,377, and the 19-case performance suite passed; the `/healthz` and `areas` counts still use live objects. The Native AOT publish stayed warning free.
+  - **Parity risk:** medium. The list append order and both directions are maintained by `LiveObjectList`; the only direct link writers are allowed by the architecture scan. The property case, the reverse staff scans, and the loot tests pin the order.
   - **Depends:** 16.7.
 
 - [ ] **16.9** Stop allocating a second string for every input line

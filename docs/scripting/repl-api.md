@@ -45,7 +45,7 @@ The commands themselves (`Fight`, `Spells`, `CastCommand`, the OLC editors) are 
 
 | Member | What it gives you |
 | --- | --- |
-| `Areas`, `Rooms`, `Characters`, `GameObjects` | Read-only lists of the live objects. `Characters` holds mobiles too |
+| `Areas`, `Rooms`, `Characters`, `GameObjects` | Read-only lists of the live objects. `Characters` holds mobiles too; `GameObjects` is the append-ordered `LiveObjectList` with `Head`, `Tail`, and `Count` |
 | `GetRoom(vnum)`, `TryGetRoom(vnum, out room)` | A room by vnum |
 | `GetAreaForVnum(vnum)` | The area whose range covers a vnum |
 | `GetMobilePrototype(vnum)`, `GetObjectPrototype(vnum)` | The `#MOBILES` or `#OBJECTS` record, not a live instance |

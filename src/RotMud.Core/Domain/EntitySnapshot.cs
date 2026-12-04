@@ -90,6 +90,27 @@ public ref struct EntitySnapshot<T>
         return new EntitySnapshot<Character>(items, copied);
     }
 
+    /// <summary>Copies the world's live-object list into a pooled buffer.</summary>
+    /// <param name="source">Live objects in creation order.</param>
+    /// <returns>The rented object view.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
+    public static EntitySnapshot<GameObject> FromLiveObjects(LiveObjectList source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        int count = source.Count;
+
+        if (count == 0)
+        {
+            return default;
+        }
+
+        GameObject[] items = ArrayPool<GameObject>.Shared.Rent(count);
+        int copied = source.CopyTo(items);
+
+        return new EntitySnapshot<GameObject>(items, copied);
+    }
+
     /// <summary>Returns the buffer to the shared pool and drops its references.</summary>
     public void Dispose()
     {

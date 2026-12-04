@@ -199,6 +199,15 @@ public sealed class GameObject
     /// <summary>Previous object in the containing list: room, character, or container.</summary>
     public GameObject? PrevContent { get; set; }
 
+    /// <summary>Next object in the world's live-object list.</summary>
+    public GameObject? NextLive { get; set; }
+
+    /// <summary>Previous object in the world's live-object list.</summary>
+    public GameObject? PrevLive { get; set; }
+
+    /// <summary>The live list that owns this object, or null when it is not tracked.</summary>
+    internal LiveObjectList? LiveOwner { get; set; }
+
     /// <summary>Container this object sits inside, if any.</summary>
     public GameObject? InObject { get; set; }
 

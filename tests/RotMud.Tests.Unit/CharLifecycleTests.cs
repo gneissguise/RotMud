@@ -389,6 +389,59 @@ public class CharLifecycleTests
         Assert.Contains("tells you", sink.TextFor(listener));
     }
 
+    [Fact]
+    public void LiveObjectList_StaysInAppendOrderThroughRandomAddAndRemove()
+    {
+        MudWorld world = new();
+        List<GameObject> pool = [];
+        List<GameObject> expected = [];
+
+        for (int index = 0; index < 32; index++)
+        {
+            pool.Add(LiveItem(4000 + index));
+        }
+
+        Random random = new(20261203);
+
+        for (int step = 0; step < 300; step++)
+        {
+            GameObject item = pool[random.Next(pool.Count)];
+
+            if (random.Next(2) == 0)
+            {
+                if (!expected.Contains(item))
+                {
+                    world.AddGameObject(item);
+                    expected.Add(item);
+                }
+            }
+            else if (expected.Remove(item))
+            {
+                Assert.True(world.RemoveGameObject(item));
+            }
+
+            Assert.Equal(expected.Count, world.GameObjects.Count);
+
+            List<GameObject> forward = [.. world.GameObjects];
+            Assert.Equal(expected, forward);
+
+            List<GameObject> reverse = [];
+
+            for (GameObject? current = world.GameObjects.Tail; current is not null; current = current.PrevLive)
+            {
+                reverse.Add(current);
+            }
+
+            reverse.Reverse();
+            Assert.Equal(expected, reverse);
+
+            for (int index = 0; index < expected.Count; index++)
+            {
+                Assert.Same(expected[index], world.GameObjects[index]);
+            }
+        }
+    }
+
     private static void Fund(Character character, long amount) =>
         character.Experience = (Experience.Cost(character) * character.Level) + amount;
 
@@ -404,6 +457,14 @@ public class CharLifecycleTests
 
         throw new InvalidOperationException("The witness is missing from the world.");
     }
+
+    private static GameObject LiveItem(int vnum) => GameObject.FromPrototype(new ObjectData
+    {
+        Vnum = vnum,
+        Name = "live item",
+        ShortDescription = "a live item",
+        Description = "",
+    });
 
     private static GameObject Item(MudWorld world, Room room)
     {

@@ -453,7 +453,7 @@ public class AllocationBudgetTests
 
         // These include the managed object itself. A cloned value array or exit array would
         // add its own header and payload on top, which is what the tight ceilings catch.
-        public const long ObjectCreation = 280;
+        public const long ObjectCreation = 312;
         public const long RoomCreation = 176;
     }
 }

@@ -7,7 +7,7 @@ public sealed partial class MudWorld
     private readonly List<Area> _areas = [];
     private readonly List<Room> _rooms = [];
     private readonly List<Character> _characters = [];
-    private readonly List<GameObject> _gameObjects = [];
+    private readonly LiveObjectList _gameObjects = new();
     private readonly List<HelpData> _helps = [];
     private readonly List<SocialData> _socials = [];
     private long _lastCharacterId;
@@ -21,8 +21,8 @@ public sealed partial class MudWorld
     /// <summary>Instanced characters in creation order.</summary>
     public IReadOnlyList<Character> Characters => _characters;
 
-    /// <summary>Instanced objects in creation order.</summary>
-    public IReadOnlyList<GameObject> GameObjects => _gameObjects;
+    /// <summary>Live objects in creation order, with constant-time removal.</summary>
+    public LiveObjectList GameObjects => _gameObjects;
 
     /// <summary>
     /// Help entries in load order. <c>help</c> scans these by keyword, and
@@ -347,7 +347,10 @@ public sealed partial class MudWorld
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        _gameObjects.Add(item);
+        if (!_gameObjects.Add(item))
+        {
+            return;
+        }
 
         if (!_liveObjectsByVnum.TryGetValue(item.Vnum, out List<GameObject>? live))
         {

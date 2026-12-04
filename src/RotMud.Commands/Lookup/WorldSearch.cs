@@ -136,10 +136,8 @@ public static class WorldSearch
         int count = 0;
 
         // object_list is head-linked too (db.c:2459), which is why the sweep runs backwards.
-        for (int index = context.World.GameObjects.Count - 1; index >= 0; index--)
+        for (GameObject? item = context.World.GameObjects.Tail; item is not null; item = item.PrevLive)
         {
-            GameObject item = context.World.GameObjects[index];
-
             if (!Visibility.CanSeeObject(ch, item) || !KeywordResolver.IsName(name, item.Keywords))
             {
                 continue;

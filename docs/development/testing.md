@@ -339,7 +339,7 @@ The entity and lookup ceilings are now zero; Phase 16.6 adds the two constructio
 | `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
 | `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
-| `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 280 B and 176 B |
+| `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 312 B and 176 B |
 
 The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression
 pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays with
@@ -347,7 +347,8 @@ pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays 
 occupant and candidate buffers across the pass. The first pulse that needs a size still rents it;
 warmup covers that one-time cost, and every later pulse is allocation free. Phase 16.6 stores the
 five object values and twelve room exits inline, so construction allocates only the managed object
-and its two eager lists, not the old value or exit arrays.
+and its two eager lists, not the old value or exit arrays. Phase 16.8 adds the three live-list links
+to `GameObject`, which is why its ceiling is 312 bytes rather than the original 280.
 
 ### Benchmark baselines
 
@@ -419,8 +420,9 @@ that recognizes this target.
 - `WearLocIsAssignedOnlyInTheDomain` matches property writes such as `item.WearLoc = slot` and
   allows only `Character.Equipment.cs` and `GameObject.cs`. The save DTO's `WearLoc = item.WearLoc`
   initializer reads the property, so it is not a write and not a false positive.
-- `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom`, `PrevInRoom`, `NextContent`, and
-  `PrevContent` writes only in `Room`, `Character.Equipment`, and `GameObject`.
+- `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom`, `PrevInRoom`, `NextContent`,
+  `PrevContent`, `NextLive`, and `PrevLive` writes only in `Room`, `Character.Equipment`,
+  `GameObject`, and `LiveObjectList`.
 
 The scans read the same `ScanSource` helper as the existing `Random.Shared`, wall-clock, and LINQ
 guards, so a rule that drifts fails the unit suite.

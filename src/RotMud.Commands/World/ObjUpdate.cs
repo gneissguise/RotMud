@@ -57,7 +57,7 @@ public static class ObjUpdate
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(random);
 
-        using EntitySnapshot<GameObject> objects = new(world.GameObjects);
+        using EntitySnapshot<GameObject> objects = EntitySnapshot<GameObject>.FromLiveObjects(world.GameObjects);
         List<GameObject>? destroyed = null;
 
         foreach (GameObject item in objects.Span)

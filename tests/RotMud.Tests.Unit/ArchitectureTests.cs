@@ -34,7 +34,7 @@ public class ArchitectureTests
         RegexOptions.CultureInvariant);
 
     private static readonly Regex EntityLinkAssignment = new(
-        @"\b(?:NextInRoom|PrevInRoom|NextContent|PrevContent)\s*=(?!=)",
+        @"\b(?:NextInRoom|PrevInRoom|NextContent|PrevContent|NextLive|PrevLive)\s*=(?!=)",
         RegexOptions.CultureInvariant);
 
 
@@ -216,6 +216,7 @@ public class ArchitectureTests
         [
             "src/RotMud.Core/Domain/Character.Equipment.cs",
             "src/RotMud.Core/Domain/GameObject.cs",
+            "src/RotMud.Core/Domain/LiveObjectList.cs",
             "src/RotMud.Core/Domain/Room.cs",
         ];
 
@@ -231,7 +232,7 @@ public class ArchitectureTests
 
         Assert.True(
             hits.Count == 0,
-            $"NextInRoom, PrevInRoom, NextContent, and PrevContent are maintained by Room, Character.Equipment, and GameObject only. Found: {string.Join(", ", hits)}.");
+            $"Entity links are maintained by Room, Character.Equipment, GameObject, and LiveObjectList only. Found: {string.Join(", ", hits)}.");
     }
 
     [Fact]

@@ -675,10 +675,8 @@ public static class StaffInspectionCommands
 
         // do_owhere numbers from object_list (act_wiz.c:2372), which the source head-links
         // (db.c:2459), so the newest object comes first. Milestone 11.18 in ROADMAP.md.
-        for (int index = context.World.GameObjects.Count - 1; index >= 0; index--)
+        for (GameObject? item = context.World.GameObjects.Tail; item is not null; item = item.PrevLive)
         {
-            GameObject item = context.World.GameObjects[index];
-
             if (!Visibility.CanSeeObject(ch, item)
                 || !KeywordResolver.IsName(name, item.Keywords)
                 || ch.Level < item.Level
