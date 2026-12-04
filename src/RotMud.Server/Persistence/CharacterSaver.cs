@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Threading.Channels;
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
+using RotMud.Server.Diagnostics;
 
 namespace RotMud.Server.Persistence;
 
@@ -29,16 +31,19 @@ public sealed class CharacterSaver
     private readonly Channel<CharacterSaveData> _queue;
     private readonly TimeProvider _clock;
     private readonly object _writeGate = new();
+    private readonly RotMudTelemetry? _telemetry;
     private TaskCompletionSource? _write;
 
     /// <summary>Creates the saver.</summary>
     /// <param name="clock">Clock used for the save timestamp.</param>
+    /// <param name="telemetry">Meter and activity source, or null when saving is not instrumented.</param>
     /// <exception cref="ArgumentNullException"><paramref name="clock"/> is null.</exception>
-    public CharacterSaver(TimeProvider clock)
+    public CharacterSaver(TimeProvider clock, RotMudTelemetry? telemetry = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
 
         _clock = clock;
+        _telemetry = telemetry;
         _queue = Channel.CreateBounded<CharacterSaveData>(new BoundedChannelOptions(QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.DropOldest,
@@ -60,8 +65,32 @@ public sealed class CharacterSaver
             return;
         }
 
-        _queue.Writer.TryWrite(CharacterSaveData.FromCharacter(character, _clock.GetUtcNow()));
+        if (_telemetry is null)
+        {
+            SaveCore(character);
+            return;
+        }
+
+        Activity? activity = _telemetry.StartSave();
+        bool failed = false;
+
+        try
+        {
+            SaveCore(character);
+        }
+        catch
+        {
+            failed = true;
+            throw;
+        }
+        finally
+        {
+            _telemetry.RecordSave(activity, failed);
+        }
     }
+
+    private void SaveCore(Character character) =>
+        _queue.Writer.TryWrite(CharacterSaveData.FromCharacter(character, _clock.GetUtcNow()));
 
     /// <summary>Snapshots already waiting to be written.</summary>
     public int PendingCount => _queue.Reader.Count;

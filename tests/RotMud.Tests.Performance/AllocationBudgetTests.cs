@@ -7,6 +7,8 @@ using RotMud.Core.Domain.Notes;
 using RotMud.IO.Ansi;
 using RotMud.IO.Lexing;
 using RotMud.MobProg;
+using RotMud.Server.Diagnostics;
+using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.TestKit;
 
@@ -357,6 +359,47 @@ public class AllocationBudgetTests
             $"MobProg invocation allocated {allocated} bytes/invocation");
     }
 
+    [Fact]
+    public void TelemetryWithoutListenersStaysWithinItsBudget()
+    {
+        MudWorld world = new();
+        ServerMetrics metrics = new();
+        using RotMudTelemetry telemetry = new(metrics);
+        SessionRegistry sessions = new();
+        ConnectionChannel channel = new();
+        using DescriptorData session = new(1, channel, new OutboundBuffer(), "test");
+        sessions.Add(session);
+
+        GameLoop loop = new(world, telemetry: telemetry);
+        DescriptorRouter router = DescriptorRouter.ForStages(
+            sessions,
+            world,
+            new NullSink(),
+            areas: null,
+            stages: [],
+            telemetry: telemetry);
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            loop.Step();
+            router.Dispatch(channel, "look");
+        }
+
+        long allocated = Measure(
+            () =>
+            {
+                loop.Step();
+                router.Dispatch(channel, "look");
+            },
+            iterations: 50);
+
+        _output.WriteLine($"telemetry without listeners: {allocated} bytes/pulse and command");
+
+        Assert.True(
+            allocated <= Budget.Telemetry,
+            $"telemetry without listeners allocated {allocated} bytes/pulse and command");
+    }
+
     private static MudWorld CreateCrowd(int count)
     {
         MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
@@ -527,6 +570,7 @@ public class AllocationBudgetTests
         public const long ObjectUpdate = 0;
         public const long Pulse = 0;
         public const long MobProgInvocation = 0;
+        public const long Telemetry = 0;
 
         // These include the managed object itself. A cloned value array or exit array would
         // add its own header and payload on top, which is what the tight ceilings catch.

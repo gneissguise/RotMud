@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Net.Routing;
 
 namespace RotMud.Server.Net;
@@ -31,6 +33,7 @@ public sealed class DescriptorRouter
     private readonly MudWorld _world;
     private readonly ICommandSink _sink;
     private readonly IAreaSaver? _areas;
+    private readonly RotMudTelemetry? _telemetry;
     private readonly ICommandRouterStage[] _stages;
 
     /// <summary>Creates the router with the standard stage order.</summary>
@@ -42,6 +45,7 @@ public sealed class DescriptorRouter
     /// <param name="world">World the idle wake-up moves characters in.</param>
     /// <param name="sink">Output path used for the wake-up line.</param>
     /// <param name="areas">Area writer, or null when no area directory was configured.</param>
+    /// <param name="telemetry">Meter and activity source, or null when the router is not instrumented.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public DescriptorRouter(
         SessionRegistry sessions,
@@ -51,8 +55,9 @@ public sealed class DescriptorRouter
         ICommandExecutor executor,
         MudWorld world,
         ICommandSink sink,
-        IAreaSaver? areas = null)
-        : this(sessions, world, sink, areas, StandardStages(login, pager, passwords, executor))
+        IAreaSaver? areas = null,
+        RotMudTelemetry? telemetry = null)
+        : this(sessions, world, sink, areas, StandardStages(login, pager, passwords, executor), telemetry)
     {
     }
 
@@ -62,6 +67,7 @@ public sealed class DescriptorRouter
     /// <param name="sink">Command output.</param>
     /// <param name="areas">Area writer, or null when none is configured.</param>
     /// <param name="stages">Stages in the order they run.</param>
+    /// <param name="telemetry">Meter and activity source, or null when the router is not instrumented.</param>
     /// <returns>The router.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public static DescriptorRouter ForStages(
@@ -69,15 +75,17 @@ public sealed class DescriptorRouter
         MudWorld world,
         ICommandSink sink,
         IAreaSaver? areas,
-        IEnumerable<ICommandRouterStage> stages) =>
-        new(sessions, world, sink, areas, stages);
+        IEnumerable<ICommandRouterStage> stages,
+        RotMudTelemetry? telemetry = null) =>
+        new(sessions, world, sink, areas, stages, telemetry);
 
     private DescriptorRouter(
         SessionRegistry sessions,
         MudWorld world,
         ICommandSink sink,
         IAreaSaver? areas,
-        IEnumerable<ICommandRouterStage> stages)
+        IEnumerable<ICommandRouterStage> stages,
+        RotMudTelemetry? telemetry)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(world);
@@ -88,6 +96,7 @@ public sealed class DescriptorRouter
         _world = world;
         _sink = sink;
         _areas = areas;
+        _telemetry = telemetry;
         _stages = [.. stages];
     }
 
@@ -98,6 +107,33 @@ public sealed class DescriptorRouter
     /// <param name="channel">Connection the line arrived on.</param>
     /// <param name="command">Canonical command text.</param>
     public void Dispatch(ConnectionChannel channel, string command)
+    {
+        if (_telemetry is null)
+        {
+            DispatchCore(channel, command);
+            return;
+        }
+
+        long started = Stopwatch.GetTimestamp();
+        Activity? activity = _telemetry.StartCommand();
+        bool failed = false;
+
+        try
+        {
+            DispatchCore(channel, command);
+        }
+        catch
+        {
+            failed = true;
+            throw;
+        }
+        finally
+        {
+            _telemetry.RecordCommand(started, failed, activity);
+        }
+    }
+
+    private void DispatchCore(ConnectionChannel channel, string command)
     {
         ArgumentNullException.ThrowIfNull(channel);
 

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
@@ -7,6 +8,7 @@ using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Loop;
 using RotMud.Server.Persistence;
 
@@ -74,6 +76,7 @@ public sealed class SessionConnectionLoop
     private readonly CharacterSaver _saver;
     private readonly ILogger _logger;
     private readonly SessionConnectionTimeouts _timeouts;
+    private readonly RotMudTelemetry? _telemetry;
 
     /// <summary>Creates the loop for one accepted connection.</summary>
     /// <param name="socket">Accepted socket.</param>
@@ -87,6 +90,7 @@ public sealed class SessionConnectionLoop
     /// <param name="saver">Persistence queue for the farewell snapshot.</param>
     /// <param name="logger">Server log.</param>
     /// <param name="timeouts">Deadlines, or null for the production values.</param>
+    /// <param name="telemetry">Meter and activity source, or null when the connection is not instrumented.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public SessionConnectionLoop(
         IClientSocket socket,
@@ -99,7 +103,8 @@ public sealed class SessionConnectionLoop
         GameLoop loop,
         CharacterSaver saver,
         ILogger logger,
-        SessionConnectionTimeouts? timeouts = null)
+        SessionConnectionTimeouts? timeouts = null,
+        RotMudTelemetry? telemetry = null)
     {
         ArgumentNullException.ThrowIfNull(socket);
         ArgumentNullException.ThrowIfNull(world);
@@ -123,12 +128,27 @@ public sealed class SessionConnectionLoop
         _saver = saver;
         _logger = logger;
         _timeouts = timeouts ?? SessionConnectionTimeouts.Default;
+        _telemetry = telemetry;
     }
 
     /// <summary>Runs the send and receive loops, then tears the connection down.</summary>
     /// <param name="requestAborted">Request abort token, linked to the session's lifetime.</param>
     /// <returns>A task that completes after the close handshake and teardown.</returns>
     public async Task RunAsync(CancellationToken requestAborted)
+    {
+        Activity? activity = _telemetry?.StartSession();
+
+        try
+        {
+            await RunCoreAsync(requestAborted).ConfigureAwait(false);
+        }
+        finally
+        {
+            _telemetry?.RecordSession(activity, _session.RequestedCloseCode);
+        }
+    }
+
+    private async Task RunCoreAsync(CancellationToken requestAborted)
     {
         using CancellationTokenSource linked =
             CancellationTokenSource.CreateLinkedTokenSource(requestAborted, _session.Lifetime);

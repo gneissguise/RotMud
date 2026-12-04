@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.11 complete and 16.12 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.12 complete and 16.13 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4741,13 +4741,13 @@ replaying a command script against the shipped corpus.
 
 ### Wave B: testability and observability
 
-- [ ] **16.12** Instrument the pulse loop with Meter and ActivitySource
-  - **Files:** new `src/RotMud.Server/Diagnostics/RotMudTelemetry.cs`, `src/RotMud.Server/Loop/GameLoop.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Net/SessionConnectionLoop.cs`, `src/RotMud.Server/Persistence/CharacterSaver.cs`, `src/RotMud.Server/Loop/ServerMetrics.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, new `tests/RotMud.Tests.Unit/Diagnostics/TelemetryTests.cs`.
+- [x] **16.12** Instrument the pulse loop with Meter and ActivitySource
+  - **Files:** new `src/RotMud.Server/Diagnostics/RotMudTelemetry.cs`, `src/RotMud.Server/Loop/GameLoop.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Net/SessionConnectionLoop.cs`, `src/RotMud.Server/Net/RotMudWebSocketEndpoint.cs`, `src/RotMud.Server/Persistence/CharacterSaver.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, new `tests/RotMud.Tests.Unit/Diagnostics/TelemetryTests.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `tests/RotMud.TestKit/Infrastructure/SessionLoopHarness.cs`, `tests/classification.json`, `docs/development/testing.md`, `docs/development/aot.md`.
   - **Namespace:** `RotMud.Server.Diagnostics`, plus the wiring namespaces.
-  - **Change:** add one `Meter` named `RotMud` and one `ActivitySource` named `RotMud.Server`. Instruments: pulse duration histogram, pulse count, command duration histogram, command count, command failure count, and observable gauges for active sessions, world characters, heap bytes, and total allocated bytes. Spans: `pulse`, `command`, `session`, and `save`. Every recording checks `Instrument.Enabled` and uses a `TagList` with a small fixed set of low-cardinality tags. No character name ever becomes a tag. The gauges read `ServerMetrics` and `GC`, never a live world list.
-  - **Features:** `System.Diagnostics.Metrics.Meter`, `Counter<T>`, `Histogram<T>`, `ObservableGauge<T>`, `System.Diagnostics.ActivitySource`, `ActivityListener`, `TagList`, `Stopwatch.GetTimestamp` and `Stopwatch.GetElapsedTime`.
-  - **Verify:** a `MeterListener` test sees every instrument and a value after one pulse and one command; an `ActivityListener` test sees the four span names; a zero-listener allocation budget asserts recording costs nothing when no instrument is enabled. `GameLoop` and `ServerMetrics` tests stay green.
-  - **Parity risk:** none. The instrumentation is additive and guarded by `Enabled`.
+  - **Change:** added one `Meter` named `RotMud` and one `ActivitySource` named `RotMud.Server`. The meter publishes `rotmud.pulse.duration`, `rotmud.pulse.count`, `rotmud.commands.duration`, `rotmud.commands`, `rotmud.commands.failures`, and observable gauges for sessions, world characters, heap bytes, and total allocated bytes. The source publishes `pulse`, `command`, `session`, and `save`. `GameLoop.Step` times the pulse, `DescriptorRouter.Dispatch` times and counts each command and records a failed dispatch, `SessionConnectionLoop.RunAsync` brackets the connection, and `CharacterSaver.Save` brackets the snapshot. Every metric checks `Instrument.Enabled`; every span checks `ActivitySource.HasListeners()`. Tags are a fixed transport/outcome vocabulary and no character name is ever a tag. The gauges read `ServerMetrics` and `GC` only. `RotMudTelemetry` is a singleton in `ServerComposition`.
+  - **Features:** `System.Diagnostics.Metrics.Meter`, `Counter<long>`, `Histogram<double>`, `ObservableGauge<long>`, `System.Diagnostics.ActivitySource`, `ActivityListener`, `MeterListener`, `TagList`, `Stopwatch.GetTimestamp` and `Stopwatch.GetElapsedTime`.
+  - **Verify:** `MeterPublishesEveryInstrumentAndRecordsOnePulseAndCommand` sees all nine instruments and a value after one pulse and one failing command; `ActivitySourcePublishesTheFourSpansWithoutACharacterName` sees `pulse`, `command`, `save`, and `session`, checks the transport and outcome tags, and asserts no tag contains the saved character's name. `TelemetryWithoutListenersStaysWithinItsBudget` measures zero managed bytes for a pulse and command with no listeners. Full unit 4,409, integration 1,377, and the 22-case performance suite passed. The Native AOT publish stayed warning free.
+  - **Parity risk:** none. The instrumentation is additive and guarded by `Enabled` and `HasListeners`.
   - **Depends:** 16.1.
 
 - [ ] **16.13** Expose the metrics to Prometheus

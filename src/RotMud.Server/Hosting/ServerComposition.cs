@@ -6,6 +6,7 @@ using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Logging;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
@@ -115,6 +116,7 @@ public static class ServerComposition
         services.AddSingleton<CharacterSaver>();
         services.AddSingleton<CharacterDeleter>();
         services.AddSingleton<ServerMetrics>();
+        services.AddSingleton<RotMudTelemetry>();
         services.AddSingleton<IServerControl, ServerControl>();
         services.AddSingleton<IDatabase>(sp => sp.GetRequiredService<SqliteDatabase>());
         services.AddSingleton(sp => HostBuilders.BuildBans(
@@ -198,6 +200,7 @@ public static class ServerComposition
             ILogger<GameLoop> logger = sp.GetRequiredService<ILogger<GameLoop>>();
             MudWorld world = sp.GetRequiredService<MudWorld>();
             ServerMetrics metrics = sp.GetRequiredService<ServerMetrics>();
+            RotMudTelemetry telemetry = sp.GetRequiredService<RotMudTelemetry>();
 
             // One reporter for every tolerated fault: the loop's own hooks and anything a command
             // or a compiled MobProg reports through the world land in the same server log.
@@ -216,7 +219,8 @@ public static class ServerComposition
                 },
                 reportError: (message, exception) => logger.LogError(exception, "{Message}", message),
                 countsPublished: () => metrics.Publish(world, registry),
-                clock: sp.GetRequiredService<TimeProvider>());
+                clock: sp.GetRequiredService<TimeProvider>(),
+                telemetry: telemetry);
         });
 
         services.AddHostedService<PulseLoopService>();

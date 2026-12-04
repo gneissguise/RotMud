@@ -156,6 +156,7 @@
     "RotMud.Tests.Unit/CreationGroupMenuTests.cs": "Unit",
     "RotMud.Tests.Unit/CurrencyTests.cs": "Unit",
     "RotMud.Tests.Unit/DeathCryTests.cs": "Unit",
+    "RotMud.Tests.Unit/Diagnostics/TelemetryTests.cs": "Unit",
     "RotMud.Tests.Unit/DevelopmentAdminTests.cs": "Unit",
     "RotMud.Tests.Unit/DiceRollParserTests.cs": "Unit",
     "RotMud.Tests.Unit/DiceRollRollTests.cs": "Unit",

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Core.Domain;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
@@ -21,11 +22,12 @@ public sealed class SessionLoopHarness : IDisposable
 
     /// <summary>Builds a loop whose close deadlines are the caller's, or the shipped ones.</summary>
     /// <param name="timeouts">Close and drain deadlines, or null for the production values.</param>
-    public SessionLoopHarness(SessionConnectionTimeouts? timeouts = null)
+    /// <param name="telemetry">Meter and activity source, or null when the harness is not instrumented.</param>
+    public SessionLoopHarness(SessionConnectionTimeouts? timeouts = null, RotMudTelemetry? telemetry = null)
     {
         Session = new DescriptorData(Registry.NextId(), Channel, Output, "test");
         Registry.Add(Session);
-        Loop = new GameLoop(World);
+        Loop = new GameLoop(World, telemetry: telemetry);
         Loop.AddConnection(Channel);
         Connection = new SessionConnectionLoop(
             Socket,
@@ -36,9 +38,10 @@ public sealed class SessionLoopHarness : IDisposable
             TimeProvider.System,
             Registry,
             Loop,
-            new CharacterSaver(TimeProvider.System),
+            new CharacterSaver(TimeProvider.System, telemetry),
             NullLogger.Instance,
-            timeouts);
+            timeouts,
+            telemetry);
     }
 
     public MudWorld World { get; } = new();

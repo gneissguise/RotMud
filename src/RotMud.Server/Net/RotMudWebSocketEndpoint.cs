@@ -3,6 +3,7 @@ using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Loop;
 using RotMud.Server.Persistence;
 
@@ -52,6 +53,7 @@ public static class RotMudWebSocketEndpoint
         LoginFlow login = services.GetRequiredService<LoginFlow>();
         GameLoop loop = services.GetRequiredService<GameLoop>();
         TimeProvider clock = services.GetRequiredService<TimeProvider>();
+        RotMudTelemetry telemetry = services.GetRequiredService<RotMudTelemetry>();
         ILogger logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategory);
 
         using WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
@@ -104,7 +106,8 @@ public static class RotMudWebSocketEndpoint
             registry,
             loop,
             saver,
-            logger);
+            logger,
+            telemetry: telemetry);
 
         await connection.RunAsync(context.RequestAborted);
     }

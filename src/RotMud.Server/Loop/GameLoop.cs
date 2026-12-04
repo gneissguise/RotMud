@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using RotMud.Core.Domain;
+using RotMud.Server.Diagnostics;
 using RotMud.Server.Net;
 
 namespace RotMud.Server.Loop;
@@ -48,6 +50,7 @@ public sealed class GameLoop
     private readonly Action? _countsPublished;
     private readonly TimeProvider _clock;
     private readonly IPulseTimerFactory _timers;
+    private readonly RotMudTelemetry? _telemetry;
 
     /// <summary>How long the shutdown drain waits for a socket's teardown to be posted.</summary>
     private static readonly TimeSpan ShutdownDrainWindow = TimeSpan.FromSeconds(2);
@@ -72,6 +75,7 @@ public sealed class GameLoop
     /// </param>
     /// <param name="clock">Clock for the drain window, or null for the system clock.</param>
     /// <param name="timers">Timer factory, or null for one over <paramref name="clock"/>.</param>
+    /// <param name="telemetry">Meter and activity source, or null when the loop is not instrumented.</param>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>
     public GameLoop(
         MudWorld world,
@@ -81,13 +85,15 @@ public sealed class GameLoop
         Action<string, Exception?>? reportError = null,
         Action? countsPublished = null,
         TimeProvider? clock = null,
-        IPulseTimerFactory? timers = null)
+        IPulseTimerFactory? timers = null,
+        RotMudTelemetry? telemetry = null)
     {
         ArgumentNullException.ThrowIfNull(world);
 
         _world = world;
         _clock = clock ?? TimeProvider.System;
         _timers = timers ?? new TimeProviderPulseTimerFactory(_clock);
+        _telemetry = telemetry;
         _dispatcher = dispatcher;
         _flush = flush;
         _reportError = reportError;
@@ -137,6 +143,27 @@ public sealed class GameLoop
 
     /// <summary>Runs exactly one pulse. Synchronous by design.</summary>
     public void Step()
+    {
+        if (_telemetry is null)
+        {
+            StepCore();
+            return;
+        }
+
+        long started = Stopwatch.GetTimestamp();
+        Activity? activity = _telemetry.StartPulse();
+
+        try
+        {
+            StepCore();
+        }
+        finally
+        {
+            _telemetry.RecordPulse(started, activity);
+        }
+    }
+
+    private void StepCore()
     {
         int drained = _world.DrainActions(onError: _reportError);
         if (drained >= MudWorld.ActionDrainLimit && _world.PendingActionCount > 0)
