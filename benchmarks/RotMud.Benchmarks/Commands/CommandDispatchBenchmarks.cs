@@ -12,6 +12,7 @@ public class CommandDispatchBenchmarks
     private readonly Random _random = new(1);
     private MudWorld _world = null!;
     private Character _character = null!;
+    private CommandContext _context;
 
     [GlobalSetup]
     public void Setup()
@@ -48,9 +49,13 @@ public class CommandDispatchBenchmarks
 
         _world.AddCharacter(_character);
         room.AddCharacter(_character);
+        _context = new CommandContext(_character, _world, _sink, _random);
     }
 
     [Benchmark]
     public void Look() =>
         _interpreter.Execute(new CommandContext(_character, _world, _sink, _random), "look");
+
+    [Benchmark]
+    public CommandContext CopyContext() => _context;
 }

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RotMud.Commands.Interp;
+using RotMud.Commands.Olc;
 using RotMud.Core.Domain;
 using RotMud.Server.Hosting;
 using RotMud.Server.Loop;
@@ -69,6 +71,34 @@ public class CompositionTests
         Assert.Equal(0, snapshot.Characters);
         Assert.Equal(0, snapshot.Connections);
         Assert.Equal(7, snapshot.StoredCharacters);
+    }
+
+    [Fact]
+    public void CommandContext_ForPreservesTheServicesAndEditor()
+    {
+        MudWorld world = new();
+        Character character = new(world.NewCharacterId(), "tester");
+        Character other = new(world.NewCharacterId(), "other");
+        FakeServerControl control = new();
+        FakeBanControl bans = new();
+        OlcSession editor = new();
+        CommandServices services = new(ServerControl: control, Bans: bans);
+        CommandContext context = new(
+            character,
+            world,
+            new RecordingSink(),
+            random: new Random(7),
+            services: services,
+            editor);
+
+        CommandContext forwarded = context.For(other);
+
+        Assert.Same(other, forwarded.Character);
+        Assert.Equal(services, forwarded.Services);
+        Assert.Same(control, forwarded.ServerControl);
+        Assert.Same(bans, forwarded.Bans);
+        Assert.Same(editor, forwarded.Editor);
+        Assert.Same(context.Generator, forwarded.Generator);
     }
 
     private sealed class FakeHostApplicationLifetime : IHostApplicationLifetime

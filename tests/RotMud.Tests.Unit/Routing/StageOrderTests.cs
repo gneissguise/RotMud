@@ -48,7 +48,7 @@ public class StageOrderTests
     {
         DescriptorData session = NewSession(ConnectionState.Playing);
         RecordingExecutor executor = new();
-        CommandRoute route = NewRoute(session, "look");
+        CommandRoute route = NewRoute(session, "look", withCharacter: true);
 
         RouterStep step = new PlayStage(executor).Step(in route);
 
@@ -63,6 +63,20 @@ public class StageOrderTests
         DescriptorData session = NewSession(ConnectionState.GetName);
         RecordingExecutor executor = new();
         CommandRoute route = NewRoute(session, "look");
+
+        RouterStep step = new PlayStage(executor).Step(in route);
+
+        Assert.Equal(RouterStep.Continue, step);
+        Assert.False(session.PromptPending);
+        Assert.Empty(executor.Calls);
+    }
+
+    [Fact]
+    public void PlayStage_IgnoresAPlayingSessionWithNoCharacter()
+    {
+        DescriptorData session = NewSession(ConnectionState.Playing);
+        RecordingExecutor executor = new();
+        CommandRoute route = new(session, "look".AsSpan(), default, hasContext: false);
 
         RouterStep step = new PlayStage(executor).Step(in route);
 
@@ -220,6 +234,31 @@ public class StageOrderTests
     }
 
     [Fact]
+    public void Router_BuildsTheRouteContextWithTheServicesItWasGiven()
+    {
+        SessionRegistry sessions = new();
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        RecordingSink sink = new();
+        RecordingStage probe = new(RouterStep.Continue);
+        FakeServerControl control = new();
+        CommandServices services = new(ServerControl: control);
+        DescriptorRouter router = DescriptorRouter.ForStages(
+            sessions, world, sink, areas: null, stages: [probe], services: services);
+
+        ConnectionChannel channel = new();
+        DescriptorData session = new(sessions.NextId(), channel, new OutboundBuffer(), "test");
+        sessions.Add(session);
+        session.TrySetState(ConnectionState.Playing);
+        session.Character = CommandFixtures.CreatePlayer(world, "tester", world.GetRoom(3001)!);
+
+        router.Dispatch(channel, "look");
+
+        Assert.True(probe.SawContext);
+        Assert.Equal(services, probe.Services);
+        Assert.Same(control, probe.Context.ServerControl);
+    }
+
+    [Fact]
     public void Router_StopsAtTheFirstConsumerAndMarksTheLineSeen()
     {
         SessionRegistry sessions = new();
@@ -286,11 +325,25 @@ public class StageOrderTests
     {
         public List<(string Text, bool Literal)> Calls { get; } = [];
 
+        public CommandContext? LastContext { get; private set; }
+
         public void Execute(DescriptorData session, ReadOnlySpan<char> command) =>
             Calls.Add((command.ToString(), false));
 
         public void ExecuteLiteral(DescriptorData session, ReadOnlySpan<char> command) =>
             Calls.Add((command.ToString(), true));
+
+        public void Execute(in CommandContext context, ReadOnlySpan<char> command)
+        {
+            LastContext = context;
+            Calls.Add((command.ToString(), false));
+        }
+
+        public void ExecuteLiteral(in CommandContext context, ReadOnlySpan<char> command)
+        {
+            LastContext = context;
+            Calls.Add((command.ToString(), true));
+        }
     }
 
     private sealed class RecordingPager : IPager
@@ -340,10 +393,16 @@ public class StageOrderTests
 
         public bool SawContext { get; private set; }
 
+        public CommandServices? Services { get; private set; }
+
+        public CommandContext Context { get; private set; }
+
         public RouterStep Step(in CommandRoute route)
         {
             Steps++;
             SawContext = route.HasContext;
+            Services = route.Context.Services;
+            Context = route.Context;
             return _result;
         }
     }

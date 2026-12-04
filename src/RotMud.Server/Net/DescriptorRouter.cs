@@ -32,7 +32,7 @@ public sealed class DescriptorRouter
     private readonly SessionRegistry _sessions;
     private readonly MudWorld _world;
     private readonly ICommandSink _sink;
-    private readonly IAreaSaver? _areas;
+    private readonly CommandServices _services;
     private readonly RotMudTelemetry? _telemetry;
     private readonly ICommandRouterStage[] _stages;
 
@@ -44,7 +44,10 @@ public sealed class DescriptorRouter
     /// <param name="executor">Command executor used once a character is in play.</param>
     /// <param name="world">World the idle wake-up moves characters in.</param>
     /// <param name="sink">Output path used for the wake-up line.</param>
-    /// <param name="areas">Area writer, or null when no area directory was configured.</param>
+    /// <param name="areas">
+    /// Area writer, or null to use the writer the executor already carries. The parameter remains
+    /// for callers that supplied it before the services value existed.
+    /// </param>
     /// <param name="telemetry">Meter and activity source, or null when the router is not instrumented.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public DescriptorRouter(
@@ -57,7 +60,13 @@ public sealed class DescriptorRouter
         ICommandSink sink,
         IAreaSaver? areas = null,
         RotMudTelemetry? telemetry = null)
-        : this(sessions, world, sink, areas, StandardStages(login, pager, passwords, executor), telemetry)
+        : this(
+            sessions,
+            world,
+            sink,
+            WithAreas(executor.Services, areas),
+            StandardStages(login, pager, passwords, executor),
+            telemetry)
     {
     }
 
@@ -65,9 +74,14 @@ public sealed class DescriptorRouter
     /// <param name="sessions">Session lookup keyed by connection.</param>
     /// <param name="world">World the idle wake-up moves characters in.</param>
     /// <param name="sink">Command output.</param>
-    /// <param name="areas">Area writer, or null when none is configured.</param>
+    /// <param name="areas">
+    /// Area writer, or null to keep the one in <paramref name="services"/>.
+    /// </param>
     /// <param name="stages">Stages in the order they run.</param>
     /// <param name="telemetry">Meter and activity source, or null when the router is not instrumented.</param>
+    /// <param name="services">
+    /// Host capabilities for the route context. Default is <see cref="CommandServices.None"/>.
+    /// </param>
     /// <returns>The router.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public static DescriptorRouter ForStages(
@@ -76,14 +90,15 @@ public sealed class DescriptorRouter
         ICommandSink sink,
         IAreaSaver? areas,
         IEnumerable<ICommandRouterStage> stages,
-        RotMudTelemetry? telemetry = null) =>
-        new(sessions, world, sink, areas, stages, telemetry);
+        RotMudTelemetry? telemetry = null,
+        CommandServices? services = null) =>
+        new(sessions, world, sink, WithAreas(services ?? CommandServices.None, areas), stages, telemetry);
 
     private DescriptorRouter(
         SessionRegistry sessions,
         MudWorld world,
         ICommandSink sink,
-        IAreaSaver? areas,
+        CommandServices services,
         IEnumerable<ICommandRouterStage> stages,
         RotMudTelemetry? telemetry)
     {
@@ -95,10 +110,15 @@ public sealed class DescriptorRouter
         _sessions = sessions;
         _world = world;
         _sink = sink;
-        _areas = areas;
+        _services = services;
         _telemetry = telemetry;
         _stages = [.. stages];
     }
+
+    private static CommandServices WithAreas(CommandServices services, IAreaSaver? areas) =>
+        areas is null || ReferenceEquals(services.Areas, areas)
+            ? services
+            : services with { Areas = areas };
 
     /// <summary>Stages in the order the chain runs them.</summary>
     public IReadOnlyList<ICommandRouterStage> Stages => _stages;
@@ -149,7 +169,7 @@ public sealed class DescriptorRouter
 
         if (session.State == ConnectionState.Playing && session.Character is Character character)
         {
-            context = new CommandContext(character, _world, _sink, editor: session.Olc, areas: _areas);
+            context = new CommandContext(character, _world, _sink, random: null, services: _services, editor: session.Olc);
             hasContext = true;
         }
 

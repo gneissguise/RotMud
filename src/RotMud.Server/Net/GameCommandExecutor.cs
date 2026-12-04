@@ -16,12 +16,6 @@ public sealed class GameCommandExecutor : ICommandExecutor
     private readonly MudWorld _world;
     private readonly Interpreter _interpreter;
     private readonly ICommandSink _sink;
-    private readonly IConnectionDirectory? _connections;
-    private readonly IServerControl? _serverControl;
-    private readonly IBanControl? _bans;
-    private readonly ICharacterArchive? _archive;
-    private readonly IAreaSaver? _areas;
-    private readonly IScriptEvaluator? _scripts;
 
     /// <summary>Creates the executor.</summary>
     /// <param name="world">Live world.</param>
@@ -57,13 +51,11 @@ public sealed class GameCommandExecutor : ICommandExecutor
         _world = world;
         _interpreter = interpreter;
         _sink = sink;
-        _connections = connections;
-        _serverControl = serverControl;
-        _bans = bans;
-        _archive = archive;
-        _areas = areas;
-        _scripts = scripts;
+        Services = new CommandServices(connections, serverControl, bans, archive, areas, scripts);
     }
+
+    /// <inheritdoc />
+    public CommandServices Services { get; }
 
     /// <inheritdoc />
     public void Execute(DescriptorData session, ReadOnlySpan<char> command) =>
@@ -72,6 +64,14 @@ public sealed class GameCommandExecutor : ICommandExecutor
     /// <inheritdoc />
     public void ExecuteLiteral(DescriptorData session, ReadOnlySpan<char> command) =>
         Run(session, command, substitute: false);
+
+    /// <inheritdoc />
+    public void Execute(in CommandContext context, ReadOnlySpan<char> command) =>
+        _interpreter.Execute(context, command);
+
+    /// <inheritdoc />
+    public void ExecuteLiteral(in CommandContext context, ReadOnlySpan<char> command) =>
+        _interpreter.ExecuteLiteral(context, command);
 
     private void Run(DescriptorData session, ReadOnlySpan<char> command, bool substitute)
     {
@@ -89,13 +89,8 @@ public sealed class GameCommandExecutor : ICommandExecutor
             _world,
             _sink,
             random: null,
-            connections: _connections,
-            serverControl: _serverControl,
-            bans: _bans,
-            archive: _archive,
-            editor: session.Olc,
-            areas: _areas,
-            scripts: _scripts);
+            services: Services,
+            editor: session.Olc);
 
         if (substitute)
         {

@@ -1,3 +1,5 @@
+using RotMud.Commands.Interp;
+
 namespace RotMud.Server.Net;
 
 /// <summary>
@@ -11,6 +13,15 @@ namespace RotMud.Server.Net;
 /// </remarks>
 public interface ICommandExecutor
 {
+    /// <summary>
+    /// The host capabilities the executor gives every context it builds.
+    /// </summary>
+    /// <remarks>
+    /// The router reads this once when it builds the route context, and the executor uses the
+    /// same value for a line it runs itself. A stand-in has none, which is the unit-test case.
+    /// </remarks>
+    CommandServices Services => CommandServices.None;
+
     /// <summary>Runs one command on the pulse thread.</summary>
     /// <param name="session">Session that sent the command.</param>
     /// <param name="command">Canonical command line, without its terminator.</param>
@@ -28,4 +39,15 @@ public interface ICommandExecutor
     /// the right answer for a stand-in that has no aliases to expand.
     /// </remarks>
     void ExecuteLiteral(DescriptorData session, ReadOnlySpan<char> command) => Execute(session, command);
+
+    /// <summary>Runs one command through a context the router already built.</summary>
+    /// <param name="context">Context for this dispatch.</param>
+    /// <param name="command">Canonical command line, without its terminator.</param>
+    void Execute(in CommandContext context, ReadOnlySpan<char> command);
+
+    /// <summary>Runs one line through a context without alias or prefix rewriting.</summary>
+    /// <param name="context">Context for this dispatch.</param>
+    /// <param name="command">Canonical command line, without its terminator.</param>
+    void ExecuteLiteral(in CommandContext context, ReadOnlySpan<char> command) =>
+        Execute(context, command);
 }

@@ -18,12 +18,12 @@ public sealed class PlayStage : ICommandRouterStage
     /// <inheritdoc/>
     public RouterStep Step(in CommandRoute route)
     {
-        if (!route.IsPlaying)
+        if (!route.IsPlayingWithCharacter)
         {
             return RouterStep.Continue;
         }
 
-        _executor.Execute(route.Session, route.Line);
+        _executor.Execute(route.Context, route.Line);
         route.Session.PromptPending = true;
         return RouterStep.Consumed;
     }

@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-03",
+  "measured": "2026-12-04",
   "job": "short",
   "tolerance": {
     "mean": 0.3,
@@ -16,6 +16,10 @@
     },
     "RotMud.Benchmarks.Combat.CombatPulseBenchmarks.ViolenceUpdate": {
       "mean_ns": 9069.11540222168,
+      "allocated": 0
+    },
+    "RotMud.Benchmarks.Commands.CommandDispatchBenchmarks.CopyContext": {
+      "mean_ns": 2.2011269045372805,
       "allocated": 0
     },
     "RotMud.Benchmarks.Commands.CommandDispatchBenchmarks.Look": {

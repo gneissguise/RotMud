@@ -53,7 +53,7 @@ public sealed class OlcStage : ICommandRouterStage
             return RouterStep.Consumed;
         }
 
-        _executor.ExecuteLiteral(route.Session, route.Line);
+        _executor.ExecuteLiteral(route.Context, route.Line);
         return RouterStep.Consumed;
     }
 }

@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone plus the planned refactoring phase:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.15 complete and 16.16 onward pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.16 complete and 16.17 onward pending.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4777,13 +4777,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** low. The source's guard is a file-scope static on a single-threaded loop; the character is the equivalent owner. The second-character case pins the difference.
   - **Depends:** 16.1.
 
-- [ ] **16.16** Create one command context per dispatch
-  - **Files:** new `src/RotMud.Commands/Interp/CommandServices.cs`, `src/RotMud.Commands/Interp/CommandContext.cs`, `src/RotMud.Server/Net/GameCommandExecutor.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `tests/RotMud.Tests.Unit/CompositionTests.cs`.
-  - **Namespace:** `RotMud.Commands.Interp`, `RotMud.Server.Net`.
-  - **Change:** gather the six optional host capabilities into one `CommandServices` value with a `None` singleton. `CommandContext` keeps its public forwarding properties, so no verb changes, but holds one `Services` field instead of six. `GameCommandExecutor` builds the services once and the router passes the same value, so a dispatched command no longer builds a partial context and then a second full one.
-  - **Features:** `readonly record struct` or sealed record, `static readonly None`, forwarding properties, primary constructor.
-  - **Verify:** `CompositionTests`, `CommandSweepTests`, the OLC tests, and the full unit and integration suites stay green. A case asserts `CommandContext.For` preserves the services and the editor, and a benchmark records the smaller struct copy.
-  - **Parity risk:** low. The forwarding properties are the same values; the only change is where they are stored.
+- [x] **16.16** Create one command context per dispatch
+  - **Files:** new `src/RotMud.Commands/Interp/CommandServices.cs`, `src/RotMud.Commands/Interp/CommandContext.cs`, `src/RotMud.Server/Net/ICommandExecutor.cs`, `src/RotMud.Server/Net/GameCommandExecutor.cs`, `src/RotMud.Server/Net/DescriptorRouter.cs`, `src/RotMud.Server/Net/Routing/PlayStage.cs`, `src/RotMud.Server/Net/Routing/OlcStage.cs`, `tests/RotMud.Tests.Unit/CompositionTests.cs`, `tests/RotMud.Tests.Unit/Routing/StageOrderTests.cs`, `benchmarks/RotMud.Benchmarks/Commands/CommandDispatchBenchmarks.cs`, `benchmarks/baselines/benchmarks.json`.
+  - **Namespace:** `RotMud.Commands.Interp`, `RotMud.Server.Net`, `RotMud.Server.Net.Routing`.
+  - **Change:** gathered the six optional host capabilities into one sealed `CommandServices` record with a `None` singleton. `CommandContext` keeps its original named-argument constructor for compatibility but holds one `Services` reference instead of six, and every forwarding property reads through it. The all-null constructor path reuses `None`, so a default context still allocates nothing. `GameCommandExecutor` builds the services once and exposes them through `ICommandExecutor.Services`; `DescriptorRouter` reads that value and builds the route's one full context, which `PlayStage` and the OLC literal fallback pass to the executor instead of rebuilding. A playing session with no character now falls through the play stage rather than passing a default context. `CommandContext.For` preserves the services and editor.
+  - **Features:** sealed record, `static readonly None`, forwarding properties, primary constructor, `in` parameters, default interface member.
+  - **Verify:** `CompositionTests.CommandContext_ForPreservesTheServicesAndEditor` checks the services, editor, generator, and new character. `StageOrderTests.Router_BuildsTheRouteContextWithTheServicesItWasGiven` checks the router value, and `PlayStage_IgnoresAPlayingSessionWithNoCharacter` pins the no-character path. The targeted routing, `CommandSweepTests`, and OLC cases passed 230, the focused stage cases 17, full unit 4,413, integration 1,380, and the 22-case performance suite passed. The benchmark gate passed all 29 cases: the new `CopyContext` measured 2.1 ns with zero allocations and `Look` stayed at 102.0 ns with zero allocations. The Native AOT publish was warning free; the published binary served `/healthz` and `/metrics`.
+  - **Parity risk:** low. The forwarding properties return the same instances; the only observable change is that a playing session without a character no longer reaches an executor that would have refused it.
   - **Depends:** 16.1.
 
 ### Wave C: readability and open-closed structure

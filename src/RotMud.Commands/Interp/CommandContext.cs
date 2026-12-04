@@ -10,10 +10,13 @@ namespace RotMud.Commands.Interp;
 /// <remarks>
 /// Passed by <see langword="in"/> so dispatch costs no copy. The struct is small
 /// on purpose: anything else a handler needs is reachable from
-/// <see cref="Character"/> or <see cref="World"/>.
+/// <see cref="Character"/>, <see cref="World"/>, or the six host capabilities in
+/// <see cref="Services"/>.
 /// </remarks>
 public readonly struct CommandContext
 {
+    private readonly CommandServices? _services;
+
     /// <summary>Creates a context for one command invocation.</summary>
     /// <param name="character">Character that issued the command.</param>
     /// <param name="world">Live world.</param>
@@ -51,6 +54,11 @@ public readonly struct CommandContext
     /// reads it.
     /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
+    /// <remarks>
+    /// This overload builds a <see cref="CommandServices"/> from the individual slots so an
+    /// existing caller keeps its named arguments. A host that already has the services value
+    /// passes it to the other constructor instead.
+    /// </remarks>
     public CommandContext(
         Character character,
         MudWorld world,
@@ -63,6 +71,33 @@ public readonly struct CommandContext
         OlcSession? editor = null,
         IAreaSaver? areas = null,
         IScriptEvaluator? scripts = null)
+        : this(
+            character,
+            world,
+            sink,
+            random,
+            CreateServices(connections, serverControl, bans, archive, areas, scripts),
+            editor)
+    {
+    }
+
+    /// <summary>Creates a context from the host capabilities already gathered.</summary>
+    /// <param name="character">Character that issued the command.</param>
+    /// <param name="world">Live world.</param>
+    /// <param name="sink">Text sink.</param>
+    /// <param name="random">
+    /// Gameplay generator, or null to use the world's own, <see cref="MudWorld.Generator"/>.
+    /// </param>
+    /// <param name="services">Optional host capabilities.</param>
+    /// <param name="editor">The connection's OLC state, or null when there is none.</param>
+    /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
+    public CommandContext(
+        Character character,
+        MudWorld world,
+        ICommandSink sink,
+        Random? random,
+        CommandServices services,
+        OlcSession? editor = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(world);
@@ -72,13 +107,8 @@ public readonly struct CommandContext
         World = world;
         Sink = sink;
         Generator = random ?? world.Generator;
-        Connections = connections;
-        ServerControl = serverControl;
-        Bans = bans;
-        Archive = archive;
+        _services = services;
         Editor = editor;
-        Areas = areas;
-        Scripts = scripts;
     }
 
     /// <summary>Character that issued the command.</summary>
@@ -99,6 +129,12 @@ public readonly struct CommandContext
     public Random Generator { get; }
 
     /// <summary>
+    /// The process-wide capabilities this command may reach, or <see cref="CommandServices.None"/>
+    /// for a default context.
+    /// </summary>
+    public CommandServices Services => _services ?? CommandServices.None;
+
+    /// <summary>
     /// Live connection view, or null when this context has no transport behind it.
     /// </summary>
     /// <remarks>
@@ -106,7 +142,7 @@ public readonly struct CommandContext
     /// refuse politely when it is null, which is what keeps a unit test from having
     /// to stand up a transport to run them.
     /// </remarks>
-    public IConnectionDirectory? Connections { get; }
+    public IConnectionDirectory? Connections => Services.Connections;
 
     /// <summary>
     /// Host control surface, or null when this context has no process behind it.
@@ -116,7 +152,7 @@ public readonly struct CommandContext
     /// reach them through this interface. A null value means the command answers that
     /// it cannot do that here rather than pretending the server was stopped.
     /// </remarks>
-    public IServerControl? ServerControl { get; }
+    public IServerControl? ServerControl => Services.ServerControl;
 
     /// <summary>
     /// Ban list, or null when this context has no store behind it.
@@ -125,7 +161,7 @@ public readonly struct CommandContext
     /// The store owns a file, which the command layer may not touch, so the four access verbs
     /// reach it through this interface and report that the list is unavailable when it is null.
     /// </remarks>
-    public IBanControl? Bans { get; }
+    public IBanControl? Bans => Services.Bans;
 
     /// <summary>
     /// Stored character records, or null when this context has no store behind it.
@@ -135,7 +171,7 @@ public readonly struct CommandContext
     /// through this interface and receives its answer through the same seam. A null value means
     /// the command cannot answer rather than that the player never existed.
     /// </remarks>
-    public ICharacterArchive? Archive { get; }
+    public ICharacterArchive? Archive => Services.Archive;
 
     /// <summary>
     /// The connection's OLC state, or null when this context has no descriptor.
@@ -144,7 +180,8 @@ public readonly struct CommandContext
     /// The editors live on the connection rather than on the character, so a REPL session and a
     /// unit test have none, and every OLC row answers that it cannot open an editor instead of
     /// faulting. The type itself lives in the command layer, which is why this slot is a plain
-    /// reference rather than an interface.
+    /// reference rather than an interface. It stays beside <see cref="Services"/> because it
+    /// changes with every dispatch while the services do not.
     /// </remarks>
     public OlcSession? Editor { get; }
 
@@ -156,7 +193,7 @@ public readonly struct CommandContext
     /// interface and prints the source's line only when the write reported no failure. A null
     /// value means the command cannot save rather than that the area was written.
     /// </remarks>
-    public IAreaSaver? Areas { get; }
+    public IAreaSaver? Areas => Services.Areas;
 
     /// <summary>
     /// The C# session, or null when this context has no scripting host behind it.
@@ -166,10 +203,10 @@ public readonly struct CommandContext
     /// arrives through this interface and <c>eval</c> reports that there is none rather than
     /// pretending the line ran. A null value is the unit-test and loopback case.
     /// </remarks>
-    public IScriptEvaluator? Scripts { get; }
+    public IScriptEvaluator? Scripts => Services.Scripts;
 
     /// <summary>
-    /// The same world, sink, and generator, addressed to another character.
+    /// The same world, sink, generator, services, and editor, addressed to another character.
     /// </summary>
     /// <param name="character">Character the new context speaks for.</param>
     /// <returns>A context whose <see cref="Character"/> is <paramref name="character"/>.</returns>
@@ -178,16 +215,21 @@ public readonly struct CommandContext
     /// member, has to anchor its text on that character or <c>$n</c> expands to the wrong person.
     /// </remarks>
     public CommandContext For(Character character) =>
-        new(
-            character,
-            World,
-            Sink,
-            Generator,
-            Connections,
-            ServerControl,
-            Bans,
-            Archive,
-            Editor,
-            Areas,
-            Scripts);
+        new(character, World, Sink, Generator, Services, Editor);
+
+    private static CommandServices CreateServices(
+        IConnectionDirectory? connections,
+        IServerControl? serverControl,
+        IBanControl? bans,
+        ICharacterArchive? archive,
+        IAreaSaver? areas,
+        IScriptEvaluator? scripts) =>
+        connections is null
+        && serverControl is null
+        && bans is null
+        && archive is null
+        && areas is null
+        && scripts is null
+            ? CommandServices.None
+            : new CommandServices(connections, serverControl, bans, archive, areas, scripts);
 }
