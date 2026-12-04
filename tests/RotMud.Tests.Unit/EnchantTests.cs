@@ -39,7 +39,7 @@ public class EnchantTests
         GameObject vest = Armor(world, 3310, "vest", "a leather vest");
 
         ch.AddCarried(vest);
-        vest.WearLoc = WearSlots.Body;
+        ch.SetWearLoc(vest, WearSlots.Body);
 
         Assert.Contains(
             "The item must be carried to be enchanted.",

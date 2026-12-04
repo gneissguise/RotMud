@@ -155,8 +155,8 @@ public class CountedMatchTests
         List<GameObject> carried = scene.FillInventory();
 
         // Two of the five are on already, so the first piece `wear` can reach is the third.
-        carried[0].WearLoc = WearSlots.Head;
-        carried[1].WearLoc = WearSlots.About;
+        scene.Actor.SetWearLoc(carried[0], WearSlots.Head);
+        scene.Actor.SetWearLoc(carried[1], WearSlots.About);
 
         scene.Run("wear 1.elven");
 
@@ -175,8 +175,8 @@ public class CountedMatchTests
         Scene scene = new();
         List<GameObject> carried = scene.FillInventory();
 
-        carried[0].WearLoc = WearSlots.Head;
-        carried[2].WearLoc = WearSlots.Body;
+        scene.Actor.SetWearLoc(carried[0], WearSlots.Head);
+        scene.Actor.SetWearLoc(carried[2], WearSlots.Body);
 
         scene.Run("remove 2.elven");
 

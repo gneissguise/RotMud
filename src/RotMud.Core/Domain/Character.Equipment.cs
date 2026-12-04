@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using RotMud.Core.Affects;
 using RotMud.Core.Combat;
 using RotMud.Core.Flags;
@@ -7,6 +8,11 @@ namespace RotMud.Core.Domain;
 // Equipment and inventory: the carried list, the wear and unwear ports, and the carry ladder.
 public sealed partial class Character
 {
+    // The cache is an index over the carried list, never a second source of truth. Every caller
+    // write to GameObject.WearLoc goes through SetWearLoc; the constructor seeds it and
+    // RebuildEquipment repairs the index after a save load or a clone.
+    private readonly GameObject?[] _equipment = new GameObject?[WearSlots.Count];
+
     /// <summary>Head of the carried object list, linked through <see cref="GameObject.NextContent"/>.</summary>
     public GameObject? Carrying { get; set; }
 
@@ -14,26 +20,105 @@ public sealed partial class Character
     public GameObject? On { get; set; }
 
     /// <summary>
-    /// The object worn in one slot, the <c>get_eq_char</c> scan.
+    /// The object worn in one slot, the <c>get_eq_char</c> cache.
     /// </summary>
     /// <param name="slot">Slot from <see cref="WearSlots"/>.</param>
     /// <returns>The equipped object, or null when the slot is empty.</returns>
-    public GameObject? GetEquipment(int slot)
+    /// <remarks>
+    /// The source scans the carried list for a matching wear location. The cache is maintained
+    /// by <see cref="Wear"/>, <see cref="Unwear"/>, <see cref="SetWearLoc"/>, and
+    /// <see cref="RebuildEquipment"/>, so the lookup is one array index.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public GameObject? GetEquipment(int slot) => WearSlots.IsValid(slot) ? _equipment[slot] : null;
+
+    /// <summary>
+    /// Moves an object into a slot and updates the equipment cache.
+    /// </summary>
+    /// <param name="item">Carried object whose wear location is changing.</param>
+    /// <param name="slot">New slot, or <see cref="WearSlots.None"/> to clear it.</param>
+    /// <remarks>
+    /// This is the only writer callers outside the domain use. The <see cref="GameObject"/>
+    /// constructor seeds a new object with <see cref="WearSlots.None"/> and
+    /// <see cref="RebuildEquipment"/> normalizes malformed entries. A valid slot already holding
+    /// another object displaces that object to <see cref="WearSlots.None"/>, which keeps a
+    /// malformed save from leaving two pieces in one slot. The caller must have attached
+    /// <paramref name="item"/> to this character first.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public void SetWearLoc(GameObject item, int slot)
     {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (!ReferenceEquals(item.CarriedBy, this))
+        {
+            return;
+        }
+
         if (!WearSlots.IsValid(slot))
         {
-            return null;
+            slot = WearSlots.None;
         }
+
+        int previous = item.WearLoc;
+
+        if (previous == slot
+            && (slot == WearSlots.None || ReferenceEquals(_equipment[slot], item)))
+        {
+            return;
+        }
+
+        if (WearSlots.IsValid(previous) && ReferenceEquals(_equipment[previous], item))
+        {
+            _equipment[previous] = null;
+        }
+
+        item.WearLoc = slot;
+
+        if (!WearSlots.IsValid(slot))
+        {
+            return;
+        }
+
+        if (_equipment[slot] is GameObject displaced && !ReferenceEquals(displaced, item))
+        {
+            displaced.WearLoc = WearSlots.None;
+        }
+
+        _equipment[slot] = item;
+    }
+
+    /// <summary>
+    /// Rebuilds the equipment cache from the carried list, the repair path after a save load or
+    /// a staff clone.
+    /// </summary>
+    /// <remarks>
+    /// The first object carrying a slot wins, which is the order the source's <c>get_eq_char</c>
+    /// scan returned. A later duplicate is normalized to <see cref="WearSlots.None"/> so the cache
+    /// and the objects cannot disagree.
+    /// </remarks>
+    public void RebuildEquipment()
+    {
+        Array.Clear(_equipment);
 
         for (GameObject? item = Carrying; item is not null; item = item.NextContent)
         {
-            if (item.WearLoc == slot)
-            {
-                return item;
-            }
-        }
+            int slot = item.WearLoc;
 
-        return null;
+            if (!WearSlots.IsValid(slot))
+            {
+                item.WearLoc = WearSlots.None;
+                continue;
+            }
+
+            if (_equipment[slot] is not null)
+            {
+                item.WearLoc = WearSlots.None;
+                continue;
+            }
+
+            _equipment[slot] = item;
+        }
     }
 
     /// <summary>
@@ -127,7 +212,7 @@ public sealed partial class Character
             ArmorClass[armorSlot] -= CombatMath.ApplyArmorBonus(Level, item, slot, armorSlot);
         }
 
-        item.WearLoc = slot;
+        SetWearLoc(item, slot);
 
         if (!item.Enchanted)
         {
@@ -227,7 +312,7 @@ public sealed partial class Character
             ArmorClass[armorSlot] += CombatMath.ApplyArmorBonus(Level, item, slot, armorSlot);
         }
 
-        item.WearLoc = WearSlots.None;
+        SetWearLoc(item, WearSlots.None);
 
         if (!item.Enchanted)
         {

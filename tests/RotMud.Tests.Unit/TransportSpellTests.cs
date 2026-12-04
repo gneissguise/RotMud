@@ -83,7 +83,7 @@ public class TransportSpellTests
     public void Transport_AWornObject_IsNotCarried()
     {
         Fixture f = Setup();
-        f.Gem.WearLoc = WearSlots.Hold;
+        f.Caster.SetWearLoc(f.Gem, WearSlots.Hold);
 
         // get_obj_carry skips equipped objects, so the source never reaches its own
         // wear_loc check and answers that the gem is not carried.

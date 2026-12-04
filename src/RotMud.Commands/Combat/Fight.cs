@@ -2343,7 +2343,7 @@ public sealed partial class Fight
 
             // The object leaves the body whatever happens to it next, so the slot it held is
             // cleared here rather than left on an object that now sits in a corpse.
-            item.WearLoc = WearSlots.None;
+            victim.SetWearLoc(item, WearSlots.None);
 
             if (item.ItemType == ItemTypes.Potion)
             {

@@ -277,7 +277,7 @@ public class RecordCommandTests
         Fixture f = Setup();
         f.AddTrainer();
         GameObject sword = f.Carry(Sword());
-        sword.WearLoc = WearSlots.Wield;
+        f.Actor.SetWearLoc(sword, WearSlots.Wield);
         f.Actor.QuestPoints = 20;
 
         // get_obj_carry skips equipped objects, so the source's own wear_loc check is

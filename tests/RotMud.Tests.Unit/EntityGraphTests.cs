@@ -3,6 +3,8 @@ using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
+using RotMud.Core.Serialization;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -97,6 +99,78 @@ public class EntityGraphTests
         Character[] shortBuffer = new Character[2];
         Assert.Equal(2, room.CopyCharacters(shortBuffer));
         Assert.Equal(["third", "second"], [shortBuffer[0].Name, shortBuffer[1].Name]);
+    }
+
+    [Fact]
+    public void EquipmentCache_StaysConsistentThroughWearUnwearExtractAndReload()
+    {
+        MudWorld world = new();
+        Area area = new(new AreaHeader
+        {
+            FileName = "test.are",
+            Name = "Test",
+            MinVnum = 3000,
+            MaxVnum = 3999,
+        })
+        {
+            Rooms = [CommandFixtures.CreateRoomData(3001)],
+            Objects =
+            [
+                new ObjectData
+                {
+                    Vnum = 3200,
+                    Name = "piece equipment",
+                    ShortDescription = "a piece of equipment",
+                    Description = "A piece of equipment lies here.",
+                    ItemType = ItemTypes.Clothing,
+                    WearFlags = WearFlags.Take,
+                },
+            ],
+        };
+        world.AddArea(area);
+
+        Room room = world.GetRoom(3001)!;
+        Character character = CommandFixtures.CreatePlayer(world, "Wearer", room);
+        List<GameObject> items = [];
+
+        for (int index = 0; index < 12; index++)
+        {
+            GameObject item = GameObject.FromPrototype(world.GetObjectPrototype(3200)!);
+            world.AddGameObject(item);
+            character.AddCarried(item);
+            items.Add(item);
+        }
+
+        Random random = new(20261203);
+
+        for (int step = 0; step < 300; step++)
+        {
+            GameObject item = items[random.Next(items.Count)];
+
+            switch (random.Next(4))
+            {
+                case 0:
+                    character.Wear(item, random.Next(WearSlots.Count));
+                    break;
+                case 1:
+                    character.Unwear(item);
+                    break;
+                case 2:
+                    character.RemoveCarried(item);
+                    Assert.Equal(WearSlots.None, item.WearLoc);
+                    Assert.Null(item.CarriedBy);
+                    character.AddCarried(item);
+                    break;
+                default:
+                    Character reloaded = CommandFixtures.CreatePlayer(world, "Reloaded" + step, room);
+                    CharacterSaveData.FromCharacter(character, DateTimeOffset.UnixEpoch).ApplyTo(reloaded, world);
+                    character = reloaded;
+                    items = CarriedItems(character);
+                    break;
+            }
+
+            AssertEquipmentCache(character);
+        }
     }
 
     [Fact]
@@ -418,6 +492,49 @@ public class EntityGraphTests
         chest.MoveToCharacter(attacker);
 
         return new WeakReference(attacker);
+    }
+
+    private static List<GameObject> CarriedItems(Character character)
+    {
+        List<GameObject> items = [];
+
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            items.Add(item);
+        }
+
+        return items;
+    }
+
+    private static void AssertEquipmentCache(Character character)
+    {
+        bool[] occupied = new bool[WearSlots.Count];
+
+        for (GameObject? item = character.Carrying; item is not null; item = item.NextContent)
+        {
+            int slot = item.WearLoc;
+
+            if (slot == WearSlots.None)
+            {
+                continue;
+            }
+
+            Assert.True(WearSlots.IsValid(slot));
+            Assert.False(occupied[slot], $"slot {slot} holds more than one item");
+            occupied[slot] = true;
+            Assert.Same(item, character.GetEquipment(slot));
+        }
+
+        for (int slot = 0; slot < WearSlots.Count; slot++)
+        {
+            GameObject? item = character.GetEquipment(slot);
+
+            if (item is not null)
+            {
+                Assert.Same(character, item.CarriedBy);
+                Assert.Equal(slot, item.WearLoc);
+            }
+        }
     }
 
     private static string[] WalkRoom(Room room)

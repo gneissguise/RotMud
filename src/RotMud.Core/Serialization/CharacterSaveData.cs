@@ -897,12 +897,24 @@ public sealed record CharacterSaveData
         {
             for (int index = items.Count - 1; index >= 0; index--)
             {
-                if (RestoreItem(world, items[index]) is GameObject restored)
+                ItemSaveData saved = items[index];
+
+                if (RestoreItem(world, saved) is GameObject restored)
                 {
                     character.AddCarried(restored);
+
+                    if (WearSlots.IsValid(saved.WearLoc))
+                    {
+                        character.SetWearLoc(restored, saved.WearLoc);
+                    }
                 }
             }
         }
+
+        // A save written by an older build, or edited by hand, can carry two objects in one
+        // slot. Rebuild normalizes that and keeps the first object the source scan would have
+        // returned.
+        character.RebuildEquipment();
     }
 
     private static GameObject? RestoreItem(MudWorld world, ItemSaveData saved)
@@ -920,7 +932,6 @@ public sealed record CharacterSaveData
         item.Level = saved.Level;
         item.Timer = saved.Timer;
         item.Enchanted = saved.Enchanted;
-        item.WearLoc = WearSlots.IsValid(saved.WearLoc) ? saved.WearLoc : WearSlots.None;
 
         // The one type change the port can make, and the reason the key exists: a death cry can
         // turn a body part of something inedible into trash, and that has to survive the relog.

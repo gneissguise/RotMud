@@ -139,7 +139,7 @@ public class ObjectDecayTests
         GameObject held = Make(world, 3202, ItemTypes.Treasure, timer: 0);
         held.MoveInto(container);
         container.MoveToCharacter(ch);
-        container.WearLoc = WearSlots.Float;
+        ch.SetWearLoc(container, WearSlots.Float);
 
         Tick(world);
 
@@ -200,7 +200,7 @@ public class ObjectDecayTests
         Character bystander = CommandFixtures.CreatePlayer(world, "Watcher", room, level: 10);
         GameObject item = Make(world, 3201, ItemTypes.Treasure, timer: 1, WearFlags.WearFloat);
         item.MoveToCharacter(ch);
-        item.WearLoc = WearSlots.Float;
+        ch.SetWearLoc(item, WearSlots.Float);
 
         RecordingSink sink = Tick(world);
 

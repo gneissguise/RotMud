@@ -4,18 +4,20 @@ using RotMud.Core.Domain;
 namespace RotMud.Benchmarks.World;
 
 /// <summary>
-/// The two pointer-shaped walks Phase 16 removes: unlinking the tail of a thousand-item carry
-/// list, and walking a thousand occupants of one room.
+/// The pointer-shaped walks Phase 16 removes: unlinking the tail of a thousand-item carry list,
+/// walking a thousand occupants of one room, and finding the piece in one equipment slot.
 /// </summary>
 [MemoryDiagnoser]
 [ShortRunJob]
 public class EntityListBenchmarks
 {
     private const int Count = 1_000;
+    private const int LookupIterations = 1_000_000;
 
     private MudWorld _world = null!;
     private Character _carrier = null!;
     private GameObject _tail = null!;
+    private GameObject _wielded = null!;
     private Room _occupiedRoom = null!;
 
     [GlobalSetup]
@@ -85,12 +87,29 @@ public class EntityListBenchmarks
             if (index == 0)
             {
                 _tail = item;
+                _wielded = item;
             }
         }
+
+        // Put the piece at the tail, so the old get_eq_char scan had to walk the whole list.
+        _carrier.SetWearLoc(_wielded, WearSlots.Wield);
     }
 
     [Benchmark(Baseline = true)]
     public void RemoveCarriedTail() => _carrier.RemoveCarried(_tail);
+
+    [Benchmark(OperationsPerInvoke = LookupIterations)]
+    public int GetWieldedEquipment()
+    {
+        int found = 0;
+
+        for (int index = 0; index < LookupIterations; index++)
+        {
+            found += _carrier.GetEquipment(WearSlots.Wield) is null ? 0 : 1;
+        }
+
+        return found;
+    }
 
     [Benchmark]
     public int WalkRoomOccupants()

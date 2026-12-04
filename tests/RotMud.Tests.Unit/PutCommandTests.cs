@@ -226,7 +226,7 @@ public class PutCommandTests
         GameObject sword = f.Carry(Item(5128, "sword", ItemTypes.Weapon, weight: 1));
         GameObject sack = f.Place(Container(5129, "sack", capacity: 100, maxWeight: 100));
 
-        sword.WearLoc = WearSlots.Wield;
+        f.Actor.SetWearLoc(sword, WearSlots.Wield);
 
         f.Run("put all sack");
 

@@ -349,8 +349,8 @@ warmup covers that one-time cost, and every later pulse is allocation free.
 ### Benchmark baselines
 
 The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area lexing, ANSI
-transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink and occupant
-walks, and skill lookup. The gate runs the short job and compares the result with the committed
+transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink, occupant
+walks, equipment lookup, and skill lookup. The gate runs the short job and compares the result with the committed
 baseline:
 
 ```bash
@@ -413,9 +413,9 @@ that recognizes this target.
 - `EngineLayersContainNoRuntimeReflection` refuses `Activator.CreateInstance`, `Type.GetType`,
   `Expression.Compile`, `MethodInfo`, `GetMethod`, `GetProperties`, `GetCustomAttribute`,
   `Assembly.Load`, and the generic `Make*` calls under Core, IO, and Commands.
-- `WearLocIsAssignedOnlyInTheDomain` allows the two domain files and a three-file ratchet of the
-  port-era writers Phase 16.5 removes. A fourth writer fails immediately; the ratchet shrinks as
-  16.5 lands.
+- `WearLocIsAssignedOnlyInTheDomain` matches property writes such as `item.WearLoc = slot` and
+  allows only `Character.Equipment.cs` and `GameObject.cs`. The save DTO's `WearLoc = item.WearLoc`
+  initializer reads the property, so it is not a write and not a false positive.
 - `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom` and `NextContent` writes only in
   `Room`, `Character.Equipment`, and `GameObject`.
 

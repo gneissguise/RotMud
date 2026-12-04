@@ -235,7 +235,7 @@ public class LiquidCommandTests
 
         f.World.AddGameObject(mug);
         f.Bystander.AddCarried(mug);
-        mug.WearLoc = WearSlots.Hold;
+        f.Bystander.SetWearLoc(mug, WearSlots.Hold);
 
         string text = f.Run("pour flask bystander");
 

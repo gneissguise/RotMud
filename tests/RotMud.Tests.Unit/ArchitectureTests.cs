@@ -27,8 +27,10 @@ public class ArchitectureTests
         @"\b(?:Activator\.CreateInstance|Type\.GetType|Expression\.Compile|MethodInfo|FieldInfo|PropertyInfo|GetMethod\s*\(|GetField\s*\(|GetProperty\s*\(|GetProperties\s*\(|GetTypes\s*\(|GetCustomAttribute|Assembly\.Load|MakeGenericType|MakeGenericMethod)\b",
         RegexOptions.CultureInvariant);
 
+    // Match a GameObject property write such as `item.WearLoc = slot`, not the save DTO's
+    // `WearLoc = item.WearLoc` initializer, which reads the property rather than writing it.
     private static readonly Regex WearLocAssignment = new(
-        @"\bWearLoc\s*=(?!=)",
+        @"\b[A-Za-z_]\w*\.WearLoc\s*=(?!=)",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex EntityLinkAssignment = new(
@@ -184,16 +186,12 @@ public class ArchitectureTests
     [Fact]
     public void WearLocIsAssignedOnlyInTheDomain()
     {
-        // The three non-domain writers are the port-era sites 16.5 routes through the domain.
-        // The list is a ratchet: a fourth writer fails now, and 16.5 shrinks the list to the
-        // two domain files.
+        // SetWearLoc and RebuildEquipment are the two domain writers; the GameObject
+        // constructor seeds WearLoc. The list is a ratchet: any new writer fails.
         string[] allowed =
         [
             "src/RotMud.Core/Domain/Character.Equipment.cs",
             "src/RotMud.Core/Domain/GameObject.cs",
-            "src/RotMud.Core/Serialization/CharacterSaveData.cs",
-            "src/RotMud.Commands/Combat/Fight.cs",
-            "src/RotMud.Commands/Verbs/StaffWorldCommands.cs",
         ];
 
         List<string> hits =
@@ -208,7 +206,7 @@ public class ArchitectureTests
 
         Assert.True(
             hits.Count == 0,
-            $"WearLoc is written by the domain and by the three sites 16.5 retires. Found a new writer in: {string.Join(", ", hits)}.");
+            $"WearLoc is written only by SetWearLoc, RebuildEquipment, and the GameObject constructor. Found a new writer in: {string.Join(", ", hits)}.");
     }
 
     [Fact]

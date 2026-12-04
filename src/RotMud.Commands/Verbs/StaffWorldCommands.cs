@@ -805,9 +805,10 @@ public static class StaffWorldCommands
             context.World.AddGameObject(copy);
             RecursiveClone(context, item, copy);
             clone.AddCarried(copy);
-            copy.WearLoc = item.WearLoc;
+            clone.SetWearLoc(copy, item.WearLoc);
         }
 
+        clone.RebuildEquipment();
         context.World.AddCharacter(clone);
         room.AddCharacter(clone);
 
