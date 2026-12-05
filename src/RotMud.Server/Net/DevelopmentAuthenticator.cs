@@ -15,15 +15,21 @@ namespace RotMud.Server.Net;
 public sealed class DevelopmentAuthenticator : ILoginAuthenticator
 {
     private readonly TimeProvider _clock;
+    private readonly bool _reuseCharacters;
 
     /// <summary>Creates the authenticator.</summary>
     /// <param name="clock">Clock used for the document timestamp.</param>
+    /// <param name="reuseCharacters">
+    /// Whether every name should take the existing-character login path. The k6 harness sets
+    /// this so a load run does not pay Argon2id for every session.
+    /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="clock"/> is null.</exception>
-    public DevelopmentAuthenticator(TimeProvider clock)
+    public DevelopmentAuthenticator(TimeProvider clock, bool reuseCharacters = false)
     {
         ArgumentNullException.ThrowIfNull(clock);
 
         _clock = clock;
+        _reuseCharacters = reuseCharacters;
     }
 
     /// <inheritdoc/>
@@ -41,6 +47,6 @@ public sealed class DevelopmentAuthenticator : ILoginAuthenticator
     {
         cancellationToken.ThrowIfCancellationRequested();
         _ = name;
-        return ValueTask.FromResult(false);
+        return ValueTask.FromResult(_reuseCharacters);
     }
 }

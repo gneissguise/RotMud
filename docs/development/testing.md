@@ -333,7 +333,9 @@ string only for the spam report and tests. Phase 16.10 buckets skill names by fi
 `List<string>` first. Phase 16.11 makes `ProgContext` a `readonly record struct` and passes it by
 `in`, so a compiled MobProg no longer allocates its invocation context. Phase 16.12 adds the
 `RotMudTelemetry` guard: every metric checks `Instrument.Enabled`, every span checks
-`ActivitySource.HasListeners()`, and the no-listener path stays at zero bytes.
+`ActivitySource.HasListeners()`, and the no-listener path stays at zero bytes. Phase 16.19 ratchets
+the construction ceilings to the measured floor: 296 bytes for `GameObject` and 160 bytes for
+`Room`, with no slack for a cloned value or exit array.
 
 Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
 The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:
@@ -349,7 +351,7 @@ The entity and lookup ceilings are now zero; Phase 16.6 adds the two constructio
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
 | `MobProgInvocationStaysWithinItsBudget` | One compiled conditional program invoked through `MobProgSet` | 0 |
 | `TelemetryWithoutListenersStaysWithinItsBudget` | One pulse and one command through `RotMudTelemetry` with no listeners | 0 |
-| `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 312 B and 176 B |
+| `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 296 B and 160 B |
 
 The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression
 pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays with
@@ -358,13 +360,14 @@ occupant and candidate buffers across the pass. The first pulse that needs a siz
 warmup covers that one-time cost, and every later pulse is allocation free. Phase 16.6 stores the
 five object values and twelve room exits inline, so construction allocates only the managed object
 and its two eager lists, not the old value or exit arrays. Phase 16.8 adds the three live-list links
-to `GameObject`, which is why its ceiling is 312 bytes rather than the original 280.
+to `GameObject`; Phase 16.19 removes the remaining eight bytes of slack and pins the two measured
+sizes, 296 and 160 bytes.
 
 ### Benchmark baselines
 
-The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area lexing, ANSI
-transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink, occupant
-walks, equipment lookup, skill lookup, and flag lookup. The gate runs the short job and compares the
+The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area loading, area
+lexing, ANSI transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink,
+occupant walks, equipment lookup, skill lookup, and flag lookup. The gate runs the short job and compares the
 result with the committed baseline:
 
 ```bash
@@ -640,7 +643,10 @@ and the summary, so a ceiling is changed in one place. The load scenario also im
 the same run proves the exporter and the load. The integration probe covers the command counter.
 The same teardown calls `POST /test/reset`; `tools/k6.sh` enables the gated test-control surface,
 passes its loopback token, and the reset returns the throwaway world to its boot shape before the
-wrapper stops the server.
+wrapper stops the server. The wrapper also sets `RotMud:ReuseDevelopmentCharacters` and
+`MUD_LOGIN_REUSE`, so the harness takes the existing-character login path instead of paying Argon2id
+for a new character on every session. That setting is Development-only and has no effect without
+`AllowAnyLogin`.
 
 Every scenario asserts the same protocol facts through shared `check` calls, so a regression fails
 the run instead of flattering a latency number: `server.hello` announces protocol 1 and the 254

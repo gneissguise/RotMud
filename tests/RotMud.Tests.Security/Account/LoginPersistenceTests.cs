@@ -110,7 +110,14 @@ public class LoginPersistenceTests
             Flow.Begin(Session);
             Flush();
 
-            return Submit(name) + await SubmitAsync(password);
+            string text = await SubmitAsync(name) + await SubmitAsync(password);
+
+            if (Session.State == ConnectionState.ReadMotd)
+            {
+                text += Submit(" ");
+            }
+
+            return text;
         }
 
         /// <summary>Creates a character through every creation state.</summary>
@@ -139,6 +146,11 @@ public class LoginPersistenceTests
             text.Append(offered);
             text.Append(await SubmitAsync(weapon ?? OfferedWeapon(offered)));
 
+            if (Session.State == ConnectionState.ReadMotd)
+            {
+                text.Append(Submit(" "));
+            }
+
             return text.ToString();
         }
 
@@ -162,8 +174,8 @@ public class LoginPersistenceTests
             Flush();
 
             StringBuilder text = new();
-            text.Append(Submit(name));
-            text.Append(await SubmitAsync(password));
+            text.Append(await SubmitAsync(name));
+            text.Append(Submit("y"));
             text.Append(await SubmitAsync(password));
             text.Append(await SubmitAsync(password));
             text.Append(Submit(race));
@@ -365,7 +377,7 @@ public class LoginPersistenceTests
         Assert.Contains("Which alignment (G/N/E)?", output, StringComparison.Ordinal);
         Assert.Contains("Customize (Y/N)?", output, StringComparison.Ordinal);
         Assert.Contains("Please pick a weapon from the following choices:", output, StringComparison.Ordinal);
-        Assert.Contains("Welcome, Ameroth.", output, StringComparison.Ordinal);
+        Assert.Contains("Welcome to ROT 1.4.", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -376,8 +388,8 @@ public class LoginPersistenceTests
         harness.Flow.Begin(harness.Session);
 
         Assert.Equal(ConnectionState.GetName, harness.Session.State);
-        harness.Submit("Ameroth");
-        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("Ameroth");
+        harness.Submit("y");
 
         Assert.Equal(ConnectionState.GetNewPassword, harness.Session.State);
 
@@ -393,8 +405,8 @@ public class LoginPersistenceTests
         using TempDatabase database = new();
         using Harness harness = new(database, 3001);
         harness.Flow.Begin(harness.Session);
-        harness.Submit("Ameroth");
-        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("Ameroth");
+        harness.Submit("y");
         await harness.SubmitAsync("hunter2");
 
         Assert.Equal(ConnectionState.ConfirmNewPassword, harness.Session.State);
@@ -411,8 +423,8 @@ public class LoginPersistenceTests
         using TempDatabase database = new();
         using Harness harness = new(database, 3001);
         harness.Flow.Begin(harness.Session);
-        harness.Submit("Ameroth");
-        await harness.SubmitAsync("hunter2");
+        await harness.SubmitAsync("Ameroth");
+        harness.Submit("y");
         await harness.SubmitAsync("hunter2");
         await harness.SubmitAsync("hunter2");
 

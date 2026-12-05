@@ -2,7 +2,7 @@
 
 **Status:** Reference. The main server, the engine, and the MobProg runtime are Native AOT
 compatible. Roslyn remains optional and lives in a JIT sidecar plus a JIT-only REPL library.
-Checked against the AOT publish and the sidecar tests on 2026-12-03.
+Checked against the AOT publish and the sidecar tests on 2026-12-04.
 
 RotMud has two runtime layers and one optional tool.
 
@@ -56,9 +56,10 @@ RotMud__DatabasePath=/tmp/rotmud-aot.db \
 ```
 
 The publish must report zero `IL2xxx` and `IL3xxx` warnings. The published binary must serve
-`/healthz` and the static client from the publish content root. The verified run loaded 62 areas
-and 4,072 rooms, served both endpoints, and connected to SQLite through the published
-`libe_sqlite3.so`.
+`/healthz` and the static client from the publish content root. The Phase 16.19 run loaded 62 areas,
+4,072 rooms, and 2,803 live characters, served `/healthz` and `/metrics`, and connected to SQLite
+through the published `libe_sqlite3.so`. The same gate publishes `RotMud.Headless` and the trimmed
+server configuration with no new warnings.
 
 The main app has no in-process Roslyn. `RotMud:Scripting:Mode` selects the evaluator seam:
 

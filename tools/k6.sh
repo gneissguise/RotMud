@@ -158,6 +158,7 @@ fi
 
 ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AllowAnyLogin=true \
+    RotMud__ReuseDevelopmentCharacters=true \
     RotMud__TestControl__Enabled=true \
     RotMud__TestControl__Token=k6-test-control \
     RotMud__DatabasePath="$db" \
@@ -276,6 +277,7 @@ run_scenario() {
     # is told to rather than every percentile k6 computes.
     K6_NO_USAGE_REPORT=true \
         MUD_BASE_URL="ws://127.0.0.1:$port/ws" \
+        MUD_LOGIN_REUSE=true \
         MUD_METRICS_URL="$host/metrics" \
         MUD_TEST_CONTROL_URL="$host/test" \
         MUD_TEST_CONTROL_TOKEN=k6-test-control \

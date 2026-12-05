@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
@@ -178,13 +179,24 @@ public static class ServerComposition
         services.AddHostedService<BoardSaveWorker>();
         services.AddHostedService<AreaSaveWorker>();
         services.AddSingleton<IPulseHandler, AutosaveHandler>();
-        services.AddSingleton<ILoginAuthenticator>(sp => sp.GetRequiredService<ServerOptions>().AllowAnyLogin
-            ? new DevelopmentAuthenticator(sp.GetRequiredService<TimeProvider>())
-            : new PersistentAuthenticator(
-                sp.GetRequiredService<CharacterRepository>(),
-                sp.GetRequiredService<IPasswordHasher>(),
-                sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<ILogger<PersistentAuthenticator>>()));
+        services.AddSingleton<ILoginAuthenticator>(sp =>
+        {
+            ServerOptions options = sp.GetRequiredService<ServerOptions>();
+
+            if (!options.AllowAnyLogin)
+            {
+                return new PersistentAuthenticator(
+                    sp.GetRequiredService<CharacterRepository>(),
+                    sp.GetRequiredService<IPasswordHasher>(),
+                    sp.GetRequiredService<TimeProvider>(),
+                    sp.GetRequiredService<ILogger<PersistentAuthenticator>>());
+            }
+
+            bool reuse = options.ReuseDevelopmentCharacters
+                && sp.GetRequiredService<IHostEnvironment>().IsDevelopment();
+
+            return new DevelopmentAuthenticator(sp.GetRequiredService<TimeProvider>(), reuse);
+        });
         services.AddSingleton<LoginFlow>();
         services.AddSingleton<ILoginGate>(sp => sp.GetRequiredService<LoginFlow>());
         services.AddSingleton<Interpreter>();

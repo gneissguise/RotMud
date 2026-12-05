@@ -105,6 +105,7 @@ settings are:
 | `RotMud:AreasDirectory` | `rot14-src/area` | Area file directory the loader reads |
 | `RotMud:StartRoomVnum` | `3001` | Room a transient character joins in for `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
+| `RotMud:ReuseDevelopmentCharacters` | `false` | With `AllowAnyLogin` in Development, take the existing-character login path so k6 skips creation and Argon2id; never enable in a deployment |
 | `RotMud:MetricsEnabled` | `true` | Map `GET /metrics`; the endpoint exposes counters and gauges only |
 | `RotMud:TestControl:Enabled` | `false` | Map the `/test` control routes; also requires Development, loopback, and the token |
 | `RotMud:TestControl:Token` | empty | Bearer token the `/test` routes require; an empty token refuses every request |

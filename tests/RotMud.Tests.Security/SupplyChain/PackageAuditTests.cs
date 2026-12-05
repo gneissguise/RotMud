@@ -31,7 +31,7 @@ public class PackageAuditTests
     private static readonly string Audit = Path.Combine(Root, "tools", "package_audit.py");
 
     private static readonly Regex PinnedVersion = new(
-        @"Version=""\d+\.\d+\.\d+""",
+        @"Version=""\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?""",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Reference = new(

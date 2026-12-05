@@ -14,7 +14,17 @@ export const MaxLine = 254;
 export const PromptPattern = /<\d+hp \d+m \d+mv> $/;
 
 const Prompt = PromptPattern;
-const NamePrompt = /By what name do you wish to be known\? $/;
+const NamePrompt = /What name do you wish to use\? $/;
+const ConfirmNamePrompt = /Did I get that right, .+ \(Y\/N\)\? $/;
+const NewPasswordPrompt = /Give me a password for .*: $/;
+const ConfirmPasswordPrompt = /Please retype password: $/;
+const RacePrompt = /What is your race \(help for more information\)\? $/;
+const SexPrompt = /What is your sex \(M\/F\/N\)\? $/;
+const ClassPrompt = /What is your class \? $/;
+const AlignmentPrompt = /Which alignment \(G\/N\/E\)\? $/;
+const CustomizePrompt = /Customize \(Y\/N\)\? $/;
+const WeaponPrompt = /Your choice\? $/;
+const MotdPrompt = /\[Hit Return to continue\]/;
 const PasswordPrompt = /Password: $/;
 
 const DefaultTimeouts = {
@@ -243,11 +253,39 @@ export function connect(url, options = {}) {
 // The login exchange every scenario shares. The checks live here rather than in each scenario so a
 // protocol regression fails all three runs the same way, before it can flatter a latency number.
 export async function login(client, credentials) {
+  const reuse = __ENV.MUD_LOGIN_REUSE === 'true';
   const started = Date.now();
   const greeting = await client.waitFor(NamePrompt, 'the name prompt', client.timeouts.login);
   client.send(credentials.name);
-  await client.waitFor(PasswordPrompt, 'the password prompt', client.timeouts.login);
-  client.send(credentials.password);
+
+  if (reuse) {
+    await client.waitFor(PasswordPrompt, 'the password prompt', client.timeouts.login);
+    client.send(credentials.password);
+    await client.waitFor(MotdPrompt, 'the MOTD prompt', client.timeouts.login);
+    client.send(' ');
+  } else {
+    await client.waitFor(ConfirmNamePrompt, 'the new name confirmation', client.timeouts.login);
+    client.send('Y');
+    await client.waitFor(NewPasswordPrompt, 'the new password prompt', client.timeouts.login);
+    client.send(credentials.password);
+    await client.waitFor(ConfirmPasswordPrompt, 'the password confirmation', client.timeouts.login);
+    client.send(credentials.password);
+    await client.waitFor(RacePrompt, 'the race prompt', client.timeouts.login);
+    client.send('human');
+    await client.waitFor(SexPrompt, 'the sex prompt', client.timeouts.login);
+    client.send('M');
+    await client.waitFor(ClassPrompt, 'the class prompt', client.timeouts.login);
+    client.send('warrior');
+    await client.waitFor(AlignmentPrompt, 'the alignment prompt', client.timeouts.login);
+    client.send('N');
+    await client.waitFor(CustomizePrompt, 'the customization prompt', client.timeouts.login);
+    client.send('N');
+    await client.waitFor(WeaponPrompt, 'the weapon prompt', client.timeouts.login);
+    client.send('sword');
+    await client.waitFor(MotdPrompt, 'the MOTD prompt', client.timeouts.login);
+    client.send(' ');
+  }
+
   const entry = await client.waitFor(Prompt, 'the entry prompt', client.timeouts.login);
   const elapsed = Date.now() - started;
 
@@ -255,8 +293,10 @@ export async function login(client, credentials) {
     'server.hello announces protocol 1 and the line limit': (c) =>
       c.hello !== null && c.hello.protocol === ProtocolVersion && c.hello.maxLine === MaxLine,
     'the login banner names the server': () => greeting.includes('Welcome to RotMud'),
-    'the login walks get-name, get-old-password, playing': (c) =>
-      c.states.join(',') === 'get-name,get-old-password,playing',
+    'the login walks the expected states to playing': (c) =>
+      c.states.join(',') === (reuse
+        ? 'get-name,get-old-password,read-motd,playing'
+        : 'get-name,confirm-new-name,get-new-password,confirm-new-password,get-new-race,get-new-sex,get-new-class,get-alignment,default-choice,pick-weapon,read-motd,playing'),
     'password masking is enabled and then disabled': (c) =>
       c.masks.length >= 2 && c.masks[0] === true && c.masks[c.masks.length - 1] === false,
     'the entry prompt carries no trailing newline': () => Prompt.test(entry),

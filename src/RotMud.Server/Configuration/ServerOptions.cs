@@ -66,6 +66,17 @@ public sealed class ServerOptions
     public bool AllowAnyLogin { get; set; }
 
     /// <summary>
+    /// With <see cref="AllowAnyLogin"/>, reports every name as an existing character so the
+    /// k6 harness can skip creation and the Argon2id work it would otherwise pay per session.
+    /// </summary>
+    /// <remarks>
+    /// Development only. No password is verified on this path because
+    /// <see cref="AllowAnyLogin"/> already accepts any login; the flag only changes which
+    /// login flow is exercised.
+    /// </remarks>
+    public bool ReuseDevelopmentCharacters { get; set; }
+
+    /// <summary>
     /// Whether the Prometheus scraping endpoint is mapped. On by default in every environment,
     /// because it exposes counters and gauges only; set <c>RotMud:MetricsEnabled=false</c> to
     /// remove the route.

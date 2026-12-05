@@ -161,6 +161,7 @@
     "RotMud.Tests.Unit/DeathCryTests.cs": "Unit",
     "RotMud.Tests.Unit/Diagnostics/TelemetryTests.cs": "Unit",
     "RotMud.Tests.Unit/DevelopmentAdminTests.cs": "Unit",
+    "RotMud.Tests.Unit/DevelopmentAuthenticatorTests.cs": "Unit",
     "RotMud.Tests.Unit/DiceRollParserTests.cs": "Unit",
     "RotMud.Tests.Unit/DiceRollRollTests.cs": "Unit",
     "RotMud.Tests.Unit/DisconnectCommandTests.cs": "Unit",

@@ -83,10 +83,10 @@ dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~CommandTableOrde
 `CommandTableOrderingTests` pins the 306 source names in order, followed by the two port rows, so a
 row inserted in the wrong place fails before it can change an abbreviation.
 
-The remaining work is one optional milestone plus the planned refactoring phase:
+The remaining work is one optional milestone. The completed refactoring phases are recorded below:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, IN PROGRESS, with 16.1 through 16.18 complete and 16.19 pending.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.19 done.
 - Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4596,7 +4596,7 @@ port name. They are documented exceptions, not regressions.
 
 ## Phase 16: Native-Performance Refactoring and Port-Era Debt
 
-[STATUS: IN PROGRESS]
+[STATUS: COMPLETE]
 
 The port is behaviourally complete through Phase 15 and already holds four hot paths at zero
 managed allocation: dispatch, area lexing, prompt writing, and the ANSI transform. What remains
@@ -4806,13 +4806,13 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** medium. The loader is where a malformed corpus is diagnosed rather than thrown, so a changed diagnostic order or pending reset would change the boot. The corpus, area golden, boot, and parity runs pin it.
   - **Depends:** 16.1.
 
-- [ ] **16.19** Run the phase gate
-  - **Files:** `ROADMAP.md`, `CHANGELOG.md`, `benchmarks/baselines/benchmarks.json`, `docs/development/testing.md`, `docs/operations/`, `README.md` where the runbook changes.
+- [x] **16.19** Run the phase gate
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`, `benchmarks/baselines/benchmarks.json`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/Hosting/ServerComposition.cs`, `src/RotMud.Server/Net/DevelopmentAuthenticator.cs`, `tests/RotMud.Tests.Unit/ConfigurationTests.cs`, `tests/RotMud.Tests.Unit/DevelopmentAuthenticatorTests.cs`, `tests/RotMud.Tests.Security/Account/LoginPersistenceTests.cs`, `tests/RotMud.Tests.Security/Account/LoginTakeoverTests.cs`, `tests/RotMud.Tests.Security/SupplyChain/PackageAuditTests.cs`, `tests/classification.json`, `tests/k6/lib/protocol.js`, `tools/k6.sh`, `docs/development/testing.md`, `docs/development/aot.md`, `docs/operations/runbook.md`.
   - **Namespace:** n/a.
-  - **Change:** run the whole gate, refresh the benchmark baseline only for the deliberate wins, tighten every allocation budget to the new floor, record the AOT publish and the k6 app-metrics check in the docs, and mark the phase complete.
-  - **Features:** not applicable. The gate is commands and documents.
-  - **Verify:** `dotnet build RotMud.slnx` is clean; `tools/test-unit.sh` and `tools/test-integration.sh` pass; `tools/test-perf.sh` passes with the refreshed baseline; `tools/parity.sh` reports no new unexpected difference; `tools/k6.sh load` passes with the app-metrics check; `tools/test-security.sh` passes with the four test-control refusals; `dotnet publish src/RotMud.Headless -c Release -r linux-x64 -p:PublishAot=true` is warning free; `dotnet publish src/RotMud.Server -c Release -p:PublishTrimmed=true` reports no new trim warning.
-  - **Parity risk:** none beyond the slices it verifies.
+  - **Change:** ran the phase gate, tightened the two construction ceilings from 312/176 to the measured 296/160 bytes, and calibrated the new area-loader benchmark at 31.7 us. The k6 harness now uses the real creation prompts when a host is not reusing characters, and `RotMud:ReuseDevelopmentCharacters` adds a Development-only, `AllowAnyLogin`-only path that reports a name as existing so a load run does not pay Argon2id per session. The stale login-security helpers acknowledge the MOTD state, and the package audit accepts an exact prerelease pin. The docs record the gate, the AOT publishes, and the k6 login seam.
+  - **Features:** not applicable. The gate is commands, tests, and documents.
+  - **Verify:** `dotnet build RotMud.slnx` is clean. Unit 4,416, integration 1,380, security 240, and the 22-case performance suite passed. The benchmark gate passed all 30 cases, including `LoadLimbo` at 30.1 us and zero-allocation hot paths. `tools/k6.sh load` passed: 6,265 sessions, 62,650 commands at 372/s, p95 264 ms, p99 276 ms, login p95 1,012 ms, 0% connection and command errors, and 100% checks; the post-run reset and `/metrics` scrape both passed. `tools/parity.sh` reported 316 captures, 5 known differences, and 0 unexpected. The Headless AOT publish and the trimmed Server publish were warning free; the published server booted 62 areas, 4,072 rooms, and 2,803 live characters. `dotnet format --verify-no-changes` and `git diff --check` were clean.
+  - **Parity risk:** none beyond the slices it verifies. The new login seam is Development-only and has no effect without `AllowAnyLogin`.
   - **Depends:** 16.1 to 16.18.
 
 **Order of work.** Wave A establishes the AOT boundary and removes the allocations and scans that show up at the Phase 13 load profile. Wave B makes the loop observable and gives k6 a reset it can trust. Wave C reshapes the two largest C-shaped files once the hot paths around them are stable. 16.1 lands first and every performance slice tightens the budget it added.

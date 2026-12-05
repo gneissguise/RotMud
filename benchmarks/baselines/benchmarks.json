@@ -63,7 +63,7 @@
       "allocated": 648
     },
     "RotMud.Benchmarks.Loading.AreaLoaderBenchmarks.LoadLimbo": {
-      "mean_ns": 34670.04756673177,
+      "mean_ns": 31712.7,
       "allocated": 24600
     },
     "RotMud.Benchmarks.Net.PromptWriterBenchmarks.WriteText": {

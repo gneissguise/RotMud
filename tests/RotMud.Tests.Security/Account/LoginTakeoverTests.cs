@@ -154,6 +154,11 @@ public class LoginTakeoverTests
         harness.Handle(session, name);
         harness.Handle(session, "hunter2");
 
+        if (session.State == ConnectionState.ReadMotd)
+        {
+            harness.Handle(session, " ");
+        }
+
         return session;
     }
 
@@ -227,6 +232,11 @@ public class LoginTakeoverTests
         harness.Handle(second, "hunter2");
         harness.Handle(second, "y");
 
+        if (second.State == ConnectionState.ReadMotd)
+        {
+            harness.Handle(second, " ");
+        }
+
         Assert.Equal(ConnectionState.Playing, second.State);
         Assert.NotNull(second.Character);
         Assert.NotSame(old, second.Character);
@@ -264,6 +274,11 @@ public class LoginTakeoverTests
         harness.Handle(second, "tester");
         harness.Handle(second, "hunter2");
         harness.Handle(second, "y");
+
+        if (second.State == ConnectionState.ReadMotd)
+        {
+            harness.Handle(second, " ");
+        }
 
         // The displaced body owes a snapshot, because its own teardown will never take one once
         // the character reference is cleared.
