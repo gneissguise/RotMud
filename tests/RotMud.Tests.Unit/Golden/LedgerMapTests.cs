@@ -100,7 +100,7 @@ public class LedgerMapTests
         // Documentation rather than code, but the same test: a page promised the credential was
         // hidden and the only thing that is true is the listener's silence, which is what the case
         // named here pins.
-        ["11.24"] = ["ThePasswordIsNeverWrittenBack", "ACorrectPasswordAndAnImmortalNameOpensTheSession"],
+        ["11.24"] = ["TheReplRefusesTheWrongTokenWithoutEchoingIt"],
 
         // The two the dashboard work found, on the first run that read the host's own payload rather
         // than a summary: a server that answered before it had published its world, and a wrapper

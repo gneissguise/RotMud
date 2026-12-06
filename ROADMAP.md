@@ -41,10 +41,10 @@ Projects and dependencies:
 - `src/RotMud.Core` (no references): domain model, flags, currency, dice, vitals, and serialization DTOs.
 - `src/RotMud.IO` -> Core: span lexer, area ingestion, ROM 2.4 normalization, and ANSI parser.
 - `src/RotMud.Commands` -> Core: command table, interpreter, keyword resolution, and verb handlers.
-- `src/RotMud.Scripting` -> Core, IO: MobProg transpiler and compiler, plus the REPL host (Roslyn 5.12.0).
-- `src/RotMud.Server` -> Core, IO, Scripting, Commands (Web SDK): Kestrel and WebSocket transport, game loop, persistence, security, REPL listener, and `wwwroot`.
-- `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`, `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance` -> Core, IO, Commands, Scripting, Server, and `tests/RotMud.TestKit`. The five suites split the original single project by verification classification, and `tests/classification.json` records each file's project. A test project references the kit and the production projects it needs, never another test project.
-- `tests/RotMud.TestKit` -> Core, Commands, IO, Scripting, Server: builders, fakes, and temporary resources. It is a library, so it carries no runner or test SDK.
+- `src/RotMud.MobProg` -> Core: AOT-safe MobProg AST, parser, interpreter, program index, and statement library.
+- `src/RotMud.Server` -> Core, IO, Commands, MobProg (Web SDK): the only executable. Kestrel and WebSocket transport, game loop, persistence, security, the AOT evaluator and loopback admin REPL, the headless proof, and `wwwroot`.
+- `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E`, `tests/RotMud.Tests.Security`, and `tests/RotMud.Tests.Performance` -> Core, IO, Commands, MobProg, Server, and `tests/RotMud.TestKit`. The five suites split the original single project by verification classification, and `tests/classification.json` records each file's project. A test project references the kit and the production projects it needs, never another test project.
+- `tests/RotMud.TestKit` -> Core, Commands, IO, MobProg, Server: builders, fakes, and temporary resources. It is a library, so it carries no runner or test SDK.
 - `tests/k6` -> no project reference: Grafana k6 scenarios for performance, load, stress, and smoke, run against the real WebSocket endpoint. k6 is an operator-installed binary (v2.4.0), never a NuGet package.
 - `tests/RotMud.Fuzz` -> IO, Commands, Security: SharpFuzz entry points and their corpus.
 
@@ -86,8 +86,8 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone. The completed refactoring phases are recorded below:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.19 done.
-- Phase 17: Native AOT Main Server and Optional Scripting Sidecar, COMPLETE, with 17.1 to 17.5 done.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.30 done.
+- Phase 17: Native AOT Main Server and the AOT Boundary, COMPLETE, with 17.1 to 17.6 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
 family. Phase 11, the closing ledger for defects found after a phase shipped, stands at 11.29.
@@ -3263,9 +3263,9 @@ describes the entries above it.
   - **Namespace:** n/a (documentation).
   - **Symptom:** the guide's sign-in example read `Password: ********`, and the sentence beside it said the password "is not echoed back, because the socket is not a terminal and there is no echo to switch off"; the security model said the password is "never logged, echoed, or written back". A person reading either would conclude that the credential is hidden. It is not: over a real pty the operator's own line discipline echoes every character, so the password is on the screen and in anything recording it. The terminal journey showed this on its first run, because it was the first place the session met a pty: `tests/repl/journey.steps` records `Password: repl-journey-secret` in `artifacts/repl/admin.log` and `artifacts/repl/after-refusal.log`, and the three wrong attempts in `refused.log`, while `artifacts/repl/server.log` holds no password at all.
   - **Cause:** masking in this project is a WebSocket control frame (`server.echo`, `mask: true`) the game sends its browser, and a raw TCP client has nothing equivalent, so the only true statement is about the listener's silence and the example was written as though it were about the screen.
-  - **Ground truth:** none, because ROT 1.4 has no REPL; the contract is the case that does hold, `ThePasswordIsNeverWrittenBack`, which asserts the server's output never contains the credential.
+  - **Ground truth:** none, because ROT 1.4 has no REPL; the surviving contract is `TheReplRefusesTheWrongTokenWithoutEchoingIt`, which asserts the listener's output never contains the credential. The password-login REPL this entry described was deleted in 16.30, so the masked-password wording has no surviving subject.
   - **Fix:** the guide's example now shows both what the server writes and what a person sees, the paragraph says what the listener guarantees and what it cannot, and it tells the reader to choose a credential that can stand being on screen; the security model's line names the listener as the subject and links the guide.
-  - **Verify:** `ThePasswordIsNeverWrittenBack` is the case the corrected text defers to, and `ACorrectPasswordAndAnImmortalNameOpensTheSession` pins the other half, that the prompts are the only thing a client sees before a credential is accepted. Found in 12.46, and corrected with the ledger entry rather than in the milestone, because the milestone's own note recorded the transcript without noticing what it showed.
+  - **Verify:** `TheReplRefusesTheWrongTokenWithoutEchoingIt` is the case the corrected text defers to; it pins that a refused hello names neither the presented token nor the configured one. The password prompts and `ACorrectPasswordAndAnImmortalNameOpensTheSession` were deleted with `RotMud.Server.Repl` in 16.25. Found in 12.46, and corrected with the ledger entry rather than in the milestone, because the milestone's own note recorded the transcript without noticing what it showed.
   - **Depends:** nothing.
 
 - [x] **11.25** The health payload described an empty world until the first pulse, so a reader could not tell a booting host from a broken one
@@ -4606,13 +4606,12 @@ strings, file-scope re-entrancy state, reflection at startup, and a server whose
 stops at four counters. Phase 16 removes that debt in small, reversible slices without changing
 a player-visible byte.
 
-The target is two tiers, because the engine is not one process shape. `RotMud.Core`,
-`RotMud.IO`, and `RotMud.Commands` are trim-safe and Native AOT compatible: no reflection,
-no runtime type discovery, no reflection-based serialization. The main `RotMud.Server` is
-AOT compiled too. Roslyn cannot be AOT compiled, so the MobProg runtime is a typed interpreter
-and the C# evaluator lives in the optional JIT `RotMud.Scripting.Sidecar`; `RotMud.Server.Repl`
-is the JIT-only library. A `RotMud.Headless` host proves the engine tier by publishing AOT and
-replaying a command script against the shipped corpus.
+The target is one Native AOT application. `RotMud.Core`, `RotMud.IO`, `RotMud.Commands`, and
+`RotMud.MobProg` are trim-safe and Native AOT compatible: no reflection, no runtime type discovery,
+no reflection-based serialization. `RotMud.Server` is the only executable and publishes AOT with
+`OptimizationPreference=Speed`. Slices 16.20 to 16.29 absorb the headless proof, the scripting
+client, and the sidecar into that application, replace the Roslyn evaluator with a typed AOT
+interpreter, and delete the JIT tier.
 
 | Priority | Slices | Why |
 | --- | --- | --- |
@@ -4620,6 +4619,10 @@ replaying a command script against the shipped corpus.
 | P1 | 16.12 to 16.16 | Testability, OpenTelemetry, Prometheus, k6 control surface, hidden state removal |
 | P2 | 16.17 to 16.18 | Readability and open-closed structure for the two largest C-shaped files |
 | Gate | 16.19 | Full verification, including parity, k6, allocations, benchmarks, and AOT publish |
+| P0 | 16.20 to 16.26 | One AOT application: headless, interpreter, registry, sidecar, and zero-JIT boundary |
+| P1 | 16.27 to 16.28 | Tests, documentation, and architecture guards |
+| Gate | 16.29 | Extended gate: one AOT publish, the headless verb, and the automatic loop |
+| P0 | 16.30 | Removes the sidecar verb and gates the live-world REPL on an environment variable |
 
 **Ground rules.**
 
@@ -4815,28 +4818,98 @@ replaying a command script against the shipped corpus.
   - **Parity risk:** none beyond the slices it verifies. The new login seam is Development-only and has no effect without `AllowAnyLogin`.
   - **Depends:** 16.1 to 16.18.
 
+
+- [x] **16.20** Pin the one-application and AOT scripting decision
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`.
+  - **Change:** record the Roslyn/AOT evidence and adopt the one-binary, AOT-interpreter decision. The sidecar AOT publish failed with `IL2026`, `IL3000`, and `IL2075` in `ScriptHost`, `ScriptDumper`, `MobProgCompiler`, and `MobProgAssemblyLoadContext`.
+  - **Verify:** the baseline diagnostics were captured before the deletion.
+  - **Depends:** 16.19.
+
+- [x] **16.21** Absorb the headless host as the `--headless` verb
+  - **Files:** `src/RotMud.Server/Headless/HeadlessRunner.cs`, `src/RotMud.Server/Program.cs`, `RotMud.slnx`, `tests/RotMud.Tests.Integration/Headless/*`.
+  - **Change:** move the runner into `RotMud.Server.Headless`, resolve the checkout with `ContentPaths.LocateRepositoryRoot`, and dispatch `--headless [root]` before the web host. Delete `src/RotMud.Headless`.
+  - **Verify:** the published binary prints the pinned transcript and exits zero; the golden test passes.
+  - **Depends:** 16.20.
+
+- [x] **16.22** Add the AOT interpreter to `RotMud.Server.Scripting`
+  - **Files:** `src/RotMud.Server/Scripting/ScriptValue.cs`, `ScriptLexer.cs`, `ScriptAst.cs`, `ScriptParser.cs`, `ScriptEvaluator.cs`, `AotScriptHost.cs`, `ScriptResult.cs`, `ScriptRenderer.cs`, `ScriptCollections.cs`, `ScriptDiagnostic.cs`.
+  - **Change:** add the typed lexer, recursive-descent parser, AST, evaluator, value model, diagnostics, renderer, and session host. The language covers expressions, member access, calls, variables, assignment, `if`/`else`, `foreach`, `new`, object initializers, enums, and flags.
+  - **Verify:** `AotScriptHostTests` covers precedence, state, control flow, flags, collections, and initializers.
+  - **Depends:** 16.20.
+
+- [x] **16.23** Generate the member registry and restore in-process eval
+  - **Files:** `src/RotMud.Server/Scripting/MemberRegistry.cs`, `MemberRegistry.Types.txt`, `MemberRegistry.Generated.cs`, `DomainViews.cs`, `InProcessScriptEvaluator.cs`, `tools/ScriptRegistryGenerator/*`, `tools/generate-script-registry.sh`, `src/RotMud.Server/Hosting/ServerComposition.cs`.
+  - **Change:** curate the type list, generate direct getters, setters, methods, and constructors, expose `World`/`Self`/`Announce`, add the live `Vitals` view, and restore `ScriptingMode.InProcess` on the pulse loop.
+  - **Verify:** the registry coverage test passes; `RuntimeSourceContainsNoDynamicCode` is clean; `EvalCommandTests` reaches a live character and its vitals.
+  - **Depends:** 16.21 and 16.22.
+
+- [x] **16.24** Absorb `RotMud.Scripting.Client` and the sidecar host
+  - **Files:** `src/RotMud.Server/Scripting/ScriptSource.cs`, `ScriptingSidecarClient.cs`, `RemoteScriptEvaluator.cs`, `DisabledScriptEvaluator.cs`, `ScriptingOptions.cs`, `SidecarHost.cs`, `SidecarConsole.cs`, `SidecarWorld.cs`, `SidecarCommandLine.cs`, `src/RotMud.Server/Program.cs`, `RotMud.slnx`.
+  - **Change:** move the client and sidecar into the server, dispatch `--sidecar [--port] [--token] [--corpus] [--start-room] [--character] [--interactive]` before the web host, and keep the wire protocol and token check unchanged. Delete both projects.
+  - **Verify:** `ScriptingSidecarTests` passes, including the token refusal and the credential-silence case; the published binary answers `1 + 1` with `2`.
+  - **Depends:** 16.23.
+
+- [x] **16.25** Delete the Roslyn and JIT host stack
+  - **Files:** delete `src/RotMud.Scripting/*`, `src/RotMud.Server.Repl/*`; remove the `Microsoft.CodeAnalysis.*` packages, `MobProgAssemblyLoadContextTests`, `MobProgCompilerTests`, `MobProgTranspilerTests`, `ScriptHostTests`, `ScriptThreadingTests`, `ReplLoginTests`, `ReplServerTests`, `ReplJourneyTests`, `ReplFixtures`, `ReplSessionHarness`, `tools/repl-journey.sh`, and `tests/repl/`.
+  - **Change:** keep `DevelopmentAdmin` as the reserved name, update `IScriptEvaluator` docs, and remove `ScriptingMode.InProcess` from the JIT-only comment path. The final `src/` projects are Core, IO, Commands, MobProg, and Server.
+  - **Verify:** the solution builds and no `Microsoft.CodeAnalysis` package remains.
+  - **Depends:** 16.24.
+
+- [x] **16.26** Enforce the zero-JIT boundary across `src/`
+  - **Files:** `Directory.Build.props`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `tools/ScriptRegistryGenerator`.
+  - **Change:** centralize `IsAotCompatible` and `EnableTrimAnalyzer` for every `RotMud.*` shipping project, keep `PublishAot` and `OptimizationPreference=Speed` on the server, and add the no-dynamic-code scan and the no-Roslyn guard.
+  - **Verify:** the guard is green; the server AOT publish is warning free.
+  - **Depends:** 16.25.
+
+- [x] **16.27** Rewrite the scripting tests
+  - **Files:** `tests/RotMud.Tests.Unit/AotScriptHostTests.cs`, `EvalCommandTests.cs`, `tests/RotMud.Tests.Integration/Scripting/ScriptingSidecarTests.cs`, `tests/classification.json`.
+  - **Change:** port the behavior that still applies, add the language, registry, and protocol cases, and remove the CSxxxx assertions.
+  - **Verify:** unit 4,351 and integration 1,361 passed at the gate.
+  - **Depends:** 16.26.
+
+- [x] **16.28** Rewrite docs and add single-app guards
+  - **Files:** `docs/scripting/*`, `docs/development/aot.md`, `docs/architecture/*`, `docs/operations/runbook.md`, `README.md`, `docs/README.md`, `CONTRIBUTING.md`, `.github/copilot-instructions.md`, `.github/instructions/scripting.instructions.md`.
+  - **Change:** document the one-binary layout, the `--headless` and `--sidecar` verbs, the AOT language, and the development-only JIT tools. Remove the JIT listener and login sections.
+  - **Verify:** `DocumentationTests` and the unit and integration suites pass.
+  - **Depends:** 16.27.
+
+- [x] **16.29** Run the extended phase gate
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`.
+  - **Change:** run the automatic loop and the single AOT publish, execute the verbs from the published binary, and close the phase.
+  - **Verify:** build clean; unit and integration green; the publish has zero `IL2xxx`/`IL3xxx` warnings and `--Ot`; `--headless` and `--sidecar --interactive` work; `dotnet format` and `git diff --check` are clean.
+  - **Depends:** 16.1 to 16.28.
+
+- [x] **16.30** Replace the sidecar verb with an environment-gated admin REPL
+  - **Files:** `src/RotMud.Server/Program.cs`, `Configuration/ServerOptions.cs`, new `Configuration/ServerReplOptions.cs`, `Scripting/ReplListener.cs`, `Scripting/ReplHostedService.cs`, `Scripting/AotScriptHost.cs`, `Hosting/ServerComposition.cs`, `appsettings.json`; delete `SidecarCommandLine.cs`, `SidecarConsole.cs`, `SidecarHost.cs`, `SidecarWorld.cs`, `ScriptingSidecarClient.cs`, `RemoteScriptEvaluator.cs`; `tests/RotMud.Tests.Integration/Scripting/ReplListenerTests.cs`, `tests/RotMud.Tests.Unit/ConfigurationTests.cs`, `tests/classification.json`.
+  - **Change:** remove the `--sidecar` verb, `ScriptingMode.Sidecar`, the separate sidecar world, and the remote evaluator. Add `ReplListener`, a loopback, token-authenticated listener over the live world that resolves each `EVAL` operator to an in-play `Levels.HighImmortal` character and queues the submission through `MudWorld.EnqueueAction`. `ReplHostedService` starts it only when `RotMud__Repl__Enabled=true` and leaves it unbound when `RotMud__Repl__Token` is empty.
+  - **Verify:** `ReplListenerTests` passes for a good token, a wrong token, a mortal operator, a mobile operator, live-world mutation, an oversized request, and a missing token; unit and integration are green; the published binary answers the REPL when enabled and serves `/healthz` and `/metrics`.
+  - **Depends:** 16.29.
+
 **Order of work.** Wave A establishes the AOT boundary and removes the allocations and scans that show up at the Phase 13 load profile. Wave B makes the loop observable and gives k6 a reset it can trust. Wave C reshapes the two largest C-shaped files once the hot paths around them are stable. 16.1 lands first and every performance slice tightens the budget it added.
 
 **What this phase does not do.**
 
 - It does not port new gameplay, commands, spells, or area content.
 - It does not change the prompt, the message text, the flag order, the command table order, or the licence surfaces.
-- It does not replace `Channel<string>`, `Microsoft.Data.Sqlite`, or the Roslyn hosts.
-- It does not make the full server Native AOT; 16.2 defines the boundary that can be proved and leaves the Roslyn tier on the JIT. Phase 17 makes the main server the AOT build and moves the Roslyn host into a JIT-only REPL library and optional sidecar.
+- It does not replace `Channel<string>` or `Microsoft.Data.Sqlite`. Slices 16.20 to 16.29 delete
+  the Roslyn hosts and make the server the only shipped executable.
+- It does not make the test, fuzz, or benchmark harnesses Native AOT. Their frameworks require the
+  JIT and they are development tools, not part of the application.
 
-## Phase 17: Native AOT Main Server and Optional Scripting Sidecar
+## Phase 17: Native AOT Main Server and the AOT Boundary
 
 [STATUS: COMPLETE]
 
 Phase 16 proved the engine layers could be AOT compiled, but the server still referenced
-`RotMud.Scripting` for MobProgs and the REPL. Phase 17 makes the main application the Native AOT
-build and keeps the REPL optional.
+`RotMud.Scripting` for MobProgs and the REPL. Phase 17 made the main application the Native AOT
+build. Milestone 16.30 later removed the separate scripting process: the admin REPL is now an
+in-process listener gated by configuration.
 
-The two problems are separate. MobProgs do not need Roslyn: the parser and AST are pure, and an
+The two problems were separate. MobProgs do not need Roslyn: the parser and AST are pure, and an
 interpreter can call the same `ProgContext.Test`, `Command`, and `MobCommand` surface the
-transpiler emits. The REPL does need Roslyn: arbitrary C# compilation cannot run in a Native AOT
-process. The REPL therefore lives in a JIT-only library and in an optional sidecar process. The
-sidecar scripts its own world; it is not a proxy for the main server's live objects.
+transpiler emitted. The old REPL did need Roslyn, so it lived in a JIT-only library and an optional
+sidecar process. Phase 16 replaced that host with the AOT interpreter and 16.30 removed the
+sidecar; the historical slices below record the intermediate step.
 
 | Priority | Slices | Why |
 | --- | --- | --- |
@@ -4845,6 +4918,11 @@ sidecar scripts its own world; it is not a proxy for the main server's live obje
 | P0 | 17.3 | Makes the main server publish as Native AOT |
 | P0 | 17.4 | Moves the REPL to a JIT library and adds the interactive sidecar |
 | Gate | 17.5 | Docs, architecture guards, and verification |
+| P1 | 17.6 | Favor AOT throughput on both native hosts |
+
+Milestone 16.30 supersedes 17.2 and 17.4. The sidecar client, the separate world, the JIT REPL
+library, and the `--sidecar` verb were removed once the AOT interpreter could serve both `eval`
+and the loopback admin REPL inside the one application.
 
 **Ground rules.**
 
@@ -4855,7 +4933,8 @@ sidecar scripts its own world; it is not a proxy for the main server's live obje
 - `rot14-src/` stays read-only. The MobProg parser and interpreter read the same records the
   loader already produces.
 - `RotMud.Server` must not reference `RotMud.Scripting`. The architecture test is the guard.
-- The sidecar binds loopback, requires a token in TCP mode, and never widens the bind address.
+- The admin REPL binds loopback, requires a token, and never widens the bind address. (Phase 17's
+  sidecar met the same rule before 16.30 removed it.)
 
 ### Wave A: AOT runtime
 
@@ -4906,6 +4985,15 @@ sidecar scripts its own world; it is not a proxy for the main server's live obje
   - **Parity risk:** none.
   - **Depends:** 17.1 to 17.4.
 
+- [x] **17.6** Favor AOT throughput on both native hosts
+  - **Files:** `src/RotMud.Server/RotMud.Server.csproj`, `src/RotMud.Headless/RotMud.Headless.csproj`, `tests/RotMud.Tests.Unit/ArchitectureTests.cs`, `docs/development/aot.md`, `README.md`, `ROADMAP.md`, `CHANGELOG.md`.
+  - **Namespace:** n/a.
+  - **Change:** set `OptimizationPreference=Speed` on both Native AOT hosts so the compiler emits `--Ot` code instead of the blended default, and set `PublishAot` on `RotMud.Headless` so a plain `dotnet publish` produces the native proof binary. The server binary grew from 22.2 MB to 24.0 MB; both publishes stay warning free.
+  - **Features:** `OptimizationPreference`, `PublishAot`, `IsAotCompatible`, `EnableTrimAnalyzer`.
+  - **Verify:** `dotnet publish src/RotMud.Server -c Release -r linux-x64` and the same for `RotMud.Headless` complete with zero `IL2xxx` and `IL3xxx` warnings; the ILC response file contains `--Ot`; the published server serves `/healthz` and `/metrics`; `TheAotHostsPublishNativeAndFavorSpeed` passes.
+  - **Parity risk:** none. The change affects only native code generation, not behavior.
+  - **Depends:** 17.3.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -4925,7 +5013,7 @@ sidecar scripts its own world; it is not a proxy for the main server's live obje
   - Grafana k6 is invoked as an external binary, never as a package or project reference: `tools/k6.sh` checks that it is on `PATH` and records the version it ran.
 - Phase 14 has no dependencies. It builds the read-only C source into a comparison container and changes no gate.
 - Phase 15 depends on 14.2, because it corrects the differences that run found.
-- Phase 16 depends on Phase 12 for the seams and suites it tightens, on Phase 13 for the k6 harness that the app metrics join, and on Phase 15 for the parity baseline the output-affecting slices are checked against. It changes no gameplay.
+- Phase 16 depends on Phase 12 for the seams and suites it tightens, on Phase 13 for the k6 harness that the app metrics join, and on Phase 15 for the parity baseline the output-affecting slices are checked against. Slices 16.20 to 16.29 depend on Phase 17's AOT boundary and change no gameplay.
 - Phase 17 depends on Phase 16 for the AOT and trim boundary and the headless proof, and on Phase 5 for the MobProg parser and AST. It changes no gameplay.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 

@@ -1,4 +1,20 @@
+using RotMud.Server.Headless;
 using RotMud.Server.Hosting;
+
+if (args.Length > 0 && string.Equals(args[0], "--headless", StringComparison.Ordinal))
+{
+    string root = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
+
+    try
+    {
+        return HeadlessRunner.Run(root, Console.Out);
+    }
+    catch (Exception exception)
+    {
+        Console.Error.WriteLine(exception);
+        return 1;
+    }
+}
 
 return ServerProgram.Run(
     args,

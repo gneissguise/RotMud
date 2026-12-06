@@ -67,6 +67,10 @@ public class FileSystemWriteAuditTests
 
         // The benchmark harness runs in process against the libraries and never hosts a server.
         ("benchmarks", "the benchmark harness is not part of the server image"),
+
+        // The registry generator is a build-time tool. It writes the generated source file and
+        // nothing in the server image.
+        ("tools", "the registry generator is a build-time tool"),
     ];
 
     private static readonly Regex WriteCalls = new(

@@ -64,20 +64,20 @@ Original C source is located in the repo at `rot14-src/` as behavioral ground tr
 
 ---
 
-## 5. MobProg Execution: AOT Interpreter and Roslyn Tooling
+## 5. MobProg Execution: AOT Interpreter
 - **Never interpret MobProgs line-by-line during gameplay.**
-- The runtime parses each `#MOBPROGS` record once into a typed tree in `RotMud.MobProg` and walks it. The interpreter calls the same `ProgContext.Test`, `Command`, and `MobCommand` surface the generated code used.
-- The main server is Native AOT. It does not compile or load assemblies at runtime and does not use `AssemblyLoadContext`.
-- The Roslyn transpiler and compiler remain in `RotMud.Scripting` for tooling and tests only. Do not put them back on the server runtime path.
+- The runtime parses each `#MOBPROGS` record once into a typed tree in `RotMud.MobProg` and walks it. The interpreter calls the same `ProgContext.Test`, `Command`, and `MobCommand` surface the old generated code used.
+- The application is Native AOT. It does not compile or load assemblies at runtime and does not use `AssemblyLoadContext`.
+- Roslyn is deleted. `MobProgTranspiler`, `MobProgCompiler`, and the collectible load context must not return.
 
 ---
 
-## 6. Optional JIT C# REPL Sidecar
-- The main AOT app does not host Roslyn. `eval` uses the configured `IScriptEvaluator`: `Disabled`, or `RemoteScriptEvaluator` pointed at the sidecar.
-- `RotMud.Scripting.Sidecar` is the JIT process. `--interactive` opens a local `> ` prompt; `--port` and `--token` expose the loopback TCP evaluator. The sidecar scripts its own corpus world, not the main app's live objects.
-- `RotMud.Server.Repl` is the JIT-only library that holds the old loopback listener and `EvalConsole` for tests and a future JIT host.
-- Expose ambient global context: `World`, `Self`, `Dump(object)`, `Announce(string)`.
-- **Thread Safety:** Script compilation occurs asynchronously, but delegate invocation MUST be enqueued to `MudWorld.EnqueueAction()` to execute inside the pulse step.
+## 6. AOT Scripting Evaluator and the Admin REPL
+- `eval` uses the configured `IScriptEvaluator`: `Disabled` (default) or `InProcess` (live world, pulse loop).
+- `RotMud.Server.Scripting` is the only evaluator. It is a typed lexer, parser, and evaluator with a generated member registry, no reflection, and no dynamic code.
+- The admin REPL is an in-process listener started only by `RotMud__Repl__Enabled=true` plus a non-empty `RotMud__Repl__Token`; it binds loopback, requires the token, and names an in-play immortal in each `EVAL` frame. There is no `--sidecar` verb and no separate scripting process.
+- Ambient context: `World`, `Self`, `Announce(string)`. There is no `Dump`.
+- **Thread Safety:** Both surfaces queue every submission on `MudWorld.EnqueueAction()` so it runs inside the pulse step.
 
 ---
 

@@ -30,7 +30,7 @@ public sealed class GameCommandExecutor : ICommandExecutor
     /// answers that the files are not available.
     /// </param>
     /// <param name="scripts">
-    /// The C# session behind <c>eval</c>, or null when there is no scripting host.
+    /// The scripting session behind <c>eval</c>, or null when there is no scripting host.
     /// </param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public GameCommandExecutor(

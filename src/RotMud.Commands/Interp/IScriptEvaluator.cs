@@ -3,16 +3,14 @@ using RotMud.Core.Domain;
 namespace RotMud.Commands.Interp;
 
 /// <summary>
-/// The C# session behind <c>eval</c>, which the command layer cannot reach for itself.
+/// The scripting session behind <c>eval</c>, which the command layer cannot reach for itself.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A full session is a Roslyn script host, and Roslyn lives in <c>RotMud.Scripting</c>, which
-/// this assembly may not reference: the scripting layer generates calls into this one, so the
-/// dependency may only run the other way. The interface lives here; the implementations live in
-/// <c>RotMud.Scripting.Client</c> for the sidecar and disabled modes and in
-/// <c>RotMud.Server.Repl</c> for the in-process JIT mode. An AOT server can therefore answer
-/// <c>eval</c> without ever loading Roslyn.
+/// The session is an AOT interpreter, and its implementations live in <c>RotMud.Server</c>,
+/// which this assembly may not reference: the scripting layer calls into this one, so the
+/// dependency may only run the other way. The interface lives here; the disabled and in-process
+/// modes live in <c>RotMud.Server.Scripting</c>. No implementation loads Roslyn.
 /// </para>
 /// <para>
 /// A submission is not run where it is handed over. <c>eval</c> runs inside a command dispatch,
@@ -24,8 +22,8 @@ namespace RotMud.Commands.Interp;
 /// </para>
 /// <para>
 /// One session belongs to one character and outlives one command, so a definition made by one
-/// <c>eval</c> is still there in the next. That is the whole reason the loopback listener and
-/// this command share a session type rather than each keeping a scratch state.
+/// <c>eval</c> is still there in the next. That is why the command and the loopback REPL share
+/// the AOT host rather than each keeping a scratch state.
 /// </para>
 /// </remarks>
 public interface IScriptEvaluator

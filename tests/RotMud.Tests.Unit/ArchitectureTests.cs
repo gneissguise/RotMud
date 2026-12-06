@@ -39,34 +39,55 @@ public class ArchitectureTests
 
 
     [Fact]
-    public void TheMainServerStaysOffTheRoslynHost()
+    public void TheApplicationStaysOffTheRoslynHost()
     {
         XDocument server = XDocument.Load(Path.Combine(Root, "src/RotMud.Server/RotMud.Server.csproj"));
-        string[] references =
+        Assert.Contains(server.Descendants("PublishAot"), element => element.Value == "true");
+        Assert.Contains(server.Descendants("OptimizationPreference"), element => element.Value == "Speed");
+
+        foreach (string project in new[] { "RotMud.Scripting", "RotMud.Scripting.Client", "RotMud.Scripting.Sidecar", "RotMud.Server.Repl", "RotMud.Headless" })
+        {
+            Assert.False(
+                Directory.Exists(Path.Combine(Root, "src", project)),
+                $"{project} was absorbed into RotMud.Server and must not return as a project.");
+        }
+
+        foreach (string project in Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories))
+        {
+            XDocument document = XDocument.Load(project);
+
+            Assert.DoesNotContain(
+                document.Descendants("PackageReference"),
+                element => ((string?)element.Attribute("Include"))?.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal) == true);
+            Assert.DoesNotContain(
+                document.Descendants("ProjectReference"),
+                element => ((string?)element.Attribute("Include"))?.Contains("RotMud.Scripting", StringComparison.Ordinal) == true);
+        }
+
+        XDocument props = XDocument.Load(Path.Combine(Root, "Directory.Build.props"));
+        Assert.Contains(props.Descendants("IsAotCompatible"), element => element.Value == "true");
+        Assert.Contains(props.Descendants("EnableTrimAnalyzer"), element => element.Value == "true");
+    }
+
+    [Fact]
+    public void RuntimeSourceContainsNoDynamicCode()
+    {
+        Regex dynamicCode = new(
+            @"\b(?:Assembly\.Load|AssemblyLoadContext|Expression\.Compile|Activator\.CreateInstance|Reflection\.Emit|MakeGenericType|MakeGenericMethod|Type\.GetType|RequiresDynamicCode|RequiresUnreferencedCode|Microsoft\.CodeAnalysis)\b",
+            RegexOptions.CultureInvariant);
+
+        List<string> hits =
         [
-            .. server.Descendants("ProjectReference")
-                .Select(element => (string?)element.Attribute("Include"))
-                .Where(value => value is not null)
-                .Select(value => value!),
+            .. ScanSource()
+                .Where(entry => entry.Path.StartsWith("src/", StringComparison.Ordinal))
+                .Where(entry => dynamicCode.IsMatch(entry.Line))
+                .Select(entry => $"{entry.Path}: {entry.Line.Trim()}")
+                .Order(StringComparer.Ordinal),
         ];
 
-        Assert.Contains(server.Descendants("PublishAot"), element => element.Value == "true");
-        Assert.Contains(server.Descendants("IsAotCompatible"), element => element.Value == "true");
-        Assert.Contains(server.Descendants("EnableTrimAnalyzer"), element => element.Value == "true");
-        Assert.Contains(references, path => path.EndsWith("RotMud.Scripting.Client.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(references, path => path.EndsWith("RotMud.Scripting.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.False(Directory.Exists(Path.Combine(Root, "src/RotMud.Server/Repl")));
-
-        XDocument repl = XDocument.Load(Path.Combine(Root, "src/RotMud.Server.Repl/RotMud.Server.Repl.csproj"));
-        Assert.Contains(
-            repl.Descendants("ProjectReference").Select(element => (string?)element.Attribute("Include")),
-            path => path is not null && path.EndsWith("RotMud.Scripting.csproj", StringComparison.OrdinalIgnoreCase));
-
-        foreach (string project in new[] { "RotMud.MobProg", "RotMud.Scripting.Client" })
-        {
-            XDocument document = XDocument.Load(Path.Combine(Root, $"src/{project}/{project}.csproj"));
-            Assert.Contains(document.Descendants("IsAotCompatible"), element => element.Value == "true");
-        }
+        Assert.True(
+            hits.Count == 0,
+            $"Runtime code must stay Native AOT clean. Found: {string.Join(" | ", hits)}");
     }
 
     [Fact]
@@ -111,9 +132,6 @@ public class ArchitectureTests
     {
         string[] allowed =
         [
-            "src/RotMud.Headless/Program.cs",
-            "src/RotMud.Scripting.Sidecar/Program.cs",
-            "src/RotMud.Scripting.Sidecar/SidecarConsole.cs",
             "src/RotMud.Server/Hosting/ServerProgram.cs",
             "src/RotMud.Server/Logging/FileLogWriter.cs",
             "src/RotMud.Server/Program.cs",
@@ -192,6 +210,7 @@ public class ArchitectureTests
         [
             "src/RotMud.Core/Domain/Character.Equipment.cs",
             "src/RotMud.Core/Domain/GameObject.cs",
+            "src/RotMud.Server/Scripting/MemberRegistry.Generated.cs",
         ];
 
         List<string> hits =
@@ -218,6 +237,7 @@ public class ArchitectureTests
             "src/RotMud.Core/Domain/GameObject.cs",
             "src/RotMud.Core/Domain/LiveObjectList.cs",
             "src/RotMud.Core/Domain/Room.cs",
+            "src/RotMud.Server/Scripting/MemberRegistry.Generated.cs",
         ];
 
         List<string> hits =

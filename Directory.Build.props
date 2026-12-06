@@ -8,6 +8,13 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
 
+  <!-- Every shipping project under src/ is Native AOT compatible. Tests, the test kit, the fuzz
+       harness, and the benchmarks are development tools and keep their JIT harnesses. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.')) AND !$(MSBuildProjectName.StartsWith('RotMud.Tests')) AND !$(MSBuildProjectName.StartsWith('RotMud.TestKit')) AND !$(MSBuildProjectName.StartsWith('RotMud.Fuzz')) AND '$(MSBuildProjectName)' != 'RotMud.Benchmarks'">
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+  </PropertyGroup>
+
   <!-- Treat warnings as errors for production projects only. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'RotMud.Benchmarks' AND !$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

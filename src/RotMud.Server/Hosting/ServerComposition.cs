@@ -16,7 +16,7 @@ using RotMud.Server.Net;
 using RotMud.Server.Net.Routing;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
-using RotMud.Scripting.Client;
+using RotMud.Server.Scripting;
 
 namespace RotMud.Server.Hosting;
 
@@ -150,18 +150,21 @@ public static class ServerComposition
         services.AddSingleton<PasswordFlow>();
         services.AddSingleton<IPasswordGate>(sp => sp.GetRequiredService<PasswordFlow>());
 
-        // The evaluator seam is always present so the command layer can answer `eval`. The main
-        // app keeps the disabled or sidecar implementation and never references Roslyn; a JIT host
-        // can replace this registration with the in-process console.
+        // The evaluator seam is always present so the command layer can answer `eval`. The AOT
+        // interpreter has two modes: disabled, and in-process over the live world.
         services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Scripting);
         services.AddSingleton<IScriptEvaluator>(sp =>
         {
             ServerScriptingOptions scripting = sp.GetRequiredService<ServerScriptingOptions>();
             MudWorld world = sp.GetRequiredService<MudWorld>();
 
-            return scripting.Mode == ScriptingMode.Sidecar
-                ? new RemoteScriptEvaluator(world, scripting.Sidecar)
-                : new DisabledScriptEvaluator(world);
+            return scripting.Mode switch
+            {
+                ScriptingMode.InProcess => new InProcessScriptEvaluator(
+                    world,
+                    sp.GetRequiredService<ICommandSink>()),
+                _ => new DisabledScriptEvaluator(world),
+            };
         });
 
         // Shutdown drains the persistence queues, so the window has to cover writing every
@@ -201,6 +204,12 @@ public static class ServerComposition
         services.AddSingleton<ILoginGate>(sp => sp.GetRequiredService<LoginFlow>());
         services.AddSingleton<Interpreter>();
         services.AddSingleton<ICommandSink, SessionCommandSink>();
+
+        // The admin REPL is off unless RotMud:Repl:Enabled is true, and it refuses to start
+        // without a token. It shares the live world with the pulse loop rather than owning one.
+        services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Repl);
+        services.AddSingleton<ReplListener>();
+        services.AddHostedService<ReplHostedService>();
         services.AddSingleton<ICharacterArchive, CharacterArchive>();
         services.AddSingleton<ICommandExecutor, GameCommandExecutor>();
         services.AddSingleton<IPulseHandler, SessionHeartbeatHandler>();

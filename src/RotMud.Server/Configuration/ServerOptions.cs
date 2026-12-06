@@ -1,4 +1,4 @@
-using RotMud.Scripting.Client;
+using RotMud.Server.Scripting;
 
 namespace RotMud.Server.Configuration;
 
@@ -113,8 +113,15 @@ public sealed class ServerOptions
     public ServerTestControlOptions TestControl { get; set; } = new();
 
     /// <summary>
-    /// The C# evaluator the host uses, bound from <c>RotMud:Scripting</c>. The main AOT app defaults
-    /// to disabled; set <c>Sidecar</c> to use the optional JIT scripting process.
+    /// The loopback admin REPL, bound from <c>RotMud:Repl</c>. Off unless enabled, and never
+    /// starts without a token.
+    /// </summary>
+    public ServerReplOptions Repl { get; set; } = new();
+
+    /// <summary>
+    /// The evaluator the <c>eval</c> command uses, bound from <c>RotMud:Scripting</c>. The app
+    /// defaults to disabled; <see cref="ScriptingMode.InProcess"/> runs the AOT interpreter over
+    /// the live world on the pulse loop.
     /// </summary>
     public ServerScriptingOptions Scripting { get; set; } = new();
 }

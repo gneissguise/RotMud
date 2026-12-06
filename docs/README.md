@@ -40,7 +40,7 @@ phase is implemented.
 | Write documentation | [Documentation style](development/documentation.md) |
 
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a
-fight, a shop, and a live C# session.
+fight, a shop, and a live admin REPL.
 
 ### Verify a change
 
@@ -59,8 +59,8 @@ do on its own:
 3. Read the catalogue before writing a case, because most surfaces already have
    one: [the test inventory](development/test-inventory.md).
 4. Walk [the QA checklist](development/qa-checklist.md) if the change is
-   something a person judges rather than a case, and the two terminal journeys
-   (`tools/ws-journey.sh`, `tools/repl-journey.sh`) if it touched the wire.
+   something a person judges rather than a case, and the terminal journey
+   (`tools/ws-journey.sh`) if it touched the wire.
 5. Update `ROADMAP.md` and `CHANGELOG.md`, then propose the commit, as
    [CONTRIBUTING](../CONTRIBUTING.md) states.
 
@@ -223,13 +223,13 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 
 ## Scripting
 
-- [MobProgs and the Roslyn pipeline](scripting/mobprogs-and-roslyn.md): legacy
+- [MobProgs and the AOT interpreter](scripting/mobprogs-and-roslyn.md): the parsed
   script syntax to in-memory CIL.
-- [Admin REPL guide](scripting/repl-guide.md): connecting to and using the live
+- [Admin language guide](scripting/repl-guide.md): connecting to and using the AOT
   C# REPL.
-- [REPL API reference](scripting/repl-api.md): every name a submission can reach,
+- [Admin language API](scripting/repl-api.md): every name a submission can reach,
   the flag vectors, the constant tables, and what is out of reach.
-- [REPL cookbook](scripting/repl-cookbook.md): working recipes for character,
+- [Admin language cookbook](scripting/repl-cookbook.md): working recipes for character,
   mobile, room, and area repairs, plus the audits.
 - [OLC editors](scripting/olc.md): area, room, object, mobile, and program
   editors, gating, and save rules.
@@ -271,8 +271,8 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   the remediation waves planned in `ROADMAP.md`.
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
-- [Native AOT and the scripting sidecar](development/aot.md): the main AOT
-  app, the MobProg interpreter, the JIT REPL library, the sidecar protocol, and
+- [Native AOT and the scripting modes](development/aot.md): the one AOT
+  app, the MobProg interpreter, the AOT evaluator, the loopback admin REPL, and
   the publish and run commands.
 - [Test inventory](development/test-inventory.md): what each test class pins,
   layer by layer.

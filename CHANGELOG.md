@@ -1544,6 +1544,15 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The whole shipping application is one Native AOT executable. `RotMud.Headless` is the
+  `--headless` verb, and the evaluator is an AOT interpreter over a generated member registry.
+  `ScriptingMode.InProcess` runs it on the pulse loop for the in-game `eval` command. The admin
+  REPL is an in-process loopback listener enabled by `RotMud__Repl__Enabled=true` plus a
+  non-empty `RotMud__Repl__Token`, not a verb or a second process.
+- Both Native AOT hosts compile with `OptimizationPreference=Speed`, so the published code favors
+  peak throughput over the compiler's blended default; the server binary grows from about 22.2 MB
+  to 24.0 MB. `RotMud.Headless` now sets `PublishAot` itself, so the proof binary no longer needs
+  the `-p:PublishAot=true` switch on the command line.
 - The read-only master copy of the original C source is now `rot14-src/` rather than `ROT1_4Src/`.
   Every reference in the server defaults, tests, tools, docs, ignore rules, container build, and
   Copilot instructions uses the new name. The directory content is unchanged and remains read-only
@@ -2565,6 +2574,13 @@ its line break, so the first object below it was printed on the same line.
 
 ### Removed
 
+- Roslyn, `RotMud.Scripting`, `RotMud.Scripting.Client`, `RotMud.Scripting.Sidecar`,
+  `RotMud.Server.Repl`, `RotMud.Headless`, the JIT loopback listener and login, the Roslyn
+  MobProg transpiler and compiler, and every `Microsoft.CodeAnalysis.*` package. The `admin`
+  name remains reserved in `LoginFlow`.
+- The `--sidecar` verb, `ScriptingMode.Sidecar`, `ScriptingSidecarClient`,
+  `RemoteScriptEvaluator`, the sidecar's own corpus world, its console prompt, and its command
+  line. The admin REPL replaces them inside the one application.
 - Eleven test cases asserted a value the test itself had just assigned, the C#
   language, or the test double rather than production behaviour: the
   object-initializer and property round-trips in `AreaRecordTests`,
@@ -2575,13 +2591,13 @@ its line break, so the first object below it was printed on the same line.
 
 ### Security
 
-- The loopback C# session is no longer open to any local process. Reaching the port is not
-  enough: a staff account password is required, the same password the game checks. A wrong
-  password, an unused name, a mortal, a document this build cannot read, and a staff character
-  who is not in play all answer with the same `Login refused.` line, so the prompt cannot be used
-  to enumerate accounts or to find out who is staff. Attempts are capped at three per connection
-  with a thirty-second timeout, and a refusal is logged with the peer, the name, and the attempt
-  number, never with the password.
+- The AOT evaluator cannot name `System.IO`, `Environment`, or a process type. The generated
+  member allow-list is narrower than the old Roslyn reference set, and the REPL token is never
+  written back.
+- The admin REPL is off by default and refuses to bind without a non-empty token. The listener
+  binds `127.0.0.1` only and compares the token in constant time. Each `EVAL` frame also names an
+  operator, which must be an immortal who is in play; a missing or mortal name is refused before
+  the interpreter runs, so the token alone cannot evaluate code without an in-play staff body.
 
 ## Development log
 
@@ -6489,3 +6505,12 @@ classes.
 2026-12-04: [Verified] - `AreaLoaderTests` passed 23, including a table case that walks every section name and rejects an unknown one. The targeted `ShippedCorpusTests`, `AreaSaveTests`, `WorldBootTests`, `FixtureCorpusTests`, and `AreaFileSourceTests` passed 43. Full unit 4,414, integration 1,380, and the 22-case performance suite passed. The benchmark gate passed all 30 cases: `LoadLimbo` measured 31.7 us after against 31.5 us before, with the same 24,600-byte allocation. `tools/parity.sh` reported 317 captures, 5 known differences, and 0 unexpected differences. The Native AOT publish stayed warning free, and the published binary booted 62 areas, 4,072 rooms, and 2,803 live characters.
 2026-12-04: [Implemented] - Completed Phase 16.19, the phase gate. Tightened the construction allocation ceilings to the measured 296 bytes for `GameObject` and 160 bytes for `Room`, and calibrated the area-loader benchmark to 31.7 us. The k6 client now drives the real character-creation prompts and acknowledges the MOTD; `tools/k6.sh` sets the Development-only `RotMud:ReuseDevelopmentCharacters` path so a load session logs in as an existing character instead of paying Argon2id for creation. The login-security helpers now acknowledge the MOTD state, and the package audit accepts an exact prerelease pin. The runbook, testing guide, and AOT guide record the new seam and the gate.
 2026-12-04: [Verified] - Full gate passed: build clean; unit 4,416; integration 1,380; security 240; performance 22; all 30 benchmarks; `tools/k6.sh load` with 6,265 sessions, 62,650 commands at 372/s, p95 264 ms, p99 276 ms, login p95 1,012 ms, 0% errors, 100% checks, and the post-run reset plus `/metrics` scrape; parity with 316 captures, 5 known differences, and 0 unexpected. The Headless AOT publish and the trimmed Server publish were warning free, and the published server booted 62 areas, 4,072 rooms, and 2,803 live characters. Formatting and diff checks were clean.
+2026-12-05: [Implemented] - Set `OptimizationPreference=Speed` on `RotMud.Server` and `RotMud.Headless`, so both Native AOT hosts compile with `--Ot` for peak throughput instead of the compiler's blended default. Set `PublishAot` on `RotMud.Headless`, so a plain `dotnet publish` produces the native proof binary. Added the `TheAotHostsPublishNativeAndFavorSpeed` architecture guard and updated the AOT guide and README publish commands. The server binary grew from 22.2 MB to 24.0 MB, and the headless binary is 5.2 MB.
+2026-12-05: [Verified] - `dotnet build RotMud.slnx` is clean; unit 4,417 and integration 1,380 pass. `dotnet publish src/RotMud.Server -c Release -r linux-x64` and the same for `RotMud.Headless` completed with zero `IL2xxx` and `IL3xxx` warnings, and both ILC response files contain `--Ot`. The published server served `/healthz` with 62 areas, 4,072 rooms, and 2,803 live characters, and `/metrics` returned 23 `rotmud_` samples. The published headless binary produced the 62-area transcript and the `command:say hello | mob:echo hello` MobProg proof. `dotnet format RotMud.slnx --verify-no-changes` was clean.
+2026-12-06: [Architectural Decision] - Collapsed the JIT tier into the server. `RotMud.Headless` became the `--headless` verb, `RotMud.Scripting.Client` and `RotMud.Scripting.Sidecar` became the `RotMud.Server.Scripting` namespace and the `--sidecar` verb, and `RotMud.Scripting` and `RotMud.Server.Repl` were deleted. A Native AOT publish of the old sidecar failed with `IL2026`/`IL3000`/`IL2075` in `ScriptHost`, `ScriptDumper`, `MobProgCompiler`, and `MobProgAssemblyLoadContext`, so the Roslyn evaluator was replaced by a typed AOT interpreter rather than tuned. `ScriptingMode.InProcess` returns on that interpreter and queues submissions on the pulse loop; `Sidecar` keeps a separate corpus world. Tests, fuzz, and BenchmarkDotNet stay development-only JIT tools.
+2026-12-06: [Implemented] - Added `RotMud.Server.Scripting`: a span lexer, recursive-descent parser, AST, `ScriptValue` model, tree-walking evaluator, `AotScriptHost`, renderer, and collections for lists, dictionaries, and sets. The language covers expressions, member access, calls, variables, assignment, `if`/`else`, `foreach`, `new`, object initializers, enums, and flags; it has no LINQ, lambdas, anonymous types, `Dump`, `while`, or `try`/`catch`. Added `MemberRegistry.Types.txt`, `tools/ScriptRegistryGenerator`, `tools/generate-script-registry.sh`, and the checked-in generated registry with direct member delegates. Added `DomainViews` so `Self.Vitals.Hit = 10` writes through the ref-return struct. Added `--headless` and `--sidecar` dispatch in `Program.cs`, moved `HeadlessRunner` to `RotMud.Server.Headless`, and centralized `IsAotCompatible` and `EnableTrimAnalyzer` for every `RotMud.*` shipping project. Added `AotScriptHostTests`, rewrote `EvalCommandTests` and `ScriptingSidecarTests`, and added the `ThePasswordIsNeverWrittenBack` sidecar case. Rewrote the AOT, scripting, architecture, runbook, README, and Copilot guidance.
+2026-12-06: [Verified] - `dotnet build RotMud.slnx` is clean; unit 4,351 and integration 1,361 pass. `dotnet publish src/RotMud.Server -c Release -r linux-x64` completed with zero `IL2xxx` and `IL3xxx` warnings and contains `--Ot`. The published binary ran `--headless` with 62 areas, 4,072 rooms, and the `command:say hello | mob:echo hello` proof; `--sidecar --interactive` answered `1 + 1` with `2`, `Self.Name` with `"Sidecar"`, `World.Rooms.Count` with `4072`, a `Vitals` write, and an enum flag round trip. The sidecar AOT publish that previously failed now succeeds. `dotnet format RotMud.slnx --verify-no-changes` and `git diff --check` are clean.
+2026-12-06: [Architectural Decision] - Removed the `--sidecar` verb and made the admin REPL an in-process listener gated by configuration. The sidecar existed only because the old REPL needed a JIT host and the AOT server could not host it. Once the AOT interpreter ran over the live world, a second process and a second corpus world were a second security boundary with no benefit. The REPL now starts inside the server when `RotMud__Repl__Enabled=true` and `RotMud__Repl__Token` is non-empty, binds loopback, and answers the same `HELLO`/`PING`/`EVAL`/`QUIT` protocol against the live world.
+2026-12-06: [Implemented] - Added `ServerReplOptions` under `RotMud:Repl`, `ReplListener`, `ReplHostedService`, and `AotScriptHost.SubmitOnPulseAsync`. The listener resolves each `EVAL` operator to an in-play `Levels.HighImmortal` character, sets it as `Self`, and queues the submission through `MudWorld.EnqueueAction`; the connection thread waits on a `TaskCompletionSource` with the configured timeout and never touches a character. `Announce` writes to the staff channel through `WiznetBroadcast` on the pulse loop. A wrong token gets `DENY`, an unknown or mortal operator gets `ERROR`, and an empty token leaves the port unbound with a logged error.
+2026-12-06: [Removed] - Deleted `SidecarCommandLine`, `SidecarConsole`, `SidecarHost`, `SidecarWorld`, `ScriptingSidecarClient`, and `RemoteScriptEvaluator`, along with `ScriptingMode.Sidecar` and the `RotMud:Scripting:Sidecar` settings. Replaced `ScriptingSidecarTests` with `ReplListenerTests` and moved the configuration case from sidecar host, port, and token to the REPL section. Rewrote the AOT, scripting, runbook, quickstart, README, architecture, and testing pages for the one-process REPL.
+2026-12-06: [Verified] - `dotnet build RotMud.slnx` is clean; unit 4,351 and integration 1,363 pass. `dotnet publish src/RotMud.Server -c Release -r linux-x64` completed with zero `IL2xxx` and `IL3xxx` warnings, produced a 24.5 MB binary, and contains `--Ot`. The published binary with `RotMud__Repl__Enabled=true`, a token, and `RotMud__Repl__Port=4455` logged the listening line, answered `HELLO` with `OK`, `PING` with `PONG`, refused a missing operator with a base64 `ERROR`, and refused a wrong token with `DENY`. Started with `Enabled=true` and an empty token it logged the refusal and left port 4456 unbound, while `/healthz` still answered and `/metrics` returned 23 `rotmud_` samples. `dotnet format RotMud.slnx --verify-no-changes` and `git diff --check` are clean.

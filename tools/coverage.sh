@@ -40,7 +40,7 @@ reports=$(IFS=';'; echo "${files[*]}")
     -reports:"$reports" \
     -targetdir:"$report" \
     -reporttypes:"Cobertura;Html" \
-    -assemblyfilters:"+RotMud.Core;+RotMud.IO;+RotMud.Commands;+RotMud.Scripting;+RotMud.Server" \
+    -assemblyfilters:"+RotMud.Core;+RotMud.IO;+RotMud.Commands;+RotMud.MobProg;+RotMud.Server" \
     -filefilters:"-**/obj/**" \
     -verbosity:Warning
 

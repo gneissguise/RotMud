@@ -1,5 +1,6 @@
 using System.Globalization;
-using RotMud.Headless;
+using RotMud.Server.Configuration;
+using RotMud.Server.Headless;
 
 namespace RotMud.Tests.Integration;
 
@@ -15,7 +16,7 @@ public sealed class HeadlessTranscriptTests
     [Fact]
     public void TheHeadlessTranscriptMatchesTheGolden()
     {
-        string root = HeadlessRunner.FindRepositoryRoot(AppContext.BaseDirectory);
+        string root = ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory);
         using StringWriter writer = new(CultureInfo.InvariantCulture);
 
         int exitCode = HeadlessRunner.Run(root, writer);

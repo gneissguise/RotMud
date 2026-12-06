@@ -50,7 +50,7 @@ public readonly struct CommandContext
     /// it.
     /// </param>
     /// <param name="scripts">
-    /// The C# session, or null when the caller has no scripting host behind it. Only <c>eval</c>
+    /// The scripting session, or null when the caller has no scripting host behind it. Only <c>eval</c>
     /// reads it.
     /// </param>
     /// <exception cref="ArgumentNullException">The character, world, or sink is null.</exception>
@@ -196,7 +196,7 @@ public readonly struct CommandContext
     public IAreaSaver? Areas => Services.Areas;
 
     /// <summary>
-    /// The C# session, or null when this context has no scripting host behind it.
+    /// The scripting session, or null when this context has no scripting host behind it.
     /// </summary>
     /// <remarks>
     /// Roslyn lives in the scripting assembly, which this one may not reference, so the session

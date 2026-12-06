@@ -6,9 +6,6 @@ public static class TestCollections
     /// <summary>The in-memory Kestrel host and the pipeline it serves.</summary>
     public const string Kestrel = "Kestrel";
 
-    /// <summary>The loopback REPL listener and its port.</summary>
-    public const string ReplPort = "ReplPort";
-
     /// <summary>A real browser driving the served client on a real loopback socket.</summary>
     public const string Browser = "Browser";
 }
@@ -23,19 +20,6 @@ public static class TestCollections
 /// </remarks>
 [CollectionDefinition(TestCollections.Kestrel, DisableParallelization = true)]
 public sealed class KestrelCollection
-{
-}
-
-/// <summary>
-/// Serializes the REPL listener, which binds a real loopback socket.
-/// </summary>
-/// <remarks>
-/// A case that binds a port and a case that connects to one must not overlap. The listener is
-/// given an ephemeral port where it can be, and the collection is the guarantee for the cases
-/// that cannot be.
-/// </remarks>
-[CollectionDefinition(TestCollections.ReplPort, DisableParallelization = true)]
-public sealed class ReplPortCollection
 {
 }
 

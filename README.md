@@ -10,7 +10,7 @@ with a high-throughput, zero-allocation .NET engine.
 ## Status
 
 Playable and complete. Area ingestion, the engine, the WebSocket transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
-SQLite persistence, a Native AOT main server, and an optional JIT scripting sidecar are in place.
+SQLite persistence, a single Native AOT server, and an AOT scripting evaluator are in place.
 The only open item is optional milestone 0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone
 ledger.
 
@@ -79,11 +79,12 @@ Build the solution:
 dotnet build
 ```
 
-`src/RotMud.Server` is the Native AOT main app. `dotnet run` is the development JIT build;
-publish the AOT binary with:
+`src/RotMud.Server` is the Native AOT main app, and the project sets `PublishAot` and
+`OptimizationPreference=Speed`; `dotnet run` is the development JIT build. Publish the AOT
+binary with:
 
 ```bash
-dotnet publish src/RotMud.Server -c Release -r linux-x64 -p:PublishAot=true
+dotnet publish src/RotMud.Server -c Release -r linux-x64
 ```
 
 After a feature change, run the unit and integration suites:
@@ -101,13 +102,12 @@ has a single command that prints what it found and exits nonzero on a failure.
 | --- | --- | --- |
 | Unit | `tools/test-unit.sh` | Pure logic, parsers, commands, the world in memory, the source and layout scans, and the regression goldens |
 | Integration | `tools/test-integration.sh` | Boot, migrations, repositories, the frame-level protocol, the OLC round trip, and the served site |
-| End to end and QA | `tools/test-e2e.sh` | The browser, the JIT-only loopback REPL library, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
+| End to end and QA | `tools/test-e2e.sh` | The browser, the AOT evaluator, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
 | Security | `tools/test-security.sh` | Password policy and the PHC ceilings, the staff rank matrix, transport limits, injection and traversal, log leaks, the package audit, and the fuzz corpus |
 | Performance | `tools/test-perf.sh` | Allocation budgets in process and the benchmark baseline |
 | Smoke | `tools/smoke.sh` | A built server boots, logs in, plays, and stops; `--release` also migrates a database copy first |
 | Load | `tools/k6.sh performance`, `load`, `stress` | Latency, throughput, and the memory a staircase settles at, over the wire |
 | WebSocket journey | `tools/ws-journey.sh` | The protocol as one readable terminal session, socket in another process |
-| REPL journey | `tools/repl-journey.sh` | The C# session as one readable terminal session, over a pty |
 | Everything | `tools/test-all.sh` | The five dotnet suites in order, stopping at the first failure |
 
 The five projects split the old single suite by verification classification;
@@ -172,19 +172,17 @@ requires the ledger to agree that nothing is pending, counts the copy against th
 source, and only then runs the same smoke pass against it, so the upgrade is
 proven before a player meets it. The source file is read once and never written.
 
-Two journeys keep what crossed the wire, for a person to read rather than for a
+One journey keeps what crossed the wire, for a person to read rather than for a
 number to pass:
 
 ```bash
 tools/ws-journey.sh
-tools/repl-journey.sh
 ```
 
-The first drives one WebSocket session with `websocat` in another process and
-keeps `artifacts/ws/transcript.log`; the second drives the C# session over a pty
-with `socat` and keeps one transcript per connection under `artifacts/repl`. Both
-accept `--check`, which prints the client tools they found and parses the step
-file without booting a server.
+The journey drives one WebSocket session with `websocat` in another process and
+keeps `artifacts/ws/transcript.log`. It accepts `--check`, which prints the client
+tools it found and parses the step file without booting a server. The admin REPL
+is covered in process by `ReplListenerTests` instead of a pty journey.
 
 The browser journeys drive the served client in Chromium, so they need a browser
 once per machine:
@@ -268,11 +266,10 @@ In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without 
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
 runs the Debug build and opens the URL from the boot line.
 
-The C# session is not part of the main AOT app. It is the optional JIT sidecar:
-`dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive` opens a local
-`> ` session over the sidecar's own world. `--port` and `--token` start the TCP
-evaluator the main app uses when `RotMud__Scripting__Mode=Sidecar`. `tools/smoke.sh`
-and `tools/k6.sh` boot throwaway servers of their own on ephemeral ports, so
+The admin language is part of the main AOT app and evaluates the live world. It is off by
+default: set `RotMud__Repl__Enabled=true` and a non-empty `RotMud__Repl__Token` to start the
+loopback listener, or set `RotMud__Scripting__Mode=InProcess` for the in-game `eval` command.
+`tools/smoke.sh` and `tools/k6.sh` boot throwaway servers of their own on ephemeral ports, so
 neither is a way to host a game.
 
 ### Connect to the server
@@ -282,7 +279,7 @@ neither is a way to host a game.
 | Browser | `http://localhost:5286/`, the xterm.js client, which opens `/ws` on the page's own origin |
 | Terminal, `websocat` | `websocat --text --no-line ws://127.0.0.1:5286/ws` |
 | Any WebSocket client | Open `/ws` and send text frames, one line per message |
-| C# session | `dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive`, over the sidecar world |
+| Admin REPL | `RotMud__Repl__Enabled=true` and a token; see [the REPL guide](docs/scripting/repl-guide.md) |
 | Health | `curl http://localhost:5286/healthz` |
 
 Use the port the boot printed. `websocat --text` on its own runs its line mode,
@@ -365,19 +362,13 @@ not already defined, so a real environment always wins. It is git-ignored: copy 
 cp .env.example src/RotMud.Server/.env
 ```
 
-The main app reads the file for its normal settings. The C# session has no in-process
-login in the AOT app; start the sidecar separately:
+The main app reads the file for its normal settings. The admin REPL is off unless both variables
+are set, and it evaluates the live world over loopback:
 
 ```
-# local interactive REPL over the sidecar world
-dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
-
-# or the TCP evaluator used by the main app's `eval`
-dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
-RotMud__Scripting__Mode=Sidecar \
-RotMud__Scripting__Sidecar__Port=4041 \
-RotMud__Scripting__Sidecar__Token=change-me \
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj
+RotMud__Repl__Enabled=true
+RotMud__Repl__Token=change-me
+RotMud__Scripting__Mode=InProcess
 ```
 
 The main AOT app registers no development account. `docs/development/aot.md` has the boundary,
@@ -403,13 +394,9 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
 - `src/RotMud.IO`: area lexer and loader, ROM 2.4 normalization, ANSI parser.
 - `src/RotMud.Commands`: command table and interpreter.
-- `src/RotMud.Headless`: Native AOT proof host for the engine layers.
 - `src/RotMud.MobProg`: AOT-safe MobProg AST, parser, interpreter, and program index.
-- `src/RotMud.Scripting`: MobProg transpiler/compiler and the Roslyn REPL, JIT only.
-- `src/RotMud.Scripting.Client`: AOT-safe sidecar client, options, and disabled evaluator.
-- `src/RotMud.Scripting.Sidecar`: JIT console and TCP evaluator that host the Roslyn scripting session.
-- `src/RotMud.Server`: Kestrel/WebSocket host, game loop, persistence, Native AOT published.
-- `src/RotMud.Server.Repl`: JIT-only loopback REPL library, used by the REPL tests.
+- `src/RotMud.Server`: the only executable: Kestrel/WebSocket host, game loop, persistence,
+  the AOT evaluator and admin REPL (`Scripting/`), and the headless proof (`Headless/`).
 - `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance`:
   the five xUnit suites, split by verification classification. `tests/classification.json`
   records which project owns each file.

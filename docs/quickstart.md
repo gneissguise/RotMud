@@ -1,9 +1,9 @@
 # Quickstart
 
 **Status:** Operator guide. The run and connect commands on this page were
-checked against this build on 2026-12-03.
+checked against this build on 2026-12-06.
 
-Five minutes from a clone to a fight, a shop, and a live C# session.
+Five minutes from a clone to a fight, a shop, and a live admin REPL.
 
 ## 1. Build and run
 
@@ -135,40 +135,39 @@ Visible Mortals:
 Players found: 1   Most on today: 1
 ```
 
-## 7. Open the C# session
+## 7. Open the admin REPL
 
-The C# session is not part of the main AOT app. It is the optional JIT sidecar.
-For a local session, run the sidecar in interactive mode; it loads the shipped
-corpus into its own world and gives you a `> ` prompt:
-
-```bash
-dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
-```
-
-```text
-RotMud scripting sidecar REPL over its own world. :quit closes it.
-> 1 + 1
-2
-> World.Rooms.Count
-4072
-> :quit
-```
-
-For the main app's `eval` path, run the sidecar in TCP mode and point the main
-app at it:
+The admin language is part of the one AOT app and evaluates the live world. It is off by default.
+Enable it with an environment variable and a token, then log an immortal in so the REPL has an
+operator to name:
 
 ```bash
-dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
-
-RotMud__Scripting__Mode=Sidecar \
-RotMud__Scripting__Sidecar__Port=4041 \
-RotMud__Scripting__Sidecar__Token=change-me \
+RotMud__Repl__Enabled=true \
+RotMud__Repl__Token=change-me \
+RotMud__Scripting__Mode=InProcess \
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
-The sidecar's world is separate from the main app's live world; a submission
-cannot read or mutate the main server's live characters. The full name list and
-the TCP protocol are in the [REPL guide](scripting/repl-guide.md) and the
+The listener binds `127.0.0.1:4040`. Each `EVAL` frame names an in-play immortal (here the shipped
+`Torvold`) and carries base64 code:
+
+```bash
+printf 'HELLO change-me\nEVAL %s %s\nQUIT\n' \
+  "$(printf Torvold | base64)" \
+  "$(printf '1 + 1' | base64)" | nc 127.0.0.1 4040
+```
+
+```text
+OK
+BEGIN
+Mg==
+END
+```
+
+`Mg==` is base64 for `2`. The listener is loopback only, answers a wrong token with `DENY`, and
+answers a name that is not an in-play immortal with `ERROR`. It never starts without a token.
+The in-game `eval` command uses the same language with `RotMud__Scripting__Mode=InProcess` and no
+socket. The full language is in the [REPL guide](scripting/repl-guide.md) and the
 [Native AOT reference](development/aot.md).
 
 ## 8. Where next

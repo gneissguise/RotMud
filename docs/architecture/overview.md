@@ -217,7 +217,8 @@ behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
 | Area lexing and loading | `RotMud.IO` | `Lexing/`, `Area/` |
 | ANSI transform | `RotMud.IO` | `Ansi/` |
 | Command table and interpreter | `RotMud.Commands` | `Interp/` |
-| MobProg compile and REPL host | `RotMud.Scripting` | `MobProg/`, `Repl/` |
+| MobProg runtime | `RotMud.MobProg` | `MobProg*` |
+| AOT evaluator, admin REPL, headless | `RotMud.Server` | `Scripting/`, `Headless/` |
 | Kestrel, sockets, loop, persistence | `RotMud.Server` | `Net/`, `Loop/`, `Persistence/` |
 
 ## Invariants to preserve when changing this design
@@ -227,7 +228,7 @@ behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
 - Command table order is significant; do not sort it.
 - Flags are 64-bit; do not narrow to `int`.
 - The prompt has no trailing newline.
-- A compiled MobProg is invoked on the loop, never on the compiling thread.
+- A parsed MobProg is invoked on the loop, never while the record is being parsed.
 
 ## Related
 

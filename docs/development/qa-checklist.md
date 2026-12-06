@@ -7,8 +7,8 @@ fails. Checked against the suite on 2026-11-25.
 Automation is the first gate. Before this list, run the five dotnet suites
 (`tools/test-all.sh`), the hygiene gate (`tools/security-check.sh`), the benchmark and allocation
 gates (`tools/test-perf.sh`), the smoke pass including the release variant
-(`tools/smoke.sh --release --database <a recent backup>`), and the two terminal journeys
-(`tools/ws-journey.sh`, `tools/repl-journey.sh`). Everything below is about judgement rather than
+(`tools/smoke.sh --release --database <a recent backup>`), and the terminal journey
+(`tools/ws-journey.sh`). Everything below is about judgement rather than
 about a machine finding a fault. [testing.md](testing.md) names the command behind each suite and
 what each one answers.
 
@@ -19,13 +19,13 @@ what each one answers.
 | Does the server boot from the shipped corpus, with every area, help entry, and licence notice? | `ShippedCorpusTests`, `FixtureCorpusTests`, `LicensingComplianceTests` |
 | Does a player get from the name prompt to play, and does the character come back after a relog? | `CharacterCreationTests`, `PlayAndSaveTests`, `LoginPersistenceTests` |
 | Does the client render colour, mask a password, page help, refit on resize, and reconnect? | `TerminalJourneyTests` |
-| Does the operator session sign in, evaluate, keep state, and leave? | `ReplJourneyTests`, `ReplServerTests` |
+| Does an immortal operator evaluate, keep state, and mutate the live world? | `AotScriptHostTests`, `ReplListenerTests` |
 | Does a change survive the area writer and the loader? | `RoundTripTests`, `AreaSaveTests` |
 | Does a slow consumer, a bad frame, or a peer that never answers end a connection cleanly? | `CloseHandshakeTests`, `SessionConnectionLoopTests` |
 | Do the migrations apply and revert, and does a fault leave the store usable? | `MigrationTests`, `FaultTests` |
 | Is a hot path still allocation free and fast enough? | `AllocationBudgetTests`, `test-perf.sh`, `k6` scenarios |
 | Does the wire protocol answer a terminal client the way the protocol page says? | `tools/ws-journey.sh` and its transcript |
-| Does the sidecar REPL accept an operator over a pty, span a submission, and survive a compile error? | `tools/repl-journey.sh` and its transcript |
+| Does the loopback REPL refuse a wrong token and a mortal name, and evaluate an immortal? | `ReplListenerTests` |
 | Does a built server boot, log in, play, and stop inside a minute, and does the upgrade of a database copy still serve a session? | `tools/smoke.sh`, and `--release` against a copy |
 | Can a mortal reach a staff command, and is a stored hash's cost ceiling enforced? | `StaffMatrixTests`, `PhcParsingTests` |
 | Can a name, a table argument, or a description do something other than read as data? | `InjectionTests`, `PathTraversalTests` |

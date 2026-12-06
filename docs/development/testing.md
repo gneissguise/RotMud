@@ -4,7 +4,7 @@
 persistence, transport, and the static site, and it is deterministic and
 wall-clock free. The five verification projects, the eight classifications, and
 every tool the loop and the release gates use exist; section 9 is the map of
-which classification owns what, and section 20 has the two terminal journeys.
+which classification owns what, and section 20 has the terminal journey.
 
 ## 1. Projects and packages
 
@@ -104,7 +104,6 @@ it found and exits nonzero on a failure rather than a number to interpret:
 ```bash
 tools/smoke.sh                 # a built server boots, logs in, plays, and stops
 tools/ws-journey.sh            # the WebSocket protocol as a readable terminal session
-tools/repl-journey.sh          # the C# session as a readable terminal session, over a pty
 tools/k6.sh performance        # latency and throughput over the wire
 tools/security-check.sh        # vulnerable packages, formatting, secrets, and a hung test
 tools/fuzz.sh                  # the fuzz corpus, and an AFL pass when it is installed
@@ -609,12 +608,12 @@ Tooling, in place:
 | `Grafana k6` v2.4.0 | Performance, load, stress, and smoke runs over the real WebSocket endpoint |
 | `Microsoft.Playwright` | Browser QA for `terminal.js` |
 | `dotnet list package --vulnerable` and `dotnet format --verify-no-changes` | Supply-chain and hygiene gate, read by `tools/package_audit.py` and driven by `tools/security-check.sh` |
-| `websocat`, `socat` under `script`, and `python3` | The two terminal journeys, one socket or pty owned by a separate process |
+| `websocat` and `python3` | The WebSocket terminal journey, one socket owned by a separate process |
 | `curl` and `sqlite3` through `python3` | The health wait each wrapper makes, and the database copy the smoke release variant migrates |
 
 Run each suite through its script: `tools/test-unit.sh`, `tools/test-integration.sh`,
 `tools/test-e2e.sh`, `tools/test-security.sh`, `tools/test-perf.sh`, `tools/test-all.sh`, `tools/k6.sh`,
-`tools/smoke.sh`, `tools/ws-journey.sh`, `tools/repl-journey.sh`, `tools/security-check.sh`,
+`tools/smoke.sh`, `tools/ws-journey.sh`, `tools/security-check.sh`,
 `tools/fuzz.sh`, `tools/coverage.sh`, and `tools/mutation.sh`. Only the first two run after a feature
 change; the rest are on demand, which section 2 states and the README repeats.
 
@@ -905,7 +904,7 @@ tools/coverage.sh
 
 The script runs the five suites with `--coverage --coverage-output-format
 cobertura` into `artifacts/coverage/raw`, merges the Cobertura files with ReportGenerator, keeps
-the five production assemblies, drops generated files under `obj`, and writes
+the production assemblies, drops generated files under `obj`, and writes
 `artifacts/coverage/report/Cobertura.xml` plus `index.html`. It then compares
 each assembly's line and branch rate with `tools/coverage-floors.json` and exits
 1 when one is below its floor or missing from the merged report.
@@ -915,10 +914,11 @@ each assembly's line and branch rate with `tools/coverage-floors.json` and exits
 | RotMud.Commands | 81.7% | 79% | 74.6% | 72% |
 | RotMud.Core | 93.7% | 91% | 81.9% | 79% |
 | RotMud.IO | 90.5% | 89% | 81.9% | 79% |
-| RotMud.Scripting | 90.4% | 88% | 85.9% | 83% |
 | RotMud.Server | 88.9% | 86% | 81.3% | 79% |
 
-The floors sit two points below the merged coverage measured on 2026-12-01, when
+The table predates the 2026-12-06 AOT consolidation, which moved the evaluator into
+`RotMud.Server` and deleted `RotMud.Scripting`; re-run `tools/coverage.sh` to re-baseline the
+server floor. The floors sit two points below the merged coverage measured on 2026-12-01, when
 the capability coverage pass closed, and every one of them is above where that
 pass started. Raise a floor when coverage improves; never lower one to make a
 change pass. The branch floors were re-baselined on the same date because the
@@ -1069,11 +1069,10 @@ creation states or reads a row back after a relog needs. The `Browser` collectio
 because a browser and a listening socket competing for the same cores make a latency-shaped failure
 point at whichever case drew the short straw.
 
-The REPL has a journey of its own, `Journeys/ReplJourneyTests`, over the kit's
-`ReplSessionHarness`: one operator session that signs in, evaluates, carries a variable, reads the
-world, survives a fault, and leaves. `ReplServerTests` covers one behaviour per connection, which is
-what a behavioural test should do; the journey exists because the state carried between two
-submissions is the part that breaks.
+The JIT listener and its journey were deleted with `RotMud.Server.Repl`. The admin REPL protocol
+is covered by `ReplListenerTests` against the in-process listener: a good token evaluates a
+submission, a wrong token is refused, the credential is never written back, a mortal operator is
+refused, and a submission mutates the live world through the pulse loop.
 
 | Journey | What it pins |
 | --- | --- |
@@ -1086,7 +1085,6 @@ submissions is the part that breaks.
 | `MobileViewportKeepsTheTerminalUsable` | A 390x844 touch viewport does not scroll sideways, keeps a usable grid, and can log in |
 | `CharacterCreationTests` | Every creation state answers a prompt in the client, the sheet reads back the class and sex chosen, and the character returns after `quit` |
 | `PlayAndSaveTests` | A title set in the client, saved and relogged, is read back by the next session, and a refused command leaves the session playing |
-| `ReplJourneyTests` | One operator session signs in on an ephemeral port, keeps a variable, reads the world, survives a fault, and leaves; a refusal costs the attempt, not the listener |
 
 The pager journey is also the regression test for a client defect it found: `submit()` used to drop
 a completed blank line, so Enter did nothing at the pager and the only way forward was to type a
@@ -1449,32 +1447,13 @@ line, so it does not page, and `help colours` is 49 lines and does; and a `line-
 carries no prompt, because nothing was written that could have moved the cursor, so the proof that
 the session survived is that the next command still answers.
 
-### The REPL journey
+### The admin REPL
 
-`tools/repl-journey.sh` drives the optional sidecar REPL, where the thing an operator does cannot be
-reproduced in process: paste C# into a prompt that spans lines and read the result. `expect` is not
-installed here, so the client is `socat` with `EXEC,pty`, which gives the sidecar a real terminal
-and writes the transcript:
-
-```bash
-tools/repl-journey.sh            # run it, keeping artifacts/repl/sidecar.log
-tools/repl-journey.sh --check    # print the client tools found and parse the step file, no process
-```
-
-`tests/repl/journey.steps` has four directives: `session: <name>` opens a sidecar process and names
-its transcript, `send:` writes a line, `wait:` is an extended regular expression, and `close:`
-closes the session's input and requires the client to exit 0. `@rooms@` is the room total read
-from `docs/items/areas.csv`, so the sidecar world's answer is checked against the table the
-repository keeps in step with the corpus rather than against a number written down twice. A
-pattern ends in `[[:space:]]*` where the pty has turned the sidecar's line break into a carriage
-return.
-
-The journey starts `RotMud.Scripting.Sidecar --interactive`, waits for the banner and prompt, and
-drives `2 + 2`, `Self!.Name`, `World.Rooms.Count`, a submission that opens a brace on its own line
-and draws the `... ` continuation, a compile error the session survives, `:help`, and `:quit`. It
-does not boot the main app or wait on a port: the sidecar process exits with the session. The
-in-process REPL protocol remains covered by `ReplServerTests` against the JIT-only
-`RotMud.Server.Repl` library.
+`tools/repl-journey.sh` and the pty client were deleted with the JIT listener. The admin REPL is a
+loopback line protocol over the live world, so its cases run in process in `ReplListenerTests`
+rather than through a terminal. The published binary's listener is exercised by the AOT gate with
+`RotMud__Repl__Enabled=true` and a token; a submission is queued on the pulse loop, not evaluated
+on the connection thread.
 
 ## Related
 

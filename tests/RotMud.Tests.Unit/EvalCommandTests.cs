@@ -1,7 +1,8 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
-using RotMud.Server.Repl;
+using RotMud.Core.Flags;
+using RotMud.Server.Scripting;
 
 namespace RotMud.Tests.Unit;
 
@@ -58,13 +59,13 @@ public class EvalCommandTests
     }
 
     [Fact]
-    public void ACompileErrorIsReportedAndTheSessionSurvives()
+    public void AParseErrorIsReportedAndTheSessionSurvives()
     {
         Fixture f = Setup();
 
         f.Eval("nope()");
 
-        Assert.Contains("CS0103", f.Pulse(), StringComparison.Ordinal);
+        Assert.Contains("Unknown function 'nope'", f.Pulse(), StringComparison.Ordinal);
 
         f.Eval("1 + 1");
 
@@ -72,13 +73,13 @@ public class EvalCommandTests
     }
 
     [Fact]
-    public void AFaultingLineIsReportedWithItsTypeName()
+    public void AFaultingLineIsReported()
     {
         Fixture f = Setup();
 
-        f.Eval("throw new InvalidOperationException(\"boom\");");
+        f.Eval("1 / 0");
 
-        Assert.Contains("InvalidOperationException: boom", f.Pulse(), StringComparison.Ordinal);
+        Assert.Contains("Division by zero", f.Pulse(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,13 +130,26 @@ public class EvalCommandTests
     }
 
     [Fact]
-    public void DumpWritesThroughTheSink()
+    public void AVitalsAssignmentReachesTheLiveCharacter()
     {
         Fixture f = Setup();
 
-        f.Eval("Dump(Self!.Vitals);");
+        f.Eval("Self!.Vitals.Hit = 37;");
+        f.Pulse();
 
-        Assert.Contains("MaxHit", f.Pulse(), StringComparison.Ordinal);
+        Assert.Equal(37, f.Actor.Vitals.Hit);
+    }
+
+    [Fact]
+    public void AnnounceWritesThroughTheSink()
+    {
+        Fixture f = Setup();
+        f.Actor.Wiznet |= WiznetFlags.On;
+
+        f.Eval("Announce(\"the world is on fire\");");
+        string text = f.Pulse();
+
+        Assert.Contains("the world is on fire", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +162,7 @@ public class EvalCommandTests
         f.Pulse();
         f.EvalAs(other, "x + 1");
 
-        Assert.Contains("CS0103", f.Pulse(), StringComparison.Ordinal);
+        Assert.Contains("Unknown name 'x'", f.Pulse(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -211,7 +225,7 @@ public class EvalCommandTests
     }
 
     /// <summary>
-    /// One world and one console, so a session made by one call is the session the next call sees.
+    /// One world and one evaluator, so a session made by one call is the session the next call sees.
     /// </summary>
     private sealed class Fixture
     {
@@ -219,7 +233,7 @@ public class EvalCommandTests
         {
             World = world;
             Actor = actor;
-            Console = new EvalConsole(world, Sink);
+            Console = new InProcessScriptEvaluator(world, Sink);
         }
 
         public MudWorld World { get; }
@@ -228,7 +242,7 @@ public class EvalCommandTests
 
         public RecordingSink Sink { get; } = new();
 
-        public EvalConsole Console { get; }
+        public InProcessScriptEvaluator Console { get; }
 
         public Character Other(string name) =>
             CommandFixtures.CreatePlayer(World, name, World.GetRoom(3001)!, level: Levels.HighImmortal);

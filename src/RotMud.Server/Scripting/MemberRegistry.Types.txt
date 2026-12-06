@@ -1,0 +1,27 @@
+# The curated type surface the AOT admin language may name.
+# One fully qualified type per line; the generator rejects a name it cannot resolve.
+RotMud.Core.Domain.MudWorld
+RotMud.Core.Domain.Character
+RotMud.Core.Domain.Room
+RotMud.Core.Domain.GameObject
+RotMud.Core.Affects.AffectEngine
+RotMud.Core.Domain.SkillTable
+RotMud.Core.Domain.Levels
+RotMud.Core.Domain.Positions
+RotMud.Core.Domain.WearSlots
+RotMud.Core.Flags.AffectedBy
+RotMud.Core.Flags.ShieldFlags
+RotMud.Core.Flags.CommFlags
+RotMud.Core.Flags.WearFlags
+RotMud.Core.Flags.RoomFlags
+RotMud.Core.Flags.ExitFlags
+RotMud.Core.Flags.ActFlags
+RotMud.Core.Flags.PlayerFlags
+RotMud.Core.Flags.WiznetFlags
+RotMud.Core.Flags.ExtraFlags
+RotMud.Core.Flags.OffenseFlags
+RotMud.Core.Flags.ImmunityFlags
+RotMud.Core.Flags.ResistanceFlags
+RotMud.Core.Flags.VulnerabilityFlags
+RotMud.Core.Flags.PartFlags
+RotMud.Core.Flags.FormFlags

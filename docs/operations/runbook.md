@@ -62,7 +62,7 @@ opens the URL from the boot line.
 | The same port as the root | WebSocket `/ws` | Live |
 | The same port as the root | Prometheus `/metrics` | Enabled by default; counters and gauges only |
 | The same port as the root | `/test/state`, `/test/reset`, `/test/seed/rng` | Development, loopback, and bearer token only; disabled by default |
-| 4041 | C# scripting sidecar, loopback only | Optional, not part of the main AOT app |
+| 4040 by default | Admin REPL, loopback only | Optional in-process listener over the live world; off unless enabled with a token |
 
 The launch profile changes the port, not the endpoints. Kestrel uses the default
 URL when `ASPNETCORE_URLS` is unset and no profile applies. Set it explicitly in
@@ -72,9 +72,10 @@ containers:
 ASPNETCORE_URLS=http://0.0.0.0:5000
 ```
 
-Never expose the sidecar port. The process binds `127.0.0.1` and requires a shared
-token in TCP mode, but it evaluates arbitrary C# over its own world: reachable is
-reachable, so keep it local. The main AOT app starts no REPL listener.
+Never expose the REPL port. The listener binds `127.0.0.1`, requires a shared token, and admits
+only an immortal who is in play, but a reachable evaluator is still operator control of the
+world, so keep it local. The listener does not start unless `RotMud__Repl__Enabled=true` and a
+non-empty `RotMud__Repl__Token` are both set.
 
 ### Ways to connect
 
@@ -84,7 +85,7 @@ reachable, so keep it local. The main AOT app starts no REPL listener.
 | `websocat` | `websocat --text --no-line ws://127.0.0.1:5286/ws` | Text frames are player input. `--no-line` keeps the server's `\r\n` breaks; without it websocat's line mode turns them into spaces |
 | `websocat` with control frames | `websocat --text --no-line --binary-prefix='@BIN@' ws://127.0.0.1:5286/ws` | The prefix marks incoming binary frames, and a line beginning with it leaves as one |
 | Any WebSocket client | Open `/ws` and send text frames | `client.hello` is optional; the server sends `server.hello` on upgrade |
-| C# session | `dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive` | Local REPL over the sidecar's own world |
+| Admin REPL | `printf 'HELLO <token>\nEVAL <base64-name> <base64-code>\nQUIT\n' \| nc 127.0.0.1 4040` | Enabled by `RotMud__Repl__Enabled=true` and a token; evaluates the live world |
 | Health | `curl http://localhost:5286/healthz` | JSON with `status`, `areas`, `rooms`, `characters`, and `connections` |
 | Original C engine | `telnet 127.0.0.1 4001` | The comparison stack, not the port |
 
@@ -112,10 +113,12 @@ settings are:
 | `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
 | `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
 | `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
-| `RotMud:Scripting:Mode` | `Disabled` | `Disabled`, `Sidecar`, or `InProcess` for a JIT host |
-| `RotMud:Scripting:Sidecar:Port` | `4041` | Port the optional TCP evaluator listens on, on `127.0.0.1` |
-| `RotMud:Scripting:Sidecar:Token` | empty | Shared token the TCP evaluator requires |
-| `RotMud:Scripting:Sidecar:Timeout` | `00:00:05` | Request timeout for one sidecar submission |
+| `RotMud:Scripting:Mode` | `Disabled` | `Disabled` or `InProcess` (live world, pulse loop) for the in-game `eval` |
+| `RotMud:Repl:Enabled` | `false` | Start the loopback admin REPL |
+| `RotMud:Repl:Port` | `4040` | Loopback port for the admin REPL; zero asks the OS for an ephemeral port |
+| `RotMud:Repl:Token` | empty | Shared token the REPL requires; enabling the REPL without one leaves it unbound |
+| `RotMud:Repl:Timeout` | `00:00:05` | How long one submission may wait for the pulse loop |
+| `RotMud:Repl:MaxRequestChars` | `65536` | Largest request line the REPL accepts |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
 | `Logging:File:Enabled` | `false` | Write the log to a file as well as the console; off so a container writes only its database |
 | `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
@@ -130,34 +133,26 @@ Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshot
 every live player on the tick and the save worker writes them. `save` and `quit`
 remain the immediate triggers; there is no configurable interval yet.
 
-The C# session is an optional JIT sidecar, not part of the main AOT app. For a
-local interactive session over the sidecar's own world:
+The evaluator is part of the one Native AOT binary and has two surfaces. The in-game `eval`
+command uses `RotMud__Scripting__Mode=InProcess` and evaluates against the live world on the
+pulse loop. The loopback admin REPL is a second surface over the same world:
 
 ```bash
-dotnet run --project src/RotMud.Scripting.Sidecar -- --interactive
+RotMud__Repl__Enabled=true \
+RotMud__Repl__Token=change-me \
+RotMud__Repl__Port=4040 \
+RotMud.Server --urls http://127.0.0.1:5000
 ```
 
-For the main app's `eval` path, start the TCP evaluator and select sidecar mode:
+The REPL binds `127.0.0.1` only, compares the token in constant time, and refuses a submission
+that names a missing or mortal operator. Each `EVAL` frame carries the operator name and the code
+as base64; the operator must be an immortal who is in play, and becomes `Self`. Every submission
+is queued on the pulse loop, so the listener never mutates the world from its connection thread.
+There is no separate scripting process, no command-line verb, and no local console login.
 
-```bash
-dotnet run --project src/RotMud.Scripting.Sidecar -- --port 4041 --token change-me
-
-RotMud__Scripting__Mode=Sidecar \
-RotMud__Scripting__Sidecar__Port=4041 \
-RotMud__Scripting__Sidecar__Token=change-me \
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj
-```
-
-The sidecar's world is separate from the main app's live world. A submission
-cannot read or mutate the main server's live characters. The TCP mode requires a
-non-empty token and binds loopback only; a wrong token is refused before a
-session is created. The interactive mode has no login gate because it is a local
-console process.
-
-The JIT-only `RotMud.Server.Repl` library keeps `DevelopmentAdmin` for tests and a
-future JIT host. The main app neither registers that account, reads `ADMIN_PASS`,
-nor opens the loopback listener. The name `admin` remains reserved in the game so
-a stored character cannot take it.
+The name `admin` remains reserved in the game so a stored character cannot take
+it. The main app does not read `ADMIN_PASS` and does not host a loopback login
+listener.
 
 Relative area paths are resolved against the repository root, found by walking up
 from the content root until `RotMud.slnx` is present.
@@ -179,7 +174,7 @@ area root are not secrets; the password pepper, if one is ever added, is.
 6. Compile every `#MOBPROGS` block. A single failed program disables that trigger, not the server.
 7. Build world indexes and apply exit fixups.
 8. Seed the default areas once.
-9. Start the pulse loop, then Kestrel with `/ws`. The scripting sidecar, if any, is a separate process.
+9. Start the pulse loop, then Kestrel with `/ws`. The admin REPL, if enabled, binds loopback beside Kestrel.
 
 Fail fast on steps 1 to 5. Steps 6 to 9 can report and continue where noted. The two-step shape of
 steps 3 to 5 is the rule from 6.16: files first, then the database over them, with the schema applied
@@ -284,7 +279,7 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
   pipeline, so a fatal crash reaches the terminal and not the file.
 - Use structured logging with categories: `RotMud.Server.Net`,
   `RotMud.Server.Loop`, `RotMud.Server.Persistence`, `RotMud.IO.Area`,
-  `RotMud.Scripting.MobProg`.
+  `RotMud.MobProg`.
 - Log connection open and close with a connection id, not the password.
 - Log area load summaries: file, mobiles, objects, rooms, resets, programs.
 - Log every save failure with the character id and the exception type.
@@ -341,7 +336,7 @@ and is never read or written again.
 | Database locked | Confirm a single writer task. Increase `busy_timeout` only after fixing the cause |
 | Slow consumer | The connection closes with code 4002. Check the client or network |
 | Disk full | Stop writes, free space, verify SQLite integrity, restart |
-| Suspected credential leak | Rotate the affected accounts, force resets, audit login logs. A leaked sidecar token opens the scripting sidecar, so rotate `RotMud:Scripting:Sidecar:Token` and restart the sidecar. The main app does not host the old loopback session |
+| Suspected credential leak | Rotate the affected accounts, force resets, audit login logs. A leaked REPL token opens the live-world evaluator, so rotate `RotMud__Repl__Token`, restart the server, and prefer `RotMud__Repl__Enabled=false` until the new token is in place |
 
 ## 11. Security posture
 
@@ -350,8 +345,8 @@ See [the security model](../architecture/security.md) and
 
 - Argon2id only, no legacy hashes.
 - No world mutation outside the pulse loop.
-- REPL on loopback only, behind an immortal login that is checked against the
-  same password store.
+- Admin REPL off by default, on loopback only, behind a constant-time token
+  compare and an in-play immortal gate.
 - WSS in production, origin allowlist on the WebSocket.
 - No secrets in logs or the JSON character document.
 
@@ -373,8 +368,7 @@ longer the published one. Deleting the row works too, and the snapshot only
 puts it back on a database that is rolled back past it.
 
 Do this before the port is open, not after. The main app does not host the old
-loopback session; the optional sidecar has its own token, which should be
-rotated independently if it leaked.
+loopback session, and the optional admin REPL token should be rotated if it leaked.
 
 ## 12. Licence obligations
 

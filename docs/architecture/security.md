@@ -1,11 +1,10 @@
 # Security Model
 
-**Status:** Reference. The transport, login flow, SQLite persistence, and the
-optional JIT scripting sidecar are implemented. The main AOT app does not host a
-loopback C# session; the JIT-only `RotMud.Server.Repl` library and the sidecar
-carry that feature. Constants are from `rot14-src/src/merc.h`, and the password
-and token rules in section 4 are live code in `RotMud.Server/Security`. Checked
-against the port on 2026-12-03.
+**Status:** Reference. The transport, login flow, SQLite persistence, and the AOT
+scripting evaluator are implemented. There is no JIT host. The evaluator runs in
+process, through the in-game `eval` command and the loopback admin REPL. Constants are
+from `rot14-src/src/merc.h`, and the password and token rules in section 4 are
+live code in `RotMud.Server/Security`. Checked against the port on 2026-12-06.
 
 ## 1. Boundaries
 
@@ -14,13 +13,15 @@ against the port on 2026-12-03.
 | Browser to Kestrel | Untrusted commands, floods, spoofed origins | WSS, origin allowlist, size and rate limits |
 | Kestrel to pulse loop | Concurrent mutation, reordering | Per-connection channels, single-threaded authority |
 | Application to SQLite | Injection, corruption | Parameterized SQL, single writer, WAL |
-| Operator to REPL | Arbitrary code execution | Loopback bind, account password, immortal gate, reference allowlist |
+| Operator to evaluator | Arbitrary code execution | Loopback bind, REPL token, `HighImmortal` gate, generated member allow-list, pulse-bound submission |
 | Area files to runtime | Malicious or malformed content | Treat as trusted input, but validate and size-limit |
 | Logs | Leaking credentials | Never log passwords, hashes, or salts |
 
-The first three are the production attack surface. The REPL is a local operator
-tool, not a remote feature, so it is off by default and admits only a staff
-character that is already in play.
+The first three are the production attack surface. The evaluator is a local
+operator tool, not a remote feature. The REPL is off by default, binds loopback,
+requires its token, and admits only an immortal who is in play. The in-game
+`eval` path admits only a character at `Levels.HighImmortal`, and both surfaces
+queue their work on the pulse loop.
 
 ## 2. Authentication
 
@@ -47,38 +48,24 @@ Rules:
 - Clear the password buffer after use. Do not put it in a `string` that lives
   until GC if a `Span<char>` will do.
 
-### The C# session
+### The admin REPL
 
-The loopback session asks for a name and password before it writes anything, and
-it checks them with `ILoginAuthenticator`, which is the same Argon2id store the
-game uses. Because a socket line reader hands back a `string`, `ReplLogin` copies
-the password into a pooled `char` buffer for the check and clears it afterwards;
-the string the reader built is the one copy that cannot be zeroed, and the buffer
-exists to keep that from being the copy an authenticator might hold.
+The loopback admin REPL has no login and no password. It authenticates the transport with a
+shared token, compares it in constant time, and never writes it back. The listener is off by
+default and refuses to bind without a non-empty token, so enabling it without a secret is a
+logged error rather than an open port. Treat the token like a staff password: keep it out of
+source and logs, rotate it if it leaks, and remember that a terminal or shell history may keep it.
 
 Rules the gate keeps:
 
-- The character behind the name must be in play and hold `LEVEL_IMMORTAL` (102)
-  or more. A mobile never authenticates.
-- A wrong password, an unused name, an unreadable document, a mortal, and a staff
-  character who is not in play all answer with one line, so the prompt cannot
-  enumerate accounts or reveal who is staff.
-- Three failures close the connection and a login that has not finished in thirty
-  seconds is closed. A blank name or password counts as an attempt.
-- Refusals are logged with the peer, the name, and the attempt number. The
-  password is never logged, echoed, or written back by the listener; a terminal
-  client echoes what the operator types, so the credential is visible on their
-  screen and in any recording, and
-  [the REPL guide](../scripting/repl-guide.md#21-signing-in) says to choose one
-  that can stand that.
-
-One exception exists in the JIT-only REPL library, and it is narrow on purpose:
-when a JIT host supplies a development password and
-`IHostEnvironment.IsDevelopment()` is true, the name `admin` opens a session and
-gets a transient Implementor that is built at login and released when the session
-ends. The main AOT app does not register that account or read `ADMIN_PASS`.
-Staging and Production refuse it, the value is never stored, and a stored or
-in-play character of that name is never shadowed.
+- The `EVAL` operator must be an immortal who is in play and holds `Levels.HighImmortal` (105).
+  A mobile and a mortal never qualify.
+- A wrong token gets `DENY`. A missing or mortal operator gets `ERROR` before the interpreter
+  runs, so the token alone cannot evaluate code without an in-play staff body.
+- Every submission is queued on the pulse loop. The connection thread never reads or mutates a
+  character.
+- The listener binds `127.0.0.1` only. A submission cannot name a host type, because the
+  generated member registry is the allow-list.
 
 ## 3. Authorization
 
@@ -212,9 +199,9 @@ The rule for anyone operating this server:
 - Treat a boot warning that names a seeded staff account as an open finding, not
   as noise. It is logged for each staff row whose `updated_at` has not moved
   since the snapshot ran, so it clears itself once the credential changes.
-- Rotate the sidecar token if it leaked, and keep the sidecar on loopback. The
-  main AOT app does not host the old loopback session, so an immortal login no
-  longer opens one.
+- Rotate `RotMud__Repl__Token` if it leaked, disable the listener until the new
+  token is in place, and keep it on loopback. The main AOT app does not host the
+  old loopback session, so an immortal login no longer opens one.
 - Adding more content snapshots is fine, on the same terms: a snapshot that
   carries credentials is a development fixture, and it says so in its own header.
 

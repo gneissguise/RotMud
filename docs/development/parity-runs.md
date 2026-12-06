@@ -7,7 +7,7 @@ running. Checked against the harness on 2026-12-02.
 
 ## Why it exists
 
-The unit and integration suites pin behavior one function at a time. The two terminal journeys pin
+The unit and integration suites pin behavior one function at a time. The terminal journey pins
 one transport at a time. Neither answers the question a port needs most: does the same character,
 walking the same route and typing the same commands, get the same result on the source engine and
 on the port? A parity run answers that with two transcripts and a report.

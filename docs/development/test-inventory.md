@@ -38,7 +38,7 @@ reader arrives from a classification, a project, or a folder.
 | Performance | `tests/RotMud.Tests.Performance` and `benchmarks/RotMud.Benchmarks` | `tools/test-perf.sh` | `Test architecture` for the budgets; [testing](testing.md#7-benchmarks-and-allocation-budgets) for the gates |
 | Regression | `tests/RotMud.Tests.Unit/Golden` with `tests/golden` | `tools/test-unit.sh` | `Test architecture` |
 | Smoke and load | `tests/k6` behind `tools/k6.sh` and `tools/smoke.sh`, with `tools/k6-stack` holding the store and the dashboard a run can be pushed to | `tools/smoke.sh`, `tools/k6.sh <scenario>`, `tools/k6-stack.sh run <scenario>` | [testing](testing.md#10-k6-performance-load-stress-and-smoke) |
-| Terminal journeys | `tests/ws/journey.steps` and `tests/repl/journey.steps` behind their scripts | `tools/ws-journey.sh`, `tools/repl-journey.sh` | `Journeys` |
+| Terminal journeys | `tests/ws/journey.steps` behind its script | `tools/ws-journey.sh` | `Journeys` |
 
 The Performance project holds the allocation budgets and the benchmark harness's
 floor checks; the measurements themselves are BenchmarkDotNet classes under
@@ -1072,25 +1072,11 @@ and drives the server with `websocat` in another process, asserting the binary h
 state walk, the password masking, a prompt after every command, the pager advancing and cancelling,
 and the line-too-long refusal, then closing with 1000 and keeping the transcript under
 `artifacts/ws`. It is the only probe whose record is meant to be read rather than pass or fail.
-`tools/repl-journey.sh` drives the optional sidecar REPL over a pty:
-`tests/repl/journey.steps` starts `RotMud.Scripting.Sidecar --interactive`, evaluates `2 + 2`,
-`Self!.Name`, and `World.Rooms.Count` against the sidecar's own corpus world, spans a submission
-over two lines, survives a compile error, and leaves with `:quit`. The in-process loopback protocol
-is covered by `ReplServerTests` against the JIT-only `RotMud.Server.Repl` library.
-
-Four classes drive a client rather than a class under test, and they live under
-`tests/RotMud.Tests.E2E/Journeys` over the shared `BrowserJourney` fixture, which
-opens the page, logs in, submits a line, and reads xterm's buffer. `TerminalJourneyTests`
-is the seven browser journeys from 12.26. `CharacterCreationTests` walks every
-creation state by typing, checks that the password never reaches the buffer, and
-relogs to prove the character persisted; it also pins that a short password is
-asked for again. `PlayAndSaveTests` seeds a stored character, sets a title in the
-client, saves, quits and relogs to read it back, and checks that a refused command
-leaves the session playing. `ReplJourneyTests` is one operator session over the
-kit's `ReplSessionHarness` on an ephemeral port: sign in, evaluate, keep a
-variable, read the world, survive a fault, leave, and prove a refusal costs the
-attempt rather than the listener. What none of them judges is
-[the QA checklist](qa-checklist.md).
+The JIT listener, its login, and `tests/repl/journey.steps` were deleted with
+`RotMud.Server.Repl`. The admin REPL protocol is covered by `ReplListenerTests` against the
+in-process listener: a good token evaluates a submission, a wrong token is refused, the credential
+is never written back, a mortal operator is refused, and the submission mutates the live world
+through the pulse loop.
 
 ## Related
 

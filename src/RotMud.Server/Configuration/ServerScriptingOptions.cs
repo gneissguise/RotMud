@@ -1,18 +1,14 @@
-using RotMud.Scripting.Client;
+using RotMud.Server.Scripting;
 
 namespace RotMud.Server.Configuration;
 
-/// <summary>How the host obtains a C# evaluator, bound from <c>RotMud:Scripting</c>.</summary>
+/// <summary>How the host obtains an evaluator, bound from <c>RotMud:Scripting</c>.</summary>
 /// <remarks>
-/// The main app defaults to <see cref="ScriptingMode.Disabled"/> because it is Native AOT and does
-/// not link Roslyn. Set <see cref="ScriptingMode.Sidecar"/> to use the optional JIT process. A
-/// JIT host may select <see cref="ScriptingMode.InProcess"/>.
+/// The app defaults to <see cref="ScriptingMode.Disabled"/>. Set
+/// <see cref="ScriptingMode.InProcess"/> to evaluate against the live world on the pulse loop.
 /// </remarks>
 public sealed class ServerScriptingOptions
 {
     /// <summary>The evaluator implementation.</summary>
     public ScriptingMode Mode { get; set; } = ScriptingMode.Disabled;
-
-    /// <summary>The sidecar address, token, and timeout, used when <see cref="Mode"/> is sidecar.</summary>
-    public ScriptingSidecarOptions Sidecar { get; set; } = new();
 }
