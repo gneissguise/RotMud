@@ -137,7 +137,7 @@ Players found: 1   Most on today: 1
 
 ## 7. Open the admin REPL
 
-The admin language is part of the one AOT app and evaluates the live world. It is off by default.
+The admin language is part of the one application and evaluates the live world. It is off by default.
 Enable it with an environment variable and a token, then log an immortal in so the REPL has an
 operator to name:
 

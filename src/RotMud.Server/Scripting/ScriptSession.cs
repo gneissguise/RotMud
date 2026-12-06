@@ -2,14 +2,14 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Server.Scripting;
 
-/// <summary>One live AOT session over a world.</summary>
+/// <summary>One live scripting session over a world.</summary>
 /// <remarks>
 /// A session keeps its variables between submissions. A parse fault leaves the variables alone,
 /// because nothing ran; a runtime fault keeps the assignments made before it, which is what an
 /// interactive prompt does. There is no compile step and no assembly to leak, so the old
 /// submission cap is gone; a per-submission step budget bounds runaway loops instead.
 /// </remarks>
-public sealed class AotScriptHost
+public sealed class ScriptSession
 {
     private readonly Dictionary<string, ScriptValue> _variables = new(StringComparer.Ordinal);
     private readonly List<string> _pending = [];
@@ -18,7 +18,7 @@ public sealed class AotScriptHost
     /// <summary>Creates a session.</summary>
     /// <param name="world">World every submission sees as <c>World</c>.</param>
     /// <param name="self">The operator's character, when the session has one.</param>
-    public AotScriptHost(MudWorld world, Character? self = null)
+    public ScriptSession(MudWorld world, Character? self = null)
     {
         ArgumentNullException.ThrowIfNull(world);
 
@@ -202,7 +202,7 @@ public sealed class AotScriptHost
         "  :reset    discard the session's variables and start again",
         "  :globals  the ambient names every submission can read",
         "  :quit     close the session",
-        "Anything else is a statement or expression in the AOT admin language.",
+        "Anything else is a statement or expression in the admin language.",
     ];
 
     private static IReadOnlyList<string> GlobalsLines { get; } =

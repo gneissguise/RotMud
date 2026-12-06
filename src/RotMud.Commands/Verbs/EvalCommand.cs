@@ -3,13 +3,13 @@ using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Verbs;
 
-/// <summary>Runs <c>eval</c>: one line of the AOT admin language against the live world.</summary>
+/// <summary>Runs <c>eval</c>: one line of the admin language against the live world.</summary>
 /// <remarks>
 /// <para>
 /// ROT 1.4 has no evaluator, so this row is a port addition and the C gives it no words to
 /// repeat. The gate is <see cref="Levels.HighImmortal"/> (105) rather than
 /// <see cref="Levels.Immortal"/> (102), which is a deliberate port choice rather than a reading
-/// of the source: a submission runs the AOT admin language on the pulse loop, so the rank
+/// of the source: a submission runs the admin language on the pulse loop, so the rank
 /// that reaches it is the source's own <c>IMMORTAL</c> macro rather than the first immortal
 /// level.
 /// </para>

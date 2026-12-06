@@ -113,7 +113,7 @@
     "RotMud.Tests.Unit/AffectEngineTests.cs": "Unit",
     "RotMud.Tests.Unit/AffectPulseTests.cs": "Unit",
     "RotMud.Tests.Unit/AggressionTests.cs": "Unit",
-    "RotMud.Tests.Unit/AotScriptHostTests.cs": "Unit",
+    "RotMud.Tests.Unit/ScriptSessionTests.cs": "Unit",
     "RotMud.Tests.Unit/AnsiParserTests.cs": "Unit",
     "RotMud.Tests.Unit/ArchitectureTests.cs": "Unit",
     "RotMud.Tests.Unit/AreaEditorTests.cs": "Unit",

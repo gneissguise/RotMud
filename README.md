@@ -10,7 +10,7 @@ with a high-throughput, zero-allocation .NET engine.
 ## Status
 
 Playable and complete. Area ingestion, the engine, the WebSocket transport, all 306 command rows, OLC, MobProgs, the C# REPL, the browser client,
-SQLite persistence, a single Native AOT server, and an AOT scripting evaluator are in place.
+SQLite persistence, a single Native AOT server, and a scripting evaluator are in place.
 The only open item is optional milestone 0.9 (CI); see the [roadmap](ROADMAP.md) for the milestone
 ledger.
 
@@ -61,7 +61,7 @@ Tom Madsen, and Katja Nyboe for DikuMud.
   shield, wear, and room flags.
 - WebSocket transport over Kestrel with an xterm.js browser client, replacing
   Telnet.
-- MobProgs are parsed once at boot and run by an AOT-safe interpreter over the
+- MobProgs are parsed once at boot and run by a reflection-free interpreter over the
   same `ProgContext` surface. The Roslyn transpiler and compiler remain for
   tooling and tests; they are not on the server's runtime path.
 - Modern persistence: SQLite (WAL) relational shell plus a JSON document body,
@@ -102,7 +102,7 @@ has a single command that prints what it found and exits nonzero on a failure.
 | --- | --- | --- |
 | Unit | `tools/test-unit.sh` | Pure logic, parsers, commands, the world in memory, the source and layout scans, and the regression goldens |
 | Integration | `tools/test-integration.sh` | Boot, migrations, repositories, the frame-level protocol, the OLC round trip, and the served site |
-| End to end and QA | `tools/test-e2e.sh` | The browser, the AOT evaluator, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
+| End to end and QA | `tools/test-e2e.sh` | The browser, the evaluator, and the real WebSocket pipeline, plus [the QA checklist](docs/development/qa-checklist.md) for what a person has to judge |
 | Security | `tools/test-security.sh` | Password policy and the PHC ceilings, the staff rank matrix, transport limits, injection and traversal, log leaks, the package audit, and the fuzz corpus |
 | Performance | `tools/test-perf.sh` | Allocation budgets in process and the benchmark baseline |
 | Smoke | `tools/smoke.sh` | A built server boots, logs in, plays, and stops; `--release` also migrates a database copy first |
@@ -266,7 +266,7 @@ In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without 
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
 runs the Debug build and opens the URL from the boot line.
 
-The admin language is part of the main AOT app and evaluates the live world. It is off by
+The admin language is part of the main application and evaluates the live world. It is off by
 default: set `RotMud__Repl__Enabled=true` and a non-empty `RotMud__Repl__Token` to start the
 loopback listener, or set `RotMud__Scripting__Mode=InProcess` for the in-game `eval` command.
 `tools/smoke.sh` and `tools/k6.sh` boot throwaway servers of their own on ephemeral ports, so
@@ -371,7 +371,7 @@ RotMud__Repl__Token=change-me
 RotMud__Scripting__Mode=InProcess
 ```
 
-The main AOT app registers no development account. `docs/development/aot.md` has the boundary,
+The main application registers no development account. `docs/development/aot.md` has the boundary,
 and `docs/scripting/repl-guide.md` the session itself.
 
 ## VS Code tasks
@@ -394,9 +394,9 @@ Kestrel logs once the app is listening.
 - `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
 - `src/RotMud.IO`: area lexer and loader, ROM 2.4 normalization, ANSI parser.
 - `src/RotMud.Commands`: command table and interpreter.
-- `src/RotMud.MobProg`: AOT-safe MobProg AST, parser, interpreter, and program index.
+- `src/RotMud.MobProg`: reflection-free MobProg AST, parser, interpreter, and program index.
 - `src/RotMud.Server`: the only executable: Kestrel/WebSocket host, game loop, persistence,
-  the AOT evaluator and admin REPL (`Scripting/`), and the headless proof (`Headless/`).
+  the evaluator and admin REPL (`Scripting/`), and the headless proof (`Headless/`).
 - `tests/RotMud.Tests.Unit`, `.Integration`, `.E2E`, `.Security`, `.Performance`:
   the five xUnit suites, split by verification classification. `tests/classification.json`
   records which project owns each file.

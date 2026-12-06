@@ -120,7 +120,7 @@ public sealed class ServerOptions
 
     /// <summary>
     /// The evaluator the <c>eval</c> command uses, bound from <c>RotMud:Scripting</c>. The app
-    /// defaults to disabled; <see cref="ScriptingMode.InProcess"/> runs the AOT interpreter over
+    /// defaults to disabled; <see cref="ScriptingMode.InProcess"/> runs the interpreter over
     /// the live world on the pulse loop.
     /// </summary>
     public ServerScriptingOptions Scripting { get; set; } = new();

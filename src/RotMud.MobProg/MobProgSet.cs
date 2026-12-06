@@ -19,7 +19,7 @@ public readonly record struct MobProgFailure(int Vnum, string Message)
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is the AOT-safe half of the old scripting set: the source is parsed once and each
+/// This is the reflection-free half of the old scripting set: the source is parsed once and each
 /// program becomes a delegate over the parsed tree, so nothing is compiled or loaded at runtime.
 /// A parse failure is recorded and the rest of the area still runs, matching the old set's
 /// per-record isolation.

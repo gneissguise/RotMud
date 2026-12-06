@@ -6,17 +6,17 @@ using RotMud.Server.Scripting;
 namespace RotMud.Tests.Unit;
 
 /// <summary>
-/// Behavioral tests for the AOT scripting session: expressions, state, control flow, the domain
+/// Behavioral tests for the scripting session: expressions, state, control flow, the domain
 /// registry, and the session commands.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
-public class AotScriptHostTests
+public class ScriptSessionTests
 {
     [Fact]
     public void AnExpressionReturnsItsValue()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         ScriptResult result = host.Submit("1 + 1");
 
@@ -28,7 +28,7 @@ public class AotScriptHostTests
     [Fact]
     public void PrecedenceMatchesCSharp()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.Equal("14", host.Submit("2 + 3 * 4").Value);
         Assert.Equal("20", host.Submit("(2 + 3) * 4").Value);
@@ -38,7 +38,7 @@ public class AotScriptHostTests
     [Fact]
     public void AStringIsQuoted()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.Equal("\"hello\"", host.Submit("\"hello\"").Value);
     }
@@ -46,7 +46,7 @@ public class AotScriptHostTests
     [Fact]
     public void StatePersistsAcrossSubmissions()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.True(host.Submit("var x = 41;").Success);
         Assert.Equal("42", host.Submit("x + 1").Value);
@@ -55,7 +55,7 @@ public class AotScriptHostTests
     [Fact]
     public void ResetForgetsTheSessionState()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         host.Submit("var x = 41;");
         Assert.True(host.Submit(":reset").Success);
@@ -68,7 +68,7 @@ public class AotScriptHostTests
     [Fact]
     public void AParseErrorLeavesThePreviousStateAlone()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         host.Submit("var x = 7;");
         ScriptResult refused = host.Submit("x +");
@@ -82,7 +82,7 @@ public class AotScriptHostTests
     [Fact]
     public void IfElseRunsOneBranch()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         host.Submit("int x = 1;");
         host.Submit("if (x == 1) { x = 2; } else { x = 3; }");
@@ -93,7 +93,7 @@ public class AotScriptHostTests
     [Fact]
     public void ForeachWalksACollection()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         host.Submit("int total = 0;");
         Assert.True(host.Submit("foreach (var room in World.Rooms) { total = total + 1; }").Success);
@@ -104,7 +104,7 @@ public class AotScriptHostTests
     [Fact]
     public void ANewListHoldsValues()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.True(host.Submit("var items = new List<Character>();").Success);
         Assert.True(host.Submit("items.Add(Self!);").Success);
@@ -115,7 +115,7 @@ public class AotScriptHostTests
     [Fact]
     public void AnObjectInitializerSetsAProperty()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.Equal("5", host.Submit("var probe = new Character(1, \"probe\") { Level = 5 };\nprobe.Level").Value);
     }
@@ -123,7 +123,7 @@ public class AotScriptHostTests
     [Fact]
     public void EnumFlagsRoundTrip()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         host.Submit("Self!.AffectedBy |= AffectedBy.Hide;");
 
@@ -135,7 +135,7 @@ public class AotScriptHostTests
     public void AVitalsWriteReachesTheLiveCharacter()
     {
         (MudWorld world, Character self) = BuildWorld();
-        AotScriptHost host = new(world, self);
+        ScriptSession host = new(world, self);
 
         Assert.True(host.Submit("Self!.Vitals.Hit = 37;").Success);
 
@@ -146,7 +146,7 @@ public class AotScriptHostTests
     [Fact]
     public void AnnounceJoinsTheOutputWithoutASink()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         ScriptResult result = host.Submit("Announce(\"the world is on fire\");");
 
@@ -156,7 +156,7 @@ public class AotScriptHostTests
     [Fact]
     public void AnIncompleteLineIsReported()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.True(host.Submit("if (true) {").Incomplete);
     }
@@ -164,7 +164,7 @@ public class AotScriptHostTests
     [Fact]
     public void TheSessionCommandsAnswer()
     {
-        AotScriptHost host = Build();
+        ScriptSession host = Build();
 
         Assert.Contains(host.Submit(":help").Output, static line => line.Contains(":reset", StringComparison.Ordinal));
         Assert.Contains(host.Submit(":globals").Output, static line => line.Contains("World", StringComparison.Ordinal));
@@ -193,10 +193,10 @@ public class AotScriptHostTests
         }
     }
 
-    private static AotScriptHost Build()
+    private static ScriptSession Build()
     {
         (MudWorld world, Character self) = BuildWorld();
-        return new AotScriptHost(world, self);
+        return new ScriptSession(world, self);
     }
 
     private static (MudWorld World, Character Self) BuildWorld()

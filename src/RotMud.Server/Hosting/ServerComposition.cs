@@ -150,7 +150,7 @@ public static class ServerComposition
         services.AddSingleton<PasswordFlow>();
         services.AddSingleton<IPasswordGate>(sp => sp.GetRequiredService<PasswordFlow>());
 
-        // The evaluator seam is always present so the command layer can answer `eval`. The AOT
+        // The evaluator seam is always present so the command layer can answer `eval`. The
         // interpreter has two modes: disabled, and in-process over the live world.
         services.AddSingleton(sp => sp.GetRequiredService<ServerOptions>().Scripting);
         services.AddSingleton<IScriptEvaluator>(sp =>

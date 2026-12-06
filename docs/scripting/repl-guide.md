@@ -1,12 +1,12 @@
-# Admin REPL and the AOT admin language
+# Admin REPL and the admin language
 
-**Status:** Operator guide. The session is an AOT interpreter inside `RotMud.Server`. There is no
+**Status:** Operator guide. The session is a typed interpreter inside `RotMud.Server`. There is no
 Roslyn, no runtime C# compilation, no JIT host, and no separate scripting process. Checked against
-the AOT publish on 2026-12-06.
+the published binary on 2026-12-06.
 
 RoT 1.4 has no evaluator. This is a port addition: a small, reflection-free language for inspecting
 and repairing the running world. It is not C#, and it does not try to be. The surface is chosen so
-the Native AOT linker can preserve exactly the members an operator may call.
+the linker can preserve exactly the members an operator may call.
 
 ## 1. Modes
 
@@ -16,7 +16,7 @@ the Native AOT linker can preserve exactly the members an operator may call.
 | `eval` in process | `RotMud:Scripting:Mode=InProcess` | the live world, queued on the pulse loop |
 | Admin REPL | `RotMud__Repl__Enabled=true` and `RotMud__Repl__Token=...` | the live world, queued on the pulse loop |
 
-Both surfaces require `Levels.HighImmortal` (105). The admin REPL is part of the one AOT process;
+Both surfaces require `Levels.HighImmortal` (105). The admin REPL is part of the one server process;
 there is no separate scripting process and no command-line verb for it. The listener binds
 loopback only and never starts unless the environment variable enables it **and** a token is set.
 Enabling it with an empty token logs an error and leaves the port unbound.
@@ -125,10 +125,10 @@ user-defined functions, classes, namespaces, and `using` directives. There is no
 
 ## 7. Verification
 
-`AotScriptHostTests` pins the language, state, control flow, registry, and session commands.
+`ScriptSessionTests` pins the language, state, control flow, registry, and session commands.
 `EvalCommandTests` pins the pulse hop and the command gate. `ReplListenerTests` pins the loopback
 protocol, the token refusal, the credential silence, the immortal gate, and live-world mutation.
-The AOT publish and `RuntimeSourceContainsNoDynamicCode` keep the interpreter out of the JIT.
+The publish and `RuntimeSourceContainsNoDynamicCode` keep the interpreter out of the JIT.
 
 See [the API reference](repl-api.md) for the members the registry exposes and
 [the cookbook](repl-cookbook.md) for working recipes.

@@ -1451,7 +1451,7 @@ the session survived is that the next command still answers.
 
 `tools/repl-journey.sh` and the pty client were deleted with the JIT listener. The admin REPL is a
 loopback line protocol over the live world, so its cases run in process in `ReplListenerTests`
-rather than through a terminal. The published binary's listener is exercised by the AOT gate with
+rather than through a terminal. The published binary's listener is exercised by the publish gate with
 `RotMud__Repl__Enabled=true` and a token; a submission is queued on the pulse loop, not evaluated
 on the connection thread.
 

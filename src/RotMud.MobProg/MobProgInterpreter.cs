@@ -10,7 +10,7 @@ namespace RotMud.MobProg;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is the AOT-safe replacement for the Roslyn-generated delegate. It walks the same
+/// This is the reflection-free replacement for the Roslyn-generated delegate. It walks the same
 /// <see cref="MobProgProgram"/> the transpiler consumes and calls the same
 /// <see cref="ProgContext.Test"/>, <see cref="ProgContext.Command"/>, and
 /// <see cref="ProgContext.MobCommand"/> surface, so the two execution paths have one contract.

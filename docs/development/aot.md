@@ -1,7 +1,7 @@
 # Native AOT and the scripting modes
 
 **Status:** Reference. The whole shipping application is one Native AOT executable, `RotMud.Server`.
-Roslyn is gone. The scripting evaluator is an AOT interpreter with two in-process surfaces: the
+Roslyn is gone. The scripting evaluator is a typed interpreter with two in-process surfaces: the
 in-game `eval` command and the loopback admin REPL. Checked against the AOT publish and the unit
 and integration suites on 2026-12-06.
 
@@ -52,7 +52,7 @@ inside the normal host when `RotMud__Repl__Enabled=true` and a non-empty
 `RotMud.Server.Scripting` contains a typed lexer, recursive-descent parser, AST, evaluator, and
 session host. It has no reflection and no dynamic code:
 
-- `AotScriptHost` keeps variables between submissions and runs `:help`, `:globals`, `:reset`, and
+- `ScriptSession` keeps variables between submissions and runs `:help`, `:globals`, `:reset`, and
   `:quit`.
 - `MemberRegistry` is generated at build time from `MemberRegistry.Types.txt`. The generated file
   references each property and method directly, so the linker preserves exactly the surface the
@@ -79,7 +79,7 @@ lambdas, anonymous types, string interpolation, `try`/`catch`, or an object-grap
 - `RuntimeSourceContainsNoDynamicCode` scans `src/` for `Assembly.Load`, `AssemblyLoadContext`,
   `Expression.Compile`, `Activator.CreateInstance`, `Reflection.Emit`, `MakeGenericType`,
   `Type.GetType`, `RequiresDynamicCode`, `RequiresUnreferencedCode`, and `Microsoft.CodeAnalysis`.
-- `TheAotHostsPublishNativeAndFavorSpeed` checks the server's `PublishAot` and
+- `TheApplicationPublishesNativeAndFavorsSpeed` checks the server's `PublishAot` and
   `OptimizationPreference=Speed`.
 
 ## Verification
@@ -102,6 +102,6 @@ against the live world.
 
 - The admin REPL and `eval` both reach live objects, and both are gated at
   `Levels.HighImmortal`; the REPL additionally requires its token and a loopback bind.
-- OLC-created MobProgs run through the AOT MobProg interpreter. They are not compiled into native
+- OLC-created MobProgs run through the MobProg interpreter. They are not compiled into native
   code.
 - Tests, fuzz, and benchmarks are development-only JIT tools.

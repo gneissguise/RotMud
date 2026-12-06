@@ -87,7 +87,7 @@ public class ArchitectureTests
 
         Assert.True(
             hits.Count == 0,
-            $"Runtime code must stay Native AOT clean. Found: {string.Join(" | ", hits)}");
+            $"Runtime code must stay reflection free. Found: {string.Join(" | ", hits)}");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class ArchitectureTests
 
         Assert.True(
             hits.Count == 0,
-            $"Core, IO, and Commands are the Native AOT tier and must stay reflection free. Found: {string.Join(" | ", hits)}.");
+            $"Core, IO, and Commands are the engine tier and must stay reflection free. Found: {string.Join(" | ", hits)}.");
     }
 
     [Fact]

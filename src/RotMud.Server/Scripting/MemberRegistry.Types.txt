@@ -1,4 +1,4 @@
-# The curated type surface the AOT admin language may name.
+# The curated type surface the admin language may name.
 # One fully qualified type per line; the generator rejects a name it cannot resolve.
 RotMud.Core.Domain.MudWorld
 RotMud.Core.Domain.Character

@@ -1,4 +1,4 @@
-# MobProgs and the AOT interpreter
+# MobProgs and the interpreter
 
 **Status:** Reference. MobProgs are parsed once and interpreted by `RotMud.MobProg`. The Roslyn
 transpiler, compiler, and collectible assembly loader are gone with the JIT host. The filename is
@@ -49,7 +49,7 @@ There is no assembly to unload and no collectible context to collect. A syntax e
 
 `RotMud.Scripting` held the Roslyn transpiler (`MobProgTranspiler`), the C# compiler
 (`MobProgCompiler`), and the collectible `MobProgAssemblyLoadContext`. They could not run under
-Native AOT and the server boot path stopped using them in Phase 17.1. The AOT scripting extension
+The server boot path stopped using them in Phase 17.1. The scripting extension
 deleted the project, its tests, and the `Microsoft.CodeAnalysis.*` packages entirely.
 
 ## Tests
@@ -58,7 +58,7 @@ deleted the project, its tests, and the `Microsoft.CodeAnalysis.*` packages enti
   `MobProgTriggerTests` cover the parser, the condition fold, `break`, the action vocabulary, and
   the trigger map.
 - `HeadlessTranscriptTests` compiles a synthetic two-line program and prints
-  `command:say hello | mob:echo hello`, so the AOT transcript proves the interpreter runs in the
+  `command:say hello | mob:echo hello`, so the headless transcript proves the interpreter runs in the
   shipped binary.
 - `TheApplicationStaysOffTheRoslynHost` and `RuntimeSourceContainsNoDynamicCode` keep the Roslyn
   path from returning.

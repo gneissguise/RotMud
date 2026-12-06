@@ -218,7 +218,7 @@ behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
 | ANSI transform | `RotMud.IO` | `Ansi/` |
 | Command table and interpreter | `RotMud.Commands` | `Interp/` |
 | MobProg runtime | `RotMud.MobProg` | `MobProg*` |
-| AOT evaluator, admin REPL, headless | `RotMud.Server` | `Scripting/`, `Headless/` |
+| Evaluator, admin REPL, headless | `RotMud.Server` | `Scripting/`, `Headless/` |
 | Kestrel, sockets, loop, persistence | `RotMud.Server` | `Net/`, `Loop/`, `Persistence/` |
 
 ## Invariants to preserve when changing this design

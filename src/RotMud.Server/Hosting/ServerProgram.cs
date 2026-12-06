@@ -10,7 +10,7 @@ namespace RotMud.Server.Hosting;
 /// </summary>
 /// <remarks>
 /// The main application passes <see cref="WebApplication.CreateSlimBuilder"/> and no extra
-/// registrations, which keeps it Native AOT compatible. The optional callback and builder factory
+/// registrations, with no reflection-based startup. The optional callback and builder factory
 /// exist so a test host or a future JIT entry point can reuse the same migration, dotenv, and
 /// startup path without forking it.
 /// </remarks>

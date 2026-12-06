@@ -223,10 +223,10 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 
 ## Scripting
 
-- [MobProgs and the AOT interpreter](scripting/mobprogs-and-roslyn.md): the parsed
-  script syntax to in-memory CIL.
-- [Admin language guide](scripting/repl-guide.md): connecting to and using the AOT
-  C# REPL.
+- [MobProgs and the interpreter](scripting/mobprogs-and-roslyn.md): the parsed
+  script syntax as a typed tree.
+- [Admin language guide](scripting/repl-guide.md): connecting to and using the admin
+  REPL.
 - [Admin language API](scripting/repl-api.md): every name a submission can reach,
   the flag vectors, the constant tables, and what is out of reach.
 - [Admin language cookbook](scripting/repl-cookbook.md): working recipes for character,
@@ -272,7 +272,7 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 - [Testing and benchmarking](development/testing.md): test layers,
   determinism, corpus tests, and the BenchmarkDotNet harness.
 - [Native AOT and the scripting modes](development/aot.md): the one AOT
-  app, the MobProg interpreter, the AOT evaluator, the loopback admin REPL, and
+  app, the MobProg interpreter, the evaluator, the loopback admin REPL, and
   the publish and run commands.
 - [Test inventory](development/test-inventory.md): what each test class pins,
   layer by layer.

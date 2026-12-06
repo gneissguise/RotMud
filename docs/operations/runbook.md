@@ -133,7 +133,7 @@ Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshot
 every live player on the tick and the save worker writes them. `save` and `quit`
 remain the immediate triggers; there is no configurable interval yet.
 
-The evaluator is part of the one Native AOT binary and has two surfaces. The in-game `eval`
+The evaluator is part of the one native binary and has two surfaces. The in-game `eval`
 command uses `RotMud__Scripting__Mode=InProcess` and evaluates against the live world on the
 pulse loop. The loopback admin REPL is a second surface over the same world:
 

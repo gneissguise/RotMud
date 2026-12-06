@@ -26,8 +26,8 @@ public delegate object? ScriptConstructor(ScriptValue[] arguments);
 /// </summary>
 /// <remarks>
 /// The generated half of this registry is produced at build time from the compiled domain
-/// assemblies. The runtime never asks the CLR for a property or method by name, so Native AOT has
-/// a static reference to every member the language may call.
+/// assemblies. The runtime never asks the CLR for a property or method by name, so the linker
+/// preserves a static reference to every member the language may call.
 /// </remarks>
 public sealed partial class MemberRegistry
 {

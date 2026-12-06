@@ -1,4 +1,4 @@
-# AOT admin language API reference
+# Admin language API reference
 
 **Status:** Reference. The curated types and members the interpreter can reach. Checked against
 `MemberRegistry.Types.txt` and the generated registry on 2026-12-06.

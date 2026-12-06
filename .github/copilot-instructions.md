@@ -64,7 +64,7 @@ Original C source is located in the repo at `rot14-src/` as behavioral ground tr
 
 ---
 
-## 5. MobProg Execution: AOT Interpreter
+## 5. MobProg Execution: Interpreter
 - **Never interpret MobProgs line-by-line during gameplay.**
 - The runtime parses each `#MOBPROGS` record once into a typed tree in `RotMud.MobProg` and walks it. The interpreter calls the same `ProgContext.Test`, `Command`, and `MobCommand` surface the old generated code used.
 - The application is Native AOT. It does not compile or load assemblies at runtime and does not use `AssemblyLoadContext`.
@@ -72,7 +72,7 @@ Original C source is located in the repo at `rot14-src/` as behavioral ground tr
 
 ---
 
-## 6. AOT Scripting Evaluator and the Admin REPL
+## 6. Scripting Evaluator and the Admin REPL
 - `eval` uses the configured `IScriptEvaluator`: `Disabled` (default) or `InProcess` (live world, pulse loop).
 - `RotMud.Server.Scripting` is the only evaluator. It is a typed lexer, parser, and evaluator with a generated member registry, no reflection, and no dynamic code.
 - The admin REPL is an in-process listener started only by `RotMud__Repl__Enabled=true` plus a non-empty `RotMud__Repl__Token`; it binds loopback, requires the token, and names an in-play immortal in each `EVAL` frame. There is no `--sidecar` verb and no separate scripting process.

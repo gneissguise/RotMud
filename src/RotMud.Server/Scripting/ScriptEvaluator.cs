@@ -14,7 +14,7 @@ public sealed record ScriptGlobals(MudWorld World, Character? Self, Action<strin
 /// <param name="HasValue">Whether the submission produced a value to print.</param>
 public readonly record struct ScriptExecutionResult(ScriptValue Value, bool HasValue);
 
-/// <summary>Tree-walking evaluator for the AOT admin language.</summary>
+/// <summary>Tree-walking evaluator for the admin language.</summary>
 public sealed class ScriptEvaluator
 {
     /// <summary>How many evaluation steps one submission may take.</summary>

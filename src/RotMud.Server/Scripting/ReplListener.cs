@@ -22,7 +22,7 @@ namespace RotMud.Server.Scripting;
 /// start when the token is empty.
 /// </para>
 /// <para>
-/// A session is an <see cref="AotScriptHost"/> over the live world. Every submission is queued
+/// A session is an <see cref="ScriptSession"/> over the live world. Every submission is queued
 /// through <see cref="MudWorld.EnqueueAction"/>, so it runs where the game loop owns the objects.
 /// The name in the <c>EVAL</c> frame selects the operator, which must be an immortal in play; a
 /// missing or mortal name is refused before the interpreter runs.
@@ -185,7 +185,7 @@ public sealed class ReplListener : IAsyncDisposable
 
                 await WriteLineAsync(writer, "OK", cancellationToken).ConfigureAwait(false);
 
-                AotScriptHost host = new(_world)
+                ScriptSession host = new(_world)
                 {
                     Announce = line => _world.EnqueueAction(() => WiznetBroadcast.Send(
                         _world,

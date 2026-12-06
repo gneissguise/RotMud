@@ -86,7 +86,7 @@ row inserted in the wrong place fails before it can change an abbreviation.
 The remaining work is one optional milestone. The completed refactoring phases are recorded below:
 
 - Milestone 0.9: CI.
-- Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.30 done.
+- Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.31 done.
 - Phase 17: Native AOT Main Server and the AOT Boundary, COMPLETE, with 17.1 to 17.6 done.
 
 Every player-facing row is bound. The remaining OLC code is the MobProg editor behind the tool
@@ -4623,6 +4623,7 @@ interpreter, and delete the JIT tier.
 | P1 | 16.27 to 16.28 | Tests, documentation, and architecture guards |
 | Gate | 16.29 | Extended gate: one AOT publish, the headless verb, and the automatic loop |
 | P0 | 16.30 | Removes the sidecar verb and gates the live-world REPL on an environment variable |
+| P1 | 16.31 | Removes AOT branding from runtime types now that the whole application is AOT |
 
 **Ground rules.**
 

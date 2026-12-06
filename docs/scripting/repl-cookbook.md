@@ -1,6 +1,6 @@
-# AOT admin language cookbook
+# Admin language cookbook
 
-**Status:** Reference. Working recipes in the AOT language. Each block stands alone. Checked against
+**Status:** Reference. Working recipes in the admin language. Each block stands alone. Checked against
 the loopback admin REPL and the in-process `eval` command on 2026-12-06.
 
 Two habits make a recipe safe. Read first, then write. And remember that a write is live in the

@@ -19,7 +19,7 @@ what each one answers.
 | Does the server boot from the shipped corpus, with every area, help entry, and licence notice? | `ShippedCorpusTests`, `FixtureCorpusTests`, `LicensingComplianceTests` |
 | Does a player get from the name prompt to play, and does the character come back after a relog? | `CharacterCreationTests`, `PlayAndSaveTests`, `LoginPersistenceTests` |
 | Does the client render colour, mask a password, page help, refit on resize, and reconnect? | `TerminalJourneyTests` |
-| Does an immortal operator evaluate, keep state, and mutate the live world? | `AotScriptHostTests`, `ReplListenerTests` |
+| Does an immortal operator evaluate, keep state, and mutate the live world? | `ScriptSessionTests`, `ReplListenerTests` |
 | Does a change survive the area writer and the loader? | `RoundTripTests`, `AreaSaveTests` |
 | Does a slow consumer, a bad frame, or a peer that never answers end a connection cleanly? | `CloseHandshakeTests`, `SessionConnectionLoopTests` |
 | Do the migrations apply and revert, and does a fault leave the store usable? | `MigrationTests`, `FaultTests` |

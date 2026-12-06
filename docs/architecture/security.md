@@ -1,6 +1,6 @@
 # Security Model
 
-**Status:** Reference. The transport, login flow, SQLite persistence, and the AOT
+**Status:** Reference. The transport, login flow, SQLite persistence, and the
 scripting evaluator are implemented. There is no JIT host. The evaluator runs in
 process, through the in-game `eval` command and the loopback admin REPL. Constants are
 from `rot14-src/src/merc.h`, and the password and token rules in section 4 are
@@ -200,7 +200,7 @@ The rule for anyone operating this server:
   as noise. It is logged for each staff row whose `updated_at` has not moved
   since the snapshot ran, so it clears itself once the credential changes.
 - Rotate `RotMud__Repl__Token` if it leaked, disable the listener until the new
-  token is in place, and keep it on loopback. The main AOT app does not host the
+  token is in place, and keep it on loopback. The main app does not host the
   old loopback session, so an immortal login no longer opens one.
 - Adding more content snapshots is fine, on the same terms: a snapshot that
   carries credentials is a development fixture, and it says so in its own header.

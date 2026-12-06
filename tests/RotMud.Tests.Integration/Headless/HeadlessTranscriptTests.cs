@@ -5,7 +5,7 @@ using RotMud.Server.Headless;
 namespace RotMud.Tests.Integration;
 
 /// <summary>
-/// The headless host is the AOT proof for the engine layers, so its transcript is a regression
+/// The headless host is a proof for the engine layers, so its transcript is a regression
 /// golden. It loads the shipped corpus, runs the fixed command script, and round-trips a save
 /// document through the source-generated JSON context.
 /// </summary>

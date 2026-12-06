@@ -1,6 +1,6 @@
 namespace RotMud.Server.Scripting;
 
-/// <summary>Recursive-descent parser for the AOT admin language.</summary>
+/// <summary>Recursive-descent parser for the admin language.</summary>
 /// <remarks>
 /// The grammar is deliberately small. It covers the shapes staff actually use: literals, member
 /// access, calls, arithmetic, comparisons, assignments, declarations, <c>if</c>, and

@@ -13,12 +13,11 @@ namespace RotMud.Server.Headless;
 
 /// <summary>
 /// Replays a fixed command script against the shipped corpus and proves the save document
-/// round-trips, without the server, the transport, or Roslyn.
+/// round-trips, without the server or the transport.
 /// </summary>
 /// <remarks>
-/// This is the proof that <c>RotMud.Core</c>, <c>RotMud.IO</c>, and <c>RotMud.Commands</c> are
-/// Native AOT compatible: it uses the production loader, assembler, interpreter, and save
-/// document, and it references none of the projects that cannot be AOT compiled.
+/// The run uses the production loader, assembler, interpreter, and save document, so its
+/// transcript exercises the same engine code a served session does.
 /// </remarks>
 public static class HeadlessRunner
 {

@@ -20,7 +20,7 @@ namespace RotMud.Server.Hosting;
 /// <param name="Sessions">Registered connections.</param>
 public sealed record TestControlState(int Areas, int Rooms, int Characters, int Objects, int Sessions);
 
-/// <summary>Source-generated JSON for the test-control responses, so AOT never reflects.</summary>
+/// <summary>Source-generated JSON for the test-control responses, so the service never reflects.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TestControlState))]
 internal sealed partial class TestControlJsonContext : JsonSerializerContext;
