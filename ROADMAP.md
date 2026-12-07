@@ -5019,18 +5019,20 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 | --- | --- | --- |
 | P0 | 18.1 | The server must not read its corpus from the read-only reference tree |
 | P0 | 18.2 | Every runtime path belongs under `content/`, so a release copies one tree |
-| P0 | 18.3 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
-| P0 | 18.4 | Stopping must drain the queues and fold the WAL, never a silent force kill |
-| P0 | 18.5 | The upstream licences bind every running instance |
-| P1 | 18.6 | A fresh database ships a seeded implementor with a published password |
-| P1 | 18.7 | The version has to be cut with dated notes and a tag |
+| P1 | 18.3 | Diagnostics belong with the shipped tree, not in a stray `logs/` |
+| P0 | 18.4 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
+| P0 | 18.5 | Stopping must drain the queues and fold the WAL, never a silent force kill |
+| P0 | 18.6 | The upstream licences bind every running instance |
+| P1 | 18.7 | A fresh database ships a seeded implementor with a published password |
+| P1 | 18.8 | The version has to be cut with dated notes and a tag |
 
 **Ground rules.**
 
 - No gameplay, prompt, message, or command-table change.
 - `rot14-src/` stays read-only and unmodified. The export copies out of it; nothing writes into it.
 - `content/` is the editable, shipped tree. A running server reads it and nothing else, and its
-  only writable path is the runtime state under `content/data/`.
+  writable paths are the runtime state under `content/data/` and the opt-in log under
+  `content/logs/`.
 - The automatic loop stays `dotnet build RotMud.slnx`, `tools/test-unit.sh`, and
   `tools/test-integration.sh`. `tools/export-content.sh` is manual and is never a gate.
 
@@ -5046,43 +5048,51 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 
 - [x] **18.2** Keep runtime state under `content/data/`
   - **Files:** `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/appsettings.json`, `tests/RotMud.Tests.Unit/ConfigurationTests.cs`, `tests/RotMud.Tests.Unit/ContentPathTests.cs`, `tests/RotMud.Tests.Integration/Hosting/HostWiringTests.cs`, `README.md`, `content/README.md`, `docs/operations/runbook.md`, `docs/persistence/save-path.md`, `docs/persistence/save-document.md`, `docs/persistence/schema.md`, `docs/architecture/overview.md`, `docs/operations/migrations.md`, `docs/development/testing.md`, `.gitignore`.
-  - **Change:** move the SQLite file and the legacy board and roster import under `content/data/`, so every path the application reads or writes at runtime is under `content/`. `RotMud:DatabasePath` defaults to `content/data/rotmud.db` and `RotMud:BoardsDirectory` to `content/data/boards`. The directory is created on first boot, and it is the one writable subdirectory of the shipped tree while the corpus and help files stay read only. Migrations stay at `migrations/` because they are versioned build inputs rather than runtime state, and the logging file stays off by default at the operator's chosen path.
-  - **Features:** one shipped tree for deployment, a single writable subdirectory, unchanged WAL durability.
+  - **Change:** move the SQLite file and the legacy board and roster import under `content/data/`, so every path the application reads or writes at runtime is under `content/`. `RotMud:DatabasePath` defaults to `content/data/rotmud.db` and `RotMud:BoardsDirectory` to `content/data/boards`. The directory is created on first boot, and it is the writable subdirectory for runtime state while the corpus and help files stay read only. Migrations stay at `migrations/` because they are versioned build inputs rather than runtime state, and the opt-in file log moves under `content/logs/` in 18.3.
+  - **Features:** one shipped tree for deployment, a dedicated writable subdirectory, unchanged WAL durability.
   - **Verify:** a fresh bundle boots and writes `content/data/rotmud.db`; the WAL folds on a SIGTERM stop; the unit and integration suites pass; a boot with the rest of `content/` read only still saves.
   - **Parity risk:** none. The path moves; the schema, the pragmas, and the save path do not.
   - **Depends:** 18.1.
 
+- [x] **18.3** Keep the opt-in file log under `content/logs/`
+  - **Files:** `src/RotMud.Server/Logging/FileLogOptions.cs`, `src/RotMud.Server/Boot/HostBuilders.cs`, `src/RotMud.Server/appsettings.json`, new `tests/RotMud.Tests.Unit/Logging/FileLogOptionsTests.cs`, `tests/RotMud.Tests.Integration/Hosting/HostWiringTests.cs`, `tests/classification.json`, `docs/operations/runbook.md`, `content/README.md`, `README.md`, `.gitignore`.
+  - **Change:** `Logging:File:Path` defaults to `content/logs/rotmud.log`, and a relative log path resolves against the repository root the way `RotMud:DatabasePath` does. The old resolver joined the path onto the host content root, which is `src/RotMud.Server/` in a checkout, so the default alone would have written a second `content/` inside the project directory. In a published bundle there is no marker above the application directory, so the same path lands inside the bundle. The sink stays off unless `Logging:File:Enabled` is set.
+  - **Features:** repo-root resolution consistency, an opt-in second writable subdirectory, no change to the log format or the writer.
+  - **Verify:** a server started with `Logging:File:Enabled=true` writes `content/logs/rotmud.log` at the repository root, and the same setting in a bundle writes `<bundle>/content/logs/rotmud.log`; the shipped settings bind to the new default with the sink off; `git status` ignores `content/logs/`; unit and integration pass.
+  - **Parity risk:** none. Only the default path and the root it is joined to change.
+  - **Depends:** 18.2.
+
 ### Wave B: Release gate
 
-- [ ] **18.3** Verify the deployment bundle
+- [ ] **18.4** Verify the deployment bundle
   - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
   - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
   - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
   - **Depends:** 18.1 and 18.2.
 
-- [ ] **18.4** Add a graceful start and stop wrapper
+- [ ] **18.5** Add a graceful start and stop wrapper
   - **Files:** new `tools/rotmud.sh`, `docs/operations/runbook.md`.
   - **Change:** `up` starts the built or published binary, records a pid file under `content/data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
   - **Verify:** `up`, `status`, and `down` on a scratch database; `down` leaves no `-wal`; a second `up` refuses while the pid file names a live process.
-  - **Depends:** 18.3.
+  - **Depends:** 18.4.
 
-- [ ] **18.5** Run the licence pre-flight on a bundle
+- [ ] **18.6** Run the licence pre-flight on a bundle
   - **Files:** `docs/operations/runbook.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs` if a gap appears.
   - **Change:** exercise the four checks against the published bundle rather than the source tree: the banner names the DikuMud authors, `credits` prints the DikuMud credits, `help merc`, `help rom`, and `help rot` resolve at player level, and the deployed `content/` is unmodified (`tools/export-content.sh --check`).
   - **Verify:** all four on a bundle built from a clean export.
-  - **Depends:** 18.3.
+  - **Depends:** 18.4.
 
-- [ ] **18.6** Decide and document the seeded staff account
+- [ ] **18.7** Decide and document the seeded staff account
   - **Files:** `migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
   - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
   - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
-  - **Depends:** 18.5.
+  - **Depends:** 18.6.
 
-- [ ] **18.7** Cut the version
+- [ ] **18.8** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
   - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
   - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
-  - **Depends:** 18.4, 18.5, and 18.6.
+  - **Depends:** 18.5, 18.6, and 18.7.
 
 ## Cross-Phase Dependencies
 

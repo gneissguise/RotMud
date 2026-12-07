@@ -475,11 +475,11 @@ Kestrel logs once the app is listening.
   licence help entries, a legacy board file, and a one-table migration pair.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `content/`: every file the server needs at runtime, outside the read-only
-  reference tree: `area/`, the editable area corpus the server boots, `data/`,
-  the one writable directory, which holds the SQLite database and the legacy
-  board and roster import, plus `licensing.are`, which supplies the `merc`,
-  `rom`, and `rot` help entries the upstream licences require, and
-  `game-help.are`, which carries the topics the corpus does not list.
+  reference tree: `area/`, the editable area corpus the server boots, `data/`, the
+  runtime state, which holds the SQLite database and the legacy board and roster
+  import, `logs/` when the opt-in file sink is enabled, plus `licensing.are`, which
+  supplies the `merc`, `rom`, and `rot` help entries the upstream licences require,
+  and `game-help.are`, which carries the topics the corpus does not list.
   `tools/export-content.sh` populates `area/` from the reference tree and restores
   it; see [content/README.md](content/README.md).
 - `rot14-src/`: original C source and area files (behavioral ground truth), the

@@ -1002,9 +1002,10 @@ cycle, no LINQ or substring work in the Core and IO hot paths, and
 service graph with `ValidateOnBuild` and `ValidateScopes` and reads the health
 snapshot; `ConfigurationTests` pins the option binder from memory, including the
 compiled defaults an empty configuration yields; and `ContentPathTests` pins the
-path resolver and the repository-root search. `HostWiringTests` is the integration
-half of the same subject: it reads the shipped `appsettings.json` and calls the
-health endpoint over a temporary database. The seam tests are `ClockInjectionTests`
+path resolver and the repository-root search, with `FileLogOptionsTests` pinning
+the file log's `content/logs/` default and the join. `HostWiringTests` is the integration
+half of the same subject: it reads the shipped `appsettings.json`, including the
+corpus, database, and log paths, and calls the health endpoint over a temporary database. The seam tests are `ClockInjectionTests`
 (area and report stamps), `OriginPolicyTests` (the upgrade decision),
 `PolicyTests` (the production floor and the cheap test profile),
 `FakeTimerTests` (a scripted pulse loop, and the 3 s violence and 60 s tick

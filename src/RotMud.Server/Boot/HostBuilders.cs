@@ -50,9 +50,14 @@ public static class HostBuilders
 
         string contentRoot = services.GetRequiredService<IHostEnvironment>().ContentRootPath;
 
+        // A relative log path is a shipped-tree path like the database, so it resolves against the
+        // repository root rather than the project directory. A published bundle has no marker above
+        // it, and LocateRepositoryRoot falls back to the content root there.
+        string root = ContentPaths.LocateRepositoryRoot(contentRoot);
+
         return new FileLoggerProvider(
             options,
-            options.ResolvePath(contentRoot),
+            options.ResolvePath(root),
             services.GetService<TimeProvider>());
     }
 

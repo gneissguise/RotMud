@@ -193,6 +193,7 @@
     "RotMud.Tests.Unit/LevelUpsTests.cs": "Unit",
     "RotMud.Tests.Unit/LicensingComplianceTests.cs": "Unit",
     "RotMud.Tests.Unit/LiquidCommandTests.cs": "Unit",
+    "RotMud.Tests.Unit/Logging/FileLogOptionsTests.cs": "Unit",
     "RotMud.Tests.Unit/LookAffixTests.cs": "Unit",
     "RotMud.Tests.Unit/LookCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/Loop/FakeTimerTests.cs": "Unit",

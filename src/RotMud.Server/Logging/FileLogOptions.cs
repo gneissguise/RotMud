@@ -11,10 +11,11 @@ namespace RotMud.Server.Logging;
 /// place an operator looks at boot, and the file is what survives the scrollback.
 /// </para>
 /// <para>
-/// It is off by default. A deployment that mounts only <c>RotMud:DatabasePath</c> has exactly one
-/// writable path, and the log driver already collects stdout, so a file would be a second copy in
-/// a place the operator did not choose. A console session that wants the record after the terminal
-/// has scrolled sets <see cref="Enabled"/> explicitly.
+/// It is off by default. A deployment that leaves it off writes only <c>RotMud:DatabasePath</c>,
+/// and the log driver already collects stdout, so a file would be a second copy in a place the
+/// operator did not choose. A console session that wants the record after the terminal has
+/// scrolled sets <see cref="Enabled"/> explicitly, and the file then lives under
+/// <c>content/logs/</c> beside the other shipped paths.
 /// </para>
 /// </remarks>
 public sealed class FileLogOptions
@@ -28,8 +29,11 @@ public sealed class FileLogOptions
     /// </summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Log file path, relative to the content root unless it is rooted.</summary>
-    public string Path { get; set; } = "logs/rotmud.log";
+    /// <summary>
+    /// Log file path, relative to the repository root unless it is rooted. In a published bundle
+    /// the repository root is the application directory.
+    /// </summary>
+    public string Path { get; set; } = "content/logs/rotmud.log";
 
     /// <summary>Minimum level the file sink accepts.</summary>
     /// <remarks>

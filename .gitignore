@@ -29,7 +29,8 @@ BenchmarkDotNet.Artifacts/
 *.db*
 
 
-# Application log output (default Logging:File:Path is logs/ under the content root)
+# Application log output (default Logging:File:Path is content/logs/rotmud.log). The directory
+# pattern matches at any depth, so it covers content/logs as well as a stray logs/.
 logs/
 *.log
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
+using RotMud.Server.Logging;
 
 namespace RotMud.Tests.Integration;
 
@@ -41,6 +42,11 @@ public class HostWiringTests
         Assert.Equal("content/data/rotmud.db", options.DatabasePath);
         Assert.Equal(3001, options.StartRoomVnum);
         Assert.Empty(options.AllowedOrigins);
+
+        // The opt-in log file ships under content/ and stays off, so a deployment that never
+        // touches it still writes only the database.
+        Assert.Equal("content/logs/rotmud.log", configuration[$"{FileLogOptions.SectionName}:Path"]);
+        Assert.False(bool.Parse(configuration[$"{FileLogOptions.SectionName}:Enabled"]!));
     }
 
     private sealed class FakeHostEnvironment : IHostEnvironment

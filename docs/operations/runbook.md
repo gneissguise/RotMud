@@ -169,8 +169,8 @@ settings are:
 | `RotMud:Repl:Timeout` | `00:00:05` | How long one submission may wait for the pulse loop |
 | `RotMud:Repl:MaxRequestChars` | `65536` | Largest request line the REPL accepts |
 | `RotMud:Web:AllowedOrigins` | empty | WebSocket origin allowlist; empty means same-origin only |
-| `Logging:File:Enabled` | `false` | Write the log to a file as well as the console; off so a container writes only its database |
-| `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
+| `Logging:File:Enabled` | `false` | Write the log to a file as well as the console; off so a default deployment writes only its database |
+| `Logging:File:Path` | `content/logs/rotmud.log` | Log file, relative to the repository root (the application directory in a bundle) unless it is rooted |
 | `Logging:File:Level` | `Information` | Floor for the file sink; category rules under `Logging:LogLevel` still apply |
 
 `RotMud:AreasEnabled` loads the corpus. The shipped corpus is `content/area`, a committed copy of
@@ -314,17 +314,18 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
 ## 7. Logs
 
 - The console provider stays on and is the only sink by default. `Logging:File:Enabled` adds a
-  second provider that appends to `Logging:File:Path`, which is `logs/rotmud.log` under the content
-  root unless it is rooted, so a stop leaves a record after the terminal has scrolled. The key is
-  off in `appsettings.json` because that is what a container wants: the log driver already collects
-  stdout, and a file would be a second copy in a directory the operator did not choose.
-- A container therefore mounts exactly one writable path, the directory holding the SQLite file at
-  `RotMud:DatabasePath` with its `-wal` and `-shm` partners. That path defaults to
-  `content/data/rotmud.db`, so mount `content/data/` writable and the rest of the image read only:
-  the corpus at `RotMud:AreasDirectory`, the licence help at `RotMud:LicensingHelpPath`, and
-  the songs beside the corpus. `ReadOnlyCorpusTests` is the regression test for that promise. A sink
-  an operator does want in a container goes to a mounted volume: set `Logging:File:Enabled=true`
-  and point `Logging:File:Path` at it.
+  second provider that appends to `Logging:File:Path`, which is `content/logs/rotmud.log` under the
+  repository root unless it is rooted, so a stop leaves a record after the terminal has scrolled.
+  The key is off in `appsettings.json` because that is what a container wants: the log driver
+  already collects stdout, and a file would be a second copy in a directory the operator did not
+  choose.
+- A container therefore mounts the runtime directories writable and nothing else: `content/data/`
+  for the SQLite file at `RotMud:DatabasePath` with its `-wal` and `-shm` partners, and
+  `content/logs/` when `Logging:File:Enabled` is set. With the sink off, `content/data/` is the only
+  writable path. Everything else is read only: the corpus at `RotMud:AreasDirectory`, the licence
+  help at `RotMud:LicensingHelpPath`, and the songs beside the corpus. `ReadOnlyCorpusTests` is the
+  regression test for that promise. A sink an operator wants on a separate volume is still
+  supported: set `Logging:File:Enabled=true` and point `Logging:File:Path` at it.
 - `Logging:File:Level` is a floor for the file sink alone, so a file at `Information` beside a
   console at `Warning` is a supported split. The category rules under `Logging:LogLevel`
   (`Microsoft.AspNetCore` is `Warning` by default) still narrow both sinks.
