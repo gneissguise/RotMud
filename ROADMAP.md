@@ -479,6 +479,12 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Namespace:** n/a.
   - **Verify:** `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish` reports zero `IL2xxx` and `IL3xxx` warnings and writes `RotMud.Server` with no DLL beside it; the copied command blocks start that executable, and `./RotMud.Server --migrate status` prints the ledger from the publish directory; `DocumentationTests` passes.
   - **Depends:** 0.17, 17.3.
+- [x] **0.19** Build, test, run, and publish route inventory
+  - **Scope:** Each page named some routes and missed others: no page listed the framework-dependent, self-contained, or single-file publish shapes, the apphost beside the managed build, the direct `Microsoft.Testing.Platform` test executable, or the built binary's `--urls` form. The README now carries one table for each of build, publish, test, and run, including the self-contained managed build, the runbook mirrors them for operators, and the quickstart, index, testing, AOT, migration, and contributing pages link to the inventory and add the routes they own.
+  - **Files:** `README.md`, `docs/quickstart.md`, `docs/README.md`, `docs/operations/runbook.md`, `docs/operations/migrations.md`, `docs/development/testing.md`, `docs/development/aot.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `ROADMAP.md`.
+  - **Namespace:** n/a.
+  - **Verify:** every command in the four tables was run against this tree on 2026-12-07: the Debug, Release, per-project, RID-specific, and self-contained managed builds; the AOT, framework-dependent, self-contained, and single-file publishes; `dotnet test --solution`, `--project`, `--filter`, and `--no-build`; the five scripts; the direct test executable and `dotnet run --project` test form; and the DLL, apphost, and published run forms, including `--urls`, `--headless`, and `--migrate status`. `DocumentationTests` passes.
+  - **Depends:** 0.17, 0.18.
 
 Phase 0 verification: `dotnet build` and `tools/test-unit.sh` green after 0.5-0.7.
 

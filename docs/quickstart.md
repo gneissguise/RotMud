@@ -1,7 +1,7 @@
 # Quickstart
 
 **Status:** Operator guide. The run and connect commands on this page were
-checked against this build on 2026-12-06.
+checked against this build on 2026-12-07.
 
 Five minutes from a clone to a fight, a shop, and a live admin REPL.
 
@@ -13,10 +13,22 @@ dotnet test --solution RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
+That is the managed, JIT route: `dotnet build` writes
+`src/RotMud.Server/bin/Debug/net11.0/RotMud.Server.dll`, and `dotnet run` starts it. The other
+routes are:
+
+| Goal | Route |
+| --- | --- |
+| Optimised managed build | `dotnet build RotMud.slnx -c Release`, then `dotnet run -c Release --project src/RotMud.Server/RotMud.Server.csproj` |
+| Built DLL or apphost | run `dotnet bin/Release/net11.0/RotMud.Server.dll` or `./bin/Release/net11.0/RotMud.Server` from `src/RotMud.Server` |
+| Native AOT executable | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish`, then `./publish/RotMud.Server` |
+| Framework-dependent or self-contained publish | [the README publish table](../README.md#publish) |
+| One suite, a filter, or the built test executable | [the README test table](../README.md#test) |
+
 `dotnet run` uses the `http` launch profile, which binds
 `http://localhost:5286`. Pass `--no-launch-profile` for
 `http://localhost:5000`, or set `ASPNETCORE_URLS` for any other address. The
-README lists the built-binary and published-build routes as well.
+README lists every build, run, test, and publish route with the output each one produces.
 
 The boot prints what it loaded. These are the lines worth reading:
 

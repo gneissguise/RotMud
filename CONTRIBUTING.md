@@ -70,6 +70,13 @@ and `tools/test-perf.sh`, plus the coverage, mutation, fuzz, k6, smoke, and
 hygiene gates. Run one when the change calls for it or when a reviewer asks for
 it; `tools/test-all.sh` is the full sweep for a release.
 
+Every route runs the same projects. Use `dotnet test --project
+tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj --filter
+"FullyQualifiedName~AreaLoaderTests"` for a focused case, or the built
+`Microsoft.Testing.Platform` executable directly for a substring filter. [The
+README test table](README.md#test) lists the scripts, solution, project,
+filter, `--no-build`, built-executable, and `dotnet run` forms.
+
 ## 4. Domain invariants (do not regress)
 
 These were validated against the original C source and are non-negotiable:

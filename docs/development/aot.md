@@ -3,7 +3,7 @@
 **Status:** Reference. The whole shipping application is one Native AOT executable, `RotMud.Server`.
 Roslyn is gone. The scripting evaluator is a typed interpreter with two in-process surfaces: the
 in-game `eval` command and the loopback admin REPL. Checked against the AOT publish and the unit
-and integration suites on 2026-12-06.
+and integration suites on 2026-12-07.
 
 ## One application
 
@@ -21,6 +21,26 @@ absorbed or deleted. `src/` holds five projects: Core, IO, Commands, MobProg, an
 shipping project. `RotMud.Server` alone sets `PublishAot` and `OptimizationPreference=Speed`.
 Tests, the test kit, the fuzz harness, and the benchmark harness keep their JIT hosts; they are
 development tools, not part of the shipped image.
+
+## Publish shapes
+
+`dotnet publish` defaults to the Native AOT shape, which is the shipping image. The other shapes
+exist for a JIT host. Each non-AOT shape passes `EnableRequestDelegateGenerator=true`, because
+the endpoint generator that keeps the `MapGet` and `MapPost` delegates AOT-safe runs by default
+only for an AOT publish; without it the trim and AOT analyzers report `IL2026` and `IL3050`.
+
+| Shape | Command | Output |
+| --- | --- | --- |
+| Native AOT, self-contained | `dotnet publish src/RotMud.Server -c Release -r linux-x64 -o ./publish` | `publish/RotMud.Server`, no runtime needed |
+| Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
+| Framework-dependent DLL | `dotnet publish src/RotMud.Server -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`, .NET 11 needed |
+| Self-contained runtime bundle | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the runtime |
+| Self-contained single file | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable |
+
+`dotnet build` is a separate step and never produces native code: every build output is managed,
+whether it is the framework-dependent DLL that `dotnet run` starts or the same DLL with
+`--self-contained true` carrying the .NET runtime beside it. Build in Debug for development and
+Release for a performance check; publish for anything that leaves the machine.
 
 ## Verbs
 

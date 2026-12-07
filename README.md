@@ -71,21 +71,77 @@ Tom Madsen, and Katja Nyboe for DikuMud.
 
 - .NET 11 SDK or later (projects target `net11.0`)
 
-## Build, test, run
+## Build, test, run, publish
 
-Build the solution:
+Four things to do with the code. Each section lists every supported route and the output it
+produces.
 
-```
-dotnet build
-```
+### Build
 
-`src/RotMud.Server` is the Native AOT main app, and the project sets `PublishAot` and
-`OptimizationPreference=Speed`; `dotnet run` is the development JIT build. Publish the AOT
-binary with:
+`dotnet build` compiles the managed assemblies and never runs the Native AOT compiler. By
+default the output is a framework-dependent DLL that needs the .NET 11 runtime; `--self-contained`
+copies that runtime beside the DLL, but the output is still managed:
 
-```bash
-dotnet publish src/RotMud.Server -c Release -r linux-x64
-```
+| What | Command | Output |
+| --- | --- | --- |
+| Debug, whole solution | `dotnet build` or `dotnet build RotMud.slnx` | `src/RotMud.Server/bin/Debug/net11.0/RotMud.Server.dll` |
+| Release, whole solution | `dotnet build RotMud.slnx -c Release` | `src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll` |
+| One project | `dotnet build src/RotMud.Server/RotMud.Server.csproj` | that project's `bin/<configuration>/net11.0` |
+| RID-specific managed build | `dotnet build src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64` | `src/RotMud.Server/bin/Release/net11.0/linux-x64/RotMud.Server.dll` |
+| Self-contained managed build | the RID command plus `--self-contained true` | the same DLL and apphost plus the .NET runtime; no AOT |
+
+A solution-wide build cannot take `-r`; the SDK refuses to build a solution with a
+RuntimeIdentifier, so name the project for a RID-specific build. Each server build also writes
+the platform apphost beside the DLL in the same output directory, so a RID build puts it under
+`bin/<configuration>/net11.0/<rid>/`, and it starts the same managed build without a `dotnet`
+prefix. `src/RotMud.Server` is the only executable project and sets `PublishAot` and
+`OptimizationPreference=Speed`; those settings take effect in `dotnet publish`, not in
+`dotnet build`.
+
+### Publish
+
+`dotnet publish` produces the deployable output. The default is Native AOT: a self-contained
+native executable with no .NET runtime on the target and no `RotMud.Server.dll` in the
+directory.
+
+| Shape | Command | Output and target |
+| --- | --- | --- |
+| Native AOT, self-contained (default) | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish` | `publish/RotMud.Server`, a native executable; the target needs no runtime |
+| Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
+| Framework-dependent DLL | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`; the target needs the .NET 11 runtime |
+| Self-contained runtime bundle, not AOT | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the .NET runtime, so the target needs no install |
+| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `wwwroot` |
+
+The non-AOT publishes set `EnableRequestDelegateGenerator=true`. The generator that makes the
+endpoint mappings AOT-safe runs by default only for an AOT publish. With `PublishAot=false` and
+the trim and AOT analyzers still on, the direct `MapGet` and `MapPost` delegates report `IL2026`
+and `IL3050`, which this repository treats as errors, so the switch is passed at publish time
+rather than weakened in the project. Publish for the platform you deploy to and name its RID,
+because Native AOT does not cross compile between operating systems; the AOT publish also needs
+`clang` and a linker on the build host.
+
+### Test
+
+Every route runs the same xUnit projects. Choose by scope:
+
+| Scope | Command |
+| --- | --- |
+| Automatic loop | `tools/test-unit.sh`, then `tools/test-integration.sh` |
+| One classification script | `tools/test-unit.sh`, `tools/test-integration.sh`, `tools/test-e2e.sh`, `tools/test-security.sh`, `tools/test-perf.sh` |
+| Full sweep | `tools/test-all.sh` |
+| Whole solution | `dotnet test --solution RotMud.slnx` |
+| One project | `dotnet test --project tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj` |
+| By class or name | add `--filter "FullyQualifiedName~AreaLoaderTests"` |
+| By classification or speed | add `--filter "Suite=Unit"`, `--filter "Speed=Slow"`, or `--filter "Suite=Unit&Speed=Fast"` |
+| Without rebuilding | build first, then add `--no-build` |
+| The built test executable | `tests/RotMud.Tests.Unit/bin/Debug/net11.0/RotMud.Tests.Unit --filter Dice` |
+| Through `dotnet run` | `dotnet run --project tests/RotMud.Tests.Unit -- --filter Dice` |
+| VS Code | `rotmud: test`, `rotmud: verify`, and the per-classification tasks |
+
+Each script forwards extra arguments to `dotnet test`, so a focused run is
+`tools/test-unit.sh --filter "Speed=Slow"`. The built executable and `dotnet run` forms use the
+Microsoft.Testing.Platform filter syntax, where `--filter Dice` matches a substring of the test
+name.
 
 After a feature change, run the unit and integration suites:
 
@@ -204,30 +260,29 @@ It fails on a vulnerable package, a formatting change, a secret when `gitleaks`
 is installed, or a test that hangs past the runner's deadline. `--fast` skips
 the suite, and reports land under `artifacts/security`.
 
-### Run the server
+### Run
 
-From source, in the development loop:
+| Route | Command | Binds |
+| --- | --- | --- |
+| From source, `http` profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj` | `http://localhost:5286`, Development |
+| From source, `https` profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https` | `https://localhost:7029` and `http://localhost:5286` |
+| From source, no profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile` | `http://localhost:5000` |
+| From source, Release | `dotnet run -c Release --project src/RotMud.Server/RotMud.Server.csproj` | the same profile rules |
+| From source, chosen address | `ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile` | the variable's address or interface |
+| Built DLL | `cd src/RotMud.Server` then `dotnet bin/Release/net11.0/RotMud.Server.dll` | `http://localhost:5000` unless configured |
+| Built apphost | `cd src/RotMud.Server` then `./bin/Release/net11.0/RotMud.Server` | the same as the DLL |
+| Published executable | `cd publish` then `./RotMud.Server` | `http://localhost:5000` unless configured |
+| Host argument | `./RotMud.Server --urls http://127.0.0.1:5000` | the argument, which wins over the environment |
+| Tool verb | `./RotMud.Server --headless` or `./RotMud.Server --migrate status` | no listener; the verb runs and exits |
+| VS Code task | `rotmud: run` | Development on `http://localhost:5000` |
+| VS Code debugger | F5, `RotMud: Server (open browser)` | the Debug build, opening the URL from the boot line |
 
-```bash
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj
-```
-
-`dotnet run` uses the `http` launch profile in
-`src/RotMud.Server/Properties/launchSettings.json`, which sets the Development
-environment and binds `http://localhost:5286`. The `https` profile also binds
-`https://localhost:7029`:
-
-```bash
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https
-```
-
-Pass `--no-launch-profile` for Kestrel's default `http://localhost:5000`, and set
-`ASPNETCORE_URLS` to choose any other address or a wider interface:
-
-```bash
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
-ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
-```
+`dotnet run` uses the launch profile in `src/RotMud.Server/Properties/launchSettings.json`
+unless `--no-launch-profile` is passed. That file sets the Development environment and the
+addresses above. The built and published forms ignore it and read `ASPNETCORE_URLS` or
+`--urls` instead. Every form accepts the tool verbs, which run before Kestrel starts:
+`dotnet run --project src/RotMud.Server/RotMud.Server.csproj -- --headless` and the same with
+`-- --migrate status`.
 
 Read the `Now listening on:` line at boot. That URL serves the browser client,
 the WebSocket endpoint, and `/healthz`, which answers with the loaded counts.
@@ -240,6 +295,8 @@ dotnet build RotMud.slnx -c Release
 cd src/RotMud.Server
 ASPNETCORE_URLS=http://127.0.0.1:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
 ```
+
+`./bin/Release/net11.0/RotMud.Server` is the same build without the `dotnet` prefix.
 
 A published build, which is how a deployment runs:
 
@@ -263,7 +320,10 @@ AOT does not cross compile between operating systems. The publish directory ship
 `wwwroot`, but not `rot14-src`, `content`, or `migrations`, and no `RotMud.slnx`
 sits above it, so every relative setting resolves inside that directory. Copy the
 game data beside the executable, or point the keys at absolute paths as above;
-only the database directory has to be writable.
+only the database directory has to be writable. The other shapes in
+[Publish](#publish) start the same way: `dotnet publish-fd/RotMud.Server.dll` for the
+framework-dependent DLL, or `./publish-sc/RotMud.Server` for a self-contained runtime
+bundle.
 
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
@@ -381,12 +441,14 @@ and `docs/scripting/repl-guide.md` the session itself.
 
 Run `Tasks: Run Task` and pick one of:
 
-- `rotmud: build`: build `RotMud.slnx`.
-- `rotmud: test`: run the xUnit suite.
-- `rotmud: verify`: build the solution, then run the tests.
-- `rotmud: run`: start the server in a background terminal.
+- `rotmud: build`: build `RotMud.slnx` in Debug.
+- `rotmud: test`: run all five xUnit suites through `dotnet test --solution`.
+- `rotmud: verify`: build the solution, then run the suites without rebuilding.
+- `rotmud: test unit`, `rotmud: test integration`, `rotmud: test e2e`, `rotmud: test security`, `rotmud: test perf`, `rotmud: test all`: run the matching `tools/test-*.sh` script.
+- `rotmud: run`: start the server in a background terminal on `http://localhost:5000`.
 - `rotmud: benchmark`: full BenchmarkDotNet run.
 - `rotmud: benchmark (smoke)`: one dry job per benchmark, for a quick check.
+- `rotmud: security check`: the package, format, secret, and hang gate.
 
 To run the server and open it in a browser, start the
 `RotMud: Server (open browser)` launch configuration. It opens the URL that

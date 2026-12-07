@@ -2,27 +2,85 @@
 
 **Status:** Operator guide. Covers the server as shipped: WebSocket endpoint,
 game loop, SQLite persistence, OLC, the REPL, the browser client, and the
-migration ledger. Checked against the port on 2026-12-06.
+migration ledger. Checked against the port on 2026-12-07.
 
-## 1. Build and run
+## 1. Build, publish, and run
 
-```bash
-dotnet build RotMud.slnx
-dotnet test --solution RotMud.slnx
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj
-```
+### Build
+
+`dotnet build` compiles the managed assemblies. It never runs the Native AOT compiler. By
+default the output is a framework-dependent DLL that needs the .NET 11 runtime; `--self-contained`
+copies that runtime beside the DLL, but the output is still managed:
+
+| What | Command | Output |
+| --- | --- | --- |
+| Debug, whole solution | `dotnet build RotMud.slnx` | `src/RotMud.Server/bin/Debug/net11.0/RotMud.Server.dll` |
+| Release, whole solution | `dotnet build RotMud.slnx -c Release` | `src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll` |
+| One project | `dotnet build src/RotMud.Server/RotMud.Server.csproj` | that project's `bin/<configuration>/net11.0` |
+| RID-specific managed build | `dotnet build src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64` | `src/RotMud.Server/bin/Release/net11.0/linux-x64/RotMud.Server.dll` |
+| Self-contained managed build | the RID command plus `--self-contained true` | the same DLL and apphost plus the .NET runtime; no AOT |
+
+The SDK refuses to build a solution with a RuntimeIdentifier (`NETSDK1134`), so a RID-specific
+build names the project. Each server build also writes the platform apphost beside the DLL in
+the same output directory, so a RID build puts it under `bin/<configuration>/net11.0/<rid>/`.
+
+### Publish
+
+`dotnet publish` produces the deployable output. The project sets `PublishAot`, so the default
+is a self-contained native executable with no `RotMud.Server.dll` in the directory:
+
+| Shape | Command | Output and target |
+| --- | --- | --- |
+| Native AOT, self-contained (default) | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish` | `publish/RotMud.Server`; the target needs no runtime |
+| Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
+| Framework-dependent DLL | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`; the target needs the .NET 11 runtime |
+| Self-contained runtime bundle, not AOT | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the .NET runtime; no install needed on the target |
+| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `wwwroot` |
+
+The non-AOT shapes set `EnableRequestDelegateGenerator=true`, because the generator that makes
+the endpoint mappings AOT-safe runs by default only for an AOT publish. With `PublishAot=false`
+and the trim and AOT analyzers still on, the direct `MapGet` and `MapPost` delegates report
+`IL2026` and `IL3050`, which the repository treats as errors.
+
+Build on the platform you deploy to and name its RID (`linux-arm64`, or `win-x64` on Windows),
+because Native AOT does not cross compile between operating systems, and build on the oldest
+glibc you must support. The AOT publish takes about 90 seconds, needs `clang` and a linker on
+the build host, and must report zero `IL2xxx` and `IL3xxx` warnings. `RotMud.Server.dbg` and
+the `.pdb` files are debug information, `libe_sqlite3.so` is loaded beside the executable, and
+`wwwroot` is read from the content root. The pipeline target is `net11.0` and `global.json` pins
+SDK 11.0.100.
+
+A publish directory has no `RotMud.slnx` above it, so every relative setting resolves inside
+that directory. `wwwroot` ships with it; `rot14-src`, `content`, and `migrations` do not. Copy
+them beside the executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
+`RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
+`RotMud:DatabasePath` to absolute paths. Only the database directory is written.
+
+### Run
+
+| Route | Command | Binds |
+| --- | --- | --- |
+| From source, `http` profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj` | `http://localhost:5286`, Development |
+| From source, `https` profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https` | `https://localhost:7029` and `http://localhost:5286` |
+| From source, no profile | `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile` | `http://localhost:5000` |
+| From source, Release | `dotnet run -c Release --project src/RotMud.Server/RotMud.Server.csproj` | the same profile rules |
+| From source, chosen address | `ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile` | the variable's address or interface |
+| Built DLL | `cd src/RotMud.Server` then `dotnet bin/Release/net11.0/RotMud.Server.dll` | `http://localhost:5000` unless configured |
+| Built apphost | `cd src/RotMud.Server` then `./bin/Release/net11.0/RotMud.Server` | the same as the DLL |
+| Published executable | `cd publish` then `./RotMud.Server` | `http://localhost:5000` unless configured |
+| Host argument | `./RotMud.Server --urls http://127.0.0.1:5000` | the argument, which wins over the environment |
+| Tool verb | `./RotMud.Server --headless` or `./RotMud.Server --migrate status` | no listener; the verb runs and exits |
+| VS Code task | `rotmud: run` | Development on `http://localhost:5000` |
+| VS Code debugger | F5, `RotMud: Server (open browser)` | the Debug build, opening the URL from the boot line |
 
 `dotnet run` uses the `http` launch profile from
 `src/RotMud.Server/Properties/launchSettings.json`: Development, and
 `http://localhost:5286`. The `https` profile adds `https://localhost:7029`;
 `--no-launch-profile` falls back to Kestrel's `http://localhost:5000`, and
-`ASPNETCORE_URLS` overrides either:
-
-```bash
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj --launch-profile https
-dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
-ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet run --project src/RotMud.Server/RotMud.Server.csproj --no-launch-profile
-```
+`ASPNETCORE_URLS` overrides either. The built and published forms ignore the profile file and
+read `ASPNETCORE_URLS` or `--urls` only. Every form forwards the tool verbs that run before
+Kestrel starts, for example `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --
+--migrate status` or `-- --headless`.
 
 A built binary runs from the project directory, which is the content root:
 
@@ -39,25 +97,6 @@ dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o
 cd publish
 ASPNETCORE_URLS=http://0.0.0.0:5000 ./RotMud.Server
 ```
-
-`RotMud.Server` sets `PublishAot`, so the publish is a self-contained native
-executable. There is no `RotMud.Server.dll` in the directory and the target
-machine needs no .NET runtime, so `--self-contained` is implied rather than
-performed. Build on the platform you deploy to and name its RID (`linux-arm64`,
-or `win-x64` on Windows), because Native AOT does not cross compile between
-operating systems, and build on the oldest glibc you must support. The publish
-takes about 90 seconds, needs `clang` and a linker on the build host, and must
-report zero `IL2xxx` and `IL3xxx` warnings. `RotMud.Server.dbg` and the `.pdb`
-files are debug information, `libe_sqlite3.so` is loaded beside the executable,
-and `wwwroot` is read from the content root. The pipeline target is `net11.0`
-and `global.json` pins SDK 11.0.100.
-
-A publish directory has no `RotMud.slnx` above it, so every relative setting
-resolves inside that directory. `wwwroot` ships with it; `rot14-src`, `content`,
-and `migrations` do not. Copy them beside the executable, or set
-`RotMud:AreasDirectory`, `RotMud:AreasListPath`, `RotMud:LicensingHelpPath`,
-`RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and `RotMud:DatabasePath`
-to absolute paths. Only the database directory is written.
 
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
 launch profile, and `RotMud: Server (open browser)` (F5) runs the Debug build and

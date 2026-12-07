@@ -98,6 +98,18 @@ tools/test-perf.sh
 tools/test-all.sh
 ```
 
+The test projects are `Microsoft.Testing.Platform` executables, so the built binary speaks to
+the runner directly, and `dotnet run` reaches the same binary:
+
+```bash
+tests/RotMud.Tests.Unit/bin/Debug/net11.0/RotMud.Tests.Unit --filter Dice
+dotnet run --project tests/RotMud.Tests.Unit -- --filter Dice
+```
+
+Add `--list-tests` to either form to see the names. The direct form's `--filter` is a substring
+match on the test name, unlike the VSTest `FullyQualifiedName~` expression that `dotnet test`
+accepts.
+
 The classifications that are not a dotnet suite have a script of their own, each of which prints what
 it found and exits nonzero on a failure rather than a number to interpret:
 

@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. The six `--migrate` verbs, which one to reach for, the
 snapshot workflow, the refusals, and how to verify a release. The script format
-itself is `migrations/README.md`. Checked against the port on 2026-12-06.
+itself is `migrations/README.md`. Checked against the port on 2026-12-07.
 
 The database starts as an empty file. Its shape comes from the ordered scripts under
 `RotMud:MigrationsDirectory`, which boot applies before anything reads a store, recording each
@@ -31,7 +31,13 @@ form against the framework-dependent build output:
 
 ```bash
 dotnet bin/Release/net11.0/RotMud.Server.dll --migrate status
+./bin/Release/net11.0/RotMud.Server --migrate status
 ```
+
+The apphost beside the DLL is the same build without the `dotnet` prefix. A framework-dependent
+publish keeps the DLL form, `dotnet publish-fd/RotMud.Server.dll --migrate status`, and a
+self-contained runtime bundle runs its apphost, `./publish-sc/RotMud.Server --migrate status`.
+Only the native AOT publish has no DLL, so it uses `./RotMud.Server` as above.
 
 Put host arguments, such as `--urls`, before `--migrate`; everything after the switch belongs to the
 verb. Settings resolve exactly as they do for a normal run, so `RotMud__DatabasePath` and a `.env`

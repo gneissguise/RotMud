@@ -3,8 +3,8 @@
 Deep-dive manuals for the RotMud engine. They record two things: the behavior of
 the ROT 1.4 source under `rot14-src/`, and how the C# port implements it. Start
 with [the quickstart](quickstart.md) to get a server running, then come back
-here for the area you are working on. The repository `README.md` has the build
-steps and `ROADMAP.md` has the milestone state.
+here for the area you are working on. The repository `README.md` has every
+build, test, run, and publish route, and `ROADMAP.md` has the milestone state.
 
 ## Document status
 
@@ -28,6 +28,7 @@ phase is implemented.
 | Goal | Order |
 | --- | --- |
 | Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
+| Build, test, run, or publish | [README build](../README.md#build), [test](../README.md#test), [run](../README.md#run), and [publish](../README.md#publish) tables, [runbook](operations/runbook.md), [Native AOT](development/aot.md) |
 | Connect a client | [Quickstart](quickstart.md), [WebSocket protocol](protocol/websocket.md), [browser terminal](client/web-terminal.md) |
 | Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
