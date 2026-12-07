@@ -43,7 +43,7 @@ public static class HeadlessRunner
         ArgumentNullException.ThrowIfNull(output);
 
         string repositoryRoot = ContentPaths.LocateRepositoryRoot(root);
-        string areaDirectory = Path.Combine(repositoryRoot, "rot14-src", "area");
+        string areaDirectory = Path.Combine(repositoryRoot, "content", "area");
 
         if (!Directory.Exists(areaDirectory))
         {

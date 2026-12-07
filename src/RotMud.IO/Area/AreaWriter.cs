@@ -92,7 +92,7 @@ public static class AreaWriter
     /// <returns>The text of <c>area.lst</c>.</returns>
     /// <remarks>
     /// The five fixed entries are the source's: the help, social, rotation, and group files this
-    /// project reads from <c>content/</c> and <c>rot14-src/area/</c>.
+    /// project ships from <c>content/area/</c>.
     /// </remarks>
     public static string WriteAreaList(IEnumerable<DomainArea> areas)
     {

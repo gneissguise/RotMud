@@ -2,6 +2,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.IO.Area;
 using RotMud.IO.Lexing;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -857,20 +858,5 @@ public class AreaLoaderTests
         Assert.Equal(3, mob.MobProgs.Count);
     }
 
-    private static string CorpusPath(string name)
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area", name);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Could not find rot14-src/area/{name}.");
-    }
+    private static string CorpusPath(string name) => CorpusPaths.AreaFile(name);
 }

@@ -71,7 +71,7 @@ upstream notices shipping with it.
 | Do not remove copyright notices from the supplied sources | Diku, Merc | `rot14-src/` is committed unmodified and treated as read-only ground truth. |
 | The Diku licence must always travel with copies | Diku | Reproduced verbatim below and present at `rot14-src/doc/license.doc`. |
 | Original authors' names in the login sequence | Diku | `LoginOptions.Banner` in `src/RotMud.Server/Net/LoginOptions.cs`. Covered by `LicensingComplianceTests`. |
-| A `credits` command with names, addresses, and the DikuMud notice | Diku | `CreditsCommand` resolves `help diku`, which is the shipped entry in `rot14-src/area/help.are`. |
+| A `credits` command with names, addresses, and the DikuMud notice | Diku | `CreditsCommand` resolves `help diku`, which is the shipped entry in `content/area/help.are`. |
 | `help merc` reports the Merc terms | Merc | `content/licensing.are`, `MERC` entry. |
 | Login notice for ROM 2.4 and RoT 1.4 | ROM, RoT | `LoginOptions.Banner`. |
 | `help rom` and `help rot` readable by every player | ROM, RoT | `content/licensing.are`, level `-1` entries. |

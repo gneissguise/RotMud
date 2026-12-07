@@ -165,6 +165,9 @@ docs: add contribution guidelines
   `merc`, `rom`, and `rot` help entries exist to satisfy the licence. Do not
   stub them out, retitle them, or edit their text.
 - `rot14-src/` is read-only ground truth. Never edit it to make a test pass.
+- `content/area/` is the shipped, editable corpus the server boots. Add or change
+  areas there, and list a new file in `area.lst`. `tools/export-content.sh` puts
+  the shipped copies back and never deletes a file you added.
 - That tree is the **RoT MUD v1.4 with OLC 2023** distribution from
   <https://itbacon.com/mud/files/rot1.4wolc2023.tgz>, published by
   jordan@itbacon.com on 11 September 2023. Do not replace it with another RoT

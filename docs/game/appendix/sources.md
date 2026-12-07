@@ -10,10 +10,10 @@ first record to match a keyword wins.
 
 | Order | File | Records | How it is read |
 | --- | --- | --- | --- |
-| 1 | `rot14-src/area/help.are` | 166 | First entry in `area.lst`. |
-| 2 | `rot14-src/area/group.are` | 120 | Fourth entry in `area.lst`. |
-| 3 | `rot14-src/area/rot.are` | 36 | Third entry in `area.lst`. |
-| 4 | `rot14-src/area/olc.hlp` | 22 | Fifth entry in `area.lst`, loaded as an area file. |
+| 1 | `content/area/help.are` | 166 | First entry in `area.lst`. |
+| 2 | `content/area/group.are` | 120 | Fourth entry in `area.lst`. |
+| 3 | `content/area/rot.are` | 36 | Third entry in `area.lst`. |
+| 4 | `content/area/olc.hlp` | 22 | Fifth entry in `area.lst`, loaded as an area file. |
 | 5 | `content/licensing.are` | 3 | Licence overlay, appended after assembly. |
 | 6 | `content/game-help.are` | 5 | The port's extra file, appended last. |
 

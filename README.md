@@ -304,8 +304,8 @@ A published build, which is how a deployment runs:
 dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish
 cd publish
 ASPNETCORE_URLS=http://0.0.0.0:5000 \
-RotMud__AreasDirectory=/srv/rotmud/rot14-src/area \
-RotMud__AreasListPath=/srv/rotmud/rot14-src/area/area.lst \
+RotMud__AreasDirectory=/srv/rotmud/content/area \
+RotMud__AreasListPath=/srv/rotmud/content/area/area.lst \
 RotMud__LicensingHelpPath=/srv/rotmud/content/licensing.are \
 RotMud__ExtraHelpPath=/srv/rotmud/content/game-help.are \
 RotMud__MigrationsDirectory=/srv/rotmud/migrations \
@@ -317,10 +317,11 @@ The publish is a self-contained native executable, because the project sets
 `PublishAot`: there is no `RotMud.Server.dll` and the target machine needs no
 .NET runtime. Build on the platform you deploy to and name its RID, since Native
 AOT does not cross compile between operating systems. The publish directory ships
-`wwwroot`, but not `rot14-src`, `content`, or `migrations`, and no `RotMud.slnx`
-sits above it, so every relative setting resolves inside that directory. Copy the
-game data beside the executable, or point the keys at absolute paths as above;
-only the database directory has to be writable. The other shapes in
+`wwwroot`, but not `content` or `migrations`, and no `RotMud.slnx` sits above it,
+so every relative setting resolves inside that directory. Copy `content/` (with
+its `area/`, `licensing.are`, and `game-help.are`) and `migrations/` beside the
+executable, or point the keys at absolute paths as above; only the database
+directory has to be writable. The other shapes in
 [Publish](#publish) start the same way: `dotnet publish-fd/RotMud.Server.dll` for the
 framework-dependent DLL, or `./publish-sc/RotMud.Server` for a self-contained runtime
 bundle.
@@ -471,10 +472,14 @@ Kestrel logs once the app is listening.
   licence help entries, a legacy board file, and a one-table migration pair.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `content/`: engine-owned game data that is not part of the read-only reference
-  tree. Today that is `licensing.are`, which supplies the `merc`, `rom`, and `rot`
-  help entries the upstream licences require.
+  tree: `area/`, the editable area corpus the server boots, plus `licensing.are`,
+  which supplies the `merc`, `rom`, and `rot` help entries the upstream licences
+  require, and `game-help.are`, which carries the topics the corpus does not list.
+  `tools/export-content.sh` populates `area/` from the reference tree and restores
+  it; see [content/README.md](content/README.md).
 - `rot14-src/`: original C source and area files (behavioral ground truth), the
-  RoT MUD v1.4 with OLC 2023 archive, committed unmodified.
+  RoT MUD v1.4 with OLC 2023 archive, committed unmodified. The server never reads
+  it; the parity harness and the content export do.
 
 ## License
 

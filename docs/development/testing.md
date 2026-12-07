@@ -124,6 +124,10 @@ tools/mutation.sh              # mutation score against the floors
 tools/test-perf.sh             # the allocation budgets and the benchmark baseline
 ```
 
+`tools/export-content.sh` is not a test and no gate runs it. It copies the area corpus the
+reference tree names into `content/area`, which is what the server and the suites read, and
+`tools/export-content.sh --check` reports drift against that reference without writing.
+
 Each script resolves the repository root from its own location, forwards every
 extra argument to `dotnet test` (`tools/test-unit.sh --filter "Speed=Slow"`), and
 exits with the test run's status. `test-all.sh` is the on-demand full sweep: it
@@ -250,16 +254,20 @@ matters, and pair it with a benchmark for statistical confidence.
 
 ## 5. Corpus test
 
-Milestone 1.7 is implemented by `ShippedCorpusTests`:
+Milestone 1.7 is implemented by `ShippedCorpusTests`. It reads the shipped copy under
+`content/area`, which `tools/export-content.sh` produced from the reference tree, so a broken
+export fails here rather than at boot:
 
-1. Read `rot14-src/area/area.lst` and stop at the `$` terminator.
+1. Read `content/area/area.lst` and stop at the `$` terminator.
 2. Load every listed file in order (62 files in the shipped list).
 3. Assert no exceptions, ROT flavor, nonempty header file and area names.
 4. Assert the five helper files have no area records and every area file has
    at least one room.
 5. Assert aggregate counts are nonzero for mobiles, objects, rooms, resets,
    shops, and specials.
-6. Write per-file counts to test output so a parsing regression is visible.
+6. Assert every listed file exists and is not empty, and that `music.txt` sits
+   beside the list.
+7. Write per-file counts to test output so a parsing regression is visible.
 
 Exit target resolution and the `ROOM_NO_MOB` fixup are covered by
 `WorldAssemblerTests`, which assembles the same corpus through
@@ -542,7 +550,7 @@ The seams Phase 12 adds, and the classification each one serves:
 - `Argon2Options` and `OriginPolicy` make the security policy assertable at the
   floor and cheaply elsewhere.
 - `IAreaFileSource` and the fixture corpus make boot, fuzz, and golden tests
-  independent of `rot14-src/`.
+  independent of `rot14-src/` and the shipped `content/area`.
 
 Implemented in the first pass, with the tests that pin them:
 

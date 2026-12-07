@@ -5,8 +5,9 @@ clan rewrite, and the affect rendering live here instead of in each generator.
 The behaviour mirrors the new-format branch of db2.c:load_objects and
 AreaLoader.ReadObjectValues.
 
-Only the files rot14-src/area/area.lst names are read, because an area file that
-is not listed never reaches a running world. See tools/generate_weapon_table.py
+Only the files content/area/area.lst names are read, because an area file that
+is not listed never reaches a running world. That directory is the shipped copy
+the server loads; rot14-src/area is the read-only source it was exported from. See tools/generate_weapon_table.py
 and tools/generate_armor_table.py for the two callers.
 """
 
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AREA_DIR = ROOT / "rot14-src" / "area"
+AREA_DIR = ROOT / "content" / "area"
 AREA_LIST = AREA_DIR / "area.lst"
 
 # AreaLookups.Items, in table order, because the lookup is a prefix match and the

@@ -11,11 +11,15 @@ public sealed class ServerOptions
     /// <summary>Whether boot loads the area corpus. Disable to start an empty world.</summary>
     public bool AreasEnabled { get; set; } = true;
 
-    /// <summary>Directory holding <c>area.lst</c> and the area files.</summary>
-    public string AreasDirectory { get; set; } = "rot14-src/area";
+    /// <summary>
+    /// Directory holding <c>area.lst</c> and the area files. The shipped copy lives under
+    /// <c>content/</c> and is what an operator edits; <c>rot14-src/</c> stays read-only ground
+    /// truth and <c>tools/export-content.sh</c> is what repopulates this directory.
+    /// </summary>
+    public string AreasDirectory { get; set; } = "content/area";
 
-    /// <summary>Path to <c>area.lst</c>.</summary>
-    public string AreasListPath { get; set; } = "rot14-src/area/area.lst";
+    /// <summary>Path to <c>area.lst</c>, which lists the files the loader reads.</summary>
+    public string AreasListPath { get; set; } = "content/area/area.lst";
 
     /// <summary>
     /// Path of the licence help file, which supplies the <c>merc</c>, <c>rom</c>, and <c>rot</c>

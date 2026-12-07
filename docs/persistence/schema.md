@@ -207,8 +207,8 @@ path reads that snapshot and never queries the table.
 
 ### Area documents
 
-`asave` used to write `.are` files. It writes rows now: the corpus under `rot14-src/area` is
-read-only ground truth, and a container has exactly one writable path, the database.
+`asave` used to write `.are` files. It writes rows now: the corpus under `content/area` is
+never written, and a container has exactly one writable path, the database.
 
 ```sql
 CREATE TABLE area_documents (

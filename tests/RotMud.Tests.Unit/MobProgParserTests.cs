@@ -1,6 +1,7 @@
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
 using RotMud.MobProg;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -506,20 +507,5 @@ public class MobProgParserTests
         return Assert.Single(result.Diagnostics);
     }
 
-    private static string CorpusAreaDirectory()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
-            if (File.Exists(Path.Combine(candidate, "area.lst")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("rot14-src/area was not found above the test binary");
-    }
+    private static string CorpusAreaDirectory() => CorpusPaths.AreaDirectory;
 }

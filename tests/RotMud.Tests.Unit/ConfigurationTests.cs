@@ -51,8 +51,8 @@ public class ConfigurationTests
         // The same five answers the shipped file gives, read here without the file, so a changed
         // default is caught even on a machine whose appsettings.json is not the one in the tree.
         Assert.True(options.AreasEnabled);
-        Assert.Equal("rot14-src/area", options.AreasDirectory);
-        Assert.Equal("rot14-src/area/area.lst", options.AreasListPath);
+        Assert.Equal("content/area", options.AreasDirectory);
+        Assert.Equal("content/area/area.lst", options.AreasListPath);
         Assert.Equal("content/licensing.are", options.LicensingHelpPath);
         Assert.Equal("data/rotmud.db", options.DatabasePath);
         Assert.Equal(3001, options.StartRoomVnum);

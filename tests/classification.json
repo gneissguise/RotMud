@@ -30,6 +30,7 @@
     "RotMud.TestKit/Fakes/ScriptedRandom.cs": "TestKit",
     "RotMud.TestKit/Fakes/ScriptedSequence.cs": "TestKit",
     "RotMud.TestKit/Fuzzing/FuzzTargets.cs": "TestKit",
+    "RotMud.TestKit/Infrastructure/CorpusPaths.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/CorpusWorld.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/FixtureCorpus.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/ProbeServerFactory.cs": "TestKit",

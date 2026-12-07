@@ -357,6 +357,21 @@ public class ArchitectureTests
             $"Internals belong to the test assemblies only. Found: {string.Join(", ", offenders)}.");
     }
 
+    [Fact]
+    public void TheServerNeverReadsTheReferenceTree()
+    {
+        // The corpus and the help files ship under content/; rot14-src/ is read-only ground truth
+        // for the port, never an input to a running server.
+        List<(string Path, string Line)> offenders =
+        [
+            .. ScanSource().Where(line => line.Line.Contains("rot14-src", StringComparison.Ordinal)),
+        ];
+
+        Assert.True(
+            offenders.Count == 0,
+            $"Only content/ is read at runtime. Found: {string.Join(", ", offenders.Select(line => line.Path))}.");
+    }
+
     private static Dictionary<string, string[]> ReadProjectReferences()
     {
         Dictionary<string, string[]> graph = new(StringComparer.Ordinal);

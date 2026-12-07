@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate docs/items/weapons.csv from the area corpus the server boots.
 
-The server reads only the files rot14-src/area/area.lst names, so this script
+The server reads only the files content/area/area.lst names, so this script
 reads exactly that list. An area file that is not listed never reaches a running
 world, and its objects are therefore not in-game, which is why the default set is
 the boot list rather than every *.are file on disk. Run from the repository root:

@@ -51,8 +51,8 @@ the `.pdb` files are debug information, `libe_sqlite3.so` is loaded beside the e
 SDK 11.0.100.
 
 A publish directory has no `RotMud.slnx` above it, so every relative setting resolves inside
-that directory. `wwwroot` ships with it; `rot14-src`, `content`, and `migrations` do not. Copy
-them beside the executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
+that directory. `wwwroot` ships with it; `content` and `migrations` do not. Copy both beside the
+executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
 `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
 `RotMud:DatabasePath` to absolute paths. Only the database directory is written.
 
@@ -150,8 +150,8 @@ settings are:
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `RotMud:AreasEnabled` | `true` | Load the area corpus at boot |
-| `RotMud:AreasListPath` | `rot14-src/area/area.lst` | Area load order |
-| `RotMud:AreasDirectory` | `rot14-src/area` | Area file directory the loader reads |
+| `RotMud:AreasListPath` | `content/area/area.lst` | Area load order |
+| `RotMud:AreasDirectory` | `content/area` | Area file directory the loader reads |
 | `RotMud:StartRoomVnum` | `3001` | Room a transient character joins in for `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
 | `RotMud:ReuseDevelopmentCharacters` | `false` | With `AllowAnyLogin` in Development, take the existing-character login path so k6 skips creation and Argon2id; never enable in a deployment |
@@ -171,6 +171,12 @@ settings are:
 | `Logging:File:Enabled` | `false` | Write the log to a file as well as the console; off so a container writes only its database |
 | `Logging:File:Path` | `logs/rotmud.log` | Log file, relative to the content root unless it is rooted |
 | `Logging:File:Level` | `Information` | Floor for the file sink; category rules under `Logging:LogLevel` still apply |
+
+`RotMud:AreasEnabled` loads the corpus. The shipped corpus is `content/area`, a committed copy of
+the files `rot14-src/area/area.lst` names plus `music.txt`. `tools/export-content.sh` produced it
+and restores it; `tools/export-content.sh --check` reports drift against the reference tree without
+writing. Editing `content/area` is how an operator adds or changes areas, and a running server
+never reads `rot14-src/`.
 
 `RotMud:AllowAnyLogin` is off in every environment, Development included, so a local login
 reads the same character store a deployment does. Set it explicitly (`RotMud__AllowAnyLogin=true`)
@@ -431,8 +437,10 @@ Checks to run before opening a public instance:
   the banner text, but the live build is what players see.
 - Confirm `credits` prints the DikuMud credits from `help.are`, and that
   `help merc`, `help rom`, and `help rot` all resolve at a normal player level.
-- Confirm `rot14-src/` is unmodified in the deployed tree, so the original
-  copyright notices and licence files ship with the build.
+- Confirm the deployed `content/` still carries `licensing.are` and `area/help.are`
+  unedited, and that the licence texts (`rot14-src/doc/` or
+  [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)) travel with the
+  instance, so the original copyright notices ship with the build.
 - Confirm the game takes no payment and is reachable from the public internet,
   per the RoT terms.
 - Notify the DikuMud creators and the ROM author before opening. This is a

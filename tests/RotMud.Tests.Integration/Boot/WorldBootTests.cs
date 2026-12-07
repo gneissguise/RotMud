@@ -4,6 +4,7 @@ using RotMud.Core.Domain.Notes;
 using RotMud.IO.Area;
 using RotMud.Server.Boot;
 using RotMud.Server.Persistence;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Integration;
 
@@ -182,22 +183,5 @@ public class WorldBootTests
         return target;
     }
 
-    private static string CorpusFile(string name)
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area", name);
-
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Could not find rot14-src/area/{name}.");
-    }
+    private static string CorpusFile(string name) => CorpusPaths.AreaFile(name);
 }

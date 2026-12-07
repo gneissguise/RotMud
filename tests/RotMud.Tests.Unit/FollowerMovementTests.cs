@@ -5,6 +5,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Resets;
 using RotMud.IO.Area;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -282,22 +283,5 @@ public class FollowerMovementTests
         return world;
     }
 
-    private static string CorpusAreaDirectory()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
-
-            if (File.Exists(Path.Combine(candidate, "area.lst")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("rot14-src/area/area.lst was not found.");
-    }
+    private static string CorpusAreaDirectory() => CorpusPaths.AreaDirectory;
 }

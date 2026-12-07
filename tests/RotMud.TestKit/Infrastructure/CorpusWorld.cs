@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RotMud.Core.Domain;
 using RotMud.Server.Boot;
-using RotMud.Server.Configuration;
 using RotMud.Server.Persistence;
 
 namespace RotMud.TestKit;
@@ -15,7 +14,7 @@ namespace RotMud.TestKit;
 /// A sweep and a bulk case need real areas: shops to buy in, boards to post on, quests to answer, and
 /// rooms in the thousands. <see cref="WorldBoot"/> already does the two-phase load for the server, so
 /// this wraps it rather than reimplementing it, and the corpus directory is only ever read:
-/// <c>rot14-src/</c> is ground truth and no case here writes to it.
+/// <c>content/</c> is the shipped copy and no case here writes to it.
 /// </para>
 /// <para>
 /// Booting costs a few hundred milliseconds, so a class builds one of these once and shares it; a
@@ -31,10 +30,9 @@ public sealed class CorpusWorld : IDisposable
     /// <exception cref="DirectoryNotFoundException">The repository has no corpus beside it.</exception>
     public CorpusWorld()
     {
-        string root = ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory);
-        string corpus = Path.Combine(root, "rot14-src", "area");
+        string corpus = CorpusPaths.AreaDirectory;
 
-        if (!File.Exists(Path.Combine(corpus, "area.lst")))
+        if (!File.Exists(CorpusPaths.AreaList))
         {
             throw new DirectoryNotFoundException($"No shipped corpus under {corpus}.");
         }
@@ -47,8 +45,8 @@ public sealed class CorpusWorld : IDisposable
             {
                 AreasEnabled = true,
                 AreasDirectory = corpus,
-                AreasListPath = Path.Combine(corpus, "area.lst"),
-                LicensingHelpPath = Path.Combine(corpus, "licensing.are"),
+                AreasListPath = CorpusPaths.AreaList,
+                LicensingHelpPath = CorpusPaths.LicensingHelp,
                 BoardsDirectory = Path.Combine(_root.Path, "boards"),
             },
             new AreaStore(_database.Database),

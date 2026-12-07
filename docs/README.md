@@ -117,7 +117,7 @@ across runs, which no gate depends on.
 ## Formats
 
 - [Area file specification](formats/area-file-spec.md): the legacy `.are`
-  grammar found under `rot14-src/area/`.
+  grammar found under `content/area/`.
 - [Bitvectors and flags](formats/bitvectors-and-flags.md): letter tokens to
   64-bit masks for act, affected, shield, wear, room, item, offense, immunity,
   form, part, communication, and wiznet flags.

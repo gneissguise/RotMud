@@ -163,7 +163,7 @@ public sealed class StaticSiteServerFactory : ProbeServerFactory
 /// </summary>
 /// <remarks>
 /// The paths are absolute so nothing falls back to the repository's own corpus: a probe that
-/// read the real <c>rot14-src</c> would prove nothing about the copy it hardened. The scripts
+/// read the real <c>content</c> tree would prove nothing about the copy it hardened. The scripts
 /// directory is included for the same reason, since the migration pass is the other reader of
 /// immutable inputs.
 /// </remarks>
@@ -173,7 +173,7 @@ public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
 
     /// <summary>Creates the host.</summary>
     /// <param name="corpusRoot">
-    /// Root holding <c>area/</c>, <c>content/</c>, <c>boards/</c>, and <c>migrations/</c>.
+    /// Root holding <c>content/</c>, <c>boards/</c>, and <c>migrations/</c>.
     /// </param>
     /// <param name="databasePath">Absolute path of the writable database file.</param>
     public ReadOnlyCorpusServerFactory(string corpusRoot, string databasePath)
@@ -190,8 +190,8 @@ public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
         // The stored authenticator, so the session owns a row and an immortal can be seeded.
         settings["RotMud:AllowAnyLogin"] = "false";
 
-        settings["RotMud:AreasDirectory"] = Path.Combine(_corpusRoot, "area");
-        settings["RotMud:AreasListPath"] = Path.Combine(_corpusRoot, "area", "area.lst");
+        settings["RotMud:AreasDirectory"] = Path.Combine(_corpusRoot, "content", "area");
+        settings["RotMud:AreasListPath"] = Path.Combine(_corpusRoot, "content", "area", "area.lst");
         settings["RotMud:LicensingHelpPath"] = Path.Combine(_corpusRoot, "content", "licensing.are");
         settings["RotMud:BoardsDirectory"] = Path.Combine(_corpusRoot, "boards");
         settings["RotMud:MigrationsDirectory"] = Path.Combine(_corpusRoot, "migrations");

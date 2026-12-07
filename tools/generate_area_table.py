@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate docs/items/areas.csv from the area corpus the server boots.
 
-The server reads only the files rot14-src/area/area.lst names, so this script
+The server reads only the files content/area/area.lst names, so this script
 reads exactly that list and keeps its order, which is the order the areas load.
 Five listed files (help.are, social.are, group.are, rot.are, and olc.hlp) carry no
 area header: they supply help, socials, or groups, not a place, so they are left

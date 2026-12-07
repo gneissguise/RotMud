@@ -244,7 +244,7 @@ Port save design, as built in 4.9:
    text back with the same loader, and compares every column of every record. `AreaOverlay`
    reads a stored document at boot and ignores one that no longer parses, leaving the corpus
    copy live.
-5. Nothing writes into `rot14-src/area/`. The loader reads the corpus, `asave` writes a row, and
+5. Nothing writes into `content/area/`. The loader reads the corpus, `asave` writes a row, and
    `alist` prints a `[Source]` column saying which copy is live: `corpus` or `database`.
 
 ## 5. Validation before save

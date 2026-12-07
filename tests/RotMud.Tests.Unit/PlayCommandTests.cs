@@ -1,6 +1,7 @@
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Server.Loop;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -479,22 +480,5 @@ public class PlayCommandTests
     }
 
     /// <summary>Finds the song file the areas ship with, or fails the test.</summary>
-    private static string ShippedSongFile()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area", SongLimits.FileName);
-
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Could not find rot14-src/area/{SongLimits.FileName}.");
-    }
+    private static string ShippedSongFile() => CorpusPaths.AreaFile(SongLimits.FileName);
 }

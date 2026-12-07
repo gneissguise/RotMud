@@ -3,6 +3,7 @@ using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Progression;
 using RotMud.Core.Resets;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -439,22 +440,5 @@ public class AreaResetTests
             $"mobiles grew from {afterFirst} to {world.Characters.Count} on the second pass");
     }
 
-    private static string CorpusAreaDirectory()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
-
-            if (File.Exists(Path.Combine(candidate, "area.lst")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
-    }
+    private static string CorpusAreaDirectory() => CorpusPaths.AreaDirectory;
 }

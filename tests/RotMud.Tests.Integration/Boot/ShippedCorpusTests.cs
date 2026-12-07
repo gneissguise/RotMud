@@ -1,14 +1,20 @@
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
+using RotMud.TestKit;
 using Xunit;
 
 namespace RotMud.Tests.Integration;
 
 /// <summary>
-/// Loads every file listed in <c>rot14-src/area/area.lst</c> in order. The
+/// Loads every file listed in <c>content/area/area.lst</c> in order. The
 /// shipped list has 62 files plus the <c>$</c> terminator; the helper files
 /// contain only <c>#HELPS</c> or <c>#SOCIALS</c> and have no area records.
 /// </summary>
+/// <remarks>
+/// The tree read here is the one the server loads: the editable copy under
+/// <c>content/</c> that <c>tools/export-content.sh</c> produces. Editing it is how an operator adds
+/// an area, so this asserts what ships is complete rather than that it still matches the source.
+/// </remarks>
 [Trait("Suite", "Integration")]
 [Trait("Speed", "Slow")]
 public sealed class ShippedCorpusTests(ITestOutputHelper output)
@@ -74,6 +80,25 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
         Assert.True(specials > 0, "The corpus contained no special procedures.");
     }
 
+    [Fact]
+    public void EveryShippedFile_ExistsAndIsNotEmpty()
+    {
+        IReadOnlyList<string> listed = AreaCorpusLoader.ReadAreaList(CorpusPaths.AreaList);
+
+        Assert.NotEmpty(listed);
+
+        foreach (string name in listed)
+        {
+            string path = CorpusPaths.AreaFile(name);
+
+            Assert.True(File.Exists(path), $"content/area/{name} is listed but missing.");
+            Assert.True(new FileInfo(path).Length > 0, $"content/area/{name} is empty.");
+        }
+
+        // The song file is read from beside the corpus rather than named by the list.
+        Assert.True(File.Exists(CorpusPaths.AreaFile("music.txt")), "content/area/music.txt is missing.");
+    }
+
     private static int CountResets(AreaFile area)
     {
         int count = 0;
@@ -95,20 +120,5 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
         Assert.Empty(area.Specials);
     }
 
-    private static string CorpusAreaDirectory()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
-            if (File.Exists(Path.Combine(candidate, "area.lst")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("Could not find rot14-src/area/area.lst.");
-    }
+    private static string CorpusAreaDirectory() => CorpusPaths.AreaDirectory;
 }

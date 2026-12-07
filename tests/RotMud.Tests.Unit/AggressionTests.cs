@@ -2,6 +2,7 @@ using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Server.Loop;
+using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 
@@ -336,24 +337,7 @@ public class AggressionTests
         Assert.Same(player, mobile.Fighting);
     }
 
-    private static string CorpusAreaDirectory()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-
-        while (directory is not null)
-        {
-            string candidate = Path.Combine(directory.FullName, "rot14-src", "area");
-
-            if (File.Exists(Path.Combine(candidate, "area.lst")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("rot14-src/area/area.lst was not found.");
-    }
+    private static string CorpusAreaDirectory() => CorpusPaths.AreaDirectory;
 
     private static (MudWorld World, Character Player, Character Mobile) Setup(bool safe = false)
     {

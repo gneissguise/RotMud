@@ -5007,6 +5007,73 @@ and the loopback admin REPL inside the one application.
   - **Parity risk:** none. The change affects only native code generation, not behavior.
   - **Depends:** 17.3.
 
+## Phase 18: Release Readiness
+
+[STATUS: IN PROGRESS]
+
+The engine, transport, persistence, scripting, and native host are implemented. The work left
+before a public release is operational rather than gameplay, and this phase holds it in the order a
+release needs it. It changes no gameplay, no prompt, and no protocol message.
+
+| Priority | Slices | Why |
+| --- | --- | --- |
+| P0 | 18.1 | The server must not read its corpus from the read-only reference tree |
+| P0 | 18.2 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
+| P0 | 18.3 | Stopping must drain the queues and fold the WAL, never a silent force kill |
+| P0 | 18.4 | The upstream licences bind every running instance |
+| P1 | 18.5 | A fresh database ships a seeded implementor with a published password |
+| P1 | 18.6 | The version has to be cut with dated notes and a tag |
+
+**Ground rules.**
+
+- No gameplay, prompt, message, or command-table change.
+- `rot14-src/` stays read-only and unmodified. The export copies out of it; nothing writes into it.
+- `content/` is the editable, shipped game data. A running server reads it and nothing else.
+- The automatic loop stays `dotnet build RotMud.slnx`, `tools/test-unit.sh`, and
+  `tools/test-integration.sh`. `tools/export-content.sh` is manual and is never a gate.
+
+### Wave A: The shipped tree
+
+- [x] **18.1** Ship the corpus from `content/` and stop reading `rot14-src/`
+  - **Files:** new `tools/export-content.sh`, new `content/area/` (64 files), new `content/README.md`, `src/RotMud.Server/Configuration/ServerOptions.cs`, `src/RotMud.Server/appsettings.json`, `src/RotMud.Server/Headless/HeadlessRunner.cs`, new `tests/RotMud.TestKit/Infrastructure/CorpusPaths.cs`, `tests/RotMud.TestKit/Infrastructure/CorpusWorld.cs`, `tests/RotMud.TestKit/Infrastructure/ProbeServerFactory.cs`, the corpus unit and integration tests, `tests/RotMud.Tests.E2E/ReadOnlyCorpusTests.cs`, `tests/classification.json`, `tools/area_items.py`, `tools/generate_help_docs.py`, the four table generators, `README.md`, `docs/operations/runbook.md`, `docs/development/testing.md`, `docs/development/test-inventory.md`, `docs/formats/area-file-spec.md`, `docs/scripting/olc.md`, `docs/persistence/schema.md`, `docs/quickstart.md`, `docs/README.md`, `docs/game/appendix/sources.md`, `.github/copilot-instructions.md`, `.github/instructions/area-ingestion.instructions.md`, `CONTRIBUTING.md`, `THIRD-PARTY-NOTICES.md`.
+  - **Change:** add a manual export that copies `area.lst`, every file it names, and `music.txt` into `content/area`, overwrites files that differ, reports extras without deleting them, and answers `--check` with drift against the reference. Point the two area defaults and the headless runner at `content/area`, and route the suites through one `CorpusPaths` helper. Fix `CorpusWorld`'s licence path, which named a file that does not exist, so test worlds now carry the three licence entries. Add an architecture scan that fails when `RotMud.Server` mentions `rot14-src` outside a comment, and a shipped-corpus case that every listed file exists and is not empty. `tools/parity.sh` keeps reading `rot14-src/area` because it compares the port to the C engine.
+  - **Features:** `bash`, `cmp`, `content/` as the runtime root, `CorpusPaths`, source-scan guard.
+  - **Verify:** `tools/export-content.sh --check` is clean; `dotnet build RotMud.slnx` is clean; `tools/test-unit.sh` and `tools/test-integration.sh` pass; a published bundle holding `content/`, `migrations/`, `wwwroot`, and no `rot14-src/` answers `/healthz` with 62 areas and 4,072 rooms and stops on SIGTERM.
+  - **Parity risk:** none. The exported files are byte copies, so the corpus transcript and the counts do not move.
+  - **Depends:** 6.16 and 17.3.
+
+### Wave B: Release gate
+
+- [ ] **18.2** Verify the deployment bundle
+  - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
+  - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
+  - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
+  - **Depends:** 18.1.
+
+- [ ] **18.3** Add a graceful start and stop wrapper
+  - **Files:** new `tools/rotmud.sh`, `docs/operations/runbook.md`.
+  - **Change:** `up` starts the built or published binary, records a pid file under `data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
+  - **Verify:** `up`, `status`, and `down` on a scratch database; `down` leaves no `-wal`; a second `up` refuses while the pid file names a live process.
+  - **Depends:** 18.2.
+
+- [ ] **18.4** Run the licence pre-flight on a bundle
+  - **Files:** `docs/operations/runbook.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs` if a gap appears.
+  - **Change:** exercise the four checks against the published bundle rather than the source tree: the banner names the DikuMud authors, `credits` prints the DikuMud credits, `help merc`, `help rom`, and `help rot` resolve at player level, and the deployed `content/` is unmodified (`tools/export-content.sh --check`).
+  - **Verify:** all four on a bundle built from a clean export.
+  - **Depends:** 18.2.
+
+- [ ] **18.5** Decide and document the seeded staff account
+  - **Files:** `migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
+  - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
+  - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
+  - **Depends:** 18.4.
+
+- [ ] **18.6** Cut the version
+  - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
+  - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
+  - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
+  - **Depends:** 18.3, 18.4, and 18.5.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -5028,6 +5095,7 @@ and the loopback admin REPL inside the one application.
 - Phase 15 depends on 14.2, because it corrects the differences that run found.
 - Phase 16 depends on Phase 12 for the seams and suites it tightens, on Phase 13 for the k6 harness that the app metrics join, and on Phase 15 for the parity baseline the output-affecting slices are checked against. Slices 16.20 to 16.29 depend on Phase 17's AOT boundary and change no gameplay.
 - Phase 17 depends on Phase 16 for the AOT and trim boundary and the headless proof, and on Phase 5 for the MobProg parser and AST. It changes no gameplay.
+- Phase 18 depends on Phase 6 for the persistence and licence stores and on Phase 17 for the native host. It changes no gameplay and no protocol message.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 
 ## Development log
@@ -5049,7 +5117,6 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - Bots (PvP)
 - Mask terminal socket password
 - New 3rd tier classes
-- Script to import/replace areas from base game for customization
 - New spells and skills
 - New areas
 - Improve/balance classes and races
