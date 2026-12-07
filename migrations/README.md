@@ -83,7 +83,7 @@ which lands with the CLI milestone.
 ## Ten minutes to a fresh database
 
 ```bash
-rm -f data/rotmud.db data/rotmud.db-wal data/rotmud.db-shm
+rm -f content/data/rotmud.db content/data/rotmud.db-wal content/data/rotmud.db-shm
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 

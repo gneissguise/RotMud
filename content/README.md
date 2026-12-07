@@ -9,8 +9,21 @@ under `rot14-src/`.
 | Path | Contents |
 | --- | --- |
 | `area/` | The shipped area corpus: `area.lst`, every file it lists, and `music.txt` |
+| `data/` | Runtime state: the SQLite file and the legacy board and roster import. This is the only writable directory |
 | `licensing.are` | The `merc`, `rom`, and `rot` help entries the upstream licences require |
 | `game-help.are` | Help entries the corpus does not list: `story`, `surrender`, and the clan pages |
+
+## Runtime state
+
+`data/` is the one directory the process writes. `RotMud:DatabasePath` defaults to
+`data/rotmud.db` relative to this directory (`content/data/rotmud.db` from the repository root),
+and `RotMud:BoardsDirectory` defaults beside it. The directory is created on first boot, so an
+empty `content/` still starts. Mount the rest of the tree read only; only `data/` needs to be
+writable.
+
+`data/` is runtime state, not shipped content: a release copies `area/`, `licensing.are`, and
+`game-help.are`, and the directory is created on first boot. Do not copy a local `data/`
+directory into a deployment.
 
 ## Adding or changing an area
 

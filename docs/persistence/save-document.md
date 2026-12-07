@@ -43,7 +43,7 @@ The step list is a chain, one entry per version it produces:
 ## 3. A real document
 
 This is a stored row, read with
-`sqlite3 -readonly data/rotmud.db "select data from characters where name_normalized = 'torvold'"`.
+`sqlite3 -readonly content/data/rotmud.db "select data from characters where name_normalized = 'torvold'"`.
 Everything is as it sits in the column, in declaration order with no whitespace,
 except the two dense arrays: `learned` and `knownGroups` have one entry per table
 slot, so they are cut short here and the cut is marked with `...`. Nothing else is

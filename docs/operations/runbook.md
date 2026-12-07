@@ -54,7 +54,8 @@ A publish directory has no `RotMud.slnx` above it, so every relative setting res
 that directory. `wwwroot` ships with it; `content` and `migrations` do not. Copy both beside the
 executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
 `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
-`RotMud:DatabasePath` to absolute paths. Only the database directory is written.
+`RotMud:DatabasePath` to absolute paths. Only `content/data/`, where the database lives, is
+written.
 
 ### Run
 
@@ -158,9 +159,9 @@ settings are:
 | `RotMud:MetricsEnabled` | `true` | Map `GET /metrics`; the endpoint exposes counters and gauges only |
 | `RotMud:TestControl:Enabled` | `false` | Map the `/test` control routes; also requires Development, loopback, and the token |
 | `RotMud:TestControl:Token` | empty | Bearer token the `/test` routes require; an empty token refuses every request |
-| `RotMud:DatabasePath` | `data/rotmud.db` | SQLite file holding character documents |
+| `RotMud:DatabasePath` | `content/data/rotmud.db` | SQLite file holding character documents; the only path the process writes |
 | `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
-| `RotMud:BoardsDirectory` | `data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
+| `RotMud:BoardsDirectory` | `content/data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
 | `RotMud:Scripting:Mode` | `Disabled` | `Disabled` or `InProcess` (live world, pulse loop) for the in-game `eval` |
 | `RotMud:Repl:Enabled` | `false` | Start the loopback admin REPL |
 | `RotMud:Repl:Port` | `4040` | Loopback port for the admin REPL; zero asks the OS for an ephemeral port |
@@ -317,9 +318,10 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
   root unless it is rooted, so a stop leaves a record after the terminal has scrolled. The key is
   off in `appsettings.json` because that is what a container wants: the log driver already collects
   stdout, and a file would be a second copy in a directory the operator did not choose.
-- A container therefore mounts exactly one writable path, the SQLite file at `RotMud:DatabasePath`
-  with its `-wal` and `-shm` partners. Everything else is baked into the image and opened read
-  only: the corpus at `RotMud:AreasDirectory`, the licence help at `RotMud:LicensingHelpPath`, and
+- A container therefore mounts exactly one writable path, the directory holding the SQLite file at
+  `RotMud:DatabasePath` with its `-wal` and `-shm` partners. That path defaults to
+  `content/data/rotmud.db`, so mount `content/data/` writable and the rest of the image read only:
+  the corpus at `RotMud:AreasDirectory`, the licence help at `RotMud:LicensingHelpPath`, and
   the songs beside the corpus. `ReadOnlyCorpusTests` is the regression test for that promise. A sink
   an operator does want in a container goes to a mounted volume: set `Logging:File:Enabled=true`
   and point `Logging:File:Path` at it.
@@ -412,7 +414,7 @@ first step of any deployment that will be reachable is to give it a new one, or
 to delete the row:
 
 ```bash
-sqlite3 data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
+sqlite3 content/data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
 ```
 
 Log in, run `password`, then confirm the boot stops mentioning the account. The

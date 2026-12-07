@@ -13,7 +13,9 @@ public class ContentPathTests
     [Fact]
     public void Resolve_JoinsARelativePathOntoTheRoot()
     {
-        Assert.Equal("/srv/rotmud/data/rotmud.db", ContentPaths.Resolve("data/rotmud.db", "/srv/rotmud"));
+        Assert.Equal(
+            "/srv/rotmud/content/data/rotmud.db",
+            ContentPaths.Resolve("content/data/rotmud.db", "/srv/rotmud"));
     }
 
     [Fact]

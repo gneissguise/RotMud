@@ -286,11 +286,20 @@ public class ReadOnlyCorpusTests
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Copies the corpus, the licence file, the scripts, and a legacy roster into one root.</summary>
+    /// <summary>Copies the corpus, both help files, the scripts, and a legacy roster into one root.</summary>
     /// <param name="root">Root to fill.</param>
     private static void SeedCorpus(string root)
     {
-        CopyTree(Path.Combine(RepositoryRoot(), "content"), Path.Combine(root, "content"));
+        // The runtime state under content/data is deliberately not copied: the probe's database
+        // lives outside the hardened tree, and a developer's own database must never leak in.
+        string content = Path.Combine(RepositoryRoot(), "content");
+        string target = Path.Combine(root, "content");
+
+        Directory.CreateDirectory(Path.Combine(target, "area"));
+        CopyTree(Path.Combine(content, "area"), Path.Combine(target, "area"));
+
+        File.Copy(Path.Combine(content, "licensing.are"), Path.Combine(target, "licensing.are"));
+        File.Copy(Path.Combine(content, "game-help.are"), Path.Combine(target, "game-help.are"));
         CopyTree(Path.Combine(RepositoryRoot(), "migrations"), Path.Combine(root, "migrations"));
 
         string boards = Path.Combine(root, "boards");

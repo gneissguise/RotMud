@@ -68,7 +68,7 @@ review as its code. One verb writes the version:
 
 ```bash
 # See what is actually in the table before you export it.
-sqlite3 data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
+sqlite3 content/data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
 
 # Write the next free version, with a guarded up script and a matching down, and prove it.
 ./RotMud.Server --migrate snapshot --table wizlist

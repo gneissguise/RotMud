@@ -309,7 +309,7 @@ RotMud__AreasListPath=/srv/rotmud/content/area/area.lst \
 RotMud__LicensingHelpPath=/srv/rotmud/content/licensing.are \
 RotMud__ExtraHelpPath=/srv/rotmud/content/game-help.are \
 RotMud__MigrationsDirectory=/srv/rotmud/migrations \
-RotMud__DatabasePath=/var/lib/rotmud/rotmud.db \
+RotMud__DatabasePath=/srv/rotmud/content/data/rotmud.db \
 ./RotMud.Server
 ```
 
@@ -320,8 +320,11 @@ AOT does not cross compile between operating systems. The publish directory ship
 `wwwroot`, but not `content` or `migrations`, and no `RotMud.slnx` sits above it,
 so every relative setting resolves inside that directory. Copy `content/` (with
 its `area/`, `licensing.are`, and `game-help.are`) and `migrations/` beside the
-executable, or point the keys at absolute paths as above; only the database
-directory has to be writable. The other shapes in
+executable, or point the keys at absolute paths as above. `content/data/` is
+created on first boot and holds the database, the one path the process writes;
+the rest of the tree can be read only, or `RotMud:DatabasePath` can name a
+separate writable volume. Do not copy a local `data/` into the bundle: it is
+runtime state, not shipped content. The other shapes in
 [Publish](#publish) start the same way: `dotnet publish-fd/RotMud.Server.dll` for the
 framework-dependent DLL, or `./publish-sc/RotMud.Server` for a self-contained runtime
 bundle.
@@ -471,10 +474,12 @@ Kestrel logs once the app is listening.
 - `tests/fixtures`: the checked-in fixture corpus: a small area, miniature
   licence help entries, a legacy board file, and a one-table migration pair.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
-- `content/`: engine-owned game data that is not part of the read-only reference
-  tree: `area/`, the editable area corpus the server boots, plus `licensing.are`,
-  which supplies the `merc`, `rom`, and `rot` help entries the upstream licences
-  require, and `game-help.are`, which carries the topics the corpus does not list.
+- `content/`: every file the server needs at runtime, outside the read-only
+  reference tree: `area/`, the editable area corpus the server boots, `data/`,
+  the one writable directory, which holds the SQLite database and the legacy
+  board and roster import, plus `licensing.are`, which supplies the `merc`,
+  `rom`, and `rot` help entries the upstream licences require, and
+  `game-help.are`, which carries the topics the corpus does not list.
   `tools/export-content.sh` populates `area/` from the reference tree and restores
   it; see [content/README.md](content/README.md).
 - `rot14-src/`: original C source and area files (behavioral ground truth), the

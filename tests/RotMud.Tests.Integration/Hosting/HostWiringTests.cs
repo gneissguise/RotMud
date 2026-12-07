@@ -38,7 +38,7 @@ public class HostWiringTests
         Assert.Equal("content/area/area.lst", options.AreasListPath);
         Assert.Equal("content/licensing.are", options.LicensingHelpPath);
         Assert.False(options.AllowAnyLogin);
-        Assert.Equal("data/rotmud.db", options.DatabasePath);
+        Assert.Equal("content/data/rotmud.db", options.DatabasePath);
         Assert.Equal(3001, options.StartRoomVnum);
         Assert.Empty(options.AllowedOrigins);
     }

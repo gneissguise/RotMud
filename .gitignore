@@ -24,10 +24,9 @@ packages/
 # Benchmark harness output
 BenchmarkDotNet.Artifacts/
 
-# SQLite database files
-*.db
-*.db-wal
-*.db-shm
+# SQLite database files, including the server's own backups and WAL companions. The shell glob
+# covers rotmud.db, rotmud.db-wal, rotmud.db.bak, and a dated copy such as rotmud.db.before-<tag>.
+*.db*
 
 
 # Application log output (default Logging:File:Path is logs/ under the content root)
@@ -36,6 +35,10 @@ logs/
 
 # Local secrets read at startup. .env.example is committed and shows the shape.
 .env
+
+# Runtime state the server writes. The SQLite rules above already cover the database and its
+# companions; this keeps a legacy board import, a pid file, or a stray copy out of the tree.
+content/data/
 
 # ROT runtime data (original C engine)
 rot14-src/player/

@@ -685,7 +685,7 @@ behind the pulse, not jitter, which is why the numbers look large next to an in-
 
 ```bash
 tools/smoke.sh
-tools/smoke.sh --release --database data/rotmud.db
+tools/smoke.sh --release --database content/data/rotmud.db
 tools/k6.sh performance
 tools/k6.sh load
 tools/k6.sh stress

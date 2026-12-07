@@ -54,7 +54,7 @@ public class ConfigurationTests
         Assert.Equal("content/area", options.AreasDirectory);
         Assert.Equal("content/area/area.lst", options.AreasListPath);
         Assert.Equal("content/licensing.are", options.LicensingHelpPath);
-        Assert.Equal("data/rotmud.db", options.DatabasePath);
+        Assert.Equal("content/data/rotmud.db", options.DatabasePath);
         Assert.Equal(3001, options.StartRoomVnum);
         Assert.False(options.AllowAnyLogin);
         Assert.False(options.ReuseDevelopmentCharacters);

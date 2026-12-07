@@ -82,7 +82,7 @@ Content is a version too. The rows a fresh world needs are `INSERT` statements i
 boards, the roster, a saved area, or a report list ships in the repository rather than in whatever
 file a particular machine happened to keep. `--migrate dump --table T` prints those statements; the
 operator redirects them into the next free version and writes a `down.sql` that deletes the same keys.
-The legacy `data/boards` import still runs when its table is empty, which is how a database that
+The legacy `content/data/boards` import still runs when its table is empty, which is how a database that
 predates the snapshots converges: once a snapshot carries roster entries the table is no longer empty
 and the import does nothing, so there is one rule rather than two.
 
@@ -243,7 +243,7 @@ CREATE TABLE world_documents (
 ### Boards, reports, and the roster
 
 The note boards, the `bug`, `typo`, `dump`, and `shutdown` reports, and the immortal roster were
-files under `data/boards`. They are rows now, so a container has one writable path.
+files under `content/data/boards`. They are rows now, so a container has one writable path.
 
 ```sql
 CREATE TABLE notes (

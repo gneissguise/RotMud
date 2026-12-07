@@ -95,7 +95,7 @@ missing corpus, because a half-applied shape is worse than a world that refuses 
 3. A saved `area.lst` in `world_documents` reorders the areas and renumbers them, which is what
    `asave list` used to do to the file.
 4. `NoteRepository` and `WizListRepository` load the boards and the roster, and `LegacyImport`
-   reads the old `data/boards` files once when their tables are still empty.
+   reads the old `content/data/boards` files once when their tables are still empty.
 5. `MobProgLibrary.Compile` compiles every area's programs against the finished prototypes.
 6. The phase-two log line reports stored area documents, notes, and immortals, and a final line
    reports the world totals.

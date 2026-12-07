@@ -27,7 +27,7 @@ step that is neither phase:
    song file warns.
 2. **Database only.** `area_documents` replaces the corpus copies, the `world_documents` listing
    reorders the areas, `notes` and `wizlist` load the boards and the roster (importing the legacy
-   `data/boards` files once, when a table is empty), and the MobProgs compile against the finished
+   `content/data/boards` files once, when a table is empty), and the MobProgs compile against the finished
    world.
 
 Each phase logs one line with what it produced. The rule for a new store is the point of the
@@ -207,9 +207,9 @@ Deliberately absent:
 
 ## 5. Operating notes
 
-- The file is `RotMud:DatabasePath`, `data/rotmud.db` by default, resolved
+- The file is `RotMud:DatabasePath`, `content/data/rotmud.db` by default, resolved
   against the repository root. `*.db`, `*.db-wal`, and `*.db-shm` are gitignored.
 - Back up by copying the database after a clean shutdown, or use
-  `sqlite3 data/rotmud.db ".backup backup.db"` while running.
+  `sqlite3 content/data/rotmud.db ".backup backup.db"` while running.
 - `/healthz` reports `storedCharacters` next to `characters`, which is the number
   of live characters. A gap between them is expected and healthy.

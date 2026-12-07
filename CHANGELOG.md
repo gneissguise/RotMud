@@ -16,6 +16,8 @@ date and nothing moves.
 
 ### Added
 
+- Runtime state lives under `content/data/`. A fresh bundle creates the directory and its SQLite
+  file on first boot, so a deployment copies one tree and the only writable path is inside it.
 - The area corpus ships from `content/area` instead of the read-only reference tree.
   `tools/export-content.sh` copies `area.lst`, every file it lists, and `music.txt` out of
   `rot14-src/area`, replaces files that differ, reports extras without deleting them, and answers
@@ -1549,6 +1551,11 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `RotMud:DatabasePath` defaults to `content/data/rotmud.db` and `RotMud:BoardsDirectory` to
+  `content/data/boards`, so every runtime path is under `content/`. `content/data/` is the one
+  writable subdirectory of the shipped tree; the corpus and help files stay read only, and the WAL
+  and checkpoint behavior is unchanged. Migrations remain at `migrations/` as versioned build
+  inputs.
 - The server, the `--headless` transcript, and every test suite load the corpus from
   `content/area`. `RotMud:AreasDirectory` and `RotMud:AreasListPath` default there, one
   `CorpusPaths` helper in the test kit locates the shipped files, `CorpusWorld` uses
@@ -6546,3 +6553,4 @@ classes.
 2026-12-07: [Architectural Decision] - `content/` is the editable shipped tree and `rot14-src/` is export-only input. A running server reads the corpus from `content/area`; `tools/export-content.sh` copies the files `area.lst` names plus `music.txt` there once and can restore them later. The reference tree stays unmodified, `tools/parity.sh` keeps comparing against it, and the shipped copy need not match it byte for byte, so an operator can add or change areas without editing a source tree. `content/area` is committed so a publish bundle is complete without the reference tree.
 2026-12-07: [Implemented] - Added `tools/export-content.sh` and populated `content/area` with 62 listed files, `music.txt`, and `area.lst`. The script overwrites files that differ, reports extras without deleting them, refuses an `area.lst` entry that is a path, verifies `content/licensing.are` and `content/game-help.are`, and answers `--check` with missing and differing files. Moved `RotMud:AreasDirectory` and `RotMud:AreasListPath` defaults and `appsettings.json` to `content/area`, pointed `HeadlessRunner` there, and added `CorpusPaths` to the test kit so the corpus, licensing, and extra-help locators are one place. Replaced the ten duplicated `rot14-src/area` locators in the unit and integration tests, seeded `ReadOnlyCorpusTests` from `content/`, and repointed `ProbeServerFactory`. Fixed `CorpusWorld`, whose licence path named `rot14-src/area/licensing.are`, a file that does not exist, so test worlds now carry the three licence entries. Added `ArchitectureTests.TheServerNeverReadsTheReferenceTree` and a `ShippedCorpusTests` case that every listed file exists and is not empty. `tools/area_items.py` and `tools/generate_help_docs.py` read `content/area`, and the README, runbook, testing guide, test inventory, quickstart, area spec, OLC page, schema notes, help sources, contributing guide, notices, and agent instructions follow the new path.
 2026-12-07: [Verified] - `tools/export-content.sh --check` reported 64 files and 0 extras on the shipped tree, refused a drifted `limbo.are` with exit 1, restored it on the next run, and reported an added file as extra without deleting it. `dotnet build RotMud.slnx` is clean; unit 4,352 and integration 1,364 pass, including `TheServerNeverReadsTheReferenceTree` and the shipped-corpus completeness case. `dotnet publish src/RotMud.Server -c Release -r linux-x64` produced a native bundle that was assembled with only the executable, `libe_sqlite3.so`, `appsettings.json`, `wwwroot`, `content/`, and `migrations/`, and no `rot14-src/`: it applied both migrations to a fresh database, logged `Boot phase 1 read 62 area files, 3 licence help entries, and 16 songs from .../content/area`, reported 62 areas and 4,072 rooms on `/healthz`, served `/` with 200, and a SIGTERM stop left only `data/rotmud.db` with no `-wal` or `-shm`.
+2026-12-07: [Removed] - `data/rotmud.db.bak`, `data/rotmud.db.bak-shm`, `data/rotmud.db.bak-wal`, and `data/rotmud.db.before-torvold-reseed` leave the repository. The four stale copies had been committed under the old `data/` directory because `*.db` did not match their names. They are still on disk under `content/data/`, which is ignored, and `.gitignore` now ignores `*.db*` so a future backup cannot be added.

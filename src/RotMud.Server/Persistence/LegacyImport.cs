@@ -10,7 +10,7 @@ namespace RotMud.Server.Persistence;
 /// <remarks>
 /// <para>
 /// The boards, the <c>bug</c>, <c>typo</c>, <c>dump</c>, and <c>shutdown</c> reports, and the
-/// immortal roster used to be files under <c>data/boards</c>. They are rows now, so a container
+/// immortal roster used to be files under <c>content/data/boards</c>. They are rows now, so a container
 /// needs one writable path. A row written by the C server still loads, because the import reads
 /// the same formats the source wrote.
 /// </para>

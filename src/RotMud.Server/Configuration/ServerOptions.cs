@@ -91,7 +91,11 @@ public sealed class ServerOptions
     /// Path to the SQLite file holding character documents. Relative paths resolve
     /// against the repository root.
     /// </summary>
-    public string DatabasePath { get; set; } = "data/rotmud.db";
+    /// <remarks>
+    /// This is the one path the process writes, and it sits under <c>content/data/</c> so a
+    /// deployment can mount the rest of the shipped tree read only.
+    /// </remarks>
+    public string DatabasePath { get; set; } = "content/data/rotmud.db";
 
     /// <summary>
     /// Directory holding the ordered migration scripts, read once at boot to bring the database up to
@@ -105,7 +109,7 @@ public sealed class ServerOptions
     /// still empty. Nothing writes there: the boards live in the database. Relative paths resolve
     /// against the repository root.
     /// </summary>
-    public string BoardsDirectory { get; set; } = "data/boards";
+    public string BoardsDirectory { get; set; } = "content/data/boards";
 
     /// <summary>Room a newly attached character starts in.</summary>
     public int StartRoomVnum { get; set; } = 3001;
