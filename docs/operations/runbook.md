@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. Covers the server as shipped: WebSocket endpoint,
 game loop, SQLite persistence, OLC, the REPL, the browser client, and the
-migration ledger. Checked against the port on 2026-12-03.
+migration ledger. Checked against the port on 2026-12-06.
 
 ## 1. Build and run
 
@@ -35,17 +35,26 @@ ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
 Release build for deployment:
 
 ```bash
-dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -o ./publish
+dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish
 cd publish
-ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet RotMud.Server.dll
+ASPNETCORE_URLS=http://0.0.0.0:5000 ./RotMud.Server
 ```
 
-The published output is framework-dependent unless `--self-contained` is
-passed. The pipeline target is `net11.0` and `global.json` pins SDK 11.0.100.
+`RotMud.Server` sets `PublishAot`, so the publish is a self-contained native
+executable. There is no `RotMud.Server.dll` in the directory and the target
+machine needs no .NET runtime, so `--self-contained` is implied rather than
+performed. Build on the platform you deploy to and name its RID (`linux-arm64`,
+or `win-x64` on Windows), because Native AOT does not cross compile between
+operating systems, and build on the oldest glibc you must support. The publish
+takes about 90 seconds, needs `clang` and a linker on the build host, and must
+report zero `IL2xxx` and `IL3xxx` warnings. `RotMud.Server.dbg` and the `.pdb`
+files are debug information, `libe_sqlite3.so` is loaded beside the executable,
+and `wwwroot` is read from the content root. The pipeline target is `net11.0`
+and `global.json` pins SDK 11.0.100.
 
 A publish directory has no `RotMud.slnx` above it, so every relative setting
 resolves inside that directory. `wwwroot` ships with it; `rot14-src`, `content`,
-and `migrations` do not. Copy them beside the DLL, or set
+and `migrations` do not. Copy them beside the executable, or set
 `RotMud:AreasDirectory`, `RotMud:AreasListPath`, `RotMud:LicensingHelpPath`,
 `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and `RotMud:DatabasePath`
 to absolute paths. Only the database directory is written.

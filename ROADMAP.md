@@ -473,6 +473,12 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Namespace:** n/a.
   - **Verify:** `dotnet build RotMud.slnx` clean; `tools/test-unit.sh` (4358) and `tools/test-integration.sh` (1369) green; the on-demand suites run once because their tooling changed.
   - **Depends:** 0.1, 0.5, 0.6.
+- [x] **0.18** Deployment docs describe the native AOT artifact
+  - **Scope:** `RotMud.Server` sets `PublishAot`, so a publish produces a self-contained native executable and no `RotMud.Server.dll`, yet the runbook, the README, and the migration guide started a DLL and said the output was framework-dependent unless `--self-contained` was passed. The three pages now publish with `-r <rid>` and run `./RotMud.Server`, and the migration verbs are shown against that executable with the `bin/Release/net11.0` DLL kept for a source run. The runbook and README also record that the target needs no runtime, that Native AOT does not cross compile between operating systems, that the build host needs `clang` and a linker, and which output files are debug information.
+  - **Files:** `docs/operations/runbook.md`, `docs/operations/migrations.md`, `README.md`, `CHANGELOG.md`.
+  - **Namespace:** n/a.
+  - **Verify:** `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish` reports zero `IL2xxx` and `IL3xxx` warnings and writes `RotMud.Server` with no DLL beside it; the copied command blocks start that executable, and `./RotMud.Server --migrate status` prints the ledger from the publish directory; `DocumentationTests` passes.
+  - **Depends:** 0.17, 17.3.
 
 Phase 0 verification: `dotnet build` and `tools/test-unit.sh` green after 0.5-0.7.
 
@@ -5044,7 +5050,6 @@ versioned release notes; this one holds the plan. New history entries go there, 
 - API/web option to see who is online
 - Mapping system
 - Containerize
-- Self contained executable
 - Welcome/Greeting message
 - Improve README.md
 - Responsive / Mobile interfae for web terminal ui

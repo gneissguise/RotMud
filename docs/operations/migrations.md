@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. The six `--migrate` verbs, which one to reach for, the
 snapshot workflow, the refusals, and how to verify a release. The script format
-itself is `migrations/README.md`. Checked against the port on 2026-11-04.
+itself is `migrations/README.md`. Checked against the port on 2026-12-06.
 
 The database starts as an empty file. Its shape comes from the ordered scripts under
 `RotMud:MigrationsDirectory`, which boot applies before anything reads a store, recording each
@@ -14,15 +14,23 @@ back. A restart can only move a database forward, so an unplanned restart can ne
 
 ## 1. The six verbs
 
-All six exit without serving:
+All six exit without serving. Run them from the publish directory, where the
+native executable is:
 
 ```bash
-dotnet RotMud.Server.dll --migrate status
-dotnet RotMud.Server.dll --migrate up [--to N] [--dry-run]
-dotnet RotMud.Server.dll --migrate down [--to N] [--dry-run] [--force]
-dotnet RotMud.Server.dll --migrate dump --table T
-dotnet RotMud.Server.dll --migrate snapshot --table T
-dotnet RotMud.Server.dll --migrate verify [--dry-run]
+./RotMud.Server --migrate status
+./RotMud.Server --migrate up [--to N] [--dry-run]
+./RotMud.Server --migrate down [--to N] [--dry-run] [--force]
+./RotMud.Server --migrate dump --table T
+./RotMud.Server --migrate snapshot --table T
+./RotMud.Server --migrate verify [--dry-run]
+```
+
+A source build runs from `src/RotMud.Server`, where the verbs take the same
+form against the framework-dependent build output:
+
+```bash
+dotnet bin/Release/net11.0/RotMud.Server.dll --migrate status
 ```
 
 Put host arguments, such as `--urls`, before `--migrate`; everything after the switch belongs to the
@@ -57,7 +65,7 @@ review as its code. One verb writes the version:
 sqlite3 data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
 
 # Write the next free version, with a guarded up script and a matching down, and prove it.
-dotnet RotMud.Server.dll --migrate snapshot --table wizlist
+./RotMud.Server --migrate snapshot --table wizlist
 
 # Read both files, then commit them.
 cat migrations/0003_seed_wizlist/up.sql migrations/0003_seed_wizlist/down.sql
@@ -122,8 +130,8 @@ again, reverts to the installed version, and compares. Then it applies once more
 again.
 
 ```bash
-dotnet RotMud.Server.dll --migrate verify --dry-run   # what it would exercise
-dotnet RotMud.Server.dll --migrate verify             # do it
+./RotMud.Server --migrate verify --dry-run   # what it would exercise
+./RotMud.Server --migrate verify             # do it
 ```
 
 It never writes to the live file, so it is safe to run against production before a release. When

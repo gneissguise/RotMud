@@ -244,7 +244,7 @@ ASPNETCORE_URLS=http://127.0.0.1:5000 dotnet bin/Release/net11.0/RotMud.Server.d
 A published build, which is how a deployment runs:
 
 ```bash
-dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -o ./publish
+dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish
 cd publish
 ASPNETCORE_URLS=http://0.0.0.0:5000 \
 RotMud__AreasDirectory=/srv/rotmud/rot14-src/area \
@@ -253,14 +253,17 @@ RotMud__LicensingHelpPath=/srv/rotmud/content/licensing.are \
 RotMud__ExtraHelpPath=/srv/rotmud/content/game-help.are \
 RotMud__MigrationsDirectory=/srv/rotmud/migrations \
 RotMud__DatabasePath=/var/lib/rotmud/rotmud.db \
-dotnet RotMud.Server.dll
+./RotMud.Server
 ```
 
-The publish directory ships `wwwroot`, but not `rot14-src`, `content`, or
-`migrations`, and no `RotMud.slnx` sits above it, so every relative setting
-resolves inside that directory. Copy the game data beside the DLL, or point the
-keys at absolute paths as above; only the database directory has to be writable.
-Add `--self-contained` to publish when the target machine has no .NET runtime.
+The publish is a self-contained native executable, because the project sets
+`PublishAot`: there is no `RotMud.Server.dll` and the target machine needs no
+.NET runtime. Build on the platform you deploy to and name its RID, since Native
+AOT does not cross compile between operating systems. The publish directory ships
+`wwwroot`, but not `rot14-src`, `content`, or `migrations`, and no `RotMud.slnx`
+sits above it, so every relative setting resolves inside that directory. Copy the
+game data beside the executable, or point the keys at absolute paths as above;
+only the database directory has to be writable.
 
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
