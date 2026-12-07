@@ -8,7 +8,7 @@ namespace RotMud.Tests.Integration;
 /// <remarks>
 /// <para>
 /// The host here holds no areas, so these probes are about file serving and nothing else. They
-/// run against <c>wwwroot</c> through the real pipeline rather than reading the files from disk,
+/// run against <c>content/wwwroot</c> through the real pipeline rather than reading the files from disk,
 /// because the question is whether <c>UseDefaultFiles</c> and <c>UseStaticFiles</c> answer a
 /// browser, not whether the markup exists in the repository. The pipeline is in memory, which is
 /// an integration seam rather than an end-to-end one, so this class sits with the other probe

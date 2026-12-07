@@ -9,7 +9,7 @@ file can be brought forward again and taken back on purpose.
 One directory per version, named `<NNNN>_<name>`:
 
 ```text
-migrations/
+content/migrations/
   0001_initial_schema/
     up.sql      what applying this version does
     down.sql    what taking it back out does

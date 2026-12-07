@@ -24,4 +24,14 @@
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The browser client lives in the repository-level content tree with the rest of the
+         shipped inputs, so the SDK's default wwwroot glob no longer matches. Publish it at the
+         same relative path the runtime resolves from the content root. -->
+    <Content Include="..\..\content\wwwroot\**"
+             Link="content\wwwroot\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
 </Project>

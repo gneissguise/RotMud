@@ -33,6 +33,7 @@ public class InjectionTests
 {
     private static readonly string Migrations = Path.Combine(
         ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory),
+        "content",
         "migrations");
 
     [Theory]

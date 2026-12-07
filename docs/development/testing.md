@@ -499,7 +499,7 @@ new test by its fixture and runtime, not by the noun in its name:
   seams, and the health payload, and `Site/` for the served shell.
 - **E2E** drives the real pipeline end to end: a WebSocket client over the
   in-memory Kestrel host, the loopback REPL listener, and the browser at
-  `wwwroot`. A case belongs here only when a scripted socket or a source scan
+  `content/wwwroot`. A case belongs here only when a scripted socket or a source scan
   cannot answer it.
 - **Security** owns authentication, authorization, password hashing, transport
   input limits, ban enforcement, and origin policy.
@@ -528,7 +528,7 @@ than escaping unread.
 | --- | --- | --- | --- |
 | Unit | `tests/RotMud.Tests.Unit` | Pure functions, composition, routing stages, world collaborators, fake-timer scheduling | xUnit, FsCheck |
 | Integration | `tests/RotMud.Tests.Integration` | Boot, migrations, repositories, fault injection, frame-level protocol, static site, OLC, health | xUnit, SQLite |
-| QA | `tests/RotMud.Tests.E2E` plus [the QA checklist](qa-checklist.md) | The browser at `wwwroot` behaves for a person, and what automation cannot judge is written down | Playwright |
+| QA | `tests/RotMud.Tests.E2E` plus [the QA checklist](qa-checklist.md) | The browser at `content/wwwroot` behaves for a person, and what automation cannot judge is written down | Playwright |
 | Performance | `tests/RotMud.Tests.Performance` for allocation budgets, `tests/k6` for black-box runs | Mean time and allocations in process, plus latency, throughput, error rate, and memory under load | BenchmarkDotNet, k6 |
 | End to end | `tests/RotMud.Tests.E2E` | Real server journeys over WebSocket, REPL, and the browser | xUnit, Playwright |
 | Regression | `tests/RotMud.Tests.Unit` golden cases | Stored bytes and game data do not drift | Golden files |
@@ -1057,7 +1057,7 @@ bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 
 ## 16. Browser journeys
 
-The client in `src/RotMud.Server/wwwroot` is the only code the other classifications do not
+The client in `content/wwwroot` is the only code the other classifications do not
 execute, so it has its own end-to-end classes, all under `tests/RotMud.Tests.E2E/Journeys`. They load
 the served page in Chromium through Playwright and assert on xterm's buffer, which is the same text
 and colour a player sees rather than a screenshot of it. `BrowserJourney` is the shared fixture: it
@@ -1081,7 +1081,7 @@ marks the journeys skipped with the command that fixes it. A checkout without th
 `dotnet test` green and says what to run; it does not pass an untested client.
 
 `BrowserFixtureBase` boots the real application through `ServerComposition` on Kestrel at
-`http://127.0.0.1:0`, serving `wwwroot` and `/ws` with the shipped areas, and launches one headless
+`http://127.0.0.1:0`, serving `content/wwwroot` and `/ws` with the shipped areas, and launches one headless
 Chromium for the class. Two hosts come out of it: `BrowserFixture` keeps the transient development
 login, so a journey names a character and plays without touching the store, and
 `StoredLoginBrowserFixture` keeps the stored authenticator, which is what a journey that walks the

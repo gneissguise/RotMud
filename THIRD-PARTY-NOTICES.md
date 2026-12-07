@@ -401,9 +401,9 @@ the copyright and permission notice travel with the code.
 
 | Library | Version | Files | Terms |
 | --- | --- | --- | --- |
-| xterm.js (`@xterm/xterm`, `@xterm/addon-fit`, `@xterm/addon-webgl`) | 5.5.0, 0.10.0, 0.18.0 | `src/RotMud.Server/wwwroot/vendor/xterm/` | MIT, reproduced below |
+| xterm.js (`@xterm/xterm`, `@xterm/addon-fit`, `@xterm/addon-webgl`) | 5.5.0, 0.10.0, 0.18.0 | `content/wwwroot/vendor/xterm/` | MIT, reproduced below |
 
-`src/RotMud.Server/wwwroot/vendor/xterm/README.md` records the exact source URLs, the one change
+`content/wwwroot/vendor/xterm/README.md` records the exact source URLs, the one change
 applied to the published builds (the trailing source map reference is removed, because the maps
 are not vendored), and the commands to re-vendor a new version. `LICENSE` in that directory carries
 the upstream notice and, below it, the RotMud MIT notice covering the change, so a distribution

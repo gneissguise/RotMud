@@ -135,7 +135,7 @@ public sealed class BrowserFactAttribute : FactAttribute
 
 /// <summary>
 /// The real host the browser talks to: Kestrel on an ephemeral loopback port, serving
-/// <c>wwwroot</c>, the <c>/ws</c> endpoint, and the game loop.
+/// <c>content/wwwroot</c>, the <c>/ws</c> endpoint, and the game loop.
 /// </summary>
 /// <remarks>
 /// The other end-to-end probes run over <c>TestServer</c>, which has no address a browser can

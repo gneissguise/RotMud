@@ -35,7 +35,7 @@ is a self-contained native executable with no `RotMud.Server.dll` in the directo
 | Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
 | Framework-dependent DLL | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`; the target needs the .NET 11 runtime |
 | Self-contained runtime bundle, not AOT | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the .NET runtime; no install needed on the target |
-| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `wwwroot` |
+| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `content/` |
 
 The non-AOT shapes set `EnableRequestDelegateGenerator=true`, because the generator that makes
 the endpoint mappings AOT-safe runs by default only for an AOT publish. With `PublishAot=false`
@@ -47,12 +47,12 @@ because Native AOT does not cross compile between operating systems, and build o
 glibc you must support. The AOT publish takes about 90 seconds, needs `clang` and a linker on
 the build host, and must report zero `IL2xxx` and `IL3xxx` warnings. `RotMud.Server.dbg` and
 the `.pdb` files are debug information, `libe_sqlite3.so` is loaded beside the executable, and
-`wwwroot` is read from the content root. The pipeline target is `net11.0` and `global.json` pins
+the browser client is read from `content/wwwroot`. The pipeline target is `net11.0` and `global.json` pins
 SDK 11.0.100.
 
 A publish directory has no `RotMud.slnx` above it, so every relative setting resolves inside
-that directory. `wwwroot` ships with it; `content` and `migrations` do not. Copy both beside the
-executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
+that directory. `content/wwwroot` ships with it; the corpus, the help files, and the schema scripts
+do not. Copy the rest of `content/` beside the executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
 `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
 `RotMud:DatabasePath` to absolute paths. Only `content/data/`, where the database lives, is
 written.
@@ -107,7 +107,7 @@ opens the URL from the boot line.
 
 | Port | Endpoint | Status |
 | --- | --- | --- |
-| 5000 by default, 5286 on the launch profiles | Kestrel HTTP root `/` | Serves the browser client from `wwwroot` |
+| 5000 by default, 5286 on the launch profiles | Kestrel HTTP root `/` | Serves the browser client from `content/wwwroot` |
 | The same port as the root | WebSocket `/ws` | Live |
 | The same port as the root | Prometheus `/metrics` | Enabled by default; counters and gauges only |
 | The same port as the root | `/test/state`, `/test/reset`, `/test/seed/rng` | Development, loopback, and bearer token only; disabled by default |
@@ -160,7 +160,7 @@ settings are:
 | `RotMud:TestControl:Enabled` | `false` | Map the `/test` control routes; also requires Development, loopback, and the token |
 | `RotMud:TestControl:Token` | empty | Bearer token the `/test` routes require; an empty token refuses every request |
 | `RotMud:DatabasePath` | `content/data/rotmud.db` | SQLite file holding character documents; the only path the process writes |
-| `RotMud:MigrationsDirectory` | `migrations` | Ordered schema scripts, read once at boot and never written |
+| `RotMud:MigrationsDirectory` | `content/migrations` | Ordered schema scripts, read once at boot and never written |
 | `RotMud:BoardsDirectory` | `content/data/boards` | Legacy board and roster files, read once as an import when the tables are empty and never written |
 | `RotMud:Scripting:Mode` | `Disabled` | `Disabled` or `InProcess` (live world, pulse loop) for the in-game `eval` |
 | `RotMud:Repl:Enabled` | `false` | Start the loopback admin REPL |
@@ -349,7 +349,7 @@ The database starts as an empty file, and its shape arrives from the ordered scr
 `RotMud:MigrationsDirectory`, which boot applies before anything reads a store. Working with them
 has its own page: [schema migrations](migrations.md) covers the six `--migrate` verbs, which one to
 reach for, the snapshot workflow, the refusals, and how to verify a release. The script format is
-`migrations/README.md`.
+`content/migrations/README.md`.
 
 Two rules hold everywhere: an applied script is never edited, and boot never rolls back, so a
 restart can only move a database forward.

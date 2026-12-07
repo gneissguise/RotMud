@@ -233,7 +233,7 @@ public sealed class MigrationCatalog
 
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "migrations");
+            string candidate = Path.Combine(directory.FullName, "content", "migrations");
 
             if (Directory.Exists(candidate))
             {
@@ -244,7 +244,7 @@ public sealed class MigrationCatalog
         }
 
         throw new MigrationException(
-            $"No migrations directory was found above '{AppContext.BaseDirectory}'. A host that loads the "
+            $"No content/migrations directory was found above '{AppContext.BaseDirectory}'. A host that loads the "
             + "shipped migrations has to be started from the repository or a published image that carries them.");
     }
 }

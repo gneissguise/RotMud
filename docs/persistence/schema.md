@@ -3,7 +3,7 @@
 **Status:** Reference. The database contract: the file, its pragmas, every table, the
 migration ledger, the ban list, the area documents, the boards, password hashing,
 and backup. The store lives in `RotMud.Server/Persistence`, the document type in
-`RotMud.Core/Serialization`, and the schema in `migrations/`. Checked against the
+`RotMud.Core/Serialization`, and the schema in `content/migrations/`. Checked against the
 port on 2026-11-04.
 
 Three pages cover this area: this one for the database, [the save path](save-path.md)
@@ -13,7 +13,7 @@ for how a character travels from the pulse loop to disk, and
 | Piece | Type | Job |
 | --- | --- | --- |
 | `SqliteDatabase` | `RotMud.Server.Persistence` | Connection string, WAL and connection pragmas, and the call that applies the migrations |
-| `MigrationRunner` | `RotMud.Server.Persistence.Migrations` | Applies the ordered scripts in `migrations/` and records each one in `schema_migrations` |
+| `MigrationRunner` | `RotMud.Server.Persistence.Migrations` | Applies the ordered scripts in `content/migrations/` and records each one in `schema_migrations` |
 | `MigrationLedger` | `RotMud.Server.Persistence.Migrations` | The `schema_migrations` table: what ran, when, and against which checksum |
 | `CharacterRepository` | `RotMud.Server.Persistence` | `LoadAsync`, `LoadPasswordHashAsync`, `CreateAsync`, `SaveAsync`, `CountAsync` |
 | `CharacterSaver` | `RotMud.Server.Persistence` | Snapshots a character on the pulse thread into a bounded queue |
@@ -63,11 +63,11 @@ Notes:
 ## 3. Schema
 
 The shape is not written in C# any more. A brand new database is an empty file, and the boot replays
-the ordered scripts under `migrations/` through `MigrationRunner`, which records each version in
+the ordered scripts under `content/migrations/` through `MigrationRunner`, which records each version in
 `schema_migrations(version, name, checksum, applied_at, down_checksum)` and mirrors the newest one into
-`PRAGMA user_version`. The format and the rules for writing a version are in `migrations/README.md`;
+`PRAGMA user_version`. The format and the rules for writing a version are in `content/migrations/README.md`;
 the statements themselves are the contract from here on, and the DDL below is a transcription of
-`migrations/0001_initial_schema/up.sql` kept for readers.
+`content/migrations/0001_initial_schema/up.sql` kept for readers.
 
 A database that already has tables and no ledger predates the runner, so it is adopted rather than
 migrated. `SchemaShape` captures the live objects with `sqlite_master` and `PRAGMA table_info`, applies
@@ -113,10 +113,10 @@ makes the shape those readers rely on.
 
 ### The script format
 
-A version is a directory, `migrations/<NNNN>_<name>/`, holding `up.sql` and `down.sql`. Both are
+A version is a directory, `content/migrations/<NNNN>_<name>/`, holding `up.sql` and `down.sql`. Both are
 required. Versions apply in ascending numeric order and roll back in reverse, each inside one
 `BEGIN IMMEDIATE` transaction that also records its ledger row and moves `PRAGMA user_version`, so a
-failing statement leaves the file at the version before it. `migrations/README.md` is the format and
+failing statement leaves the file at the version before it. `content/migrations/README.md` is the format and
 the rules for writing one; this paragraph is only the summary.
 
 The ledger records a hash of both files, `checksum` for `up.sql` and `down_checksum` for `down.sql`,

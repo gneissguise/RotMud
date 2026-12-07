@@ -173,7 +173,8 @@ public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
 
     /// <summary>Creates the host.</summary>
     /// <param name="corpusRoot">
-    /// Root holding <c>content/</c>, <c>boards/</c>, and <c>migrations/</c>.
+    /// Root holding <c>content/</c> (with <c>area/</c>, <c>migrations/</c>, and the help files)
+    /// and <c>boards/</c>.
     /// </param>
     /// <param name="databasePath">Absolute path of the writable database file.</param>
     public ReadOnlyCorpusServerFactory(string corpusRoot, string databasePath)
@@ -194,6 +195,6 @@ public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
         settings["RotMud:AreasListPath"] = Path.Combine(_corpusRoot, "content", "area", "area.lst");
         settings["RotMud:LicensingHelpPath"] = Path.Combine(_corpusRoot, "content", "licensing.are");
         settings["RotMud:BoardsDirectory"] = Path.Combine(_corpusRoot, "boards");
-        settings["RotMud:MigrationsDirectory"] = Path.Combine(_corpusRoot, "migrations");
+        settings["RotMud:MigrationsDirectory"] = Path.Combine(_corpusRoot, "content", "migrations");
     }
 }

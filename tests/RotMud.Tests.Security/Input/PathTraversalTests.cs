@@ -35,7 +35,7 @@ public class PathTraversalTests
     [InlineData("a/../b")]
     [InlineData("a/b")]
     [InlineData("/etc/passwd")]
-    [InlineData("../../migrations/0003_evil")]
+    [InlineData("../../content/migrations/0003_evil")]
     [InlineData("characters;--")]
     [InlineData("Characters")]
     [InlineData(" characters")]

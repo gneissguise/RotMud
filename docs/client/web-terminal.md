@@ -1,6 +1,6 @@
 # Browser Terminal Client
 
-**Status:** Reference. `wwwroot` serves the shell with the xterm.js emulator
+**Status:** Reference. `content/wwwroot` serves the shell with the xterm.js emulator
 mounted in it, `terminal.js` speaks the wire protocol and owns the line editor,
 and a password is hidden while it is typed. The wire contract is in
 [the WebSocket protocol](../protocol/websocket.md). Checked against the port on
@@ -10,17 +10,17 @@ and a password is hidden while it is typed. The wire contract is in
 
 | Component | Version | Where | Role |
 | --- | --- | --- | --- |
-| `@xterm/xterm` | 5.5.0 | `wwwroot/vendor/xterm/xterm.js`, `xterm.css` | Terminal emulator and SGR rendering |
-| `@xterm/addon-fit` | 0.10.0 | `wwwroot/vendor/xterm/addon-fit.js` | Resize the terminal to its container |
-| `@xterm/addon-webgl` | 0.18.0 | `wwwroot/vendor/xterm/addon-webgl.js` | GPU renderer, with canvas fallback |
-| `terminal.js` | n/a | `wwwroot/terminal.js` | Terminal construction, the socket, input framing, and control messages |
-| `index.html`, `style.css` | n/a | `wwwroot/` | The shell, its palette, and the frame the terminal fills |
+| `@xterm/xterm` | 5.5.0 | `content/wwwroot/vendor/xterm/xterm.js`, `xterm.css` | Terminal emulator and SGR rendering |
+| `@xterm/addon-fit` | 0.10.0 | `content/wwwroot/vendor/xterm/addon-fit.js` | Resize the terminal to its container |
+| `@xterm/addon-webgl` | 0.18.0 | `content/wwwroot/vendor/xterm/addon-webgl.js` | GPU renderer, with canvas fallback |
+| `terminal.js` | n/a | `content/wwwroot/terminal.js` | Terminal construction, the socket, input framing, and control messages |
+| `index.html`, `style.css` | n/a | `content/wwwroot/` | The shell, its palette, and the frame the terminal fills |
 
 Versions are pinned and the three packages are vendored rather than loaded from a
 CDN, so a deployment does not depend on a third party at boot. The provenance,
 the exact download commands, and the one change applied to the published builds
 (the trailing source map reference is removed) are recorded in
-`wwwroot/vendor/xterm/README.md`, and the MIT notice is in
+`content/wwwroot/vendor/xterm/README.md`, and the MIT notice is in
 [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md).
 
 The ANSI palette is CSS: `style.css` declares `--ansi-*` variables and
@@ -184,10 +184,10 @@ Map close codes:
 Files:
 
 ```
-src/RotMud.Server/wwwroot/index.html
-src/RotMud.Server/wwwroot/style.css
-src/RotMud.Server/wwwroot/terminal.js
-src/RotMud.Server/wwwroot/vendor/...
+content/wwwroot/index.html
+content/wwwroot/style.css
+content/wwwroot/terminal.js
+content/wwwroot/vendor/...
 ```
 
 `TerminalJourneyTests` in `tests/RotMud.Tests.E2E/Browser` drives this client in Chromium against

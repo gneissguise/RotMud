@@ -192,7 +192,7 @@ ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AreasListPath="$root/rot14-src/area/area.lst" \
     RotMud__LicensingHelpPath="$root/content/licensing.are" \
     RotMud__ExtraHelpPath="$root/content/game-help.are" \
-    RotMud__MigrationsDirectory="$root/migrations" \
+    RotMud__MigrationsDirectory="$root/content/migrations" \
     Logging__File__Enabled=false \
     "$dotnet" "$server" --urls "http://127.0.0.1:$port_port" \
     >"$out/logs/port-server.log" 2>&1 &

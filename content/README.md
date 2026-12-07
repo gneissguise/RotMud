@@ -9,6 +9,8 @@ under `rot14-src/`.
 | Path | Contents |
 | --- | --- |
 | `area/` | The shipped area corpus: `area.lst`, every file it lists, and `music.txt` |
+| `migrations/` | The ordered schema scripts: one directory per version with `up.sql` and `down.sql` |
+| `wwwroot/` | The browser client: `index.html`, `style.css`, `terminal.js`, and the vendored xterm files |
 | `data/` | Runtime state: the SQLite file and the legacy board and roster import. This is the only writable directory unless the file log is enabled |
 | `logs/` | The opt-in file log, `rotmud.log`, created only when `Logging:File:Enabled` is set |
 | `licensing.are` | The `merc`, `rom`, and `rot` help entries the upstream licences require |

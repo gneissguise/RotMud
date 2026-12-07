@@ -1551,6 +1551,13 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- The schema scripts live at `content/migrations/`, and `RotMud:MigrationsDirectory` defaults there.
+  `MigrationCatalog.Shipped`'s upward search, `tools/parity.sh`, and the test hosts follow, so a
+  bundle's boot reads nothing above `content/` except the executable and its native library.
+- The browser client lives at `content/wwwroot/`. `ServerEndpoints` serves it through an explicit
+  `PhysicalFileProvider` resolved from the repository root, because the .NET 11 host rejects a late
+  `UseWebRoot`, and the project publishes the files at the same path. The client is served
+  uncompressed, since the static web assets compression step only covers a `wwwroot/` target path.
 - The opt-in file log writes `content/logs/rotmud.log`. A relative `Logging:File:Path` resolves
   against the repository root, as `RotMud:DatabasePath` does, so a checkout writes into
   `content/logs/` rather than `src/RotMud.Server/content/logs/`, and a bundle writes into its own

@@ -140,7 +140,7 @@ public class SecretLeakTests
     }
 
     private static string Migrations() =>
-        Path.Combine(ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory), "migrations");
+        Path.Combine(ContentPaths.LocateRepositoryRoot(AppContext.BaseDirectory), "content", "migrations");
 
     private sealed class CapturingFactory(CapturingLogger logger) : ILoggerFactory
     {

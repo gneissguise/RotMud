@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. The six `--migrate` verbs, which one to reach for, the
 snapshot workflow, the refusals, and how to verify a release. The script format
-itself is `migrations/README.md`. Checked against the port on 2026-12-07.
+itself is `content/migrations/README.md`. Checked against the port on 2026-12-07.
 
 The database starts as an empty file. Its shape comes from the ordered scripts under
 `RotMud:MigrationsDirectory`, which boot applies before anything reads a store, recording each
@@ -74,7 +74,7 @@ sqlite3 content/data/rotmud.db "SELECT COUNT(*) FROM wizlist;"
 ./RotMud.Server --migrate snapshot --table wizlist
 
 # Read both files, then commit them.
-cat migrations/0003_seed_wizlist/up.sql migrations/0003_seed_wizlist/down.sql
+cat content/migrations/0003_seed_wizlist/up.sql content/migrations/0003_seed_wizlist/down.sql
 ```
 
 The verb makes every decision that a hand-written snapshot gets wrong. It writes the exported rowid
@@ -98,7 +98,7 @@ the next free version yourself, and write a `down.sql` that deletes the same key
 
 When a snapshot was taken by hand, the ledger stops a version running twice, but that is not enough
 on its own: the file it was exported from is already migrated and already holds those rows.
-`migrations/0002_seed_characters` is the worked example of the guards the verb now generates.
+`content/migrations/0002_seed_characters` is the worked example of the guards the verb now generates.
 
 `dump` writes to standard output and never to a file. `snapshot` is the one verb that writes: the two
 scripts it generates go into the migrations directory, and the temporary file it proves them on is
@@ -162,7 +162,7 @@ session. It reads the live file once and never writes it, so it is as safe again
 
 ## 6. In a container
 
-`migrations/` is an image input, like the corpus: baked into the image, opened read only, and never
+`content/migrations/` is an image input, like the corpus: baked into the image, opened read only, and never
 written by the process. That is what keeps the running container to one writable path, the SQLite
 file. `status`, `up`, `down`, and `dump` only read the scripts, so none of them needs write access to
 them, and `ReadOnlyCorpusTests` boots a fresh database from a scripts directory with every write
@@ -174,4 +174,4 @@ never needs it, because a version has to be reviewed and committed either way.
 
 - [Runbook](runbook.md): build, ports, configuration, startup, shutdown, health, backup, and incidents.
 - [Schema](../persistence/schema.md): what the versions are building.
-- `migrations/README.md`: the script format and the loader's rules.
+- `content/migrations/README.md`: the script format and the loader's rules.

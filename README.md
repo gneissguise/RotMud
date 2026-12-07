@@ -110,7 +110,7 @@ directory.
 | Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
 | Framework-dependent DLL | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`; the target needs the .NET 11 runtime |
 | Self-contained runtime bundle, not AOT | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the .NET runtime, so the target needs no install |
-| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `wwwroot` |
+| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `content/` |
 
 The non-AOT publishes set `EnableRequestDelegateGenerator=true`. The generator that makes the
 endpoint mappings AOT-safe runs by default only for an AOT publish. With `PublishAot=false` and
@@ -287,8 +287,7 @@ addresses above. The built and published forms ignore it and read `ASPNETCORE_UR
 Read the `Now listening on:` line at boot. That URL serves the browser client,
 the WebSocket endpoint, and `/healthz`, which answers with the loaded counts.
 
-A built binary, started from the project directory so that `wwwroot` and the
-relative settings resolve:
+A built binary, started from the project directory so that the relative settings resolve:
 
 ```bash
 dotnet build RotMud.slnx -c Release
@@ -308,7 +307,7 @@ RotMud__AreasDirectory=/srv/rotmud/content/area \
 RotMud__AreasListPath=/srv/rotmud/content/area/area.lst \
 RotMud__LicensingHelpPath=/srv/rotmud/content/licensing.are \
 RotMud__ExtraHelpPath=/srv/rotmud/content/game-help.are \
-RotMud__MigrationsDirectory=/srv/rotmud/migrations \
+RotMud__MigrationsDirectory=/srv/rotmud/content/migrations \
 RotMud__DatabasePath=/srv/rotmud/content/data/rotmud.db \
 ./RotMud.Server
 ```
@@ -317,10 +316,10 @@ The publish is a self-contained native executable, because the project sets
 `PublishAot`: there is no `RotMud.Server.dll` and the target machine needs no
 .NET runtime. Build on the platform you deploy to and name its RID, since Native
 AOT does not cross compile between operating systems. The publish directory ships
-`wwwroot`, but not `content` or `migrations`, and no `RotMud.slnx` sits above it,
-so every relative setting resolves inside that directory. Copy `content/` (with
-its `area/`, `licensing.are`, and `game-help.are`) and `migrations/` beside the
-executable, or point the keys at absolute paths as above. `content/data/` is
+the browser client at `content/wwwroot`, but not the corpus, the help files, or
+the schema scripts, and no `RotMud.slnx` sits above it, so every relative setting
+resolves inside that directory. Copy the rest of `content/` beside the executable,
+or point the keys at absolute paths as above. `content/data/` is
 created on first boot and holds the database, the one path the process writes;
 the rest of the tree can be read only, or `RotMud:DatabasePath` can name a
 separate writable volume. Do not copy a local `data/` into the bundle: it is
@@ -475,9 +474,10 @@ Kestrel logs once the app is listening.
   licence help entries, a legacy board file, and a one-table migration pair.
 - `benchmarks/RotMud.Benchmarks`: BenchmarkDotNet harness for hot-path measurements.
 - `content/`: every file the server needs at runtime, outside the read-only
-  reference tree: `area/`, the editable area corpus the server boots, `data/`, the
-  runtime state, which holds the SQLite database and the legacy board and roster
-  import, `logs/` when the opt-in file sink is enabled, plus `licensing.are`, which
+  reference tree: `area/`, the editable area corpus the server boots, `migrations/`,
+  the ordered schema scripts, `wwwroot/`, the browser client, `data/`, the runtime
+  state that holds the SQLite database and the legacy board and roster import, and
+  `logs/` when the opt-in file sink is enabled, plus `licensing.are`, which
   supplies the `merc`, `rom`, and `rot` help entries the upstream licences require,
   and `game-help.are`, which carries the topics the corpus does not list.
   `tools/export-content.sh` populates `area/` from the reference tree and restores

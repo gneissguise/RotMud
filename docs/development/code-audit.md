@@ -170,7 +170,7 @@ nobody spends a second pass on them.
 
 ## Not inspected
 
-- `src/RotMud.Server/wwwroot/terminal.js` and the rest of the browser client, beyond reading it
+- `content/wwwroot/terminal.js` and the rest of the browser client, beyond reading it
   once for the shutdown and heartbeat findings.
 - `tools/*.py` and `rot14-src/` (ground truth only).
 - The OLC editors beyond the call sites named above, and the SQL text of the migrations.

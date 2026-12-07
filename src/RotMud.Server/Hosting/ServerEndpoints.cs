@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using RotMud.Server.Configuration;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
@@ -57,8 +58,21 @@ public static class ServerEndpoints
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebConstants.PingInterval });
-        app.UseDefaultFiles();
-        app.UseStaticFiles();
+
+        // The browser client ships under content/ with the rest of the inputs. The host's default
+        // web root is a wwwroot beside the executable, and .NET 11 rejects a late UseWebRoot call,
+        // so the files are served through an explicit provider resolved like every other path.
+        string root = ContentPaths.LocateRepositoryRoot(app.Environment.ContentRootPath);
+        string webRoot = Path.Combine(root, "content", "wwwroot");
+
+        if (Directory.Exists(webRoot))
+        {
+            PhysicalFileProvider files = new(webRoot);
+            app.Lifetime.ApplicationStopped.Register(files.Dispose);
+
+            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+            app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+        }
         app.MapRotMudWebSocket();
         app.MapHealth();
 

@@ -10,7 +10,7 @@ namespace RotMud.Tests.E2E.Journeys;
 /// </summary>
 /// <remarks>
 /// <para>
-/// These are the only probes that execute <c>wwwroot/terminal.js</c>. Every other end-to-end case
+/// These are the only probes that execute <c>content/wwwroot/terminal.js</c>. Every other end-to-end case
 /// speaks the protocol directly, so the line editor, the masking, the prompt repaint, and the
 /// frame fit had no automated check until here.
 /// </para>

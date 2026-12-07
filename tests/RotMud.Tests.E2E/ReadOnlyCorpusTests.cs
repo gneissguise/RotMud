@@ -300,7 +300,7 @@ public class ReadOnlyCorpusTests
 
         File.Copy(Path.Combine(content, "licensing.are"), Path.Combine(target, "licensing.are"));
         File.Copy(Path.Combine(content, "game-help.are"), Path.Combine(target, "game-help.are"));
-        CopyTree(Path.Combine(RepositoryRoot(), "migrations"), Path.Combine(root, "migrations"));
+        CopyTree(Path.Combine(content, "migrations"), Path.Combine(target, "migrations"));
 
         string boards = Path.Combine(root, "boards");
         Directory.CreateDirectory(boards);
