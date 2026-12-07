@@ -316,14 +316,15 @@ The publish is a self-contained native executable, because the project sets
 `PublishAot`: there is no `RotMud.Server.dll` and the target machine needs no
 .NET runtime. Build on the platform you deploy to and name its RID, since Native
 AOT does not cross compile between operating systems. The publish directory ships
-the browser client at `content/wwwroot`, but not the corpus, the help files, or
-the schema scripts, and no `RotMud.slnx` sits above it, so every relative setting
-resolves inside that directory. Copy the rest of `content/` beside the executable,
-or point the keys at absolute paths as above. `content/data/` is
-created on first boot and holds the database, the one path the process writes;
-the rest of the tree can be read only, or `RotMud:DatabasePath` can name a
-separate writable volume. Do not copy a local `data/` into the bundle: it is
-runtime state, not shipped content. The other shapes in
+the complete shipped tree under `content/`: the corpus, the help files, the schema
+scripts, and the browser client. It does not ship `content/data/` or
+`content/logs/`, because both are runtime state, and no `RotMud.slnx` sits above
+it, so every relative setting resolves inside that directory. Start the executable
+from the publish directory, or point the keys at absolute paths as above.
+`content/data/` is created on first boot and holds the database, the one path the
+process writes; the rest of the tree can be read only, or `RotMud:DatabasePath`
+can name a separate writable volume. Do not copy a local `data/` into the
+bundle: it is runtime state, not shipped content. The other shapes in
 [Publish](#publish) start the same way: `dotnet publish-fd/RotMud.Server.dll` for the
 framework-dependent DLL, or `./publish-sc/RotMud.Server` for a self-contained runtime
 bundle.

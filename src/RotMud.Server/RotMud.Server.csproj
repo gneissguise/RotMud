@@ -25,11 +25,25 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The browser client lives in the repository-level content tree with the rest of the
-         shipped inputs, so the SDK's default wwwroot glob no longer matches. Publish it at the
-         same relative path the runtime resolves from the content root. -->
+    <!-- The shipped inputs live in the repository-level content tree so a release is one folder.
+         The SDK's default wwwroot glob no longer matches, and it never covered the rest, so all
+         four are declared here. content/data and content/logs are deliberately absent: they are
+         runtime state, created beside the executable on first boot, and a local database must
+         never be published. -->
     <Content Include="..\..\content\wwwroot\**"
              Link="content\wwwroot\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <Content Include="..\..\content\area\**"
+             Link="content\area\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <Content Include="..\..\content\migrations\**"
+             Link="content\migrations\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <Content Include="..\..\content\*.are"
+             Link="content\%(Filename)%(Extension)"
              CopyToPublishDirectory="PreserveNewest"
              ExcludeFromSingleFile="true" />
   </ItemGroup>

@@ -51,8 +51,10 @@ the browser client is read from `content/wwwroot`. The pipeline target is `net11
 SDK 11.0.100.
 
 A publish directory has no `RotMud.slnx` above it, so every relative setting resolves inside
-that directory. `content/wwwroot` ships with it; the corpus, the help files, and the schema scripts
-do not. Copy the rest of `content/` beside the executable, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
+that directory. It ships the complete shipped tree under `content/`: the corpus, the help files,
+the schema scripts, and the browser client. It does not ship `content/data/` or `content/logs/`,
+because both are runtime state, created beside the executable when the process needs them. Start
+the executable from the publish directory, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
 `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
 `RotMud:DatabasePath` to absolute paths. Only `content/data/`, where the database lives, is
 written.

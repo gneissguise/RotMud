@@ -1551,6 +1551,9 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- A `dotnet publish` now produces the complete release. The corpus, the help files, the schema
+  scripts, and the browser client are declared as content items and copied under `content/`;
+  `content/data/` and `content/logs/` are excluded because both are runtime state.
 - The schema scripts live at `content/migrations/`, and `RotMud:MigrationsDirectory` defaults there.
   `MigrationCatalog.Shipped`'s upward search, `tools/parity.sh`, and the test hosts follow, so a
   bundle's boot reads nothing above `content/` except the executable and its native library.

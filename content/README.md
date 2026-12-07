@@ -27,9 +27,9 @@ relative to this directory (`content/data/rotmud.db` from the repository root), 
 `content/logs/rotmud.log` from the repository root, or the same path inside a published bundle. A
 deployment that leaves the sink off needs no writable `logs/` directory at all.
 
-`data/` is runtime state, not shipped content: a release copies `area/`, `licensing.are`, and
-`game-help.are`, and the directory is created on first boot. Do not copy a local `data/`
-directory into a deployment.
+`data/` is runtime state, not shipped content: a release copies `area/`, `migrations/`, `wwwroot/`,
+`licensing.are`, and `game-help.are`, and the directory is created on first boot. Do not copy a
+local `data/` directory into a deployment.
 
 ## Adding or changing an area
 
