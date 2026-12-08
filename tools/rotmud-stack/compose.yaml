@@ -1,9 +1,9 @@
 # The RotMud server in a container, for a host without systemd.
 #
-# tools/rotmud-stack.sh is the wrapper that owns this file: it stages the release archive, builds the
-# image, starts the stack, waits for /healthz, and can tail the log or stop it with or without the
-# volumes. The port is published on loopback only, exactly like the comparison stack; put a TLS
-# proxy in front of it for anything public.
+# tools/rotmud-stack.sh is the wrapper that owns this file: it stages the release archive, seeds the
+# content tree, builds the image, starts the stack, waits for /healthz, and can tail the log, back up,
+# restore, or stop it. The port is published on loopback only, exactly like the comparison stack; put a
+# TLS proxy in front of it for anything public.
 #
 # There is no build section: the image is built from an extracted release tarball, which needs a
 # staging step the wrapper performs, so compose only consumes the finished image.
@@ -12,6 +12,9 @@ name: rotmud
 services:
   rotmud:
     image: rotmud/rotmud:local
+    # The stack runs as the account that started it, so the content tree it mounts stays that
+    # account's: no root-owned database, no chown after a backup. Root maps to the image's uid 10001.
+    user: "${MUD_ROTMUD_UID:-10001}:${MUD_ROTMUD_GID:-10001}"
     ports:
       - "127.0.0.1:${MUD_ROTMUD_PORT:-5000}:5000"
     environment:
@@ -22,16 +25,21 @@ services:
       RotMud__Scripting__Mode: ${MUD_ROTMUD_SCRIPTING:-Disabled}
       RotMud__Repl__Enabled: ${MUD_ROTMUD_REPL_ENABLED:-false}
       RotMud__Repl__Token: ${MUD_ROTMUD_REPL_TOKEN:-}
+    env_file:
+      # Settings the operator edits on the host. The wrapper passes the path; stack.env beside this
+      # file is the default and documents every key it can hold.
+      - ${MUD_ROTMUD_ENV_FILE:-./stack.env}
     volumes:
-      # The database, the WAL, and the logs outlive the container; down --purge deletes both.
-      - rotmud-data:/opt/rotmud/content/data
-      - rotmud-logs:/opt/rotmud/content/logs
+      # The whole content tree, not a named volume. The area files, the browser client, the migration
+      # scripts, the database, the nightly backups, and the logs are all files on the host, so they can
+      # be read, edited, copied, and restored without a docker command in between.
+      - ${MUD_ROTMUD_CONTENT:-../../content}:/opt/rotmud/content
     restart: unless-stopped
     # The same signal and grace period as the systemd unit: SIGTERM drains the save queue and folds
     # the WAL, and 40 seconds is over the 35 second TimeoutStopSec.
     stop_signal: SIGTERM
     stop_grace_period: 40s
-    # The shipped tree is read-only to the process; only the two volumes are writable.
+    # Everything except the content tree is read-only to the process.
     read_only: true
     tmpfs:
       - /tmp
@@ -43,7 +51,3 @@ services:
       timeout: 3s
       start_period: 20s
       retries: 6
-
-volumes:
-  rotmud-data:
-  rotmud-logs:

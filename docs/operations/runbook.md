@@ -400,6 +400,24 @@ whose `-wal` or `-shm` files exist, which is how a running server is detected: a
 holds no lock between saves, so only the side files tell the truth. Stop the unit, or pass `--force`
 when nothing is running.
 
+### In the container
+
+The stack in `tools/rotmud-stack.sh` mounts a host content tree, so the same verbs run inside the
+container and the files land where an operator can see them:
+
+```bash
+tools/rotmud-stack.sh backup                    # into <content>/data
+tools/rotmud-stack.sh backup --out /var/backups/rotmud.db
+tools/rotmud-stack.sh list
+tools/rotmud-stack.sh prune --keep 7
+tools/rotmud-stack.sh restore --from <content>/data/rotmud-20261208.db
+tools/rotmud-stack.sh content                  # settings, database, backups, and logs paths
+```
+
+`restore` stops the container, runs the verb in a one-off container, and starts it again; the nightly
+worker runs inside the same container and writes into the same tree. Settings live in
+`tools/rotmud-stack/stack.env`, which compose passes to the server as an env file.
+
 ### The schedule
 
 The server writes one backup a day at 09:00 UTC by default and prunes to the newest fourteen. It is

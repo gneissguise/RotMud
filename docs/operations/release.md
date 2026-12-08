@@ -282,34 +282,68 @@ runs the exact executable the install scripts ship.
 
 ```bash
 tools/release/package.sh                 # the archive the image is built from
-tools/rotmud-stack.sh up                 # stage, build, start, wait for /healthz
+tools/rotmud-stack.sh up                 # seed the content tree, build, start, wait for /healthz
 tools/rotmud-stack.sh status
 tools/rotmud-stack.sh logs
-tools/rotmud-stack.sh down               # SIGTERM, database and logs kept
-tools/rotmud-stack.sh down --purge       # stop and delete the volumes
+tools/rotmud-stack.sh content            # where the settings, database, backups, and logs are
+tools/rotmud-stack.sh backup             # write a backup now, into the content tree
+tools/rotmud-stack.sh restore --from FILE   # stop, restore, start
+tools/rotmud-stack.sh down               # SIGTERM, content tree kept
+tools/rotmud-stack.sh down --purge       # stop and delete the stack's own content tree
 ```
 
 | Verb | Effect |
 | --- | --- |
-| `up` | stage the newest archive in `artifacts/release`, build `rotmud/rotmud:local`, start it, poll `/healthz` |
-| `build` | stage and build without starting |
-| `down` | stop with SIGTERM and a 40 second grace period, keeping the volumes |
-| `down --purge` | stop and remove the two volumes |
+| `up` | seed the content tree from the newest archive, build `rotmud/rotmud:local`, start it, poll `/healthz` |
+| `build` | seed and build without starting |
+| `content` | print the host paths for the settings, database, backups, and logs |
+| `backup [--out FILE]` | run `--backup` in the container; `--out` copies the file anywhere on the host |
+| `list` | run `--backups` in the container |
+| `prune [--keep N \| --days N \| --retain MODE]` | run `--prune-backups` in the container |
+| `restore --from FILE` | stop the stack, run `--restore` in a one-off container, start again, poll `/healthz` |
+| `down` | stop with SIGTERM and a 40 second grace period, keeping the content tree |
+| `down --purge` | stop and delete the content tree, but only when it is the stack's own under `artifacts/stack` |
 | `status` | compose state and whether `/healthz` answers on the published port |
 | `logs`, `shell` | follow the server log, or open a shell as the service account |
-| `--check` | verify docker, compose, and the compose file without changing anything |
+| `--check` | verify docker, compose, the compose file, and the content tree without changing anything |
 
-The container mirrors the unit's posture: a non-root `rotmud` account (uid 10001), a read-only root
-filesystem with a tmpfs for `/tmp`, `no-new-privileges`, the same SIGTERM stop, and a healthcheck on
-`/healthz`. Only `content/data` and `content/logs` are writable, and both are named volumes, so the
-database survives `down` and a rebuilt image. The nightly backup lands in `content/data` beside the
-database, which means it lives in the data volume too; set `RotMud__Backup__Directory` and mount that
-path when the copies belong somewhere else.
+### The content tree is yours
+
+The stack mounts a real host directory, not a named volume. The area files, the browser client, the
+migration scripts, the database, the backups, and the logs are all files the operator can read and
+edit:
+
+```text
+artifacts/stack/content/        the whole tree, seeded once from the release
+  area/                         area files and area.lst, editable in place
+  wwwroot/                      the browser client
+  migrations/                   the schema scripts
+  licensing.are, game-help.are
+  data/rotmud.db                the database
+  data/rotmud-YYYYMMDD.db       the nightly and manual backups
+  logs/                         the opt-in file log
+```
+
+`--reseed` copies the shipped files from the archive over the tree again and never touches `data` or
+`logs`, which is the split `install.sh` and `update.sh` make. `MUD_ROTMUD_CONTENT` or `--content DIR`
+points the stack at a different tree.
+
+The stack runs as the account that started it, so everything it writes belongs to that account: no
+root-owned database, no `chown` before a restore. A root operator maps to the image's uid 10001, and
+only `data` and `logs` are handed over. Settings live in
+[`tools/rotmud-stack/stack.env`](../../tools/rotmud-stack/stack.env), which compose reads as an
+`env_file`; `MUD_ROTMUD_ENV_FILE` names another file. Every key the server reads can go there,
+including the backup schedule and the file log.
+
+The container mirrors the unit's posture: a non-root account, a read-only root filesystem with a
+tmpfs for `/tmp`, `no-new-privileges`, the same SIGTERM stop, and a healthcheck on `/healthz`. Only
+the mounted content tree is writable.
 
 `MUD_ROTMUD_PORT` changes the published port (loopback only), `MUD_ROTMUD_ARCHIVE` names a different
-tarball, `MUD_ROTMUD_PROJECT` runs a second stack on its own volumes, and `DOCKER` names the binary.
-For anything reachable from outside, terminate TLS in front of the published port; the stack does not
-publish on the public interface, exactly like the comparison stack in `tools/rot14-stack.sh`.
+tarball, `MUD_ROTMUD_PROJECT` runs a second stack with its own compose project, and `DOCKER` names the
+binary. For anything reachable from outside, terminate TLS in front of the published port; the stack
+does not publish on the public interface, exactly like the comparison stack in
+`tools/rot14-stack.sh`.
 
 ## 11. Deploy over ssh
 
@@ -406,9 +440,18 @@ The scripts were exercised on this tree:
   executable and SQLite library both need only `GLIBC_2.34`. That archive then installed and booted
   on `debian:bookworm-slim` with `libicu72`, the case the native build could not do, answering
   `/healthz` with 62 areas and 4,072 rooms and folding the WAL on SIGTERM.
-- `tools/rotmud-stack.sh up` built the image from the archive and answered `/healthz` with 62 areas and
-  4,072 rooms as uid 10001; a marker written into the data volume survived `down` and `up`; `down` left
-  only `rotmud.db` in the volume with no `-wal`; `down --purge` removed both volumes.
+- `tools/rotmud-stack.sh up` seeded `artifacts/stack/content` from the archive, built the image, and
+  answered `/healthz` with 62 areas and 4,072 rooms; the tree on the host held `area`, `wwwroot`,
+  `migrations`, `data`, and `logs`, and everything the container wrote was owned by the operator
+  (`justin:justin` in the container as uid 1000). `content` printed those paths. `backup` wrote
+  `content/data/rotmud-20261208.db` in the container and the file appeared on the host; `backup --out
+  /tmp/stack-copy.db` copied it out through the mounted tree and the copy passed `integrity_check`;
+  `list` showed the files newest first; `prune --keep 1` removed the older one. `restore --from` a
+  backup stopped the stack, ran the verb in a one-off container, started it again, and `/healthz`
+  answered with the restored database, a marker table added before the restore gone and a
+  `rotmud-before-restore-<stamp>.db` safety copy kept. With `Logging__File__Enabled=true` in an env
+  file, `content/logs/rotmud.log` was written and readable on the host. `down --purge` removed the
+  stack's own tree and left a tree named with `--content` alone.
 - The backup verbs ran against a copy of a real database: `--backup` wrote `rotmud-20261208.db` and
   a second run the same day wrote `rotmud-20261208-182121.db`; `--backups` listed them newest first;
   `--prune-backups --keep 3` kept the three newest; `--retain age --days 14` removed the old ones and
