@@ -1711,12 +1711,13 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added four milestones, all closed:
+Later audits added five milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
 - **3.9** added `nanny`'s landing ladder, three lines after the name prompt. Nothing owned it for the same reason.
 - **3.10** made a loopback reverse proxy's `X-Forwarded-For` and `X-Forwarded-Proto` count. Without it every session behind nginx recorded `127.0.0.1`, so a ban matched the proxy and no log named the player.
+- **3.11** wrote the proxy deployment down: the packages a fresh Debian or Ubuntu host needs, a complete nginx site, the allowed origins, the Cloudflare real IP include, and the loopback rule that a remote proxy has to satisfy.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1820,6 +1821,18 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - The one hop limit is what keeps a client-typed chain harmless: nginx appends the address it saw, so the rightmost entry is the proxy's own observation.
     - The allowlist stays as a second boundary even though the recovered `https` scheme would let the same-origin fallback pass.
+
+- [x] **3.11** The reverse proxy deployment page
+  - **Scope:**
+    - The host packages and the nginx layout were spread across a runbook paragraph, the deployment scripts, and a conversation. A fresh Debian or Ubuntu host had no single list of what to install, and the proxy rules (loopback trust, one-hop forwarding, allowed origins, `CF-Connecting-IP`) were not written down.
+    - Add a packages subsection to the release guide. The base system carries what `install.sh` needs; `curl` is required because `deploy.sh` checks `/healthz` on the host, and `sqlite3`, `netcat-openbsd`, `bind9-dnsutils`, and `jq` are recommended. Nothing from the .NET stack is installed.
+    - Replace the runbook's two proxy paragraphs with a section that has a complete local nginx site, the allowed-origin rules and the `4003` symptom, the Cloudflare real IP include, the one-hop `X-Forwarded-For $remote_addr` rule, verification commands, and the remote arrangement. A proxy on another host reaches the server from that host's address, which is not trusted, so the section prescribes an SSH tunnel to loopback rather than implying a setting that does not exist.
+  - **Files:** `docs/operations/release.md`, `docs/operations/runbook.md`, `README.md`.
+  - **Verify:** `DocumentationTests` passes; the commands were run against nginx 1.26.3 on Debian 13, including a proxied request and a direct spoof attempt.
+  - **Depends:** 3.10, 18.9.
+  - **Outcome:**
+    - The remote and container cases state the limitation plainly: forwarded headers are read only from `127.0.0.1` and `::1`.
+    - The Cloudflare block is one copyable pipeline, and it is the same include the generator on the VPS writes.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

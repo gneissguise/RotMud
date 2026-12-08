@@ -111,7 +111,37 @@ an argument: `tools/rotmud-db.sh` in a checkout, `./rotmud-db.sh` in an unpacked
 - Docker, on the machine that builds the release. It is not needed on the server unless that server
   runs the container stack instead of systemd.
 
-Check both before copying anything over:
+### Packages on a fresh Debian or Ubuntu host
+
+The base system already carries everything `install.sh` needs: `tar`, `gzip`, `useradd`, `getent`,
+`stat`, `chown`, `ldd`, and `ldconfig`. One extra package is required, and four are useful for
+operating the host. Nothing from the .NET SDK or runtime is installed: the release is Native AOT and
+self-contained.
+
+```bash
+apt-get update
+
+# required: tools/release/deploy.sh checks /healthz on the server after an install
+apt-get install -y curl
+
+# recommended: database inspection, the REPL check, DNS checks, and JSON output
+apt-get install -y sqlite3 netcat-openbsd bind9-dnsutils jq
+```
+
+| Package | Why |
+| --- | --- |
+| `curl` | `tools/release/deploy.sh` runs `curl -fsS http://127.0.0.1:PORT/healthz` on the host, and the runbook's checks use it |
+| `sqlite3` | inspect `content/data/rotmud.db`, and run `PRAGMA integrity_check` on a backup |
+| `netcat-openbsd` | the documented REPL check, `nc 127.0.0.1 4040` |
+| `bind9-dnsutils` | `dig` for the DNS records, including a proxied host |
+| `jq` | read `/healthz` and other JSON |
+
+Debian and Ubuntu use the same package names. The ICU package name follows the release
+(`libicu70` on Ubuntu 22.04, `libicu74` on 24.04, `libicu76` on Debian 13); `install.sh` refuses when
+it cannot resolve `libicuuc`. A host that cannot make outbound HTTPS connections needs
+`ca-certificates`, which both distributions install by default.
+
+Check the glibc and ICU floors before copying anything over:
 
 ```bash
 ldd --version | head -1                 # want 2.34 or newer

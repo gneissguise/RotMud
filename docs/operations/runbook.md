@@ -153,17 +153,173 @@ non-empty `RotMud__Repl__Token` are both set.
 | Health | `curl http://localhost:5286/healthz` | JSON with `status`, `areas`, `rooms`, `characters`, and `connections` |
 | Original C engine | `telnet 127.0.0.1 4001` | The comparison stack, not the port |
 
-An empty `RotMud:Web:AllowedOrigins` accepts the page's own origin only. A
-non-browser client that sends no `Origin` header is always accepted. Behind a
-TLS proxy, use `wss://` and list the public origin.
+### Behind a reverse proxy (nginx)
 
-A reverse proxy on the same host is trusted for `X-Forwarded-For` and `X-Forwarded-Proto`: the
-request arrives from loopback, the host reads both headers before the WebSocket upgrade, and the
-session's remote address and scheme become the proxy's report. A proxy that is not on loopback is
-ignored, so a header sent straight to a public listener cannot move the address a ban is matched
-against. nginx appends the address it saw, so a chain typed by the client stays to its left and the
-rightmost entry is the one that counts. A containerised proxy connects from the bridge rather than
-loopback, so its headers are ignored for the same reason.
+The server speaks plain HTTP on `127.0.0.1:5000`; the proxy terminates TLS, upgrades `/ws`, and
+forwards the health and metrics routes. nginx is the tested front end, and any proxy that forwards
+the WebSocket upgrade works the same way.
+
+Two rules decide whether the server can see the player:
+
+- The proxy must connect from loopback. `X-Forwarded-For` and `X-Forwarded-Proto` are read only when
+  the TCP peer is `127.0.0.1` or `::1`, so a header sent straight to a public listener cannot move
+  the address a ban is matched against.
+- The proxy must forward one address, not a chain. The server reads one hop, so `$remote_addr` after
+  the real IP rewrite is the value to send.
+
+#### Local nginx (same host, recommended)
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name mud.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;                 # nginx < 1.25.4: use `listen 443 ssl http2;` and drop this line
+    server_name mud.example.com;
+
+    ssl_certificate     /etc/ssl/example/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example/key.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    # Keep the scrape off the public internet.
+    location = /metrics {
+        allow 127.0.0.1;
+        deny all;
+        proxy_pass http://127.0.0.1:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_http_version 1.1;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
+```
+
+`proxy_read_timeout` matters for a client that idles at the name prompt; the server pings every 30
+seconds, so a shorter timeout also works. The second `listen` pair is optional on a host without
+IPv6. The `map` block belongs in the `http` context, which a file in `sites-enabled` already is.
+Without a CDN this block is complete. Behind Cloudflare, add the real IP include below first,
+otherwise `$remote_addr` is the edge address and that is what the server records.
+
+#### Allowed origins
+
+The upgrade checks the browser's `Origin` header. With an empty allowlist only the page's own origin
+is accepted; a non-browser client that sends no `Origin` header is always accepted, so probes and
+`websocat` still connect. A non-empty list replaces that fallback, so every origin a browser uses has
+to be named, including a local development port.
+
+Set them in the service environment (`/etc/rotmud/rotmud.env`), a local `.env`, or a container's
+environment:
+
+```bash
+# the public origin, then each local origin a browser run uses
+RotMud__Web__AllowedOrigins__0=https://mud.example.com
+RotMud__Web__AllowedOrigins__1=http://localhost:5286
+RotMud__Web__AllowedOrigins__2=https://localhost:7029
+```
+
+The same list in `appsettings.json`:
+
+```json
+{
+  "RotMud": {
+    "Web": {
+      "AllowedOrigins": [ "https://mud.example.com" ]
+    }
+  }
+}
+```
+
+The comparison is exact and case-insensitive: include the scheme, include the port when it is not
+the default, and add no trailing slash. A rejection closes the socket with code `4003`, so a browser
+console that reports `4003` means the page's origin is missing from the list.
+
+Behind a trusted local proxy the forwarded scheme is `https`, so the page's own origin also passes
+the fallback rule. The allowlist stays the explicit boundary, and it is the only control when the
+proxy does not forward the scheme.
+
+#### Real client IP
+
+Two rewrites are needed when a CDN sits in front: the CDN address becomes the player's address at
+nginx, and nginx forwards that one address to the server.
+
+**Cloudflare in front of nginx.** A proxied request reaches nginx from a Cloudflare edge, so
+`$remote_addr` is the edge until nginx is told to trust the edge and read `CF-Connecting-IP`:
+
+```bash
+{
+  curl -fsS https://www.cloudflare.com/ips-v4
+  curl -fsS https://www.cloudflare.com/ips-v6
+} | sed '/^[[:space:]]*$/d; s/^/set_real_ip_from /; s/$/;/' \
+  | sudo tee /etc/nginx/conf.d/cloudflare-real-ip.conf
+echo 'real_ip_header CF-Connecting-IP;' | sudo tee -a /etc/nginx/conf.d/cloudflare-real-ip.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Re-run the same commands when Cloudflare changes its ranges. `set_real_ip_from` trusts only those
+peers, so a client that reaches the origin directly cannot spoof `CF-Connecting-IP`. The access log
+then shows the player in `$remote_addr`, and `$realip_remote_addr` keeps the edge address.
+
+**nginx as the only proxy.** Without a CDN, `$remote_addr` is already the player, so no real IP
+configuration is needed, and the `X-Forwarded-For $remote_addr` line above carries it to the server.
+
+**Verify.** The nginx log and the server log should name the same address:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://mud.example.com/healthz
+sudo tail -n 3 /var/log/nginx/access.log
+sudo journalctl -u rotmud -n 20 | grep 'opened from'
+```
+
+In game, an immortal of level 102 or higher sees each live connection as `name@address` with
+`sockets`, and the wiznet arrival line carries the same address.
+
+#### Remote nginx (separate host)
+
+A proxy on another machine reaches the server from that machine's address, not loopback, so the
+server ignores its forwarded headers and records the proxy's own address. Keep the last hop on
+loopback with a tunnel:
+
+```bash
+# on the proxy host, as the account that owns the key
+ssh -N -L 127.0.0.1:5000:127.0.0.1:5000 root@origin.example.com
+```
+
+Point the site at `proxy_pass http://127.0.0.1:5000;` and keep the same headers. The origin's sshd
+opens the upstream connection from `127.0.0.1`, so the server trusts the headers, and the tunnel
+carries them unchanged. Run the tunnel as a systemd unit so it survives a reboot.
+
+A private network without that loopback hop is not supported for client addresses today: the
+session records the proxy address. The container stack has the same limitation, because the process
+is reached from the Docker bridge rather than loopback. A deployment that needs per-player addresses
+runs the systemd install with nginx on the same host.
 
 ## 3. Configuration
 

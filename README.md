@@ -337,6 +337,11 @@ the update over ssh and verifies the result. The unit, the ownership rules, the 
 how to remove an installation again are in
 [release packaging and installation](docs/operations/release.md).
 
+A TLS reverse proxy is the supported public front end. The runbook's
+[behind a reverse proxy (nginx)](docs/operations/runbook.md#behind-a-reverse-proxy-nginx) section has
+the complete site configuration, the allowed origins, and the real client IP rules for a proxy on
+the same host or on another machine.
+
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
 launch profile, and the `RotMud: Server (open browser)` launch configuration (F5)
 runs the Debug build and opens the URL from the boot line.
