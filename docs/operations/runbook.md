@@ -2,7 +2,7 @@
 
 **Status:** Operator guide. Covers the server as shipped: WebSocket endpoint,
 game loop, SQLite persistence, OLC, the REPL, the browser client, and the
-migration ledger. Checked against the port on 2026-12-07.
+migration ledger. Checked against the port on 2026-12-08.
 
 ## 1. Build, publish, and run
 
@@ -368,12 +368,36 @@ Restore:
 
 1. Stop the server.
 2. Move the current `rotmud.db`, `-wal`, and `-shm` aside.
-3. Copy the backup into place.
+3. Copy the backup into place, as the service account:
+   `install -o rotmud -g rotmud -m 640 backup.db /opt/rotmud/content/data/rotmud.db`.
 4. Verify with `PRAGMA integrity_check;`.
 5. Start the server and confirm the character count.
 
 Do not copy a live database by copying the three files individually. Use the
 backup API or a checkpoint plus a stopped server.
+
+### Moving a database between machines
+
+A `.backup` snapshot is the file to carry, not the live triple of `rotmud.db`, `-wal`, and `-shm`.
+Take it where the source file is writable: `sqlite3 content/data/rotmud.db ".backup '/tmp/snapshot.db'"`,
+then `pragma integrity_check` and `select version from schema_migrations order by version` on the
+snapshot. Copy that one file, and put it in place with the ownership step from the restore list.
+
+Ownership is not cosmetic. On a prefix installed by `install.sh`, `content/data` belongs to `rotmud`,
+so a root-owned `0644` database in that directory still opens and the server still answers
+`/healthz`, but every write fails with `attempt to write a readonly database (8)` the first time a
+character or a board is saved. Confirm the service account can write before starting:
+
+```bash
+sudo -u rotmud test -w /opt/rotmud/content/data/rotmud.db && echo writable
+```
+
+Delete any `rotmud.db-wal` and `rotmud.db-shm` beside the file being replaced. A WAL from the old
+database is not a journal for the new one.
+
+Both sides must agree on the schema. The release applies pending versions at boot, and it refuses to
+start when an applied version's checksum disagrees with the shipped script, so move a snapshot
+between builds of the same release or migrate it first with `--migrate status`.
 
 Take a backup before any `--migrate down`. A rollback runs the `down.sql` of every version above the
 target, and the baseline's is the one that drops every table; there is no undo for it beyond the copy
