@@ -40,6 +40,66 @@ namespace RotMud.Server.Hosting;
 /// </remarks>
 public static class ServerComposition
 {
+    /// <summary>Adds the opt-in file log sink and its filter rules.</summary>
+    /// <remarks>
+    /// The file sink is opt-in: an operator who wants the shutdown trail after the terminal has
+    /// scrolled sets <c>Logging:File:Enabled</c>, and the process then writes exactly one extra path.
+    /// Both the provider and its level resolve through DI rather than at builder time, because a test
+    /// host merges its own configuration after the builder is created and must be able to switch the
+    /// sink either way.
+    /// </remarks>
+    /// <param name="services">Service collection.</param>
+    /// <param name="configuration">Configuration the host will resolve.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    public static void AddFileLogging(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.Configure<FileLogOptions>(configuration.GetSection(FileLogOptions.SectionName));
+        services.AddSingleton<ILoggerProvider>(sp => HostBuilders.BuildFileLogger(sp));
+
+        // A provider-specific rule makes Logging:File:Level the default for this sink alone, so the
+        // file can be more verbose than the console. Category rules under Logging:LogLevel still
+        // narrow it: each explicit category becomes a provider rule at the stricter of the two
+        // levels, because a rule with a provider name is selected ahead of the wildcard-provider
+        // rule the same category would otherwise match. The Default key is the console's base
+        // level rather than a category, so the sink's own floor stands in for it.
+        services.AddOptions<LoggerFilterOptions>()
+            .Configure<IOptions<FileLogOptions>>((filters, fileLog) =>
+            {
+                FileLogOptions options = fileLog.Value;
+
+                if (!options.Enabled)
+                {
+                    return;
+                }
+
+                string provider = typeof(FileLoggerProvider).FullName!;
+
+                filters.Rules.Add(new LoggerFilterRule(
+                    provider,
+                    categoryName: null,
+                    options.Level,
+                    filter: null));
+
+                foreach (IConfigurationSection category in configuration.GetSection("Logging:LogLevel").GetChildren())
+                {
+                    if (string.Equals(category.Key, "Default", StringComparison.OrdinalIgnoreCase)
+                        || !Enum.TryParse(category.Value, ignoreCase: true, out LogLevel level))
+                    {
+                        continue;
+                    }
+
+                    filters.Rules.Add(new LoggerFilterRule(
+                        provider,
+                        category.Key,
+                        level > options.Level ? level : options.Level,
+                        filter: null));
+                }
+            });
+    }
+
     /// <summary>Adds the RotMud services.</summary>
     /// <param name="services">Service collection.</param>
     /// <param name="configuration">Configuration the host will resolve.</param>
@@ -56,32 +116,7 @@ public static class ServerComposition
 
         services.AddSingleton(sp => HostBuilders.BindOptions(sp.GetRequiredService<IConfiguration>()));
 
-        // Logging goes to the console, which is the only sink a container needs and the one its
-        // log driver collects. The file sink is opt-in: an operator who wants the shutdown trail
-        // after the terminal has scrolled sets Logging:File:Enabled, and the process then writes
-        // exactly one extra path. Both the provider and its level are resolved through DI rather
-        // than at builder time, because a test host merges its own configuration after the
-        // builder is created and must be able to switch the sink either way.
-        services.Configure<FileLogOptions>(configuration.GetSection(FileLogOptions.SectionName));
-        services.AddSingleton<ILoggerProvider>(sp => HostBuilders.BuildFileLogger(sp));
-
-        // A provider-specific rule makes Logging:File:Level a floor for this sink alone, so the
-        // file can be more verbose than the console. Category rules under Logging:LogLevel still
-        // narrow both.
-        services.AddOptions<LoggerFilterOptions>()
-            .Configure<IOptions<FileLogOptions>>((filters, fileLog) =>
-            {
-                FileLogOptions options = fileLog.Value;
-
-                if (options.Enabled)
-                {
-                    filters.Rules.Add(new LoggerFilterRule(
-                        typeof(FileLoggerProvider).FullName,
-                        categoryName: null,
-                        options.Level,
-                        filter: null));
-                }
-            });
+        AddFileLogging(services, configuration);
 
         services.AddSingleton<SessionRegistry>();
         services.AddSingleton<IConnectionDirectory, SessionDirectory>();

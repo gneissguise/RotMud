@@ -726,10 +726,10 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
   help at `RotMud:LicensingHelpPath`, and the songs beside the corpus. `ReadOnlyCorpusTests` is the
   regression test for that promise. A sink an operator wants on a separate volume is still
   supported: set `Logging:File:Enabled=true` and point `Logging:File:Path` at it.
-- `Logging:File:Level` is the floor for the file sink alone. The provider rule that sets that floor
-  is selected ahead of the per-category rules, so the file records every category at or above the
-  floor; raise it to `Warning` to drop the framework's `Information` request lines. The console keeps
-  following `Logging:LogLevel`, where `Microsoft.AspNetCore` is `Warning` by default.
+- `Logging:File:Level` is the floor for the file sink alone, so a file at `Information` beside a
+  console at `Warning` is a supported split. An explicit category rule under `Logging:LogLevel` still
+  narrows the file: it applies at the stricter of the two levels, so `Microsoft.AspNetCore` records
+  nothing below `Warning` in either sink.
 - The file is opened lazily by one background writer and each line is flushed as it is written.
   The queue is bounded and drops its oldest entry when full, so a full disk cannot stall the pulse
   loop. Rotation is the operator's job: the sink never renames a file it holds open.

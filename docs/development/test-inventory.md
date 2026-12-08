@@ -1003,7 +1003,9 @@ service graph with `ValidateOnBuild` and `ValidateScopes` and reads the health
 snapshot; `ConfigurationTests` pins the option binder from memory, including the
 compiled defaults an empty configuration yields; and `ContentPathTests` pins the
 path resolver and the repository-root search, with `FileLogOptionsTests` pinning
-the file log's `content/logs/` default and the join. `HostWiringTests` is the integration
+the file log's `content/logs/` default and the join. `FileLogFilterTests` resolves the real logger
+factory over the file provider: an explicit `Logging:LogLevel` category narrows the sink, the longer
+category wins over a shorter prefix, and the console's `Default` does not lower the sink's floor. `HostWiringTests` is the integration
 half of the same subject: it reads the shipped `appsettings.json`, including the
 corpus, database, and log paths, and calls the health endpoint over a temporary database.
 `ForwardedHeadersTests` pins the proxy boundary: a loopback peer's `X-Forwarded-For` and

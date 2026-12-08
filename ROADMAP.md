@@ -1711,7 +1711,7 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added eight milestones, all closed:
+Later audits added nine milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
@@ -1721,6 +1721,7 @@ Later audits added eight milestones, all closed:
 - **3.12** joined the release tooling to the reader: one `deploy.sh` command from the checkout to a new server, and a worked move of the development database into that install.
 - **3.13** closed the origin: an nftables table that admits ports 80 and 443 only from Cloudflare, the optional Authenticated Origin Pulls setting, and a weekly timer for the trusted ranges.
 - **3.14** turned the file log on and gave it a retention rule: daily `copytruncate` rotation, fourteen archives, and fourteen days.
+- **3.15** made the file sink follow the per-category `Logging:LogLevel` rules instead of writing every category at its floor.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1874,6 +1875,17 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - Retention is explicit in both directions: fourteen archives and fourteen days.
     - The debug run states the computed retention, so the rule is checkable without waiting a day.
+
+- [x] **3.15** The file sink follows the category rules
+  - **Scope:**
+    - `Logging:File:Level` was registered as a provider-specific rule with no category, and the logger's rule selector prefers a provider-specific rule over the wildcard-provider category rule, so every category reached the file at the sink floor. `Microsoft.AspNetCore` wrote `Information` request lines to the file while the console kept `Warning`.
+    - Extract the sink registration into `ServerComposition.AddFileLogging` and, for every explicit `Logging:LogLevel` category, add a provider-specific rule at the stricter of the category level and the sink floor. A longer category prefix still wins over a shorter one, and `Default` is skipped because it is the console's base level, so the sink floor stands in for it.
+  - **Files:** `src/RotMud.Server/Hosting/ServerComposition.cs`, new `tests/RotMud.Tests.Unit/Logging/FileLogFilterTests.cs`, `tests/classification.json`, `docs/development/test-inventory.md`, `docs/operations/runbook.md`.
+  - **Verify:** xUnit `FileLogFilterTests` resolves the real logger factory over the file provider and pins a narrowed category, a longer prefix beating a shorter one, a category below the floor, and an unlisted category; the unit and integration suites pass.
+  - **Depends:** 3.14.
+  - **Outcome:**
+    - The file sink and the console agree on every explicit category, while the file can still be more verbose than the console's `Default`.
+    - The rules come from the same `Logging:LogLevel` section the console reads, so there is no second list to keep in step.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 
