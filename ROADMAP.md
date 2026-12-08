@@ -5025,11 +5025,15 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 | P1 | 18.6 | A publish folder should be the whole release, not a folder plus a copy step |
 | P0 | 18.7 | A release has to be one reproducible archive, not a hand-assembled folder |
 | P0 | 18.8 | Installing and updating must be repeatable on a clean server |
-| P0 | 18.9 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
-| P0 | 18.10 | Stopping must drain the queues and fold the WAL, never a silent force kill |
-| P0 | 18.11 | The upstream licences bind every running instance |
-| P1 | 18.12 | A fresh database ships a seeded implementor with a published password |
-| P1 | 18.13 | The version has to be cut with dated notes and a tag |
+| P0 | 18.9 | A release must run on the servers it is deployed to, not only on the build host |
+| P1 | 18.10 | A host without systemd still has to be able to run the server |
+| P1 | 18.11 | Shipping a release must not be a hand-run copy, extract, and install |
+| P1 | 18.12 | An unattended install has to prove it worked, not only exit zero |
+| P0 | 18.13 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
+| P0 | 18.14 | Stopping must drain the queues and fold the WAL, never a silent force kill |
+| P0 | 18.15 | The upstream licences bind every running instance |
+| P1 | 18.16 | A fresh database ships a seeded implementor with a published password |
+| P1 | 18.17 | The version has to be cut with dated notes and a tag |
 
 **Ground rules.**
 
@@ -5107,37 +5111,69 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
   - **Parity risk:** none.
   - **Depends:** 18.7.
 
+- [x] **18.9** Build release binaries in a Debian container
+  - **Files:** new `tools/release/build.Dockerfile`, new `tools/release/check-glibc-floor.sh`, `tools/release/package.sh`, `docs/operations/release.md`, `README.md`.
+  - **Change:** the publish runs inside a pinned Debian image so the executable links a fixed glibc instead of the build host's, which on a rolling distribution produced a binary that needed `GLIBC_2.38` and was refused by Debian 12 and Ubuntu 22.04. The Dockerfile is multi-stage and pinned by digest: `/usr/share/dotnet` is copied from the official SDK image and used on `debian:bookworm-slim` with `clang`, `zlib1g-dev`, `binutils`, `ca-certificates`, and `libicu72`, giving a glibc 2.36 floor. `package.sh` defaults to that container and keeps `--native` as the escape hatch; `--base trixie` raises the floor to 2.41 with its own digest. After the publish, `check-glibc-floor.sh` reads `readelf --version-info` and fails a container build when a shipped binary asks for a symbol above the base image's glibc, so a mis-staged toolchain cannot produce an archive that only runs on the builder; `--native` reports and warns instead, and `--max-glibc` turns that report into an assertion. The inner run is the same script with `--inner`; the container redirects `bin` and `obj` to `artifacts/release` with `--artifacts-path`, because an incremental publish otherwise reuses the native objects a host build left in the tree and silently keeps the host's glibc, which was measured happening; the image tag carries a hash of the Dockerfile so an edit rebuilds it; and the archive checksum now records the bare file name so `sha256sum -c` works wherever the archive is copied.
+  - **Features:** multi-stage Dockerfile with digest pinning, `--base`, `--native`, `--rebuild-image`, floor assertion, docker-absent message.
+  - **Verify:** `tools/release/package.sh` writes a 13 MB archive whose executable needs `GLIBC_2.34`, within the 2.36 floor; that archive installs and boots on `debian:bookworm-slim` with `libicu72`, which the native build could not do, serving `/healthz` with 62 areas and 4,072 rooms and folding the WAL on SIGTERM; `sha256sum -c` succeeds in the archive's own directory.
+  - **Parity risk:** none. Build tooling only.
+  - **Depends:** 18.7 and 18.8.
+
+- [x] **18.10** Run the server from a Debian container
+  - **Files:** new `tools/rotmud-stack/Dockerfile`, new `tools/rotmud-stack/compose.yaml`, new `tools/rotmud-stack.sh`, `docs/operations/release.md`, `docs/operations/runbook.md`, `docs/README.md`, `README.md`.
+  - **Change:** a stack for a host that has docker and no systemd, modeled on `tools/rot14-stack.sh`. The image is `debian:bookworm-slim` plus `libicu72` and `curl`; the packaged archive is added to `/opt/rotmud`; a non-root `rotmud` account (uid 10001) owns `content/data` and `content/logs`, which are named volumes; port 5000 publishes on loopback; the healthcheck reads `/healthz`; `stop_signal` is SIGTERM with a 40 second grace period, matching the unit's `TimeoutStopSec`; the root filesystem is read-only with a tmpfs for `/tmp`; and `no-new-privileges` is set. The wrapper owns the compose project, so a second stack runs on its own volumes, and takes `MUD_ROTMUD_PORT`, `MUD_ROTMUD_ARCHIVE`, `MUD_ROTMUD_PROJECT`, and `DOCKER`.
+  - **Features:** compose stack, healthcheck, named volumes, graceful stop, read-only root, `--check`.
+  - **Verify:** `up` answers `/healthz` with 62 areas and 4,072 rooms and serves `/`; a saved character survives `down` followed by `up`; `down` leaves no `-wal` in the data volume; `status` and `logs` report; `--check` names docker once when it is missing.
+  - **Parity risk:** none. It runs the same binary and the same `content/`.
+  - **Depends:** 18.9.
+
+- [x] **18.11** Install or update a VPS over SSH
+  - **Files:** new `tools/release/deploy.sh`, `docs/operations/release.md`.
+  - **Change:** one command carries a release to a host. It packages one, or takes `--archive`, copies the tarball and its `.sha256` to `/var/tmp/rotmud-deploy/`, verifies the checksum on the remote before extracting, then runs `install.sh` when `/opt/rotmud/RotMud.Server` is absent and `update.sh` when it is, and finally polls `/healthz` through the same ssh session and prints the counts. Flags: `--host`, `--user`, `--port`, `--identity`, `--archive`, `--action install|update|uninstall|auto`, `--sudo`, `--dry-run`, `--keep`, `--timeout`. Host keys use `StrictHostKeyChecking=accept-new`; the script never disables verification and refuses a host that parses as an option.
+  - **Features:** remote checksum verification, action auto-detection, remote health poll, dry run, keep.
+  - **Verify:** against a `debian:bookworm-slim` container running `sshd`, a first deploy installs end to end, a second updates, and `--action uninstall` removes the tree while keeping `content/data`; `--dry-run` prints the remote commands and changes nothing; a corrupted archive aborts before the remote extracts anything.
+  - **Parity risk:** none. It wraps the scripts that already exist.
+  - **Depends:** 18.8 and 18.9.
+
+- [x] **18.12** Automate and verify an unattended install
+  - **Files:** `tools/release/deploy.sh`, `docs/operations/release.md`, `docs/operations/runbook.md`.
+  - **Change:** `deploy.sh install --yes` becomes the unattended path, and the script asserts the result instead of trusting an exit code: the unit is active, `/healthz` reports areas and rooms, `content/data` and `content/logs` are owned by the service account, and the database is writable by it (`sudo -u rotmud test -w`). The last check is the one a health check hides: a root-owned database boots and serves, then fails every save with `attempt to write a readonly database`. The same assertions run as `--verify` against an existing host without changing it.
+  - **Features:** non-interactive install, post-install assertions, `--verify`, idempotent re-run.
+  - **Verify:** an unattended install on a clean container passes every assertion; the same run against a prefix holding a root-owned database fails naming the readonly error; a second run updates instead of failing.
+  - **Parity risk:** none.
+  - **Depends:** 18.11.
+
 ### Wave B: Release gate
 
-- [ ] **18.9** Verify the deployment bundle
+- [ ] **18.13** Verify the deployment bundle
   - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
   - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
   - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
-  - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, and 18.8.
+  - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, 18.8, and 18.9.
 
-- [ ] **18.10** Add a start and stop helper for local runs
+- [ ] **18.14** Add a start and stop helper for local runs
   - **Files:** new `tools/rotmud.sh`, `docs/operations/runbook.md`.
   - **Change:** a developer convenience for a checkout or a manual deployment, since production uses the systemd unit from 18.8. `up` starts the built or published binary, records a pid file under `content/data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
   - **Verify:** `up`, `status`, and `down` on a scratch database; `down` leaves no `-wal`; a second `up` refuses while the pid file names a live process.
-  - **Depends:** 18.9.
+  - **Depends:** 18.13.
 
-- [ ] **18.11** Run the licence pre-flight on a bundle
+- [ ] **18.15** Run the licence pre-flight on a bundle
   - **Files:** `docs/operations/runbook.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs` if a gap appears.
   - **Change:** exercise the four checks against the published bundle rather than the source tree: the banner names the DikuMud authors, `credits` prints the DikuMud credits, `help merc`, `help rom`, and `help rot` resolve at player level, and the deployed `content/` is unmodified (`tools/export-content.sh --check`).
   - **Verify:** all four on a bundle built from a clean export.
-  - **Depends:** 18.9.
+  - **Depends:** 18.13.
 
-- [ ] **18.12** Decide and document the seeded staff account
+- [ ] **18.16** Decide and document the seeded staff account
   - **Files:** `content/migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
   - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
   - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
-  - **Depends:** 18.11.
+  - **Depends:** 18.15.
 
-- [ ] **18.13** Cut the version
+- [ ] **18.17** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
   - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
   - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
-  - **Depends:** 18.10, 18.11, and 18.12.
+  - **Depends:** 18.14, 18.15, and 18.16.
 
 ## Cross-Phase Dependencies
 

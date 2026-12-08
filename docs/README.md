@@ -250,9 +250,10 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
   with real transcripts of a game session and a REPL session.
 - [Operations runbook](operations/runbook.md): build, ports, configuration,
   startup, shutdown, health checks, backups, and incident procedures.
-- [Release packaging and installation](operations/release.md): the release
-  tarball, `install.sh`, `update.sh`, and `uninstall.sh`, the systemd unit,
-  ownership, rollback, and removal.
+- [Release packaging and installation](operations/release.md): the container
+  build, the release tarball, `install.sh`, `update.sh`, and `uninstall.sh`,
+  the systemd unit, the container stack, ssh deployment, ownership, rollback,
+  and removal.
 - [Schema migrations](operations/migrations.md): the six `--migrate` verbs, the
   snapshot workflow, the refusals, and how to verify a release.
 - [Staff tools](operations/staff-tools.md): the command dumps, staff travel, the

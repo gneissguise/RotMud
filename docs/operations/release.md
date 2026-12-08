@@ -1,11 +1,13 @@
 # Release Packaging and Installation
 
-**Status:** Reference. Builds a self-contained tarball and installs, updates, or removes it on a
-Linux server with systemd. Checked against the tree on 2026-12-08.
+**Status:** Reference. Builds a self-contained tarball in a pinned Debian container, then installs,
+updates, removes, containerizes, or deploys it over ssh. Checked against the tree on 2026-12-08.
 
 The server is one Native AOT executable plus one native library, the settings file, and the
 `content/` tree. The release scripts wrap that into a versioned archive and keep the installed tree,
-the service account, and the systemd unit consistent across versions.
+the service account, and the systemd unit consistent across versions. Four ways to run it share that
+archive: `install.sh` on a systemd host, `update.sh` over an existing install, the container stack in
+`tools/rotmud-stack.sh`, and `tools/release/deploy.sh` driving either of the first two over ssh.
 
 ## 1. Build the tarball
 
@@ -13,9 +15,9 @@ the service account, and the systemd unit consistent across versions.
 tools/release/package.sh
 ```
 
-It publishes `src/RotMud.Server` for `linux-x64` with `--self-contained true`, removes debug
-information and the unused static web assets manifest, copies the licence texts and the three
-management scripts, and writes:
+It publishes `src/RotMud.Server` for `linux-x64` with `--self-contained true` **inside
+`tools/release/build.Dockerfile`**, removes debug information and the unused static web assets
+manifest, copies the licence texts and the three management scripts, and writes:
 
 ```text
 artifacts/release/rotmud-<version>-linux-x64.tar.gz
@@ -24,7 +26,44 @@ artifacts/release/rotmud-<version>-linux-x64.tar.gz.sha256
 
 `--rid linux-arm64` builds for another architecture, and `--out DIR` writes somewhere else. The
 version comes from `Directory.Build.props`. The script fails if a required file is missing from the
-archive or if runtime state (`content/data`, `content/logs`) or debug symbols slipped in.
+archive or if runtime state (`content/data`, `content/logs`) or debug symbols slipped in. The
+checksum records the bare file name, so `sha256sum -c` works wherever the archive is copied.
+
+### Why a container builds it
+
+A Native AOT executable links the libc it was compiled against. Built on a rolling host it asked for
+`GLIBC_2.38`, which Debian 12 and Ubuntu 22.04 do not have, so the same tarball installed on a new
+distribution and was refused on a mature one. The floor has to be a property of the release, not of
+whoever ran the build.
+
+The image is `debian:bookworm-slim` (glibc 2.36) with `/usr/share/dotnet` copied from the official
+`.NET` SDK image and `clang`, `zlib1g-dev`, `binutils`, `ca-certificates`, and `libicu72` added. Both
+base images are pinned by digest in `build.Dockerfile`, and the ICU package name follows the base
+because Debian versions it. The resulting executable needs `GLIBC_2.34`, so the archive runs on
+Debian 12, Ubuntu 22.04, and newer.
+
+The container build keeps its `bin` and `obj` under `artifacts/release`, never in the tree. A native
+build leaves native objects in `src/*/obj`, and an incremental publish reuses them, which silently
+keeps the host's glibc in a container build. Isolating the intermediates is what makes the floor a
+property of the image rather than of whichever build ran last.
+
+| Command | Effect |
+| --- | --- |
+| `tools/release/package.sh` | build in the pinned container (the default) |
+| `tools/release/package.sh --native` | build on this host; the floor becomes the host's glibc, and the build warns instead of refusing |
+| `tools/release/package.sh --base trixie` | build against Debian 13 (glibc 2.41) |
+| `tools/release/package.sh --rebuild-image` | rebuild the build image, for example after an edit |
+
+After the publish, `tools/release/check-glibc-floor.sh` reads `readelf --version-info` on the
+executable and on `libe_sqlite3.so`. In the container it asserts: a binary that asks for a symbol above
+the base image's glibc fails the build, so a mis-staged toolchain cannot produce an archive that only
+runs on the builder. With `--native` it reports the requirement and warns, because the escape hatch has
+to work, and `--max-glibc 2.36` turns that report into an assertion when a native build should be held
+to the release floor. Building needs docker; the install pre-flight still refuses such an archive on a
+host that cannot load it.
+
+Raising the floor is a deliberate change: edit the digest in `build.Dockerfile`, pass the matching
+`--base`, and record it in the changelog. A floating tag would silently move the floor on every build.
 
 ## 2. What the archive contains
 
@@ -51,10 +90,9 @@ for the service account.
 ## 3. Server requirements
 
 - Linux with the matching architecture.
-- **glibc 2.38 or newer.** Native AOT does not cross-compile, and the executable is linked against
-  the build host's libc. A binary built here asks for `GLIBC_2.38` symbols, so it starts on Debian 13,
-  Ubuntu 24.04, Fedora 39, Arch, and newer, and fails on Debian 12, Ubuntu 22.04, and RHEL 9 with
-  `version 'GLIBC_2.38' not found`. Build on an older glibc when you must support an older target.
+- **glibc 2.34 or newer**, which is what the container-built executable asks for, and Debian 12
+  carries 2.36. A binary built with `--native` instead asks for the build host's glibc; on a rolling
+  host that is `GLIBC_2.38` and Debian 12 answers `version 'GLIBC_2.38' not found`.
 - **libicu.** The runtime loads ICU for globalization at startup. A host without it aborts with
   `Couldn't find a valid ICU package installed on the system`. The package is `libicu<version>` on
   Debian and Ubuntu (for example `libicu76`), `libicu` on Fedora and RHEL, and `icu` on Arch.
@@ -62,17 +100,20 @@ for the service account.
 - `tar`, `useradd`, `userdel`, `getent`, `chown`, `ldd`, and `stat`, all part of a normal base system.
 - Root. The install creates a system account, writes `/opt/rotmud`, and writes a unit under
   `/etc/systemd/system`.
+- Docker, on the machine that builds the release. It is not needed on the server unless that server
+  runs the container stack instead of systemd.
 
 Check both before copying anything over:
 
 ```bash
-ldd --version | head -1                 # want 2.38 or newer
+ldd --version | head -1                 # want 2.34 or newer
 ldconfig -p | grep libicuuc             # want at least one line
 ```
 
 `install.sh` and `update.sh` run the same two checks themselves and refuse before creating a user,
 writing `/opt/rotmud`, or stopping a running service, because a binary that cannot load leaves the
-machine in a worse state than no install at all.
+machine in a worse state than no install at all. The glibc check reports whatever the loader says, so
+it names the real requirement of the archive in front of it rather than a number written here.
 
 ## 4. Fresh install
 
@@ -231,7 +272,89 @@ that there is nothing to remove and exits zero. To destroy everything, run it ag
 
 `--purge` does not take a backup. Copy `content/data` elsewhere first if the characters matter.
 
-## 10. Troubleshooting
+## 10. Run it in a container
+
+A host with docker and no systemd runs the same archive through the stack in `tools/rotmud-stack.sh`.
+The image is built from the extracted release, so nothing is compiled on the server and the container
+runs the exact executable the install scripts ship.
+
+```bash
+tools/release/package.sh                 # the archive the image is built from
+tools/rotmud-stack.sh up                 # stage, build, start, wait for /healthz
+tools/rotmud-stack.sh status
+tools/rotmud-stack.sh logs
+tools/rotmud-stack.sh down               # SIGTERM, database and logs kept
+tools/rotmud-stack.sh down --purge       # stop and delete the volumes
+```
+
+| Verb | Effect |
+| --- | --- |
+| `up` | stage the newest archive in `artifacts/release`, build `rotmud/rotmud:local`, start it, poll `/healthz` |
+| `build` | stage and build without starting |
+| `down` | stop with SIGTERM and a 40 second grace period, keeping the volumes |
+| `down --purge` | stop and remove the two volumes |
+| `status` | compose state and whether `/healthz` answers on the published port |
+| `logs`, `shell` | follow the server log, or open a shell as the service account |
+| `--check` | verify docker, compose, and the compose file without changing anything |
+
+The container mirrors the unit's posture: a non-root `rotmud` account (uid 10001), a read-only root
+filesystem with a tmpfs for `/tmp`, `no-new-privileges`, the same SIGTERM stop, and a healthcheck on
+`/healthz`. Only `content/data` and `content/logs` are writable, and both are named volumes, so the
+database survives `down` and a rebuilt image.
+
+`MUD_ROTMUD_PORT` changes the published port (loopback only), `MUD_ROTMUD_ARCHIVE` names a different
+tarball, `MUD_ROTMUD_PROJECT` runs a second stack on its own volumes, and `DOCKER` names the binary.
+For anything reachable from outside, terminate TLS in front of the published port; the stack does not
+publish on the public interface, exactly like the comparison stack in `tools/rot14-stack.sh`.
+
+## 11. Deploy over ssh
+
+`tools/release/deploy.sh` packages, copies, installs or updates, and then proves the host is running:
+
+```bash
+tools/release/deploy.sh --host vps.example.com
+tools/release/deploy.sh --host vps --user deploy --sudo
+tools/release/deploy.sh --host vps --action update
+tools/release/deploy.sh --host vps --verify
+tools/release/deploy.sh --host vps --action uninstall --purge --yes
+```
+
+What it does, in order:
+
+1. Packages a release, or takes `--archive` when one is already built.
+2. Verifies the archive against its `.sha256` locally, so a truncated file fails at home.
+3. Connects over ssh with `BatchMode=yes` and `StrictHostKeyChecking=accept-new`. Host keys are
+   accepted on first use and verified afterwards; the script never disables verification. Use an ssh
+   agent or `--identity`, because there is no password prompt.
+4. Chooses `install` or `update` from whether the remote prefix holds `RotMud.Server`, unless
+   `--action` says which.
+5. Copies the archive and its checksum to `/tmp/rotmud-deploy-<timestamp>`, verifies the checksum
+   there, and extracts it as the ssh user.
+6. Runs `install.sh`, `update.sh`, or `uninstall.sh` from the extracted directory, through `sudo -n`
+   when `--sudo` is given. These are the same scripts a hand-run deployment uses.
+7. Polls `/healthz` for up to `--timeout` seconds, then asserts the result:
+   the unit is active, `/healthz` reports areas and rooms, `content/data` and `content/logs` belong to
+   the service account, and the service account can write the database.
+
+That last check is the one a health check hides. A root-owned database in a `rotmud`-owned directory
+opens read-only, the server boots, `/healthz` answers, and every save then fails with
+`attempt to write a readonly database`. `--verify` runs the same assertions against a host and changes
+nothing, so it is safe to run from a monitoring job:
+
+```text
+deploy: PASS unit active
+deploy: PASS server writable by its account
+deploy: PASS content/data owned by rotmud
+deploy: PASS content/logs owned by rotmud
+deploy: PASS /healthz areas=62 rooms=4072
+```
+
+`--dry-run` prints every remote command without changing anything, `--keep` leaves the tarball in
+`/tmp` for a later run, `--prefix` and `--service-user` follow a non-default layout, `--purge` and
+`--remove-user` pass through to `uninstall.sh`, `--no-verify` skips the assertions after a change, and
+`--yes` skips the confirmation that `uninstall` otherwise asks for.
+
+## 12. Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -243,8 +366,10 @@ that there is nothing to remove and exits zero. To destroy everything, run it ag
 | Binary fails with a glibc version error | `ldd --version | head -1` is below 2.38; build on an older glibc or on the target platform |
 | `Couldn't find a valid ICU package installed on the system` | Install `libicu<version>` (`libicu` on Fedora and RHEL, `icu` on Arch), then restart |
 | `uninstall.sh` reports "still active; nothing was removed" | The unit did not stop in 20 seconds; check `systemctl status rotmud` and the journal, then retry |
+| `rotmud-stack.sh` says the host port is in use | Set `MUD_ROTMUD_PORT` to a free port; the container always listens on 5000 |
+| `deploy.sh` cannot reach the host | Check the account, the key (an agent or `--identity`), and the ssh port; the script uses `BatchMode=yes`, so a password cannot be typed |
 
-## 11. Verification performed
+## 13. Verification performed
 
 The scripts were exercised on this tree:
 
@@ -270,9 +395,24 @@ The scripts were exercised on this tree:
   with default arguments. On `debian:trixie-slim` (glibc 2.41) with `libicu76` it created the account,
   `/opt/rotmud`, both runtime directories, and the unit, and the installed tree then booted as `rotmud`
   from `/opt/rotmud`, answered `/healthz` with 62 areas and 4,072 rooms, served `/` with 200, wrote
-  `content/data/rotmud.db`, and folded the WAL on SIGTERM. The same run on `debian:bookworm-slim`
-  (glibc 2.36) stopped at the pre-flight with the loader error and created no user, no `/opt/rotmud`,
-  and no `/etc/rotmud`; on `trixie` without `libicu` it stopped at the ICU check the same way.
+  `content/data/rotmud.db`, and folded the WAL on SIGTERM. On `trixie` without `libicu` it stopped at
+  the ICU check before creating anything. Before the container build existed, the same run on
+  `debian:bookworm-slim` (glibc 2.36) stopped at the pre-flight with `version 'GLIBC_2.38' not found`.
+- Building through `tools/release/package.sh` in the pinned image produced a 13 MB archive whose
+  executable and SQLite library both need only `GLIBC_2.34`. That archive then installed and booted
+  on `debian:bookworm-slim` with `libicu72`, the case the native build could not do, answering
+  `/healthz` with 62 areas and 4,072 rooms and folding the WAL on SIGTERM.
+- `tools/rotmud-stack.sh up` built the image from the archive and answered `/healthz` with 62 areas and
+  4,072 rooms as uid 10001; a marker written into the data volume survived `down` and `up`; `down` left
+  only `rotmud.db` in the volume with no `-wal`; `down --purge` removed both volumes.
+- `tools/release/deploy.sh` against a `debian:bookworm-slim` container running `sshd`: a first run
+  chose `install`, created the account, tree, unit, and directories, waited for `/healthz`, and passed
+  all five assertions; a second run chose `update` and passed again; `--action uninstall --yes` removed
+  the tree and the unit while keeping `content/data`; `--verify` took 0.4 seconds and changed nothing;
+  `--dry-run` printed nine remote commands and left the binary's mtime untouched; a corrupted archive
+  failed the local checksum before anything was copied. With the database chowned to root, `--verify`
+  failed the writable assertion while `/healthz` still answered, which is the failure the assertions
+  exist for.
 
 ## Related
 

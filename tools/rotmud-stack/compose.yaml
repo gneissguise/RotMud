@@ -1,0 +1,49 @@
+# The RotMud server in a container, for a host without systemd.
+#
+# tools/rotmud-stack.sh is the wrapper that owns this file: it stages the release archive, builds the
+# image, starts the stack, waits for /healthz, and can tail the log or stop it with or without the
+# volumes. The port is published on loopback only, exactly like the comparison stack; put a TLS
+# proxy in front of it for anything public.
+#
+# There is no build section: the image is built from an extracted release tarball, which needs a
+# staging step the wrapper performs, so compose only consumes the finished image.
+name: rotmud
+
+services:
+  rotmud:
+    image: rotmud/rotmud:local
+    ports:
+      - "127.0.0.1:${MUD_ROTMUD_PORT:-5000}:5000"
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:5000
+      ASPNETCORE_ENVIRONMENT: Production
+      # Empty keeps the evaluator and the REPL off, which is what a public server wants. Set both to
+      # turn the admin surfaces on; the token is read inside the container and never printed.
+      RotMud__Scripting__Mode: ${MUD_ROTMUD_SCRIPTING:-Disabled}
+      RotMud__Repl__Enabled: ${MUD_ROTMUD_REPL_ENABLED:-false}
+      RotMud__Repl__Token: ${MUD_ROTMUD_REPL_TOKEN:-}
+    volumes:
+      # The database, the WAL, and the logs outlive the container; down --purge deletes both.
+      - rotmud-data:/opt/rotmud/content/data
+      - rotmud-logs:/opt/rotmud/content/logs
+    restart: unless-stopped
+    # The same signal and grace period as the systemd unit: SIGTERM drains the save queue and folds
+    # the WAL, and 40 seconds is over the 35 second TimeoutStopSec.
+    stop_signal: SIGTERM
+    stop_grace_period: 40s
+    # The shipped tree is read-only to the process; only the two volumes are writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 6
+
+volumes:
+  rotmud-data:
+  rotmud-logs:

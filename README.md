@@ -329,9 +329,12 @@ bundle: it is runtime state, not shipped content. The other shapes in
 framework-dependent DLL, or `./publish-sc/RotMud.Server` for a self-contained runtime
 bundle.
 
-For a server, `tools/release/package.sh` builds a versioned tarball from the same publish, and the
-archive carries `install.sh`, `update.sh`, and `uninstall.sh` for a systemd host. The unit, the
-ownership rules, the update procedure, and how to remove an installation again are in
+For a server, `tools/release/package.sh` builds a versioned tarball from the same publish inside a
+pinned Debian container, so the executable links a fixed glibc instead of this host's. The archive
+carries `install.sh`, `update.sh`, and `uninstall.sh` for a systemd host, and `tools/rotmud-stack.sh`
+runs the same archive on a host that only has docker. `tools/release/deploy.sh` drives the install or
+the update over ssh and verifies the result. The unit, the ownership rules, the container stack, and
+how to remove an installation again are in
 [release packaging and installation](docs/operations/release.md).
 
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a

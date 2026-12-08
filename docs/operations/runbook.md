@@ -96,6 +96,19 @@ ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
 Release build for deployment:
 
 ```bash
+tools/release/package.sh                 # builds in the pinned Debian container, writes a tarball
+tools/release/deploy.sh --host vps       # copies, installs or updates, and verifies over ssh
+```
+
+`tools/release/package.sh` is the release path, not `dotnet publish` directly: the publish runs inside
+`tools/release/build.Dockerfile`, so the executable links a fixed glibc (the archive needs
+`GLIBC_2.34`) instead of whichever libc the build host happens to ship. `--native` keeps the plain
+host publish for a quick check, and then the floor is the host's and only a host that new can run the
+archive. A host with docker and no systemd runs the same archive through `tools/rotmud-stack.sh up`.
+
+To run a build by hand:
+
+```bash
 dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish
 cd publish
 ASPNETCORE_URLS=http://0.0.0.0:5000 ./RotMud.Server
