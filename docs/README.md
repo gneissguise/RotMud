@@ -5,6 +5,9 @@ the ROT 1.4 source under `rot14-src/`, and how the C# port implements it. Start
 with [the quickstart](quickstart.md) to get a server running, then come back
 here for the area you are working on. The repository `README.md` has every
 build, test, run, and publish route, and `ROADMAP.md` has the milestone state.
+The engine and these manuals are co-written by
+[Justin Greisiger Frost](https://github.com/gneissguise) (maintainer) and
+GitHub Copilot, as the repository `README.md` records under Authorship.
 
 ## Document status
 

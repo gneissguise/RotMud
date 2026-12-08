@@ -50,6 +50,17 @@ Taylor for ROM 2.4 beta, Michael Chastain, Michael Quan, and Mitchell Tse for
 Merc Diku Mud, and Sebastian Hammer, Michael Seifert, Hans Henrik Staerfeldt,
 Tom Madsen, and Katja Nyboe for DikuMud.
 
+## Authorship
+
+The C# engine, the tests, and these documents are co-written by
+[Justin Greisiger Frost](https://github.com/gneissguise) (maintainer) and
+GitHub Copilot, used as an AI pair programmer inside Visual Studio Code.
+Copilot drafts and edits under the rules in [CONTRIBUTING.md](CONTRIBUTING.md),
+and a person reviews and verifies every change before it is committed.
+Copilot has no authorship claim on the upstream C code under `rot14-src/`;
+those credits stay with the original authors in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Design principles
 
 - Deterministic single-threaded game loop driven by `PeriodicTimer` at 4 pulses

@@ -6,6 +6,7 @@
 - **Framework:** .NET 11
 - **Tests:** xUnit v3 4.0.3 on Microsoft.Testing.Platform (Phase 12 splits the suite into five projects)
 - **Ground truth:** `rot14-src/src/` (C reference), the RoT MUD v1.4 with OLC 2023 archive from itbacon.com, and `.github/copilot-instructions.md`
+- **Authorship:** the C# code, tests, and documents are co-written by [Justin Greisiger Frost](https://github.com/gneissguise) (maintainer) and GitHub Copilot under the review rules in `CONTRIBUTING.md`
 
 `ROADMAP.md` is the single source of truth for implementation progress: milestones, status, and the
 conventions the code is held to. The dated development log and architectural decisions live in

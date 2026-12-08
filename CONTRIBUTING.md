@@ -150,6 +150,14 @@ docs: add contribution guidelines
 
 ## 8. Attribution and licence rules
 
+- The C# code is co-written by
+  [Justin Greisiger Frost](https://github.com/gneissguise) (maintainer) and
+  GitHub Copilot, used as an AI pair programmer. AI-assisted changes are
+  welcome under every rule in this document, and the person opening the pull
+  request is still responsible for reviewing, testing, and understanding them.
+  Say in the pull request when Copilot produced a material part of the change.
+  Copilot is a tool, not a copyright holder, so it changes nothing in
+  `LICENSE` or the upstream terms.
 - RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The
   upstream terms are not MIT and they bind the whole repository. Read
   `THIRD-PARTY-NOTICES.md` before touching licence-bearing code or data.
