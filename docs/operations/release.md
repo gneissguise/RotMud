@@ -50,14 +50,29 @@ for the service account.
 
 ## 3. Server requirements
 
-- Linux with the matching architecture. Native AOT does not cross-compile between operating systems,
-  and the binary needs a glibc at least as new as the build host's.
+- Linux with the matching architecture.
+- **glibc 2.38 or newer.** Native AOT does not cross-compile, and the executable is linked against
+  the build host's libc. A binary built here asks for `GLIBC_2.38` symbols, so it starts on Debian 13,
+  Ubuntu 24.04, Fedora 39, Arch, and newer, and fails on Debian 12, Ubuntu 22.04, and RHEL 9 with
+  `version 'GLIBC_2.38' not found`. Build on an older glibc when you must support an older target.
+- **libicu.** The runtime loads ICU for globalization at startup. A host without it aborts with
+  `Couldn't find a valid ICU package installed on the system`. The package is `libicu<version>` on
+  Debian and Ubuntu (for example `libicu76`), `libicu` on Fedora and RHEL, and `icu` on Arch.
 - systemd for the service. The scripts can run without it, but then nothing starts the server.
-- `tar`, `useradd`, `userdel`, `getent`, `chown`, and `stat`, all part of a normal base system.
+- `tar`, `useradd`, `userdel`, `getent`, `chown`, `ldd`, and `stat`, all part of a normal base system.
 - Root. The install creates a system account, writes `/opt/rotmud`, and writes a unit under
   `/etc/systemd/system`.
 
-Build on the oldest glibc you must support, or build in a container that matches the target.
+Check both before copying anything over:
+
+```bash
+ldd --version | head -1                 # want 2.38 or newer
+ldconfig -p | grep libicuuc             # want at least one line
+```
+
+`install.sh` and `update.sh` run the same two checks themselves and refuse before creating a user,
+writing `/opt/rotmud`, or stopping a running service, because a binary that cannot load leaves the
+machine in a worse state than no install at all.
 
 ## 4. Fresh install
 
@@ -69,7 +84,9 @@ sudo ./rotmud-0.1.0-linux-x64/install.sh
 
 The script, in order:
 
-1. Verifies the payload is complete.
+1. Verifies the payload is complete, then that this host can load the binary: `ldd` reports no
+   missing library or glibc symbol, and `libicu` resolves. It exits nonzero before changing anything
+   when either check fails.
 2. Creates a system user `rotmud` with a nologin shell and home `/opt/rotmud`, or reports the
    existing account and warns if its shell is not a nologin shell.
 3. Refuses if `/opt/rotmud/RotMud.Server` already exists, because an update is the right tool then.
@@ -98,7 +115,8 @@ sudo ./rotmud-0.2.0-linux-x64/update.sh
 The update:
 
 1. Requires an existing `/opt/rotmud/RotMud.Server`, so a first install still goes through
-   `install.sh`.
+   `install.sh`, and runs the same glibc and libicu pre-flight so a bad release never stops a working
+   service.
 2. Stops `rotmud.service` with SIGTERM, which drains the save queue and folds the SQLite WAL.
 3. Copies `RotMud.Server` and `appsettings.json` to `*.previous`.
 4. Replaces the shipped tree while excluding `content/data` and `content/logs`.
@@ -222,7 +240,8 @@ that there is nothing to remove and exits zero. To destroy everything, run it ag
 | `Permission denied` on the database | `stat -c '%U:%G' /opt/rotmud/content/data`; it must be `rotmud:rotmud` |
 | `Read-only file system` in the journal | The configured writable path is outside `ReadWritePaths` |
 | Port already in use | Change `ASPNETCORE_URLS` in `/etc/rotmud/rotmud.env` and restart |
-| Binary fails with a glibc version error | Build on an older glibc or on the target platform |
+| Binary fails with a glibc version error | `ldd --version | head -1` is below 2.38; build on an older glibc or on the target platform |
+| `Couldn't find a valid ICU package installed on the system` | Install `libicu<version>` (`libicu` on Fedora and RHEL, `icu` on Arch), then restart |
 | `uninstall.sh` reports "still active; nothing was removed" | The unit did not stop in 20 seconds; check `systemctl status rotmud` and the journal, then retry |
 
 ## 11. Verification performed
@@ -247,6 +266,13 @@ The scripts were exercised on this tree:
   active, the script exited nonzero and removed nothing.
 - On the host, a dry run listed every path it would remove and changed nothing; a real run left only
   `content/data` and `content/logs`; `--purge` left the prefix empty.
+- The whole VPS flow was replayed from a tarball: copy, extract under `/tmp`, `install.sh` as root
+  with default arguments. On `debian:trixie-slim` (glibc 2.41) with `libicu76` it created the account,
+  `/opt/rotmud`, both runtime directories, and the unit, and the installed tree then booted as `rotmud`
+  from `/opt/rotmud`, answered `/healthz` with 62 areas and 4,072 rooms, served `/` with 200, wrote
+  `content/data/rotmud.db`, and folded the WAL on SIGTERM. The same run on `debian:bookworm-slim`
+  (glibc 2.36) stopped at the pre-flight with the loader error and created no user, no `/opt/rotmud`,
+  and no `/etc/rotmud`; on `trixie` without `libicu` it stopped at the ICU check the same way.
 
 ## Related
 

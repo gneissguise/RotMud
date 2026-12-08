@@ -42,7 +42,9 @@ usage() {
     cat >&2 <<'EOF'
 usage: install.sh [options]
 
-Installs an unpacked RotMud release to /opt/rotmud and registers a systemd service.
+Installs an unpacked RotMud release to /opt/rotmud and registers a systemd service. It refuses,
+before changing anything, when this host cannot load the binary: glibc older than 2.38, or libicu
+missing.
 
   --prefix DIR          install root (default /opt/rotmud)
   --user NAME           service account (default rotmud)
@@ -132,6 +134,43 @@ payload=$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
 for required in RotMud.Server libe_sqlite3.so appsettings.json content/area/area.lst content/migrations content/wwwroot/index.html; do
     [[ -e $payload/$required ]] || die "the release is incomplete: $payload/$required is missing."
 done
+
+libicu_present() {
+    local dir
+
+    if command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q 'libicuuc'; then
+        return 0
+    fi
+
+    for dir in /usr/lib/* /usr/lib64 /lib/* /lib64; do
+        if compgen -G "$dir/libicuuc.so*" >/dev/null; then
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+# The release is a native binary linked against the build host's glibc and loads ICU at startup.
+# Both are host packages, so check them before touching anything on the machine.
+preflight() {
+    local output
+
+    if command -v ldd >/dev/null 2>&1; then
+        output=$(ldd "$payload/RotMud.Server" 2>&1 || true)
+
+        if grep -q 'not found' <<<"$output"; then
+            printf '%s\n' "$output" >&2
+            die "this host cannot load the binary: it needs glibc 2.38 or newer and every library the loader lists. Build on an older glibc for an older target."
+        fi
+    fi
+
+    if ! libicu_present; then
+        die "libicu is missing; the server fails at startup without it. Install libicu (Debian or Ubuntu: libicu<version>, Fedora or RHEL: libicu, Arch: icu) and rerun."
+    fi
+}
+
+preflight
 
 if ((do_user)) && [[ $(id -u) -ne 0 ]]; then
     die "run as root to create the service account, or pass --no-user in a test."
