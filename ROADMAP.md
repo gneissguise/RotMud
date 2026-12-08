@@ -1711,7 +1711,7 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added ten milestones, all closed:
+Later audits added eleven milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
@@ -1723,6 +1723,7 @@ Later audits added ten milestones, all closed:
 - **3.14** turned the file log on and gave it a retention rule: daily `copytruncate` rotation, fourteen archives, and fourteen days.
 - **3.15** made the file sink follow the per-category `Logging:LogLevel` rules instead of writing every category at its floor.
 - **3.16** made the file writer recover when `copytruncate` zeroes the file under it, so rotation leaves no NUL hole.
+- **3.17** opened the log with a seekable stream after the correction, because append mode forbids the backward seek the reset needs.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1898,6 +1899,17 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - Daily `copytruncate` needs no service restart and no gap in the log.
     - A log that has been rotated stays plain text, so `grep` and the usual tools keep working on it.
+
+- [x] **3.17** The truncation reset uses a seekable open
+  - **Scope:**
+    - The reset sought the stream back to zero on a handle opened with `FileMode.Append`. .NET refuses to seek before the offset the file had at open, so the first truncation of a non-empty log made every entry throw `Unable to seek backward to overwrite data that previously existed in a file opened in Append mode` and the sink stopped writing. The unit case missed it because its temp file was empty at open, where the append start is zero.
+    - Open with `FileMode.OpenOrCreate` and seek to the end. That keeps append behavior and allows the backward seek. Move the open into `OpenLogFile` so the test resolves the same code, and pre-create the test file with a line so a return to append mode fails the case.
+  - **Files:** `src/RotMud.Server/Logging/FileLogWriter.cs`, `tests/RotMud.Tests.Unit/Logging/FileLogWriterTruncationTests.cs`.
+  - **Verify:** the unit case opens a file that already holds a line, truncates between writes, and reads back a clean file; a live run with a seeded log wrote 2,280 bytes, was truncated, and the next entry produced 183 bytes with no NUL byte; the deployed update was checked the same way on the VPS.
+  - **Depends:** 3.16.
+  - **Outcome:**
+    - Append semantics no longer conflict with rotation recovery.
+    - The test starts from the state that exposed the bug rather than an empty file.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

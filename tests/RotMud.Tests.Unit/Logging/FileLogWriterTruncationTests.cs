@@ -21,8 +21,12 @@ public class FileLogWriterTruncationTests
         using TempDirectory directory = new();
         string path = Path.Combine(directory.Path, "rotmud.log");
 
-        using FileStream stream = new(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-        stream.Write("first line\n"u8);
+        // A file that already holds a line, which is the state the live log is in when the first
+        // rotation reaches it. An append-mode stream would refuse the reset on this file.
+        File.WriteAllText(path, "first line\n");
+
+        using FileStream stream = FileLogWriter.OpenLogFile(path);
+        stream.Write("second line\n"u8);
         stream.Flush();
         Assert.True(stream.Position > 0);
 

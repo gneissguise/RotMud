@@ -96,13 +96,7 @@ internal sealed class FileLogWriter : IDisposable
                 Directory.CreateDirectory(directory);
             }
 
-            await using FileStream stream = new(
-                _path,
-                FileMode.Append,
-                FileAccess.Write,
-                FileShare.ReadWrite,
-                bufferSize: 4096,
-                FileOptions.SequentialScan);
+            await using FileStream stream = OpenLogFile(_path);
 
             await using StreamWriter writer = new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
             {
@@ -156,12 +150,34 @@ internal sealed class FileLogWriter : IDisposable
         }
     }
 
+    /// <summary>Opens the log file for appending at its current end.</summary>
+    /// <param name="path">Absolute path of the log file.</param>
+    /// <returns>A seekable write stream positioned at the end.</returns>
+    /// <remarks>
+    /// <see cref="FileMode.OpenOrCreate"/> with an explicit seek to the end rather than
+    /// <see cref="FileMode.Append"/>, because an append stream refuses to seek back before the
+    /// offset the file had when it was opened, which is exactly what the truncation reset must do.
+    /// </remarks>
+    internal static FileStream OpenLogFile(string path)
+    {
+        FileStream stream = new(
+            path,
+            FileMode.OpenOrCreate,
+            FileAccess.Write,
+            FileShare.ReadWrite,
+            bufferSize: 4096,
+            FileOptions.SequentialScan);
+
+        stream.Seek(0, SeekOrigin.End);
+        return stream;
+    }
+
     /// <summary>
     /// Resets a writer whose file was truncated underneath it, as logrotate's <c>copytruncate</c>
     /// does. The handle keeps its old offset, so without this the next line lands past the new end
     /// and leaves a NUL hole.
     /// </summary>
-    /// <param name="stream">Open append stream.</param>
+    /// <param name="stream">Open log stream.</param>
     internal static void ResetIfTruncated(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
