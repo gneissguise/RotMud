@@ -11,11 +11,25 @@
 # binary is needed on the host and the copy is taken with the online backup API even while the world
 # runs. Nothing here writes the database except restore, and restore refuses while the server holds it.
 #
-# The database defaults to content/data/rotmud.db and a checkout's build is used when no installed
-# binary is present. ROTMUD_BIN names the executable, ROTMUD_DB_PATH the database.
+# The script ships in the release beside install.sh and update.sh, and the install puts a copy in the
+# prefix, so it runs from three places without an argument: tools/ in a checkout, the root of an
+# unpacked tarball, and /opt/rotmud after an install. The tree it belongs to is the one holding
+# content/, which is how the database path and the binary are found. ROTMUD_BIN names the executable
+# and ROTMUD_DB_PATH the database when the layout is something else.
 set -euo pipefail
 
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+script_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
+root=$script_dir
+
+for candidate in "$script_dir" "$script_dir/.."; do
+    candidate=$(cd -- "$candidate" && pwd)
+
+    if [[ -f $candidate/RotMud.Server || -d $candidate/content/data ]]; then
+        root=$candidate
+        break
+    fi
+done
+
 db=${ROTMUD_DB_PATH:-$root/content/data/rotmud.db}
 binary=${ROTMUD_BIN:-}
 unit=rotmud
@@ -30,10 +44,10 @@ retain=
 
 usage() {
     cat >&2 <<'EOF'
-usage: tools/rotmud-db.sh backup [--out FILE] [--keep N | --days N | --retain count|age|both]
-       tools/rotmud-db.sh list
-       tools/rotmud-db.sh prune [--keep N | --days N | --retain count|age|both]
-       tools/rotmud-db.sh restore --from FILE [--no-systemd]
+usage: rotmud-db.sh backup [--out FILE] [--keep N | --days N | --retain count|age|both]
+       rotmud-db.sh list
+       rotmud-db.sh prune [--keep N | --days N | --retain count|age|both]
+       rotmud-db.sh restore --from FILE [--no-systemd]
 
   --db PATH       database to back up (default content/data/rotmud.db)
   --binary PATH   server executable to run the verb (default: installed, published, or built copy)
@@ -59,6 +73,12 @@ find_binary() {
     if [[ -n $binary ]]; then
         [[ -x $binary ]] || die "$binary is not executable."
         echo "$binary"
+        return
+    fi
+
+    # A release or an installed tree has the executable beside this script.
+    if [[ -x $root/RotMud.Server ]]; then
+        echo "$root/RotMud.Server"
         return
     fi
 

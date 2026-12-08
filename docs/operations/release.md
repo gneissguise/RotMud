@@ -82,10 +82,18 @@ rotmud-<version>-linux-x64/
   install.sh
   update.sh
   uninstall.sh
+  rotmud-db.sh                  backup and restore, installed into the prefix
 ```
 
 `content/data/` and `content/logs/` are deliberately absent: the install creates them and owns them
 for the service account.
+
+`install.sh`, `update.sh`, and `uninstall.sh` stay in the unpacked archive because they are run once
+per release. `rotmud-db.sh` is also copied into the prefix, because a backup is a recurring job:
+after an install it lives at `/opt/rotmud/rotmud-db.sh`, owned `root:root` and mode `0755`, and it
+finds the database and the executable from where it sits. It runs from all three placements without
+an argument: `tools/rotmud-db.sh` in a checkout, `./rotmud-db.sh` in an unpacked archive, and
+`/opt/rotmud/rotmud-db.sh` on a server.
 
 ## 3. Server requirements
 
@@ -132,7 +140,8 @@ The script, in order:
    existing account and warns if its shell is not a nologin shell.
 3. Refuses if `/opt/rotmud/RotMud.Server` already exists, because an update is the right tool then.
 4. Copies the release over `/opt/rotmud` as root, excluding `install.sh`, `update.sh`, and
-   `uninstall.sh`.
+   `uninstall.sh`. `rotmud-db.sh` is copied with the rest, so the backup and restore commands are
+   available on the server afterwards.
 5. Checks the owner of `/opt/rotmud` and runs a recursive `chown root:root` when it is not already
    root-owned.
 6. Creates `content/data` and `content/logs` if missing, and gives both to `rotmud:rotmud` with mode
@@ -218,12 +227,29 @@ ASPNETCORE_ENVIRONMENT=Production
 After editing it, run `systemctl restart rotmud`. If the database moves outside
 `content/data`, add that path to `ReadWritePaths`, or the strict filesystem protection denies it.
 
+### Backing up on the server
+
+The installed `rotmud-db.sh` needs no arguments on a host installed by `install.sh`:
+
+```bash
+sudo /opt/rotmud/rotmud-db.sh backup                     # into content/data, then prune
+sudo /opt/rotmud/rotmud-db.sh list
+sudo /opt/rotmud/rotmud-db.sh backup --out /var/backups/rotmud.db
+sudo /opt/rotmud/rotmud-db.sh restore --from content/data/rotmud-20261208.db
+```
+
+`backup` runs the server's `--backup` verb as root, so the copy is a `root:root` file in a
+`rotmud:rotmud` directory: readable by the service and not editable by it. Retention deletes files
+through the directory, so a nightly prune still removes a copy a person made. `restore` stops
+`rotmud.service`, restores, and starts it again; run it as root, or pass `--no-systemd` after stopping
+the unit by hand.
+
 ## 7. Ownership model
 
 | Path | Owner | Mode | Why |
 | --- | --- | --- | --- |
 | `/opt/rotmud` and the shipped tree | `root:root` | as published | The service must not edit its own code or content |
-| `/opt/rotmud/content/data` | `rotmud:rotmud` | `0750` | SQLite database, WAL, and the legacy board import |
+| `/opt/rotmud/content/data` | `rotmud:rotmud` | `0750` | SQLite database, WAL, backups, and the legacy board import |
 | `/opt/rotmud/content/logs` | `rotmud:rotmud` | `0750` | Opt-in file log |
 | `/etc/rotmud` | `root:rotmud` | `0750` | Service settings |
 | `/etc/rotmud/rotmud.env` | `root:rotmud` | `0640` | Settings may hold secrets |
@@ -254,8 +280,8 @@ The script stops `rotmud.service` with SIGTERM and waits up to 20 seconds for it
 inactive, so the save queue drains and the SQLite WAL folds. If the unit is still active it prints
 `systemctl status` and exits nonzero without deleting anything. Otherwise it disables the unit,
 removes the unit and `/etc/rotmud/rotmud.env`, and removes everything the release shipped from
-`/opt/rotmud`, leaving `content/data` and `content/logs` in place. It then reloads systemd and
-clears the failed state.
+`/opt/rotmud`, including `rotmud-db.sh`, leaving `content/data` and `content/logs` in place. It then
+reloads systemd and clears the failed state.
 
 | Flag | Effect |
 | --- | --- |
@@ -404,6 +430,7 @@ deploy: PASS /healthz areas=62 rooms=4072
 | Binary fails with a glibc version error | `ldd --version | head -1` is below 2.38; build on an older glibc or on the target platform |
 | `Couldn't find a valid ICU package installed on the system` | Install `libicu<version>` (`libicu` on Fedora and RHEL, `icu` on Arch), then restart |
 | `uninstall.sh` reports "still active; nothing was removed" | The unit did not stop in 20 seconds; check `systemctl status rotmud` and the journal, then retry |
+| `rotmud-db.sh` says the database is open | The unit is still running; `restore` stops it when run as root, so check that and the `-wal` files |
 | `rotmud-stack.sh` says the host port is in use | Set `MUD_ROTMUD_PORT` to a free port; the container always listens on 5000 |
 | `deploy.sh` cannot reach the host | Check the account, the key (an agent or `--identity`), and the ssh port; the script uses `BatchMode=yes`, so a password cannot be typed |
 
@@ -452,6 +479,13 @@ The scripts were exercised on this tree:
   `rotmud-before-restore-<stamp>.db` safety copy kept. With `Logging__File__Enabled=true` in an env
   file, `content/logs/rotmud.log` was written and readable on the host. `down --purge` removed the
   stack's own tree and left a tree named with `--content` alone.
+- `rotmud-db.sh` shipped in the archive and ran from all three placements on a `debian:bookworm-slim`
+  container: `./rotmud-db.sh list` in the unpacked archive, `/opt/rotmud/rotmud-db.sh backup` after
+  `install.sh` put it there `root:root 0755`, and the checkout copy. The installed one wrote
+  `content/data/rotmud-20261208.db`, listed it, restored it after stopping the unit and started it
+  again with `/healthz` answering and a marker table gone, and wrote `--out /root/copy.db` that passed
+  `integrity_check`. `update.sh` kept the script and `uninstall.sh` removed it while keeping the
+  backups.
 - The backup verbs ran against a copy of a real database: `--backup` wrote `rotmud-20261208.db` and
   a second run the same day wrote `rotmud-20261208-182121.db`; `--backups` listed them newest first;
   `--prune-backups --keep 3` kept the three newest; `--retain age --days 14` removed the old ones and

@@ -8,9 +8,10 @@
 #   tools/release/package.sh --help
 #
 # The archive holds everything a server needs: the native executable, the SQLite library, the
-# settings file, the whole content/ tree, the licence texts, and the install, update, and uninstall
-# scripts. Debug symbols, the Development settings, and the unused static web assets manifest are
-# removed. content/data and content/logs are never in the archive: the install creates them.
+# settings file, the whole content/ tree, the licence texts, and the install, update, uninstall, and
+# database scripts. Debug symbols, the Development settings, and the unused static web assets
+# manifest are removed. content/data and content/logs are never in the archive: the install creates
+# them.
 #
 # By default the publish runs inside the Debian image in build.Dockerfile, so the executable links a
 # fixed, older glibc instead of whichever one this host happens to have. The floor is asserted after
@@ -215,6 +216,7 @@ install -m 0755 \
     "$root/tools/release/install.sh" \
     "$root/tools/release/update.sh" \
     "$root/tools/release/uninstall.sh" \
+    "$root/tools/rotmud-db.sh" \
     "$payload/"
 
 # The floor is a property of the toolchain that produced the binary, so it is asserted here, before
@@ -264,6 +266,7 @@ required=(
     install.sh
     update.sh
     uninstall.sh
+    rotmud-db.sh
 )
 
 listing=$(tar -tzf "$archive")

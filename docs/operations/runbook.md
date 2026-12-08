@@ -382,13 +382,20 @@ tools/rotmud-db.sh prune --keep 7             # or --days 14, or --retain age
 tools/rotmud-db.sh restore --from content/data/rotmud-20261208.db
 ```
 
-On a server the same wrapper finds `/opt/rotmud/RotMud.Server`, and the verbs can be called directly:
+The script ships in the release and `install.sh` copies it into the prefix, so on a server it is one
+command with no arguments. It works out the database and the executable from where it sits, which is
+why the same file runs from a checkout, an unpacked archive, and `/opt/rotmud`:
 
 ```bash
-sudo tools/rotmud-db.sh list
-sudo /opt/rotmud/RotMud.Server --backups
-sudo /opt/rotmud/RotMud.Server --backup --out /var/backups/rotmud-$(date +%F).db
+sudo /opt/rotmud/rotmud-db.sh backup
+sudo /opt/rotmud/rotmud-db.sh list
+sudo /opt/rotmud/rotmud-db.sh backup --out /var/backups/rotmud-$(date +%F).db
+sudo /opt/rotmud/rotmud-db.sh restore --from content/data/rotmud-20261208.db
 ```
+
+The verbs can be called on the executable directly, which is what the script does:
+`/opt/rotmud/RotMud.Server --backups`, `--backup --out FILE`, `--prune-backups --keep 7`,
+`--restore FILE`.
 
 `--backup` writes `rotmud-YYYYMMDD.db` beside the database by default, a second backup on the same day
 adds `-HHMMSS`, and `--out` names the file instead. A backup is switched out of WAL before it is

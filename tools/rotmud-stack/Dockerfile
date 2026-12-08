@@ -24,8 +24,9 @@ WORKDIR /opt/rotmud
 
 COPY . /opt/rotmud
 
-# The install scripts belong to a systemd host; the image runs the executable directly.
-RUN rm -f /opt/rotmud/install.sh /opt/rotmud/update.sh /opt/rotmud/uninstall.sh \
+# The management scripts belong to a systemd host; the image runs the executable directly, and
+# tools/rotmud-stack.sh exposes the backup verbs itself.
+RUN rm -f /opt/rotmud/install.sh /opt/rotmud/update.sh /opt/rotmud/uninstall.sh /opt/rotmud/rotmud-db.sh \
     && mkdir -p /opt/rotmud/content/data /opt/rotmud/content/logs \
     && chown -R root:root /opt/rotmud \
     && chown rotmud:rotmud /opt/rotmud/content/data /opt/rotmud/content/logs \
