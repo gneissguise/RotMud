@@ -1711,7 +1711,7 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added six milestones, all closed:
+Later audits added seven milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
@@ -1719,6 +1719,7 @@ Later audits added six milestones, all closed:
 - **3.10** made a loopback reverse proxy's `X-Forwarded-For` and `X-Forwarded-Proto` count. Without it every session behind nginx recorded `127.0.0.1`, so a ban matched the proxy and no log named the player.
 - **3.11** wrote the proxy deployment down: the packages a fresh Debian or Ubuntu host needs, a complete nginx site, the allowed origins, the Cloudflare real IP include, and the loopback rule that a remote proxy has to satisfy.
 - **3.12** joined the release tooling to the reader: one `deploy.sh` command from the checkout to a new server, and a worked move of the development database into that install.
+- **3.13** closed the origin: an nftables table that admits ports 80 and 443 only from Cloudflare, the optional Authenticated Origin Pulls setting, and a weekly timer for the trusted ranges.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1846,6 +1847,19 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - The archive and the database travel separately, and the page says why.
     - The one-command deploy is the default path, with `--archive` for a tarball that was already built.
+
+- [x] **3.13** The origin lockdown and range rotation
+  - **Scope:**
+    - A proxied deployment still answered on ports 80 and 443 at the origin's own address, so a client that knew the address could skip Cloudflare, and the trusted proxy ranges were a one-time generation that would drift.
+    - Document `cloudflare-firewall`, an additive nftables table that accepts 80 and 443 only from the published ranges and drops the rest, with a policy of `accept` so the fail2ban `f2b-table`, SSH, and the loopback listener keep working. Include the boot unit, verification on both paths, and the delete-table rollback.
+    - Document optional Authenticated Origin Pulls: the dashboard setting first, the Origin Pull CA download and subject check, the two `ssl_client_*` lines, both verification requests, and the rollback order.
+    - Document the weekly `cloudflare-real-ip.timer` with `Persistent=true` and `RandomizedDelaySec`, the manual run and journal check, a second timer or `ExecStart` for the firewall, and the cron alternative.
+  - **Files:** `docs/operations/runbook.md`.
+  - **Verify:** `DocumentationTests` passes; the generated nftables table passed `nft -c` on the VPS with 22 ranges and left `f2b-table` intact; the installed timer runs successfully and reports its next pass.
+  - **Depends:** 3.11, 3.12.
+  - **Outcome:**
+    - The firewall is additive rather than a `flush ruleset`, which is what keeps a fail2ban host from locking itself out.
+    - The range timer is the same include the proxy uses, so the trust boundary and the firewall cannot drift apart silently.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

@@ -321,6 +321,227 @@ session records the proxy address. The container stack has the same limitation, 
 is reached from the Docker bridge rather than loopback. A deployment that needs per-player addresses
 runs the systemd install with nginx on the same host.
 
+#### Restrict the origin to Cloudflare
+
+Cloudflare protects the host only while the origin is not reachable around it. Scan the host's own
+address and the same ports answer, so a client that knows the address can skip the proxy entirely.
+An nftables table that accepts ports 80 and 443 only from Cloudflare's ranges closes that path and
+leaves SSH, the loopback listener, and everything else alone.
+
+Debian 13 ships `nft` and no `ufw` or `iptables`. The host may also run fail2ban, which owns its own
+`inet f2b-table`. The rules below add a second table with a policy of `accept` instead of flushing
+the ruleset, so the sshd jail and any other rule keep working. Never begin with `nft flush ruleset`
+on a host you are logged into over SSH.
+
+```bash
+sudo tee /usr/local/sbin/cloudflare-firewall >/dev/null <<'SCRIPT'
+#!/usr/bin/env bash
+set -euo pipefail
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+python3 - "$tmp" <<'PY'
+import ipaddress
+import sys
+import urllib.request
+
+v4 = []
+v6 = []
+for url, bucket in (
+    ("https://www.cloudflare.com/ips-v4", v4),
+    ("https://www.cloudflare.com/ips-v6", v6),
+):
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "Mozilla/5.0 (compatible; rotmud-firewall/1)"})
+    for token in urllib.request.urlopen(request, timeout=20).read().decode().split():
+        bucket.append(str(ipaddress.ip_network(token, strict=False)))
+
+def emit(name, kind, values):
+    print(f"    set {name} {{")
+    print(f"        type {kind}")
+    print("        flags interval")
+    print("        elements = { " + ", ".join(values) + " }")
+    print("    }")
+
+print("table inet origin_filter {")
+emit("cloudflare_v4", "ipv4_addr", v4)
+emit("cloudflare_v6", "ipv6_addr", v6)
+print("""    chain input {
+        type filter hook input priority filter; policy accept;
+        iif lo accept
+        tcp dport { 80, 443 } ip saddr @cloudflare_v4 accept
+        tcp dport { 80, 443 } ip6 saddr @cloudflare_v6 accept
+        tcp dport { 80, 443 } drop
+    }
+}""")
+PY
+
+nft -c -f "$tmp"
+
+if nft list table inet origin_filter >/dev/null 2>&1; then
+    nft delete table inet origin_filter
+fi
+
+nft -f "$tmp"
+SCRIPT
+sudo chmod 0755 /usr/local/sbin/cloudflare-firewall
+sudo /usr/local/sbin/cloudflare-firewall
+```
+
+The script fetches the same two lists the proxy uses, checks the ruleset with `nft -c` before touching
+anything, replaces only its own table, and leaves `f2b-table` alone. Confirm the result:
+
+```bash
+sudo nft list table inet origin_filter
+sudo nft list table inet f2b-table            # the sshd jail is still there
+curl -sS -o /dev/null -w '%{http_code}\n' https://mud.example.com/healthz        # 200
+curl -sS --max-time 5 -o /dev/null -w '%{http_code}\n' https://203.0.113.10/healthz  # no answer
+```
+
+The direct request hangs or refuses, which is the point: only Cloudflare reaches 80 and 443. SSH keeps
+working because the table's policy is `accept`. The table lives in the running kernel until it is
+removed or the host reboots, so load it at boot as well:
+
+```bash
+sudo tee /etc/systemd/system/cloudflare-firewall.service >/dev/null <<'UNIT'
+[Unit]
+Description=Restrict ports 80 and 443 to Cloudflare
+After=network-online.target
+Wants=network-online.target
+Before=nginx.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/cloudflare-firewall
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable cloudflare-firewall.service
+```
+
+To undo it, delete the table and disable the unit:
+
+```bash
+sudo nft delete table inet origin_filter
+sudo systemctl disable --now cloudflare-firewall.service
+```
+
+The firewall is the coarse control. It stops traffic that did not arrive through a Cloudflare
+address; it does not prove the request came from the edge, because the address is all it checks.
+Authenticated Origin Pulls adds that proof.
+
+#### Authenticated Origin Pulls (optional)
+
+Cloudflare can present a client certificate on every request to the origin, and nginx can refuse any
+connection without one. A request from inside a Cloudflare range then has to hold a certificate
+Cloudflare issued for origin pulls as well. This complements the firewall; neither replaces the
+other.
+
+1. In the Cloudflare dashboard, open **SSL/TLS -> Origin Server** and turn **Authenticated Origin
+   Pulls** on. Do this **before** the nginx step, so the edge starts presenting the certificate while
+   nginx still ignores it. The reverse order leaves a window where every request is refused.
+2. Download the CA that nginx verifies against, and read it back:
+
+```bash
+sudo install -d -m 0755 /etc/nginx/ssl
+sudo curl -fsS -o /etc/nginx/ssl/cloudflare-origin-pull-ca.pem \
+  https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+sudo chmod 0644 /etc/nginx/ssl/cloudflare-origin-pull-ca.pem
+openssl x509 -in /etc/nginx/ssl/cloudflare-origin-pull-ca.pem -noout -subject
+# subject=C=US, O=CloudFlare, Inc., OU=Origin Pull, ... CN=origin-pull.cloudflare.net
+```
+
+3. Require the certificate in the `443` server block, beside the other `ssl_*` lines:
+
+```nginx
+ssl_client_certificate /etc/nginx/ssl/cloudflare-origin-pull-ca.pem;
+ssl_verify_client on;
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Verify both directions:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://mud.example.com/healthz   # 200
+curl -sk -o /dev/null -w '%{http_code}\n' https://203.0.113.10/healthz      # 400, no client certificate
+```
+
+The direct request is refused at the TLS layer even from an allowed address. A probe that needs the
+public name keeps working through Cloudflare; a local check should use
+`http://127.0.0.1:5000/healthz`, which does not pass through nginx.
+
+To undo, remove the two `ssl_client_*` lines and reload nginx, then turn the dashboard setting off.
+The per-hostname variant, where Cloudflare presents a certificate you upload instead of the shared
+Origin Pull CA, has the same nginx shape with your own CA file, and the order stays dashboard first,
+nginx second.
+
+#### Refresh the trusted ranges
+
+Cloudflare changes its ranges occasionally. The include that makes `CF-Connecting-IP` trustworthy and
+the firewall sets that admit the edge are correct only while they match the published lists, so
+refresh them on a schedule rather than by memory.
+
+`/usr/local/sbin/cloudflare-real-ip` from the real client IP section rewrites
+`/etc/nginx/conf.d/cloudflare-real-ip.conf`, validates the configuration, and reloads nginx. Run it
+weekly from a timer:
+
+```bash
+sudo tee /etc/systemd/system/cloudflare-real-ip.service >/dev/null <<'UNIT'
+[Unit]
+Description=Refresh the Cloudflare trusted proxy ranges
+Documentation=https://www.cloudflare.com/ips/
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cloudflare-real-ip
+UNIT
+
+sudo tee /etc/systemd/system/cloudflare-real-ip.timer >/dev/null <<'UNIT'
+[Unit]
+Description=Weekly refresh of the Cloudflare trusted proxy ranges
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudflare-real-ip.timer
+```
+
+`Persistent=true` runs a missed pass after a reboot, and the random delay avoids a fixed minute. Run
+it once by hand and confirm the schedule:
+
+```bash
+sudo systemctl start cloudflare-real-ip.service
+sudo systemctl show -p Result -p ExecMainStatus --value cloudflare-real-ip.service   # success, 0
+sudo systemctl list-timers cloudflare-real-ip.timer --no-pager
+sudo journalctl -u cloudflare-real-ip -n 20 --no-pager
+```
+
+If the firewall is in use, refresh it the same way from a second timer, or add a second
+`ExecStart=/usr/local/sbin/cloudflare-firewall` to the service. Cron is an alternative:
+
+```bash
+echo '17 3 * * 1 root /usr/local/sbin/cloudflare-real-ip' | sudo tee /etc/cron.d/cloudflare-real-ip
+```
+
+The script exits nonzero when the fetch or `nginx -t` fails, so a bad run appears in
+`systemctl show` and the journal rather than passing silently.
+
 ## 3. Configuration
 
 Settings come from `ASPNETCORE_*` environment variables, command-line
