@@ -456,6 +456,7 @@ credits, including when rebranding the game.
 
 ## Related
 
+- [Release packaging and installation](release.md)
 - [Security model](../architecture/security.md)
 - [Persistence schema](../persistence/schema.md)
 - [Testing and benchmarking](../development/testing.md)

@@ -5023,11 +5023,13 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 | P0 | 18.4 | The boot fails without the schema scripts, so they belong in the shipped tree |
 | P1 | 18.5 | The browser client is shipped content and belongs with the rest |
 | P1 | 18.6 | A publish folder should be the whole release, not a folder plus a copy step |
-| P0 | 18.7 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
-| P0 | 18.8 | Stopping must drain the queues and fold the WAL, never a silent force kill |
-| P0 | 18.9 | The upstream licences bind every running instance |
-| P1 | 18.10 | A fresh database ships a seeded implementor with a published password |
-| P1 | 18.11 | The version has to be cut with dated notes and a tag |
+| P0 | 18.7 | A release has to be one reproducible archive, not a hand-assembled folder |
+| P0 | 18.8 | Installing and updating must be repeatable on a clean server |
+| P0 | 18.9 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
+| P0 | 18.10 | Stopping must drain the queues and fold the WAL, never a silent force kill |
+| P0 | 18.11 | The upstream licences bind every running instance |
+| P1 | 18.12 | A fresh database ships a seeded implementor with a published password |
+| P1 | 18.13 | The version has to be cut with dated notes and a tag |
 
 **Ground rules.**
 
@@ -5089,37 +5091,53 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
   - **Parity risk:** none. No runtime path or file content changes.
   - **Depends:** 18.4 and 18.5.
 
+- [x] **18.7** Package the release
+  - **Files:** new `tools/release/package.sh`, new `docs/operations/release.md`, `README.md`, `docs/README.md`.
+  - **Change:** publish for one RID, strip debug information, the Development settings, and the unused static web assets manifest, add the licence texts and the install scripts, and write `rotmud-<version>-<rid>.tar.gz` with a SHA-256 beside it. The script refuses an archive that is missing a required file or that contains `content/data`, `content/logs`, or debug symbols.
+  - **Features:** `dotnet publish`, reproducible `tar --sort=name --owner=0 --group=0`, a checksum, and archive verification.
+  - **Verify:** the archive is 13 MB and holds the executable, the SQLite library, 64 area files, both migration versions, all 9 client files, both help files, and both scripts, with no runtime state.
+  - **Parity risk:** none.
+  - **Depends:** 18.6.
+
+- [x] **18.8** Install and update on a server
+  - **Files:** new `tools/release/install.sh`, new `tools/release/update.sh`, new `tools/release/uninstall.sh`, new `docs/operations/release.md`, `docs/operations/runbook.md`, `docs/README.md`, `README.md`.
+  - **Change:** `install.sh` creates or verifies the `rotmud` nologin system account, installs under `/opt/rotmud`, makes the shipped tree `root:root`, creates `content/data` and `content/logs` as `rotmud:rotmud`, and writes `/etc/rotmud/rotmud.env` and `/etc/systemd/system/rotmud.service` before enabling and starting it. `update.sh` stops the service with SIGTERM, backs up the binary and settings, replaces the shipped tree without touching runtime state, prunes files the release dropped, restarts, and restores the previous files when the new build does not come up. `uninstall.sh` stops the unit with SIGTERM and waits for it to go inactive before removing anything, deletes the unit, the environment file, and every shipped file, and keeps `content/data` and `content/logs` unless `--purge` is given. The unit runs with `ProtectSystem=strict` and only the two runtime directories writable.
+  - **Features:** systemd, `useradd --system`, ownership checks, `comm` pruning, rollback, graceful refusal to remove anything while the unit is still active, `--purge`/`--remove-user`/`--dry-run`, and `--no-user`/`--no-systemd`/`--no-start` test seams.
+  - **Verify:** a disposable container installs as root, creates the nologin account, leaves `/opt/rotmud` `root:root` and both runtime directories `rotmud:rotmud`, and writes a unit that passes `systemd-analyze verify`; an update keeps a sentinel in `content/data`, prunes a stale area file, and refreshes the unit; on the host the installed tree boots, serves `/healthz` with 62 areas and 4,072 rooms, and stops on SIGTERM with the WAL folded; an uninstall stops and removes the unit, environment file, and shipped files while keeping a sentinel in `content/data`, a second run reports nothing to remove, `--purge` removes the prefix, and a forced-active unit makes the script exit nonzero without deleting anything.
+  - **Parity risk:** none.
+  - **Depends:** 18.7.
+
 ### Wave B: Release gate
 
-- [ ] **18.7** Verify the deployment bundle
+- [ ] **18.9** Verify the deployment bundle
   - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
   - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
   - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
-  - **Depends:** 18.1, 18.2, 18.4, 18.5, and 18.6.
+  - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, and 18.8.
 
-- [ ] **18.8** Add a graceful start and stop wrapper
+- [ ] **18.10** Add a start and stop helper for local runs
   - **Files:** new `tools/rotmud.sh`, `docs/operations/runbook.md`.
-  - **Change:** `up` starts the built or published binary, records a pid file under `content/data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
+  - **Change:** a developer convenience for a checkout or a manual deployment, since production uses the systemd unit from 18.8. `up` starts the built or published binary, records a pid file under `content/data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
   - **Verify:** `up`, `status`, and `down` on a scratch database; `down` leaves no `-wal`; a second `up` refuses while the pid file names a live process.
-  - **Depends:** 18.7.
+  - **Depends:** 18.9.
 
-- [ ] **18.9** Run the licence pre-flight on a bundle
+- [ ] **18.11** Run the licence pre-flight on a bundle
   - **Files:** `docs/operations/runbook.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs` if a gap appears.
   - **Change:** exercise the four checks against the published bundle rather than the source tree: the banner names the DikuMud authors, `credits` prints the DikuMud credits, `help merc`, `help rom`, and `help rot` resolve at player level, and the deployed `content/` is unmodified (`tools/export-content.sh --check`).
   - **Verify:** all four on a bundle built from a clean export.
-  - **Depends:** 18.7.
+  - **Depends:** 18.9.
 
-- [ ] **18.10** Decide and document the seeded staff account
+- [ ] **18.12** Decide and document the seeded staff account
   - **Files:** `content/migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
   - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
   - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
-  - **Depends:** 18.9.
+  - **Depends:** 18.11.
 
-- [ ] **18.11** Cut the version
+- [ ] **18.13** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
   - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
   - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
-  - **Depends:** 18.8, 18.9, and 18.10.
+  - **Depends:** 18.10, 18.11, and 18.12.
 
 ## Cross-Phase Dependencies
 
