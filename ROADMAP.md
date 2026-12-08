@@ -1711,11 +1711,12 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added three milestones, all closed:
+Later audits added four milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
 - **3.9** added `nanny`'s landing ladder, three lines after the name prompt. Nothing owned it for the same reason.
+- **3.10** made a loopback reverse proxy's `X-Forwarded-For` and `X-Forwarded-Proto` count. Without it every session behind nginx recorded `127.0.0.1`, so a ban matched the proxy and no log named the player.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1806,6 +1807,19 @@ Each gap lived in `nanny`, before a character exists to run a command.
     - `LoginOptions.StartRoomVnum` is gone rather than kept beside the ladder: the source has no such knob, and once `Attach` stopped reading it nothing did, so the key now only decides the room the transient `admin` character joins in.
     - The immortal test reads `get_trust` through `TrustResolver` rather than the level, because `IS_IMMORTAL` does, which means a level 101 hero carrying a parked trust under `COMM_TRUE_TRUST` lands in the chat room the way the source sends them.
     - The test world holds a decoy room first, so a test that expected `Rooms[0]` could not pass by accident; the last resort survives only for a world that holds none of the ladder's rooms, where the source would crash on the next `look`.
+
+- [x] **3.10** The trusted reverse proxy address
+  - **Scope:**
+    - A deployment behind nginx or Caddy terminates TLS at the proxy, so Kestrel sees `http` and a loopback peer. The port trusted neither `X-Forwarded-For` nor `X-Forwarded-Proto`, so every session recorded `127.0.0.1` and the origin check compared the browser's `https://...` against the loopback request's `http://...` and closed with 4003.
+    - Run the forwarded-headers middleware first in the pipeline, for `XForwardedFor` and `XForwardedProto` with a one hop limit. The known networks default to the loopback ranges, so only a proxy on the same host is believed and a header sent straight to a public listener changes nothing.
+    - Name `https://mud.jdfio.com` beside the two local launch origins in the developer `.env`, because a non-empty allowlist replaces the same-origin fallback.
+  - **Files:** `src/RotMud.Server/Hosting/ServerEndpoints.cs`, new `tests/RotMud.Tests.Integration/Hosting/ForwardedHeadersTests.cs`, `tests/classification.json`, `.env.example`, `docs/operations/runbook.md`, `docs/architecture/security.md`, `docs/development/test-inventory.md`.
+  - **Namespace:** `RotMud.Server.Hosting`.
+  - **Verify:** xUnit `ForwardedHeadersTests` (a loopback peer's headers apply with the rightmost entry winning, a non-loopback peer's do not, and a request without them is unchanged).
+  - **Depends:** 3.1, 3.4.
+  - **Outcome:**
+    - The one hop limit is what keeps a client-typed chain harmless: nginx appends the address it saw, so the rightmost entry is the proxy's own observation.
+    - The allowlist stays as a second boundary even though the recovered `https` scheme would let the same-origin fallback pass.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

@@ -145,6 +145,9 @@ behavior.
   on a public interface.
 - Validate the `Origin` header against `RotMud:Web:AllowedOrigins`. Reject with
   close code 4003.
+- Trust `X-Forwarded-For` and `X-Forwarded-Proto` only from a loopback proxy,
+  with a one hop limit, so the recorded client address and the `https` scheme
+  come from the proxy rather than a header the caller chooses.
 - Cap text frames at 8 KiB, input lines at 254 characters, and lines per frame
   at 64.
 - Reject invalid UTF-8 and NUL bytes with close code 1007.

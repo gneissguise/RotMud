@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using RotMud.Server.Configuration;
@@ -57,6 +58,10 @@ public static class ServerEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        // First, so the scheme and the remote address the upgrade reads are the proxy's report
+        // rather than the loopback peer's own address.
+        app.UseForwardedHeaders(ForwardedHeadersPolicy());
+
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebConstants.PingInterval });
 
         // The browser client ships under content/ with the rest of the inputs. The host's default
@@ -89,6 +94,26 @@ public static class ServerEndpoints
         }
 
         return app;
+    }
+
+    /// <summary>
+    /// The forwarded headers a reverse proxy on this host may set: the client address and scheme.
+    /// </summary>
+    /// <remarks>
+    /// The known networks default to the loopback ranges, so a proxy on the same host is believed
+    /// and a header sent straight to a public listener is not. The limit is one hop, because nginx
+    /// appends the address it saw; a chain the client typed stays to the left of that entry. The
+    /// host is not taken from <c>X-Forwarded-Host</c>, because the proxy already forwards the
+    /// <c>Host</c> header the listener validates.
+    /// </remarks>
+    /// <returns>Options for <c>UseForwardedHeaders</c>.</returns>
+    public static ForwardedHeadersOptions ForwardedHeadersPolicy()
+    {
+        return new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+            ForwardLimit = 1,
+        };
     }
 
     /// <summary>Maps the Prometheus scraping endpoint, <c>GET /metrics</c>.</summary>

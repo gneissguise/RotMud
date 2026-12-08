@@ -1005,7 +1005,10 @@ compiled defaults an empty configuration yields; and `ContentPathTests` pins the
 path resolver and the repository-root search, with `FileLogOptionsTests` pinning
 the file log's `content/logs/` default and the join. `HostWiringTests` is the integration
 half of the same subject: it reads the shipped `appsettings.json`, including the
-corpus, database, and log paths, and calls the health endpoint over a temporary database. The seam tests are `ClockInjectionTests`
+corpus, database, and log paths, and calls the health endpoint over a temporary database.
+`ForwardedHeadersTests` pins the proxy boundary: a loopback peer's `X-Forwarded-For` and
+`X-Forwarded-Proto` take effect with the rightmost entry winning over a chain the client typed,
+while a peer that is not the proxy changes neither value. The seam tests are `ClockInjectionTests`
 (area and report stamps), `OriginPolicyTests` (the upgrade decision),
 `PolicyTests` (the production floor and the cheap test profile),
 `FakeTimerTests` (a scripted pulse loop, and the 3 s violence and 60 s tick

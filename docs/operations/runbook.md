@@ -157,6 +157,14 @@ An empty `RotMud:Web:AllowedOrigins` accepts the page's own origin only. A
 non-browser client that sends no `Origin` header is always accepted. Behind a
 TLS proxy, use `wss://` and list the public origin.
 
+A reverse proxy on the same host is trusted for `X-Forwarded-For` and `X-Forwarded-Proto`: the
+request arrives from loopback, the host reads both headers before the WebSocket upgrade, and the
+session's remote address and scheme become the proxy's report. A proxy that is not on loopback is
+ignored, so a header sent straight to a public listener cannot move the address a ban is matched
+against. nginx appends the address it saw, so a chain typed by the client stays to its left and the
+rightmost entry is the one that counts. A containerised proxy connects from the bridge rather than
+loopback, so its headers are ignored for the same reason.
+
 ## 3. Configuration
 
 Settings come from `ASPNETCORE_*` environment variables, command-line
