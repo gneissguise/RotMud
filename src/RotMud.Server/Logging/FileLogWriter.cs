@@ -127,6 +127,8 @@ internal sealed class FileLogWriter : IDisposable
     {
         try
         {
+            ResetIfTruncated(writer.BaseStream);
+
             writer.Write(entry.Timestamp.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
             writer.Write(" [");
             writer.Write(entry.Level);
@@ -142,11 +144,31 @@ internal sealed class FileLogWriter : IDisposable
             }
 
             writer.WriteLine();
+
+            // AutoFlush moves the text into the stream buffer; this pushes it out, so the length
+            // the next entry checks against is the file's real size.
+            writer.BaseStream.Flush();
         }
         catch (IOException exception)
         {
             // A full disk is an operator problem, not a reason to stop the game.
             ReportUnavailable(exception);
+        }
+    }
+
+    /// <summary>
+    /// Resets a writer whose file was truncated underneath it, as logrotate's <c>copytruncate</c>
+    /// does. The handle keeps its old offset, so without this the next line lands past the new end
+    /// and leaves a NUL hole.
+    /// </summary>
+    /// <param name="stream">Open append stream.</param>
+    internal static void ResetIfTruncated(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+
+        if (stream.CanSeek && stream.Position > stream.Length)
+        {
+            stream.Position = 0;
         }
     }
 

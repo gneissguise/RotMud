@@ -1711,7 +1711,7 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added nine milestones, all closed:
+Later audits added ten milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
@@ -1722,6 +1722,7 @@ Later audits added nine milestones, all closed:
 - **3.13** closed the origin: an nftables table that admits ports 80 and 443 only from Cloudflare, the optional Authenticated Origin Pulls setting, and a weekly timer for the trusted ranges.
 - **3.14** turned the file log on and gave it a retention rule: daily `copytruncate` rotation, fourteen archives, and fourteen days.
 - **3.15** made the file sink follow the per-category `Logging:LogLevel` rules instead of writing every category at its floor.
+- **3.16** made the file writer recover when `copytruncate` zeroes the file under it, so rotation leaves no NUL hole.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1886,6 +1887,17 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - The file sink and the console agree on every explicit category, while the file can still be more verbose than the console's `Default`.
     - The rules come from the same `Logging:LogLevel` section the console reads, so there is no second list to keep in step.
+
+- [x] **3.16** The file writer survives a truncation
+  - **Scope:**
+    - `copytruncate` zeroes the file under the open append handle, and the handle keeps its old offset. The next line therefore landed past the new end and left a NUL hole; the first forced rotation on the VPS left 2,441 NUL bytes at the head of the live log, which made text tools treat it as binary.
+    - Compare the stream's position with its length before every entry and return to the start when the file has shrunk, and flush the stream after each entry so the comparison sees the real size.
+  - **Files:** `src/RotMud.Server/Logging/FileLogWriter.cs`, `src/RotMud.Server/RotMud.Server.csproj` (`InternalsVisibleTo` for the unit suite), new `tests/RotMud.Tests.Unit/Logging/FileLogWriterTruncationTests.cs`, `tests/classification.json`, `docs/development/test-inventory.md`, `docs/operations/runbook.md`.
+  - **Verify:** the unit case truncates an open append file with a second handle between writes and reads a clean file back; a live run with a temporary sink wrote 2,270 bytes, was truncated to zero, and the next entry produced 183 bytes with no NUL byte.
+  - **Depends:** 3.14.
+  - **Outcome:**
+    - Daily `copytruncate` needs no service restart and no gap in the log.
+    - A log that has been rotated stays plain text, so `grep` and the usual tools keep working on it.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

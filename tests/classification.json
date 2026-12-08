@@ -200,6 +200,7 @@
     "RotMud.Tests.Unit/LicensingComplianceTests.cs": "Unit",
     "RotMud.Tests.Unit/LiquidCommandTests.cs": "Unit",
     "RotMud.Tests.Unit/Logging/FileLogFilterTests.cs": "Unit",
+    "RotMud.Tests.Unit/Logging/FileLogWriterTruncationTests.cs": "Unit",
     "RotMud.Tests.Unit/Logging/FileLogOptionsTests.cs": "Unit",
     "RotMud.Tests.Unit/LookAffixTests.cs": "Unit",
     "RotMud.Tests.Unit/LookCommandTests.cs": "Unit",

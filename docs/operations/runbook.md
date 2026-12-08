@@ -788,8 +788,9 @@ CONF
 `daily` uses the distribution timer, which is 00:15 UTC on Debian 13 by default. `rotate 14` keeps
 at most fourteen archives, and `maxage 14` removes any rotated file older than fourteen days.
 `copytruncate` is what keeps the open writer working: the current file is copied to
-`rotmud.log-YYYYMMDD` and then truncated in place, so the process never loses its handle.
-`su rotmud rotmud` lets logrotate work inside the `0750` directory.
+`rotmud.log-YYYYMMDD` and then truncated in place, so the process never loses its handle. The
+writer notices the zeroed length before its next entry and returns to the start, so no NUL padding
+is left behind. `su rotmud rotmud` lets logrotate work inside the `0750` directory.
 
 Verify a rotation by hand once:
 
