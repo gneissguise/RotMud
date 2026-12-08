@@ -7,6 +7,7 @@ using OpenTelemetry.Trace;
 using RotMud.Commands.Interp;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
+using RotMud.Server.Backups;
 using RotMud.Server.Boot;
 using RotMud.Server.Configuration;
 using RotMud.Server.Diagnostics;
@@ -181,6 +182,16 @@ public static class ServerComposition
         services.AddHostedService<BanSaveWorker>();
         services.AddHostedService<BoardSaveWorker>();
         services.AddHostedService<AreaSaveWorker>();
+
+        // The backup schedule is part of the shipped defaults: one consistent copy a day at 09:00
+        // UTC, beside the database. It uses the online backup API, so it needs no sqlite3 binary on
+        // the host and no stop of the world, and RotMud:Backup:Enabled=false turns it off.
+        services.AddHostedService(sp => new BackupWorker(
+            sp.GetRequiredService<SqliteDatabase>(),
+            sp.GetRequiredService<ServerOptions>().Backup,
+            ContentPaths.LocateRepositoryRoot(sp.GetRequiredService<IHostEnvironment>().ContentRootPath),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<BackupWorker>>()));
         services.AddSingleton<IPulseHandler, AutosaveHandler>();
         services.AddSingleton<ILoginAuthenticator>(sp =>
         {

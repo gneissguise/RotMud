@@ -5029,11 +5029,12 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 | P1 | 18.10 | A host without systemd still has to be able to run the server |
 | P1 | 18.11 | Shipping a release must not be a hand-run copy, extract, and install |
 | P1 | 18.12 | An unattended install has to prove it worked, not only exit zero |
-| P0 | 18.13 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
-| P0 | 18.14 | Stopping must drain the queues and fold the WAL, never a silent force kill |
-| P0 | 18.15 | The upstream licences bind every running instance |
-| P1 | 18.16 | A fresh database ships a seeded implementor with a published password |
-| P1 | 18.17 | The version has to be cut with dated notes and a tag |
+| P0 | 18.13 | The whole world is one file, and nothing was copying it on its own |
+| P0 | 18.14 | A bundle that boots with no `rot14-src/` is the only proof the deployment is complete |
+| P0 | 18.15 | Stopping must drain the queues and fold the WAL, never a silent force kill |
+| P0 | 18.16 | The upstream licences bind every running instance |
+| P1 | 18.17 | A fresh database ships a seeded implementor with a published password |
+| P1 | 18.18 | The version has to be cut with dated notes and a tag |
 
 **Ground rules.**
 
@@ -5143,37 +5144,45 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
   - **Parity risk:** none.
   - **Depends:** 18.11.
 
+- [x] **18.13** Back up and restore the database on a schedule
+  - **Files:** new `src/RotMud.Server/Backups/{BackupOptions,BackupSchedule,SqliteBackup,BackupVerbs,BackupWorker}.cs`, new `tools/rotmud-db.sh`, `ServerOptions.cs`, `ServerProgram.cs`, `ServerComposition.cs`, `appsettings.json`, `docs/operations/runbook.md`, `docs/operations/release.md`.
+  - **Change:** the database is the whole world, and the only documented backup was a hand-run `sqlite3 .backup`. The server now owns the operation through the SQLite online backup API, exposed three ways: `--backup [--out FILE]`, `--restore FILE`, `--backups`, and `--prune-backups` on the command line; a `BackupWorker` that runs on `RotMud:Backup`; and `tools/rotmud-db.sh` for an operator. Defaults are one backup a day at 09:00 UTC named `rotmud-YYYYMMDD.db` beside the database, keeping the newest fourteen; a second backup on the same day adds `-HHMMSS`, `Frequency=Interval` switches to `IntervalMinutes`, and retention is `Count`, `Age`, or `Both` with 14 and 14 days. A backup is switched out of WAL so it is one portable file. A restore copies pages into the live database, so ownership and mode survive, writes `rotmud-before-restore-<stamp>.db` first, and refuses a missing file, a file that is not a RotMud database, a failed integrity check, a ledger from a newer build, the database itself, and a database whose `-wal` or `-shm` files exist.
+  - **Features:** online backup API, CLI verbs, hosted worker with `TimeProvider`, count and age retention, portability, safety copy, running-server refusal, wrapper with `--keep`/`--days`/`--retain`/`--force`.
+  - **Verify:** unit tests cover naming, schedule arithmetic, ordering, retention, and every refusal; integration tests drive the verbs end to end; on a real database `--backup` wrote the dated file and a second run the timed one, `--prune-backups --keep 3` kept the newest three, `--retain age --days 14` never removed the newest, `--restore` reverted a marker table and kept a safety copy, and a restore against a running server was refused with `is open: its WAL files are present` and succeeded once it was stopped.
+  - **Parity risk:** none. No gameplay, prompt, or protocol change; nothing reads the world.
+  - **Depends:** 18.2, 18.4, and 18.8.
+
 ### Wave B: Release gate
 
-- [ ] **18.13** Verify the deployment bundle
+- [ ] **18.14** Verify the deployment bundle
   - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
   - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
   - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
-  - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, 18.8, and 18.9.
+  - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, 18.8, 18.9, and 18.13.
 
-- [ ] **18.14** Add a start and stop helper for local runs
+- [ ] **18.15** Add a start and stop helper for local runs
   - **Files:** new `tools/rotmud.sh`, `docs/operations/runbook.md`.
   - **Change:** a developer convenience for a checkout or a manual deployment, since production uses the systemd unit from 18.8. `up` starts the built or published binary, records a pid file under `content/data/`, and waits for `/healthz`; `down` sends SIGTERM, waits up to the host shutdown timeout, and warns before any escalation to SIGKILL; `status` and `logs` report. Stopping must never be a silent force kill, because only the graceful path drains the save queue and folds the WAL.
   - **Verify:** `up`, `status`, and `down` on a scratch database; `down` leaves no `-wal`; a second `up` refuses while the pid file names a live process.
-  - **Depends:** 18.13.
+  - **Depends:** 18.14.
 
-- [ ] **18.15** Run the licence pre-flight on a bundle
+- [ ] **18.16** Run the licence pre-flight on a bundle
   - **Files:** `docs/operations/runbook.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs` if a gap appears.
   - **Change:** exercise the four checks against the published bundle rather than the source tree: the banner names the DikuMud authors, `credits` prints the DikuMud credits, `help merc`, `help rom`, and `help rot` resolve at player level, and the deployed `content/` is unmodified (`tools/export-content.sh --check`).
   - **Verify:** all four on a bundle built from a clean export.
-  - **Depends:** 18.13.
+  - **Depends:** 18.14.
 
-- [ ] **18.16** Decide and document the seeded staff account
+- [ ] **18.17** Decide and document the seeded staff account
   - **Files:** `content/migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
   - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
   - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
-  - **Depends:** 18.15.
+  - **Depends:** 18.16.
 
-- [ ] **18.17** Cut the version
+- [ ] **18.18** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
   - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
   - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
-  - **Depends:** 18.14, 18.15, and 18.16.
+  - **Depends:** 18.15, 18.16, and 18.17.
 
 ## Cross-Phase Dependencies
 

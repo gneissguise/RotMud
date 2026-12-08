@@ -371,23 +371,78 @@ restart can only move a database forward.
 
 ## 9. Backup and restore
 
-Backup:
+The server owns the backup format. `--backup`, `--restore`, `--backups`, and `--prune-backups` use the
+SQLite online backup API through `Microsoft.Data.Sqlite`, so a copy is consistent while the world runs
+and no `sqlite3` binary is needed on the host. `tools/rotmud-db.sh` is the operator wrapper:
+
+```bash
+tools/rotmud-db.sh backup                     # content/data/rotmud-YYYYMMDD.db, then prune
+tools/rotmud-db.sh list                       # what exists, newest first
+tools/rotmud-db.sh prune --keep 7             # or --days 14, or --retain age
+tools/rotmud-db.sh restore --from content/data/rotmud-20261208.db
+```
+
+On a server the same wrapper finds `/opt/rotmud/RotMud.Server`, and the verbs can be called directly:
+
+```bash
+sudo tools/rotmud-db.sh list
+sudo /opt/rotmud/RotMud.Server --backups
+sudo /opt/rotmud/RotMud.Server --backup --out /var/backups/rotmud-$(date +%F).db
+```
+
+`--backup` writes `rotmud-YYYYMMDD.db` beside the database by default, a second backup on the same day
+adds `-HHMMSS`, and `--out` names the file instead. A backup is switched out of WAL before it is
+returned, so it is one file that another machine can open with nothing beside it. A restore copies
+pages into the live database rather than replacing the file, which keeps the owner, the mode, and the
+inode, and it writes `rotmud-before-restore-<stamp>.db` first. It refuses a missing file, a file that
+is not a RotMud database, a failed `integrity_check`, a ledger newer than the build, and a database
+whose `-wal` or `-shm` files exist, which is how a running server is detected: an idle WAL server
+holds no lock between saves, so only the side files tell the truth. Stop the unit, or pass `--force`
+when nothing is running.
+
+### The schedule
+
+The server writes one backup a day at 09:00 UTC by default and prunes to the newest fourteen. It is
+driven by `RotMud:Backup`, in `appsettings.json` or the environment:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Enabled` | `true` | whether the worker runs at all |
+| `Directory` | empty | empty means the database's own directory |
+| `Frequency` | `Daily` | `Daily` uses `TimeOfDayUtc`, `Interval` uses `IntervalMinutes` |
+| `TimeOfDayUtc` | `09:00` | UTC time of the daily run |
+| `IntervalMinutes` | `1440` | minutes between runs when `Frequency` is `Interval` |
+| `Retention` | `Count` | `Count`, `Age`, or `Both` |
+| `RetentionCount` | `14` | files kept by the count rule |
+| `RetentionDays` | `14` | days kept by the age rule |
+
+With the systemd unit, put the overrides in `/etc/rotmud/rotmud.env`:
+
+```bash
+RotMud__Backup__TimeOfDayUtc=03:30
+RotMud__Backup__Retention=Age
+RotMud__Backup__RetentionDays=30
+```
+
+The age rule never deletes the newest backup, so a server that was off for a month keeps the last copy
+it made instead of pruning to nothing. The container stack keeps backups inside the `content/data`
+volume; a host that wants them somewhere else sets `RotMud__Backup__Directory` and mounts that path.
+
+### Doing it by hand
+
+If the binary is not available, the SQLite CLI writes an equivalent single file:
 
 ```bash
 sqlite3 rotmud.db ".backup 'backup-$(date +%F).db'"
 ```
 
-Restore:
+Do not copy a live database by copying the three files individually. Use the backup API or a
+checkpoint plus a stopped server.
 
-1. Stop the server.
-2. Move the current `rotmud.db`, `-wal`, and `-shm` aside.
-3. Copy the backup into place, as the service account:
-   `install -o rotmud -g rotmud -m 640 backup.db /opt/rotmud/content/data/rotmud.db`.
-4. Verify with `PRAGMA integrity_check;`.
-5. Start the server and confirm the character count.
-
-Do not copy a live database by copying the three files individually. Use the
-backup API or a checkpoint plus a stopped server.
+To restore by hand, stop the server, move `rotmud.db`, `-wal`, and `-shm` aside, then copy the backup
+into place as the service account:
+`install -o rotmud -g rotmud -m 640 backup.db /opt/rotmud/content/data/rotmud.db`, verify with
+`PRAGMA integrity_check;`, and start the server.
 
 ### Moving a database between machines
 

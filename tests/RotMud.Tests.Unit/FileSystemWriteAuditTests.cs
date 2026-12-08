@@ -36,6 +36,11 @@ public class FileSystemWriteAuditTests
     /// <summary>The only files allowed to name a write API, and why.</summary>
     private static readonly string[] Allowed =
     [
+        // The backup writer: it creates the copy, switches it out of WAL so it is one portable
+        // file, and prunes the ones retention drops. It runs from a verb an operator starts and
+        // from the nightly worker, and it never writes the database itself.
+        "src/RotMud.Server/Backups/SqliteBackup.cs",
+
         // The opt-in log sink: the one diagnostics path, off unless Logging:File:Enabled is set.
         "src/RotMud.Server/Logging/FileLogWriter.cs",
 

@@ -105,6 +105,12 @@ public sealed class ServerOptions
     public string MigrationsDirectory { get; set; } = "content/migrations";
 
     /// <summary>
+    /// Scheduled backup settings, bound from <c>RotMud:Backup</c>. The defaults write one backup a
+    /// day at 09:00 UTC beside the database and keep the newest fourteen.
+    /// </summary>
+    public Backups.BackupOptions Backup { get; set; } = new();
+
+    /// <summary>
     /// Directory the legacy board and roster files are read from, once, when their tables are
     /// still empty. Nothing writes there: the boards live in the database. Relative paths resolve
     /// against the repository root.

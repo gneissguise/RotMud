@@ -211,6 +211,8 @@ The environment file is the operator's surface for settings:
 ASPNETCORE_URLS=http://0.0.0.0:5000
 ASPNETCORE_ENVIRONMENT=Production
 # RotMud__DatabasePath=/var/lib/rotmud/rotmud.db
+# RotMud__Backup__TimeOfDayUtc=03:30
+# RotMud__Backup__RetentionDays=30
 ```
 
 After editing it, run `systemctl restart rotmud`. If the database moves outside
@@ -300,7 +302,9 @@ tools/rotmud-stack.sh down --purge       # stop and delete the volumes
 The container mirrors the unit's posture: a non-root `rotmud` account (uid 10001), a read-only root
 filesystem with a tmpfs for `/tmp`, `no-new-privileges`, the same SIGTERM stop, and a healthcheck on
 `/healthz`. Only `content/data` and `content/logs` are writable, and both are named volumes, so the
-database survives `down` and a rebuilt image.
+database survives `down` and a rebuilt image. The nightly backup lands in `content/data` beside the
+database, which means it lives in the data volume too; set `RotMud__Backup__Directory` and mount that
+path when the copies belong somewhere else.
 
 `MUD_ROTMUD_PORT` changes the published port (loopback only), `MUD_ROTMUD_ARCHIVE` names a different
 tarball, `MUD_ROTMUD_PROJECT` runs a second stack on its own volumes, and `DOCKER` names the binary.
@@ -405,6 +409,13 @@ The scripts were exercised on this tree:
 - `tools/rotmud-stack.sh up` built the image from the archive and answered `/healthz` with 62 areas and
   4,072 rooms as uid 10001; a marker written into the data volume survived `down` and `up`; `down` left
   only `rotmud.db` in the volume with no `-wal`; `down --purge` removed both volumes.
+- The backup verbs ran against a copy of a real database: `--backup` wrote `rotmud-20261208.db` and
+  a second run the same day wrote `rotmud-20261208-182121.db`; `--backups` listed them newest first;
+  `--prune-backups --keep 3` kept the three newest; `--retain age --days 14` removed the old ones and
+  left the newest even when everything was older than the limit; `--restore` reverted a marker table
+  and kept `rotmud-before-restore-<stamp>.db`; a restore of a file that is not a database, of a missing
+  file, and of the database itself each exited 1 with the reason; and a restore while the server was
+  running was refused with `is open: its WAL files are present`, succeeding once the server stopped.
 - `tools/release/deploy.sh` against a `debian:bookworm-slim` container running `sshd`: a first run
   chose `install`, created the account, tree, unit, and directories, waited for `/healthz`, and passed
   all five assertions; a second run chose `update` and passed again; `--action uninstall --yes` removed

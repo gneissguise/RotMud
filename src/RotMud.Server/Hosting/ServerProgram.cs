@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using RotMud.Server.Backups;
 using RotMud.Server.Configuration;
 using RotMud.Server.Migrations;
 
@@ -34,6 +35,16 @@ public static class ServerProgram
         // --urls and friends still apply.
         MigrationRequest migration = MigrateVerbs.Parse(args, out string[] hostArguments);
 
+        // The backup verbs strip the same way, from what the migration parse left behind, so both
+        // surfaces keep their host arguments and neither token ever reaches the configuration binder.
+        BackupRequest backup = BackupVerbs.Parse(hostArguments, out hostArguments);
+
+        if (migration.Handled && backup.Handled)
+        {
+            Console.Error.WriteLine("Run either a --migrate verb or a backup verb, not both.");
+            return 2;
+        }
+
         WebApplicationBuilder builder = (createBuilder ?? WebApplication.CreateBuilder)(hostArguments);
 
         // A .env beside the content root is the developer's way to hand the process a secret
@@ -65,6 +76,19 @@ public static class ServerProgram
         }
 
         ServerOptions options = app.Services.GetRequiredService<ServerOptions>();
+
+        if (backup.Handled)
+        {
+            string backupRoot = ContentPaths.LocateRepositoryRoot(app.Environment.ContentRootPath);
+
+            return BackupVerbs.Run(
+                backup,
+                ContentPaths.Resolve(options.DatabasePath, backupRoot),
+                options.Backup,
+                backupRoot,
+                Console.Out,
+                Console.Error);
+        }
 
         if (migration.Handled)
         {
