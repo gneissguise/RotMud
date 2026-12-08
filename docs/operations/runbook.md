@@ -726,9 +726,10 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
   help at `RotMud:LicensingHelpPath`, and the songs beside the corpus. `ReadOnlyCorpusTests` is the
   regression test for that promise. A sink an operator wants on a separate volume is still
   supported: set `Logging:File:Enabled=true` and point `Logging:File:Path` at it.
-- `Logging:File:Level` is a floor for the file sink alone, so a file at `Information` beside a
-  console at `Warning` is a supported split. The category rules under `Logging:LogLevel`
-  (`Microsoft.AspNetCore` is `Warning` by default) still narrow both sinks.
+- `Logging:File:Level` is the floor for the file sink alone. The provider rule that sets that floor
+  is selected ahead of the per-category rules, so the file records every category at or above the
+  floor; raise it to `Warning` to drop the framework's `Information` request lines. The console keeps
+  following `Logging:LogLevel`, where `Microsoft.AspNetCore` is `Warning` by default.
 - The file is opened lazily by one background writer and each line is flushed as it is written.
   The queue is bounded and drops its oldest entry when full, so a full disk cannot stall the pulse
   loop. Rotation is the operator's job: the sink never renames a file it holds open.
@@ -742,6 +743,67 @@ curl -X POST -H 'Authorization: Bearer secret' http://127.0.0.1:5286/test/reset
 - Log every save failure with the character id and the exception type.
 - Never log passwords, password frames, hashes, or salts.
 - Keep wiznet audit lines in a separate sink if the operator wants them.
+
+### File logging and rotation
+
+The console provider is always on. The file sink is opt-in, writes beside it, and is the record that
+survives a restart, so a public host should turn it on:
+
+```bash
+# /etc/rotmud/rotmud.env
+Logging__File__Enabled=true
+Logging__File__Path=/opt/rotmud/content/logs/rotmud.log
+Logging__File__Level=Information
+```
+
+The path is absolute here; a relative value resolves against the application directory. `install.sh`
+already creates `content/logs` as `rotmud:rotmud` with mode `0750`, and the sink creates the
+directory when it is missing. Restart the unit after the change:
+
+```bash
+sudo systemctl restart rotmud
+ls -l /opt/rotmud/content/logs/
+```
+
+The sink holds the file open and never renames it, so rotation has to copy and truncate rather than
+move the inode. Debian's logrotate runs daily from `logrotate.timer`; add one drop-in:
+
+```bash
+sudo tee /etc/logrotate.d/rotmud >/dev/null <<'CONF'
+/opt/rotmud/content/logs/*.log {
+    daily
+    rotate 14
+    maxage 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    dateext
+    su rotmud rotmud
+}
+CONF
+```
+
+`daily` uses the distribution timer, which is 00:15 UTC on Debian 13 by default. `rotate 14` keeps
+at most fourteen archives, and `maxage 14` removes any rotated file older than fourteen days.
+`copytruncate` is what keeps the open writer working: the current file is copied to
+`rotmud.log-YYYYMMDD` and then truncated in place, so the process never loses its handle.
+`su rotmud rotmud` lets logrotate work inside the `0750` directory.
+
+Verify a rotation by hand once:
+
+```bash
+sudo logrotate -d /etc/logrotate.d/rotmud        # what it would do
+sudo logrotate -f /etc/logrotate.d/rotmud        # rotate now
+ls -l /opt/rotmud/content/logs/
+sudo systemctl list-timers logrotate.timer --no-pager
+```
+
+After a forced rotation the live file is empty and the archive holds the previous contents. Open a
+session or restart the unit; the live file grows again, which proves `copytruncate` kept a working
+handle. The debug run prints the retention it computed: `after 1 days ... (14 rotations), old logs
+are removed after 14 days`.
 
 ## 8. Schema migrations
 

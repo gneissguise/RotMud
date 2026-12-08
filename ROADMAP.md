@@ -1711,7 +1711,7 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added seven milestones, all closed:
+Later audits added eight milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
@@ -1720,6 +1720,7 @@ Later audits added seven milestones, all closed:
 - **3.11** wrote the proxy deployment down: the packages a fresh Debian or Ubuntu host needs, a complete nginx site, the allowed origins, the Cloudflare real IP include, and the loopback rule that a remote proxy has to satisfy.
 - **3.12** joined the release tooling to the reader: one `deploy.sh` command from the checkout to a new server, and a worked move of the development database into that install.
 - **3.13** closed the origin: an nftables table that admits ports 80 and 443 only from Cloudflare, the optional Authenticated Origin Pulls setting, and a weekly timer for the trusted ranges.
+- **3.14** turned the file log on and gave it a retention rule: daily `copytruncate` rotation, fourteen archives, and fourteen days.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1860,6 +1861,19 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - The firewall is additive rather than a `flush ruleset`, which is what keeps a fail2ban host from locking itself out.
     - The range timer is the same include the proxy uses, so the trust boundary and the firewall cannot drift apart silently.
+
+- [x] **3.14** The file log and its rotation
+  - **Scope:**
+    - The file sink was off in the shipped settings, and the runbook said rotation was the operator's job without saying what that meant. A public host had no on-disk record and no retention rule.
+    - Document the three `Logging__File__*` keys with an absolute path under `content/logs`, the directory and ownership `install.sh` already creates, and the restart.
+    - Document one logrotate drop-in: daily, `rotate 14`, `maxage 14`, `compress`, `delaycompress`, `copytruncate`, `dateext`, and `su rotmud rotmud`. Explain that `copytruncate` is required because the sink holds the file open and never renames it, and that the retained directory is `0750` and owned by the service account.
+    - Correct the level note: the provider rule that sets `Logging:File:Level` is selected ahead of the per-category rules, so the file records every category at or above the floor; the console still follows `Logging:LogLevel`.
+  - **Files:** `docs/operations/runbook.md`.
+  - **Verify:** `DocumentationTests` passes; a forced rotation produced `rotmud.log-YYYYMMDD` and the live file kept growing; the distributed timer lists its next pass.
+  - **Depends:** 3.13, 18.3.
+  - **Outcome:**
+    - Retention is explicit in both directions: fourteen archives and fourteen days.
+    - The debug run states the computed retention, so the rule is checkable without waiting a day.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 
