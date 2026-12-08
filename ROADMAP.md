@@ -1711,13 +1711,14 @@ The 2026-10-29 scan found nothing outstanding. The transport rows that remain (`
 transport features. The two earlier transport deferrals are deliberate: WebSocket transport replaces
 the Telnet protocol, and a graceful restart replaces `copyover`.
 
-Later audits added five milestones, all closed:
+Later audits added six milestones, all closed:
 
 - **3.7** completed `bust_a_prompt`. The port implements eleven of its eighteen tokens; the two editor tokens cannot land before the OLC stack in Phase 4, and still read empty outside an editor, which is what the source prints.
 - **3.8** added the login name rules. The door validated names with two of `check_parse_name`'s nine rules, and the function's name appeared nowhere in the port, so no command-layer sweep could see it.
 - **3.9** added `nanny`'s landing ladder, three lines after the name prompt. Nothing owned it for the same reason.
 - **3.10** made a loopback reverse proxy's `X-Forwarded-For` and `X-Forwarded-Proto` count. Without it every session behind nginx recorded `127.0.0.1`, so a ban matched the proxy and no log named the player.
 - **3.11** wrote the proxy deployment down: the packages a fresh Debian or Ubuntu host needs, a complete nginx site, the allowed origins, the Cloudflare real IP include, and the loopback rule that a remote proxy has to satisfy.
+- **3.12** joined the release tooling to the reader: one `deploy.sh` command from the checkout to a new server, and a worked move of the development database into that install.
 
 Each gap lived in `nanny`, before a character exists to run a command.
 
@@ -1833,6 +1834,18 @@ Each gap lived in `nanny`, before a character exists to run a command.
   - **Outcome:**
     - The remote and container cases state the limitation plainly: forwarded headers are read only from `127.0.0.1` and `::1`.
     - The Cloudflare block is one copyable pipeline, and it is the same include the generator on the VPS writes.
+
+- [x] **3.12** The release and database walkthroughs
+  - **Scope:**
+    - The build and deploy steps existed as separate commands in the release page, and moving a database was generic prose. A reader holding a checkout and a fresh VPS still had to join the two.
+    - Add a worked deployment to the release page: one `deploy.sh` command with `--host`, `--user`, and `--identity`, the prebuilt `--archive` form, `--dry-run` and `--verify`, the `--native` glibc caveat, and a `journalctl` check. State that the archive never carries `content/data/`.
+    - Add a worked development-to-server database move to the runbook: `rotmud-db.sh backup --out`, the `sqlite3` integrity and schema-version check, `scp`, the installed `rotmud-db.sh restore --from` that stops and restarts the unit, the `/healthz` verification, the schema-version rule, the staff-password rotation, and the reverse trip.
+  - **Files:** `docs/operations/release.md`, `docs/operations/runbook.md`.
+  - **Verify:** `DocumentationTests` passes; `tools/rotmud-db.sh backup --out` was run on this tree, and the snapshot passed `integrity_check` at schema version 2.
+  - **Depends:** 3.11, 18.11, 18.13.
+  - **Outcome:**
+    - The archive and the database travel separately, and the page says why.
+    - The one-command deploy is the default path, with `--archive` for a tarball that was already built.
 
 ## Phase 4: Fast Command Dispatcher & ANSI Engine
 

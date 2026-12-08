@@ -448,6 +448,53 @@ deploy: PASS /healthz areas=62 rooms=4072
 `--remove-user` pass through to `uninstall.sh`, `--no-verify` skips the assertions after a change, and
 `--yes` skips the confirmation that `uninstall` otherwise asks for.
 
+### From this checkout to a new server
+
+One command builds the release and installs it. `--host` takes a bare host, so the account and the
+key are separate arguments; `--identity` supplies the key, because the connection runs in batch mode
+and never prompts for a password.
+
+```bash
+# from the repository root; docker must be installed for the pinned container build
+tools/release/deploy.sh \
+  --host 203.0.113.10 \
+  --user root \
+  --identity ~/.ssh/id_ed25519
+```
+
+The script packages the current tree, copies the archive and its checksum to
+`/tmp/rotmud-deploy-<stamp>`, runs `install.sh` because the remote prefix is empty, and then asserts
+the result. Expect five `deploy: PASS` lines and a final `deploy: PASS /healthz areas=... rooms=...`.
+Host keys are accepted on first use and verified afterwards.
+
+To build first and deploy a specific archive:
+
+```bash
+tools/release/package.sh
+ls artifacts/release/                 # rotmud-<version>-linux-x64.tar.gz and .sha256
+tools/release/deploy.sh \
+  --host 203.0.113.10 \
+  --identity ~/.ssh/id_ed25519 \
+  --archive artifacts/release/rotmud-0.1.0-linux-x64.tar.gz
+```
+
+`--dry-run` prints every remote command and changes nothing, and `--verify` runs only the assertions
+against an installed host, which makes it safe to run from monitoring. Later releases use the same
+command; the script chooses `update.sh` because `RotMud.Server` already exists in the prefix.
+
+If docker is not available on the build machine, `tools/release/package.sh --native` builds on the
+host instead. That archive links this host's glibc, so deploy it only to a server at or above that
+version.
+
+Check the installed service directly:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 root@203.0.113.10 'journalctl -u rotmud -n 40 --no-pager'
+```
+
+The archive never carries `content/data/`. To seed the new installation with this checkout's world,
+follow [moving a database between machines](runbook.md#moving-a-database-between-machines).
+
 ## 12. Troubleshooting
 
 | Symptom | Check |

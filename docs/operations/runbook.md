@@ -666,6 +666,56 @@ rows in `wizlist`, so one backup of the database is the whole game. A legacy dir
 board files under `RotMud:BoardsDirectory` is imported once, when the tables are still empty,
 and is never read or written again.
 
+#### From this checkout to a server
+
+The release archive never carries `content/data/`, so the database travels as its own file. Take a
+snapshot of the development database rather than copying the live triple:
+
+```bash
+# 1. From the repository root. The verb uses the online backup API, so a running local server is
+#    fine. Without a built binary it falls back to dotnet; see "Doing it by hand" for sqlite3.
+tools/rotmud-db.sh backup --out /tmp/rotmud-dev.db
+
+# 2. Prove the snapshot before it leaves the machine.
+sqlite3 /tmp/rotmud-dev.db 'pragma integrity_check; select max(version) from schema_migrations;'
+
+# 3. Copy it to the server. It holds password hashes and board text, so keep it private.
+scp -i ~/.ssh/id_ed25519 /tmp/rotmud-dev.db root@203.0.113.10:/tmp/rotmud-dev.db
+```
+
+Then, on the server, restore through the installed wrapper. It stops `rotmud.service`, writes a
+`rotmud-before-restore-<stamp>.db` safety copy, copies the pages into the live file, and starts the
+unit again:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 root@203.0.113.10
+chmod 600 /tmp/rotmud-dev.db
+/opt/rotmud/rotmud-db.sh restore --from /tmp/rotmud-dev.db
+rm -f /tmp/rotmud-dev.db
+systemctl is-active rotmud
+journalctl -u rotmud -n 30 --no-pager | grep -E 'Migrations:|read 62 area files'
+curl -sS http://127.0.0.1:5000/healthz
+```
+
+`/healthz` reports `characters` and `storedCharacters`; both should match the development world, and
+a login with a development character should reach play.
+
+Rules that make the move safe:
+
+- Deploy the build before restoring. A snapshot whose `schema_migrations` version is newer than the
+  installed binary is refused, because that build cannot read a future schema. An older snapshot is
+  upgraded by the migrations at the next boot, and the log line above shows the movement.
+- Take the snapshot with the backup verb or `sqlite3 ".backup"`. Never copy `rotmud.db`,
+  `rotmud.db-wal`, and `rotmud.db-shm` while the source server runs.
+- A restore replaces the whole world: characters, boards, reports, and the roster. The wrapper
+  writes a safety copy first, but take a backup of the server's own database before the first
+  restore if it holds anything worth keeping.
+- The development database carries whatever staff passwords it had. Rotate or delete them before
+  the server is reachable, as [seeded accounts](#seeded-accounts) says.
+
+The reverse trip uses the same steps with the roles swapped: back up on the server, copy the file
+home, and restore against the checkout with `tools/rotmud-db.sh restore --from /tmp/server.db`.
+
 ## 10. Incident procedures
 
 | Symptom | Action |
