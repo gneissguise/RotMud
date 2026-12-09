@@ -50,14 +50,65 @@ the `.pdb` files are debug information, `libe_sqlite3.so` is loaded beside the e
 the browser client is read from `content/wwwroot`. The pipeline target is `net11.0` and `global.json` pins
 SDK 11.0.100.
 
-A publish directory has no `RotMud.slnx` above it, so every relative setting resolves inside
-that directory. It ships the complete shipped tree under `content/`: the corpus, the help files,
-the schema scripts, and the browser client. It does not ship `content/data/` or `content/logs/`,
-because both are runtime state, created beside the executable when the process needs them. Start
-the executable from the publish directory, or set `RotMud:AreasDirectory`, `RotMud:AreasListPath`,
-`RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and
-`RotMud:DatabasePath` to absolute paths. Only `content/data/`, where the database lives, is
-written.
+A publish written outside this repository has no `RotMud.slnx` above it, so every relative setting
+resolves inside that directory. It ships the complete shipped tree under `content/`: the corpus, the
+help files, the schema scripts, and the browser client. It does not ship `content/data/` or
+`content/logs/`, because both are runtime state, created beside the executable when the process
+needs them. Start the executable from the publish directory, or set `RotMud:AreasDirectory`,
+`RotMud:AreasListPath`, `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`,
+`RotMud:MigrationsDirectory`, and `RotMud:DatabasePath` to absolute paths. Only `content/data/`,
+where the database lives, is written.
+
+### Verify the bundle
+
+A bundle booted from inside this repository proves nothing. The host resolves every relative path
+against the directory holding `RotMud.slnx`, so a publish beside the checkout reads the checkout's
+own `content/` and hides a file the release forgot. Only a bundle that boots where no `RotMud.slnx`
+and no `rot14-src/` sit above it shows what the archive carries.
+
+```bash
+tools/verify-deploy.sh                  # package in the Debian image, then verify the archive
+tools/verify-deploy.sh --native         # the same with a host build, on a machine without docker
+tools/verify-deploy.sh --archive artifacts/release/rotmud-0.1.0-linux-x64.tar.gz
+tools/verify-deploy.sh --bundle /tmp/rotmud-0.1.0-linux-x64 --keep
+```
+
+The script packages with `tools/release/package.sh`, so the shape it checks is the shape a release
+has. It verifies the checksum, unpacks the archive into a temporary directory, and refuses a
+directory inside the repository or one carrying `rot14-src/`. It then asserts:
+
+- the bundle holds every file below, and no `content/data`, `content/logs`,
+  `appsettings.Development.json`, `.dbg`, or `.pdb`;
+- `/healthz` answers `status: ok` with the whole corpus, 62 areas and 4,072 rooms by default, and
+  the area count equals the entries `area.lst` lists (`--areas` and `--rooms` for a deliberate
+  corpus change);
+- the database appears at `content/data/rotmud.db` inside the bundle, and the boot log names the
+  bundle as its content root, so nothing was read from a checkout;
+- `/` serves the browser client;
+- SIGTERM exits zero and leaves no `rotmud.db-wal` or `rotmud.db-shm`.
+
+A graceful stop is the point of the last assertion: the drain folds the WAL, and a force kill
+leaves both partners behind. `--keep` leaves the unpacked bundle and its `server.log` so a failure
+can be read, and `--port`, `--timeout`, and `--stop-timeout` cover a busy host. `--bundle` expects a
+fresh extraction, because a bundle that has booted holds `content/data` and the script refuses that
+state.
+
+The bundle needs exactly this, and `tools/verify-deploy.sh` is the authority:
+
+| Path | Why |
+| --- | --- |
+| `RotMud.Server` | the native executable |
+| `libe_sqlite3.so` | the SQLite library, loaded beside the executable |
+| `appsettings.json` | every relative setting resolves from it |
+| `content/area/area.lst` and the 62 files it lists, `olc.hlp` included | the corpus |
+| `content/licensing.are`, `content/game-help.are` | the licence help and the extra topics |
+| `content/migrations/*/up.sql` | the schema the boot applies before it reads the world |
+| `content/wwwroot/index.html`, `style.css`, `terminal.js`, `vendor/xterm/` | the browser client |
+| `install.sh`, `update.sh`, `uninstall.sh`, `rotmud-db.sh` | install, update, remove, and backup |
+| `LICENSE`, `THIRD-PARTY-NOTICES.md` | the licences the distribution must carry |
+
+A run exits zero on a clean tree, and it fails when a shipped file is missing. `content/area/olc.hlp`
+is the easiest export mistake because it sits last in `area.lst` and C code never names it.
 
 ### Run
 

@@ -5261,10 +5261,12 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 
 ### Wave B: Release gate
 
-- [ ] **18.14** Verify the deployment bundle
+- [x] **18.14** Verify the deployment bundle
   - **Files:** new `tools/verify-deploy.sh`, `docs/operations/runbook.md`.
-  - **Change:** one command publishes, assembles a bundle in a temporary root that has no `rot14-src/`, boots it, waits on `/healthz`, stops it with SIGTERM, and asserts the area and room counts and that `-wal` and `-shm` are gone. The runbook records the exact file list the bundle needs.
-  - **Verify:** the script exits zero on this tree and fails when `content/area/olc.hlp` is removed, which is the export mistake that is easiest to make.
+  - **Change:** one command proves the release rather than the checkout. It packages through `tools/release/package.sh`, so the shape it checks is the shape the release has, verifies the checksum, and unpacks the archive into a temporary directory outside the repository. That location is the whole point: the host resolves relative paths against the directory holding `RotMud.slnx`, so a bundle booted beside this tree reads the tree's own `content/` and hides a file the deploy forgot, and the script refuses a directory under the repository or one carrying `rot14-src/`. It then asserts the shipped file list, that `/healthz` reports `status: ok` with 62 areas and 4,072 rooms and that the count matches the entries `area.lst` lists, that the database and the logged content root are inside the bundle, that `/` serves the client, and that SIGTERM exits zero leaving no `-wal` or `-shm`. `--archive` verifies a tarball `package.sh` already wrote, `--bundle` a fresh extraction, `--native` a host build for a machine without docker, and `--keep` leaves the bundle and its log. A crashed boot is reported with the first error line of the log, and the stop escalation polls the process state and says when it sends SIGKILL instead of doing it silently. The runbook records the exact file list a bundle needs and why a publish must be booted outside the checkout.
+  - **Features:** packaging reuse, checksum verification, a bundle outside the repository, the required and forbidden file lists, exact corpus counts cross-checked against `area.lst`, content-root proof, free-port selection, a SIGTERM drain assertion, and `--native`/`--archive`/`--bundle`/`--keep`/`--port`/`--timeout`/`--stop-timeout`/`--areas`/`--rooms`.
+  - **Verify:** `tools/verify-deploy.sh --native` exits zero on this tree, reporting the checksum, the 26 required files, `areas=62 rooms=4072`, the database inside the bundle, `/`, and a folded WAL. The same run against a fresh extraction with `content/area/olc.hlp` removed fails naming the missing file, and one with a listed area file removed fails at boot with the `FileNotFoundException` from the log. The default container build is the same run in the pinned Debian image.
+  - **Parity risk:** none. No gameplay, prompt, or protocol change; nothing reads the world.
   - **Depends:** 18.1, 18.2, 18.4, 18.5, 18.6, 18.8, 18.9, and 18.13.
 
 - [ ] **18.15** Add a start and stop helper for local runs
