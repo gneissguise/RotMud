@@ -169,6 +169,36 @@ In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without 
 launch profile, and `RotMud: Server (open browser)` (F5) runs the Debug build and
 opens the URL from the boot line.
 
+### Start and stop a local run
+
+`tools/rotmud.sh` is the checkout convenience: no unit and no container. Production uses the
+systemd unit `install.sh` writes (section 1) or `tools/rotmud-stack.sh`.
+
+```bash
+tools/rotmud.sh up                     # start the built or published binary, wait for /healthz
+tools/rotmud.sh up --port 5988 --db /tmp/scratch.db
+tools/rotmud.sh status                 # pid, /healthz, and the log path
+tools/rotmud.sh logs                   # follow the console log; add --no-follow for a tail
+tools/rotmud.sh down                   # SIGTERM, wait, report the WAL
+tools/rotmud.sh restart
+```
+
+`up` takes the first executable it finds: `./RotMud.Server` in the tree root, `./publish/RotMud.Server`,
+the Release build, the Debug build, then `/opt/rotmud/RotMud.Server`; `--binary` overrides all of
+them. It writes `content/data/rotmud.pid`, appends the console to `content/logs/rotmud.out` with a
+dated run marker, and refuses while the pid file names a live server or a live process that is not
+this server, so a recycled pid cannot make it start a second copy over a running one. The settings
+come from the tree, `--db` adds `RotMud__DatabasePath`, and `ASPNETCORE_URLS` is
+`http://127.0.0.1:<port>`. A pid file whose process is gone is removed and reported.
+
+`down` sends SIGTERM and waits 35 seconds, which is the host shutdown window plus a margin. If the
+process is still there it prints that it is escalating and then sends SIGKILL, and either way it
+reports any `-wal` or `-shm` partner that survived. Only the graceful path drains the save queue and
+folds the WAL, so a SIGKILL in the output is a fault, not a normal stop, and `down` then exits
+nonzero. The database path for that report is read from the running process's own environment when
+`--db` is not repeated. `--stop-timeout` changes the wait. `down` on a stopped server reports that
+and exits zero; `status` exits 3 when nothing is running so a script can branch on it.
+
 ## 2. Ports and endpoints
 
 | Port | Endpoint | Status |
