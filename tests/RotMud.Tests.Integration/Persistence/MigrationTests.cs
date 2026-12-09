@@ -472,6 +472,13 @@ public class MigrationTests
 
         Assert.NotNull(loaded);
         Assert.Equal(Levels.MaxLevel, loaded!.Level);
+        Assert.Equal(CharacterSaveData.CurrentVersion, loaded.Version);
+
+        // Both rows declare the shape this build writes: a fresh seed must not run a login migration.
+        CharacterSaveData? mortal = await repository.LoadAsync("webber", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(mortal);
+        Assert.Equal(CharacterSaveData.CurrentVersion, mortal!.Version);
 
         // The snapshot ships no credential, so the case stops at what a test can know without one:
         // the row exists, every password is refused against the empty hash, and a login attempt is

@@ -1,5 +1,3 @@
-using RotMud.Core.Domain;
-
 namespace RotMud.Core.Serialization;
 
 /// <summary>Why a stored character document cannot be loaded.</summary>
@@ -44,7 +42,7 @@ public enum SaveDataRefusal
 /// </remarks>
 public static class SaveDataMigrator
 {
-    /// <summary>Lowest version any build has written, which is also what a body without one reads as.</summary>
+    /// <summary>Lowest version a body can read as, which is what a document without the property gets.</summary>
     public const int OldestVersion = 0;
 
     /// <summary>
@@ -52,51 +50,14 @@ public static class SaveDataMigrator
     /// produces, so the table reads as a chain rather than a list of edits.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Version 1 only stamps the version. Every field added since the contract was written
-    /// travels with a default, so a version zero body needs nothing else; the step exists so
-    /// the first real shape change has one obvious place to land, and version 2 is that change.
-    /// </para>
-    /// <para>
-    /// Version 2 carries the race bonus groups, which <c>fread_char</c> re-grants on every
-    /// load for the source's own benefit (<c>save.c:742</c>). Here it is a one-time repair
-    /// instead: a body written before the column existed lacks the skills a race grants, and
-    /// stepping the document once is enough because the grant is written back on the next save.
-    /// </para>
-    /// <para>
-    /// Version 3 carries the four condition counters, the <c>Cnd</c> key. A body that predates it
-    /// has no array at all, and an empty array would load as a starving character, so the step
-    /// seeds the counters a new character starts at. The wimpy threshold and the saving throw
-    /// landed in the same version and need no step, because zero is both the source's default and
-    /// what an absent member reads as.
-    /// </para>
-    /// <para>
-    /// Version 4 carries the instance half of a carried object. It needs no rewriting here,
-    /// because every one of those keys reads as null and the restore path falls back to the
-    /// prototype for each of them; the step exists so the chain has no gap, which is what
-    /// <see cref="TryPrepare"/> requires of a version it cannot name.
-    /// </para>
-    /// <para>
-    /// Version 5 carries the character's affect list. An older body has no such key and reads as
-    /// an empty list, which is exactly the state it described: a version 4 row stored the flag
-    /// vectors an affect sets but no affect, so nothing on that character ever expired, and the
-    /// most the step can honestly do is leave it with none.
-    /// </para>
-    /// <para>
-    /// Version 6 carries <c>Ityp</c>, the per-instance item type. A body without it restores the
-    /// type from the object's prototype, which is what the source's conditional write means: the
-    /// key only ever names a type that has diverged, and a body that predates it described no
-    /// divergence that this step could reconstruct.
-    /// </para>
+    /// The engine has not shipped, so the chain that accumulated while it was being written was
+    /// collapsed: version 1 is the whole body this build writes, and the only older shape left is a
+    /// document that predates the property and reads as zero. That step stamps it. The next shape
+    /// change takes version 2, in this same table.
     /// </remarks>
     private static readonly (int To, Func<CharacterSaveData, CharacterSaveData> Step)[] Steps =
     [
         (1, StampVersionOne),
-        (2, GrantRaceSkills),
-        (3, SeedConditionCounters),
-        (4, StampVersionFour),
-        (5, StampVersionFive),
-        (6, StampVersionSix),
     ];
 
     /// <summary>Steps a document forward, or reports why it cannot be read.</summary>
@@ -160,103 +121,4 @@ public static class SaveDataMigrator
 
     private static CharacterSaveData StampVersionOne(CharacterSaveData document) =>
         document with { Version = 1 };
-
-    /// <summary>
-    /// Grants the race's bonus skills to a body that predates the column.
-    /// </summary>
-    /// <remarks>
-    /// A skill already at or above one percent is left alone, which is the same guard
-    /// <c>group_add</c> applies, so a character who has since trained sneak keeps the training.
-    /// The learned array is grown to the current skill table first, because a document written
-    /// before a skill row was added is shorter than the table.
-    /// </remarks>
-    private static CharacterSaveData GrantRaceSkills(CharacterSaveData document)
-    {
-        if (RaceTable.At(document.Race) is not { } race || race.Skills.Length == 0)
-        {
-            return document with { Version = 2 };
-        }
-
-        int[] learned = new int[Math.Max(document.Learned.Length, SkillTable.Count)];
-        document.Learned.CopyTo(learned, 0);
-
-        bool granted = false;
-
-        foreach (string name in race.Skills)
-        {
-            int skill = SkillTable.Lookup(name);
-
-            if (skill <= 0 || learned[skill] != 0)
-            {
-                continue;
-            }
-
-            learned[skill] = 1;
-            granted = true;
-        }
-
-        return document with
-        {
-            Version = 2,
-            Learned = granted ? learned : document.Learned,
-        };
-    }
-
-    /// <summary>
-    /// Seeds the condition counters on a body that predates the <c>Cnd</c> key.
-    /// </summary>
-    /// <param name="document">Document being stepped.</param>
-    /// <returns>The document at version 3.</returns>
-    /// <remarks>
-    /// A body that carries a full array is left alone, because the counters are live state rather
-    /// than a missing column: a character who logs in hungry should stay hungry. Only an absent or
-    /// short array is replaced, and with the counters a brand new character starts at.
-    /// </remarks>
-    private static CharacterSaveData SeedConditionCounters(CharacterSaveData document) =>
-        document with
-        {
-            Version = 3,
-            Conditions = document.Conditions is { Length: Conditions.Count }
-                ? document.Conditions
-                : Conditions.CreateDefault(),
-        };
-
-    /// <summary>
-    /// Stamps the version that introduced the instance half of the item document.
-    /// </summary>
-    /// <param name="document">Document being stepped.</param>
-    /// <returns>The document at version 4.</returns>
-    /// <remarks>
-    /// Nothing is rewritten: an item body without the new keys restores every one of them from
-    /// its prototype, which is exactly the state a body written before they existed described.
-    /// </remarks>
-    private static CharacterSaveData StampVersionFour(CharacterSaveData document) =>
-        document with { Version = 4 };
-
-    /// <summary>
-    /// Stamps the version that introduced the character affect list.
-    /// </summary>
-    /// <param name="document">Document being stepped.</param>
-    /// <returns>The document at version 5.</returns>
-    /// <remarks>
-    /// An absent <c>affects</c> key reads as an empty list, so nothing is rewritten. The step also
-    /// leaves <see cref="CharacterSaveData.AffectedBy"/> and <see cref="CharacterSaveData.ShieldedBy"/>
-    /// alone: a bit can be justified by worn equipment rather than by a character affect, and the
-    /// login re-wears the restored objects, so clearing the vectors here would be a guess.
-    /// </remarks>
-    private static CharacterSaveData StampVersionFive(CharacterSaveData document) =>
-        document with { Version = 5 };
-
-    /// <summary>
-    /// Stamps the version that introduced the per-instance item type.
-    /// </summary>
-    /// <param name="document">Document being stepped.</param>
-    /// <returns>The document at version 6.</returns>
-    /// <remarks>
-    /// Nothing is rewritten. An absent <c>Ityp</c> reads as null per object and the restore path
-    /// takes the prototype's type, which is the same object the source would have written no key
-    /// for.
-    /// </remarks>
-    private static CharacterSaveData StampVersionSix(CharacterSaveData document) =>
-        document with { Version = 6 };
 }

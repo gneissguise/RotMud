@@ -1622,6 +1622,14 @@ notice, or tagged by anyone below their level.
   is gone, so a fresh database holds the mortal test character `webber` and the implementor
   `torvold`. Both keep an empty `password_hash`, so the bootstrap password claims them and the
   login tells the player to set their own.
+- Both seeded documents declare the current character document format (`version` 6), so a fresh
+  row loads as it stands rather than running the login migrator. `webber` had carried the exported
+  body's version 4, and the seed test now pins both rows against `CharacterSaveData.CurrentVersion`.
+- The character document format is version 1. The pre-release chain was collapsed before the first
+  release: the seed, the golden documents, and the development rows declare version 1, the migrator
+  keeps only the step that stamps a body written before the property existed, and the interim
+  steps that granted race skills and seeded condition counters are gone. The next shape change
+  takes version 2. A row that still carries an intermediate version is refused as a newer build.
 
 ### Changed
 
@@ -6723,3 +6731,8 @@ classes.
 2026-12-09: [Implemented] - A character whose `password_hash` is empty has a bootstrap login. `RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is hashed once into `CharacterCredentialVerifier` at startup, `PersistentAuthenticator` accepts it only for an empty hash and returns `UsedDefaultPassword`, and `LoginFlow` prints a notice after the welcome line telling the player to run `password`. `PasswordFlow` uses the same verifier, so the bootstrap value is accepted as the old password for that row, and the notice flag clears when the replacement is stored. The value is never logged; the boot warns only that the key is set. Tests: `PersistentAuthenticatorTests` (accepts for an empty hash, rejects another value, rejects with no default, never applies to a stored hash), `PasswordFlowTests` (the bootstrap as the old password and the cleared flag), and `LoginFlowTests` (the notice on a default-password login and silence on an ordinary one).
 
 2026-12-09: [Modified] - The default character set is two accounts. `webbebb` is renamed `webber` (level 1, mortal) and `fuzz` is removed, so `0002_seed_characters` seeds `webber` and `torvold` (level 110) and its `down.sql` is regenerated from those two rows. Both keep the empty `password_hash`, so the configured bootstrap password still claims them and the login notice still asks for a replacement. The integration counts, the read-only corpus check, and the seeded-account pages follow.
+
+2026-12-09: [Modified] - Both seed documents declare the current character document format (`version` 6). `webber` carried the exported body's version 4, so it would have been stepped at every login until its first save; the two rows now declare the shape this build writes, and `AFreshFileGainsTheSeedAndAStaffRowThatCannotAuthenticate` pins both against `CharacterSaveData.CurrentVersion` so a future format bump cannot leave the seed behind.
+
+2026-12-09: [Architectural Decision] - The character document format is renumbered to version 1 before the first release. No build has shipped, so there is no stored shape to repair: the chain that had accumulated versions 2 to 6 was removed rather than carried, `CharacterSaveData.CurrentVersion` is 1, and `SaveDataMigrator` keeps only the step that stamps a body written before the property existed. The next shape change takes version 2. A row stamped with an intermediate version is refused as a newer build and must be re-stamped.
+2026-12-09: [Modified] - The collapse touches the core and its fixtures. `SaveDataMigrator` lost the race-skill grant, the condition-counter seed, and the three stamping steps; `SaveDataMigratorTests` and `RaceTableTests` lost the cases that pinned them; `CharacterSaveDataTests` keeps the two behaviours that are really about absent keys (no `itemType`, no `affects`) without a pre-release version stamp; the golden character documents and both seed rows declare version 1; and the local development rows had their `version` set to 1 so they still load. The save-document page's tables now describe one version and one step.

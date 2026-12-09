@@ -540,17 +540,17 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
-    public void AVersionFiveBodyLoadsAtThePrototypeType()
+    public void ABodyWithoutAnItemTypeLoadsThePrototypeType()
     {
-        // A row written before the key existed described an object that had not diverged, which
-        // is the type its prototype still carries.
+        // An item body with no itemType key described an object that had not diverged, which is
+        // the type its prototype still carries.
         MudWorld world = CreateWorldWith(FoodHaunch());
         Character original = CommandFixtures.CreatePlayer(world, "Ameroth", world.GetRoom(3001)!);
         GameObject haunch = GameObject.FromPrototype(world.GetObjectPrototype(3101)!);
         original.AddCarried(haunch);
 
         string json = JsonSerializer.Serialize(
-            CharacterSaveData.FromCharacter(original, StoredAt) with { Version = 5 },
+            CharacterSaveData.FromCharacter(original, StoredAt),
             CharacterSaveJsonContext.Default.CharacterSaveData);
 
         CharacterSaveData? document = JsonSerializer.Deserialize(
@@ -734,14 +734,13 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
-    public void AVersionFourBodyLoadsWithNoAffectsAndKeepsItsFlagVectors()
+    public void ABodyWithoutTheAffectsKeyLoadsWithNoAffectsAndKeepsItsFlagVectors()
     {
-        // A row written before the affect list existed: it stored the bit an affect sets and no
-        // record to expire it, which is the state the step leaves in place. The body is a
-        // complete one with the key that did not exist yet removed, which is what a version 4
-        // row looks like.
+        // A body with no affect list stored the bit an affect sets and no record to expire it,
+        // which is the state the read path leaves in place: the absent key reads as null and the
+        // vectors it stored are kept.
         string json = JsonSerializer.Serialize(
-            CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt) with { Version = 4 },
+            CharacterSaveData.FromCharacter(BuildCharacter(), StoredAt),
             CharacterSaveJsonContext.Default.CharacterSaveData);
 
         Assert.Contains("\"affects\":[],", json, StringComparison.Ordinal);

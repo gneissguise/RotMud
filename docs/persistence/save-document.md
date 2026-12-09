@@ -1,8 +1,8 @@
 # The Character Document
 
-**Status:** Reference. The JSON body stored in `characters.data`: its version chain,
-the migrator steps, a real document taken from the store, and the rules each field
-follows. Checked against the port and against a stored row on 2026-11-04.
+**Status:** Reference. The JSON body stored in `characters.data`: its version, the one
+migrator step, a real document taken from the store, and the rules each field follows.
+Checked against the port and against a stored row on 2026-12-09.
 
 The document carries its shape in a `version` property, which is the field
 `CharacterSaveData.CurrentVersion` writes. It is serialized by a source-generated
@@ -13,7 +13,7 @@ One row, one column, one index seek: the body trades normal form for hydration
 speed. The database around it is in [schema](schema.md), and the path the document
 travels is in [the save path](save-path.md).
 
-## 1. The version chain
+## 1. The version
 
 `SaveDataMigrator` decides what the read path does with a stored version:
 
@@ -21,24 +21,23 @@ travels is in [the save path](save-path.md).
 | --- | --- |
 | Above `CurrentVersion` | Refused as `NewerBuild`. The login answers with `LoginFlow.IncompatibleCharacterMessage` and closes with 4003, and the row is left exactly as it was, so a downgrade costs nothing but the session. |
 | Equal to `CurrentVersion` | Returned as it stands, with no copy and no step. |
-| `0`, or no `version` property at all | Walked through the ordered step list and returned at the current version. The source-generated reader leaves an absent member at default, so a body written before the property existed is the same case as an explicit zero. |
+| `0`, or no `version` property at all | Stepped once to version 1. The source-generated reader leaves an absent member at default, so a body written before the property existed is the same case as an explicit zero. |
 | Below `0` | Refused as `UnknownOlder`, because no build has ever written it. |
 
 The migrated document is the login's working copy; the row keeps its old version until the
 character is next saved. Nothing on the read path writes.
 
-## 2. The migrator steps
+## 2. The migrator step
 
 The step list is a chain, one entry per version it produces:
 
 | Step | What it repairs |
 | --- | --- |
 | 1 | Stamps the version, so a body that predates the property has a starting point. |
-| 2 | Grants the bonus skills the character's race hands out, which `fread_char` re-adds on every load in the source. A skill already trained is left alone. |
-| 3 | Seeds the four condition counters on a body that has no `conditions` array, which would otherwise log in hungry. A body that carries them keeps them. |
-| 4 | Stamps the version that introduced the instance half of a carried object. Nothing is rewritten: an item body without the new keys restores each of them from its prototype. |
-| 5 | Stamps the version that introduced the character affect list. An older body has no such key, so it loads with no affects and keeps the `affectedBy` and `shieldedBy` vectors it stored, because a bit can be justified by worn equipment that the login re-wears. |
-| 6 | Stamps the version that introduced `itemType`, the one object column a death cry can diverge from its prototype. Nothing else moves. |
+
+The engine has not shipped, so the chain that accumulated while it was being written was
+collapsed: every property this document describes belongs to version 1, and the only older body
+left is one that names no version. The next shape change takes version 2.
 
 ## 3. A real document
 
@@ -51,7 +50,7 @@ trimmed or reordered.
 
 ```json
 {
-  "version": 6,
+  "version": 1,
   "name": "Torvold",
   "nameNormalized": "torvold",
   "shortDescription": "",

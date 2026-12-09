@@ -1,7 +1,6 @@
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Progression;
-using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Unit;
 
@@ -189,43 +188,6 @@ public class RaceSkillTests
         Assert.False(human.KnowsSkill(SkillTable.Lookup("hide")));
     }
 
-    [Fact]
-    public void AStoredDocumentWithoutTheRaceGroupsGainsThemOnLoad()
-    {
-        CharacterSaveData stored = Stored("elf", learned: []);
-
-        Assert.True(SaveDataMigrator.TryPrepare(stored, out CharacterSaveData prepared, out _));
-
-        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
-        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("sneak")]);
-        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("hide")]);
-    }
-
-    [Fact]
-    public void AStoredDocumentKeepsSkillTrainingItAlreadyHas()
-    {
-        int sneak = SkillTable.Lookup("sneak");
-        int[] learned = new int[SkillTable.Count];
-        learned[sneak] = 40;
-
-        Assert.True(SaveDataMigrator.TryPrepare(Stored("elf", learned), out CharacterSaveData prepared, out _));
-
-        Assert.Equal(40, prepared.Learned[sneak]);
-        Assert.Equal(1, prepared.Learned[SkillTable.Lookup("hide")]);
-    }
-
-    [Fact]
-    public void AStoredDocumentForARaceWithoutGroupsIsLeftAlone()
-    {
-        int[] learned = new int[SkillTable.Count];
-        CharacterSaveData stored = Stored("human", learned);
-
-        Assert.True(SaveDataMigrator.TryPrepare(stored, out CharacterSaveData prepared, out _));
-
-        Assert.Equal(CharacterSaveData.CurrentVersion, prepared.Version);
-        Assert.Same(stored.Learned, prepared.Learned);
-    }
-
     private static Character NewCharacter(string raceName)
     {
         Character character = new(0, "Tester")
@@ -238,15 +200,4 @@ public class RaceSkillTests
 
         return character;
     }
-
-    private static CharacterSaveData Stored(string raceName, int[] learned) =>
-        new()
-        {
-            Version = 1,
-            Name = "Tester",
-            Race = RaceTable.Lookup(raceName)!.Index,
-            Class = 3,
-            Sex = 1,
-            Learned = learned,
-        };
 }

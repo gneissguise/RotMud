@@ -35,17 +35,12 @@ public sealed record CharacterSaveData
 {
     /// <summary>Current schema version of the document body.</summary>
     /// <remarks>
-    /// Version 2 is the first real shape change: it records when the race bonus groups
-    /// became part of creation, so a body written before that gains them on load. Version 3
-    /// carries the four condition counters that <c>Cnd</c> writes, which is the body that
-    /// predates <see cref="Conditions"/> here. Version 4 carries the instance half of a carried
-    /// object: its own strings, extra descriptions, affects, flags, clan, class, cost, and
-    /// weight, which <c>fwrite_obj</c> writes and the earlier document dropped. Version 5 carries
-    /// the character's own affect list, the <c>Affc</c> lines, which no earlier body stored while
-    /// it stored the flag vectors those affects set. Version 6 carries <c>Ityp</c>, the one
-    /// object column a death cry can diverge from its prototype.
+    /// The engine has not shipped, so the pre-release chain was collapsed to one version: every
+    /// property this type writes belongs to version 1, and the only older body the migrator still
+    /// handles is one that names no version at all. The next shape change takes version 2, and the
+    /// step table in <see cref="SaveDataMigrator"/> is where it lands.
     /// </remarks>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 1;
 
     /// <summary>Document version, so a later change can migrate old rows.</summary>
     /// <remarks>
@@ -937,9 +932,9 @@ public sealed record CharacterSaveData
         // turn a body part of something inedible into trash, and that has to survive the relog.
         item.ItemType = saved.ItemType ?? prototype.ItemType;
 
-        // Every column below was absent from a document written before version 4, and each one is
-        // something a builder can edit, so null means "take the prototype's value" rather than an
-        // empty default: a restring may legitimately write an empty description.
+        // Every column below may be absent from a body written before the version property, and
+        // each one is something a builder can edit, so null means "take the prototype's value"
+        // rather than an empty default: a restring may legitimately write an empty description.
         item.Keywords = saved.Keywords ?? prototype.Name;
         item.ShortDescription = saved.ShortDescription ?? prototype.ShortDescription;
         item.Description = saved.Description ?? prototype.Description;

@@ -2385,6 +2385,7 @@ Every milestone in the phase is `- [x]`.
   - **Files:** `src/RotMud.Core/Serialization/SaveDataMigrator.cs` (new), `CharacterSaveData.cs`, `src/RotMud.Server/Net/PersistentAuthenticator.cs`, `ILoginAuthenticator.cs`, `LoginFlow.cs`, `tests/RotMud.Tests/SaveDataMigratorTests.cs` (new).
   - **Verify:** `SaveDataMigratorTests` (seven cases, including a hand-written body with no `version`), `PersistentAuthenticatorTests` for both outcomes, `CharacterRepositoryTests.ARefusedDocumentIsLeftExactlyAsItWasStored`, and `LoginPersistenceTests.ACharacterFromANewerBuildIsRefusedAndNothingIsWritten`.
   - **Depends:** 6.2, 6.3.
+  - **Correction (2026-12-09):** the engine has not shipped, so the pre-release chain was collapsed: `CharacterSaveData.CurrentVersion` is 1, the step table holds only the stamp, and the interim steps that granted race skills and seeded condition counters are gone. A row that still carries an intermediate version is refused and must be re-stamped to 1; the seed, the golden documents, and the local development rows were normalized.
 
 - [x] **6.9** Three character fields the document drops
   - **Scope:**
@@ -5288,6 +5289,8 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
     - The warning text needed no change: "set a new password, or delete the row" is exactly the duty for a database seeded before the scrub, and the runbook says why a fresh file says nothing.
     - Follow-up (2026-12-09): the empty hash is a usable bootstrap now. `RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is hashed once into `CharacterCredentialVerifier` at startup, accepted only by a row with no hash, and never logged; the login prints a notice to run `password`, that command takes the same value as the old password, and the boot warns while the key is set.
     - Follow-up (2026-12-09): the default set is two accounts. `webbebb` is renamed `webber` (level 1, mortal) and `fuzz` is removed, so `0002_seed_characters` seeds `webber` and `torvold` (level 110); the down script is regenerated from those two rows, and both keep the empty hash so the bootstrap password still applies.
+    - Follow-up (2026-12-09): both seed documents declare the current character document format (`version` 6), so neither row runs a login migration; the seed test pins both against `CharacterSaveData.CurrentVersion`.
+    - Follow-up (2026-12-09): the document format itself is version 1. The pre-release chain was collapsed, so both seeded rows and the golden documents declare version 1, the migrator keeps only the stamp step, and the next shape change takes version 2.
 
 - [ ] **18.18** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
