@@ -39,6 +39,8 @@ project_name: "mud-rot-csharp"
 # When using multiple language servers, the first language server that supports a given file will be used for that file.
 # The first language server is the default language and the respective language server will be used as a fallback.
 # Note that when using the JetBrains backend, language servers are not used and this list is correspondingly ignored.
+# csharp maps to the official Roslyn language server (Microsoft.CodeAnalysis.LanguageServer),
+# which understands C# 15 / net11.0 projects in this solution.
 language_servers:
 - csharp
 
@@ -74,7 +76,7 @@ language_backend: LSP
 # The interface through which the agent (LLM) accesses Serena's functionality (overrides the global setting).
 # Valid values: tools, REPL (see the global configuration for details); leave empty to use the global setting.
 # Note: the interface is fixed at startup. If a project is activated post-init, its setting is not applied.
-agent_interface:
+agent_interface: REPL
 
 # whether to use project's .gitignore files to ignore files
 ignore_all_files_in_gitignore: true
@@ -83,7 +85,11 @@ ignore_all_files_in_gitignore: true
 # Maps the language key to the options.
 # The settings are considered only if the project is trusted (see global configuration to define trusted projects).
 # See https://oraios.github.io/serena/02-usage/050_configuration.html#language-server-specific-settings
-ls_specific_settings: {}
+ls_specific_settings:
+  csharp:
+    # The .NET 11 SDK ships Roslyn 5.12; Serena's bundled default is the older net10-era
+    # 5.5 build. Pinning a 5.12 server keeps analysis in step with <LangVersion>latest</LangVersion>.
+    csharp_language_server_version: "5.12.0-1.26475.2"
 
 # list of workspace folder paths (LSP backend only).
 # These folders will be used to build up Serena's symbol index.
@@ -152,7 +158,10 @@ excluded_apis: []
 # list of APIs (facades or facade methods, e.g. "lsp" or "lsp.get_diagnostics_for_symbol") to include in the REPL
 # that would otherwise be disabled (particularly optional methods, which are disabled by default).
 # This extends the existing inclusions (e.g. from the global configuration).
-included_apis: []
+included_apis:
+  # Optional REPL APIs that are worth having for a Roslyn-backed C# codebase.
+  - "lsp.get_diagnostics_for_symbol"
+  - "lsp.restart_language_server"
 
 # list of mode names that are to be activated by default, overriding the setting in the global configuration.
 # The full set of modes to be activated is base_modes (from global config) + default_modes + added_modes.
@@ -172,9 +181,14 @@ added_modes:
 # initial prompt for the project. It will always be given to the LLM upon activating the project
 # (contrary to the memories, which are loaded on demand).
 initial_prompt: |
-  This is a C# Multi-User Dungeon (MUD) engine ported from a C codebase. The original implementation is under the directory "rot14-src/", which is left read-only.
+  This is a C# 15 / .NET 11 Multi-User Dungeon (MUD) engine ported from a C codebase. The original
+  implementation is under the directory "rot14-src/", which is left read-only. The solution is
+  RotMud.slnx; shipping projects under src/ are Native AOT-compatible, so do not introduce runtime
+  code generation or reflection-based dispatch.
   Use symbol-level tools (find_symbol, find_referencing_symbols, replace_symbol_body)
   to navigate and refactor command handlers, tick/combat loops, entity/room models, and network sessions.
+  Prefer lsp.get_diagnostics_for_symbol to validate edits, and keep hot paths allocation-free when
+  touching command dispatch, combat, or pulse processing.
 
 # time budget (seconds) per tool call for the retrieval of additional symbol information
 # such as docstrings or parameter information.
