@@ -17,17 +17,19 @@
 -- was exported keeps its own, which is also the file this snapshot came from. A
 -- default set fills gaps; it does not overwrite.
 --
--- These rows carry Argon2id hashes for a published password, and one of them is an
--- implementor. That is a deliberate, recorded decision: the runbook makes rotating
--- or deleting these accounts the first step of any deployment that will be
--- reachable, docs/architecture/security.md carries the rule beside the other
--- credential rules, and the boot warns for as long as a seeded staff row has not
--- been saved once. The warning needs no plaintext, only the updated_at each row
--- carries below: a seeded row is older than the version that wrote it, so a staff
--- row that is not newer has never been touched.
+-- These rows carry no credential: password_hash is empty, and the hasher refuses an
+-- empty string, so no seeded account can authenticate. One of them is an implementor,
+-- so the runbook makes deleting these accounts the first step of any deployment that
+-- will be reachable and docs/architecture/security.md carries the rule beside the
+-- other credential rules. The boot warns for as long as a staff row seeded by an
+-- earlier file still carries a hash and has not been saved once. The warning needs no
+-- plaintext, only the updated_at each row carries below: a seeded row is older than
+-- the version that wrote it, so a staff row that is not newer has never been touched.
 --
--- Withdrawing the fixture later is a new version with a down script of its own,
--- never an edit to this file: an applied script is history.
+-- Withdrawing the fixture later is a new version with a down script of its own.
+-- Blanking these hashes was the exception: the values were published by mistake and
+-- a history rewrite removed them, so a database that applied the earlier file has a
+-- ledger checksum that no longer matches. The runbook has the one-time re-stamp.
 
 INSERT INTO "characters"
     ("name_normalized", "account_id", "level", "clan_id", "password_hash", "updated_at", "data")

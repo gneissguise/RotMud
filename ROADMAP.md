@@ -2611,6 +2611,7 @@ Every milestone in the phase is `- [x]`.
     - Fourth, the notice compares `updated_at <= applied_at`, not `<`: a save inside the same second the ledger recorded cannot be told from no save at all, and of the two mistakes one extra warning costs a line while silence about an untouched staff row is the failure being prevented, so the test emulates a save one second after the version.
     - Fifth, the `LIKE` prefix needed its own underscore escaped, which the test caught: `seed_%` treats that underscore as a wildcard and matches nothing.
     - Sixth, `TempDatabase` now clears the seeded rows after it migrates, because five store tests count characters and content is not what they measure; the ledger keeps every row, so the file still looks like a booted database apart from the content. The adoption test also changed shape for the same reason as the first: an adopted file now applies the versions after the baseline, so it asserts one applied version and the character it already held.
+    - **Correction (2026-12-09):** the seed's Argon2id hashes were published by mistake and were scrubbed with `git filter-repo`, so `0002_seed_characters` stores `password_hash = ''` and the two stale database backups that also held the hashes are out of history. A fresh file therefore holds three named rows that cannot authenticate, and this row's `torvold` login no longer holds for a fresh file; a database that ran the old bytes keeps those rows and re-stamps its `seed_characters` ledger row, which is the one recorded exception to "an applied script is never edited". The boot notice counts only rows that still carry a hash, so a fresh file is quiet and the earlier database keeps its warning.
 - [x] **6.24** The migration pass in the boot line, and the documentation
   - **Scope:**
     - The boot gains one line before phase two, `Migrations: {Applied} applied, {Pending} pending, at version {Version}.`, so an operator can see the ledger advance, and the rest is documentation that has to stop describing a C# schema. `schema.md` becomes the ledger, the script format, and the rule for which phase a new store belongs to.
@@ -5277,11 +5278,14 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
   - **Verify:** all four on a bundle built from a clean export.
   - **Depends:** 18.14.
 
-- [ ] **18.17** Decide and document the seeded staff account
-  - **Files:** `content/migrations/0002_seed_characters/up.sql`, `docs/operations/runbook.md`, `README.md`.
-  - **Change:** either delete the seeded `torvold` row before a release or rotate it and document that duty; the boot already warns for as long as the row is untouched.
+- [x] **18.17** Decide and document the seeded staff account
+  - **Files:** `content/migrations/0002_seed_characters/up.sql`, `src/RotMud.Server/Persistence/SeedNotice.cs`, `tests/RotMud.Tests.Integration/Persistence/MigrationTests.cs`, `tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs`, `docs/operations/runbook.md`, `docs/architecture/security.md`, `docs/persistence/schema.md`, `docs/operations/migrations.md`.
+  - **Change:** the seed no longer carries a credential. `0002_seed_characters` inserts the three accounts with an empty `password_hash`, which the hasher refuses, so `torvold` is a name and a staff level rather than a published login; the history that published the old hashes is rewritten, and the runbook makes deleting the rows the first deployment step and carries the one-time ledger re-stamp for a database seeded before the change.
   - **Verify:** a fresh database boots with no untouched-staff warning, and the published password is refused.
   - **Depends:** 18.16.
+  - **Outcome:**
+    - The notice now counts only a row that still carries a hash, because an empty string is not a credential; a database the earlier file seeded keeps its hash, still warns, and is told to rotate or delete the row. `AFreshFileGainsTheSeedAndAStaffRowThatCannotAuthenticate` pins the refusal and the silence, and `TheBootWarnsUntilTheSeededStaffRowIsSaved` writes a hash onto the seeded row to prove the warning still fires for the earlier case.
+    - The warning text needed no change: "set a new password, or delete the row" is exactly the duty for a database seeded before the scrub, and the runbook says why a fresh file says nothing.
 
 - [ ] **18.18** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.

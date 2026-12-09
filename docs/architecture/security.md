@@ -186,29 +186,35 @@ character. Do not transfer control on the name alone.
 - Do not log environment variables or configuration dumps.
 - Treat area files and MobProg code as code. Review changes to them like code.
 
-### Seeded accounts are development credentials
+### Seeded accounts carry no credential
 
 The default migration set includes a character snapshot (`0002_seed_characters`),
 because the operator asked for the three existing accounts to ship with a fresh
-database. One of them is an implementor at level 110, and its password is in the
-repository, so that snapshot is a development fixture and not a default to
-deploy as it stands.
+database. One of them is an implementor at level 110. Every row carries an empty
+`password_hash`, and the hasher refuses an empty string, so no seeded account can
+authenticate: the row reserves a name and a level, not a way in.
 
 The rule for anyone operating this server:
 
-- Rotate or delete every seeded account before the instance is reachable. The
-  runbook's [seeded accounts](../operations/runbook.md#seeded-accounts) section
-  is the procedure.
+- Delete every seeded account before the instance is reachable, and rotate a row
+  an older seed left with a hash; the runbook's
+  [seeded accounts](../operations/runbook.md#seeded-accounts) section is the
+  procedure.
 - Treat a boot warning that names a seeded staff account as an open finding, not
-  as noise. It is logged for each staff row whose `updated_at` has not moved
-  since the snapshot ran, so it clears itself once the credential changes.
+  as noise. It is logged for each staff row that still carries a hash and whose
+  `updated_at` has not moved since the snapshot ran, so it clears itself once the
+  row is deleted or saved. A fresh database does not warn: its rows hold no
+  credential.
 - Rotate `RotMud__Repl__Token` if it leaked, disable the listener until the new
   token is in place, and keep it on loopback. The main app does not host the
   old loopback session, so an immortal login no longer opens one.
 - Adding more content snapshots is fine, on the same terms: a snapshot that
-  carries credentials is a development fixture, and it says so in its own header.
+  ships accounts is a development fixture, and it says so in its own header.
 
 Removing the fixture later is a new version, never an edit to an applied script.
+The one recorded exception is the history rewrite that blanked the seed's
+published hashes; a database that ran the earlier file needs its ledger row
+re-stamped, and the runbook has the step.
 
 ## 8. Audit and monitoring
 

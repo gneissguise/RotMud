@@ -90,9 +90,10 @@ and the import does nothing, so there is one rule rather than two.
 meets databases that already hold those rows, including the one it came from, so it assigns no ids
 and inserts each row only when no character of that name exists: a default set fills gaps. Its
 `down.sql` deletes a row only while the row is still byte-identical to the snapshot, so a rollback
-can only remove what rolling forward puts back. The rows carry Argon2id hashes for a published
-password and one is an implementor, which is recorded in `docs/architecture/security.md` and paid for
-by a boot warning that names a seeded staff row until somebody saves it.
+can only remove what rolling forward puts back. The rows carry an empty `password_hash`, so no seeded
+account can authenticate, and one is an implementor, which is recorded in
+`docs/architecture/security.md` and paid for by a boot warning that names a seeded staff row which
+still carries a hash until somebody deletes or saves it.
 
 `--migrate snapshot --table T` writes a version with those properties already in it: the exported
 rowid is dropped, each row is guarded on the table's natural key, the down script compares before it

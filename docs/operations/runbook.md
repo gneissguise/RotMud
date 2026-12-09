@@ -814,8 +814,9 @@ has its own page: [schema migrations](migrations.md) covers the six `--migrate` 
 reach for, the snapshot workflow, the refusals, and how to verify a release. The script format is
 `content/migrations/README.md`.
 
-Two rules hold everywhere: an applied script is never edited, and boot never rolls back, so a
-restart can only move a database forward.
+Two rules hold everywhere: an applied script is never edited, apart from the recorded seed-hash
+scrub that needs the ledger re-stamp in section 11, and boot never rolls back, so a restart can only
+move a database forward.
 
 ## 9. Backup and restore
 
@@ -1027,22 +1028,43 @@ See [the security model](../architecture/security.md) and
 ### Seeded accounts
 
 The default set ships three characters, and one of them is an implementor
-(`torvold`, level 110). Its password is published in the repository, so the
-first step of any deployment that will be reachable is to give it a new one, or
-to delete the row:
+(`torvold`, level 110). None of them has a password: `password_hash` is empty and
+the hasher refuses an empty string, so a fresh database holds three names and a
+staff level with no way to log in. The first step of any deployment that will be
+reachable is to delete the accounts you do not want:
 
 ```bash
 sqlite3 content/data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
+sqlite3 content/data/rotmud.db "DELETE FROM characters WHERE name_normalized IN ('webbebb', 'fuzz', 'torvold');"
 ```
 
-Log in, run `password`, then confirm the boot stops mentioning the account. The
-server logs one warning per seeded staff row whose `updated_at` has not moved
-since the snapshot ran, so the warning going quiet is the proof the row is no
-longer the published one. Deleting the row works too, and the snapshot only
-puts it back on a database that is rolled back past it.
+A fresh database does not warn about these rows, because an empty hash cannot be
+logged into; the `SELECT` above is how you confirm they are gone. Deleting the row
+works too, and the snapshot only puts it back on a database that is rolled back
+past it.
 
 Do this before the port is open, not after. The main app does not host the old
 loopback session, and the optional admin REPL token should be rotated if it leaked.
+
+#### A database that ran the earlier seed
+
+A database seeded before the published hashes were removed still holds those rows,
+and boot refuses it because the bytes of `0002_seed_characters` changed. Stop the
+server, back the file up, and re-stamp the ledger row with the checksums of the
+shipped scripts:
+
+```bash
+sudo /opt/rotmud/rotmud-db.sh backup
+sha256sum /opt/rotmud/content/migrations/0002_seed_characters/up.sql /opt/rotmud/content/migrations/0002_seed_characters/down.sql
+sqlite3 /opt/rotmud/content/data/rotmud.db "UPDATE schema_migrations SET checksum='<up>', down_checksum='<down>' WHERE name='seed_characters';"
+sudo /opt/rotmud/RotMud.Server --migrate status
+```
+
+Then rotate or delete the seeded accounts as before. The stored hashes are the ones
+the old file carried, so `torvold` still logs in with that password until somebody
+changes it, and the boot keeps warning until it does. The down script compares the
+hash the file now ships, so a rollback leaves those old rows in place; delete them
+by hand if you go back. A fresh database needs none of this.
 
 ## 12. Licence obligations
 

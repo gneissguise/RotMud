@@ -10,16 +10,19 @@ namespace RotMud.Server.Persistence;
 /// <remarks>
 /// <para>
 /// A snapshot of content ships in the migration set, and the character snapshot is part of it, which
-/// means a fresh deployment starts with accounts whose password is published. The warning is the
-/// cheapest honest answer to that: it needs no plaintext and no extra state, only two facts the
-/// database already keeps.
+/// means a fresh deployment starts with three named rows, one of them an implementor at level 110.
+/// Those rows carry an empty password hash and cannot authenticate, so there is nothing to warn
+/// about. The warning is for a database seeded by an earlier file, whose staff row still carries a
+/// hash and therefore still accepts the password that file published. It needs no plaintext and no
+/// extra state, only two facts the database already keeps.
 /// </para>
 /// <para>
 /// The first is the ledger. A version whose name begins with <c>seed_</c> is a content snapshot, and
 /// its <c>applied_at</c> is when those rows landed. The second is each row's own
 /// <c>updated_at</c>, which the export preserves, so a seeded row is older than the snapshot that
 /// wrote it and any row newer than that has been saved or created since. A staff row that is not
-/// newer has never been touched, which means it still accepts the password the repository publishes.
+/// newer has never been touched, which means it still carries the hash the snapshot wrote and still
+/// accepts its password.
 /// </para>
 /// <para>
 /// The comparison is deliberately inclusive of equal stamps. A save inside the same second the
@@ -56,11 +59,15 @@ public static class SeedNotice
         }
 
         using SqliteCommand command = connection.CreateCommand();
+
+        // An empty hash is not a credential: the hasher refuses one, so a row carrying it cannot be
+        // logged into and does not deserve a warning that says to rotate it.
         command.CommandText =
             """
             SELECT name_normalized
             FROM characters
             WHERE level >= @immortal
+              AND password_hash <> ''
               AND updated_at <= @seeded
             ORDER BY name_normalized;
             """;

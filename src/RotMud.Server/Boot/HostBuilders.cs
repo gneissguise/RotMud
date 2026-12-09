@@ -133,9 +133,9 @@ public static class HostBuilders
             database.DatabasePath,
             migrations.Version);
 
-        // A seeded staff row still accepts the password the repository publishes until somebody
-        // saves it. Say so at boot, because the alternative is a deployment nobody notices is wide
-        // open.
+        // A staff row an earlier snapshot seeded still accepts the password that snapshot carried
+        // until somebody saves it. Say so at boot, because the alternative is a deployment nobody
+        // notices is wide open.
         foreach (string name in SeedNotice.UntouchedStaff(database))
         {
             log.LogWarning(

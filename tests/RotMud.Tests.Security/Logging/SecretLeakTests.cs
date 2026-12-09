@@ -41,20 +41,36 @@ public class SecretLeakTests
     [Fact]
     public void TheBootNamesASeededStaffAccountWithoutItsCredential()
     {
-        // A path with no file, so the boot applies the shipped versions itself: the kit's throwaway
-        // database clears the seeded rows a store test counts, and those rows are the point here.
+        // A path with no file, so the first boot applies the shipped versions itself: the kit's
+        // throwaway database clears the seeded rows a store test counts, and those rows are the
+        // point here.
         using TempDirectory directory = new();
-        CapturingLogger log = new();
+        string path = Path.Combine(directory.Path, "boot.db");
 
         ServerOptions options = new()
         {
-            DatabasePath = Path.Combine(directory.Path, "boot.db"),
+            DatabasePath = path,
             MigrationsDirectory = Migrations(),
         };
 
+        HostBuilders.BuildDatabase(options, new FakeHostEnvironment(), new CapturingFactory(new CapturingLogger()));
+
+        // The shipped seed carries no credential, so the warning this case is about belongs to a
+        // file seeded by an earlier script. Give the staff row a hash and boot the same file again.
+        using (SqliteConnection connection = new SqliteDatabase(path).Open())
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                "UPDATE characters SET password_hash = '$argon2id$v=19$m=65536,t=3,p=2$c2FsdA==$aGFzaA==' "
+                + "WHERE name_normalized = 'torvold';";
+            command.ExecuteNonQuery();
+        }
+
+        CapturingLogger log = new();
+
         HostBuilders.BuildDatabase(options, new FakeHostEnvironment(), new CapturingFactory(log));
 
-        // The shipped seed puts an implementor in the table, so the boot has to say so.
+        // The row an earlier seed left with a hash is one the boot has to name, without its credential.
         Assert.Contains(log.Entries, entry => entry.Message.Contains("torvold", StringComparison.Ordinal));
         Assert.DoesNotContain("argon2", log.Text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("password_hash", log.Text, StringComparison.Ordinal);

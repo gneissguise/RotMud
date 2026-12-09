@@ -448,7 +448,7 @@ public class MigrationTests
     }
 
     [Fact]
-    public async Task AFreshFileGainsTheSeedAndAStaffRowThatCanAuthenticate()
+    public async Task AFreshFileGainsTheSeedAndAStaffRowThatCannotAuthenticate()
     {
         using TempDirectory root = new();
         SqliteDatabase database = new(Path.Combine(root.Path, "seeded.db"));
@@ -460,9 +460,7 @@ public class MigrationTests
         Assert.Equal(
             110L,
             Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'torvold';"));
-        Assert.StartsWith(
-            "$argon2id$v=19$",
-            Text(database, "SELECT password_hash FROM characters WHERE name_normalized = 'torvold';"));
+        Assert.Empty(Text(database, "SELECT password_hash FROM characters WHERE name_normalized = 'torvold';"));
 
         CharacterRepository repository = new(database);
         CharacterSaveData? loaded = await repository.LoadAsync("torvold", TestContext.Current.CancellationToken);
@@ -470,9 +468,9 @@ public class MigrationTests
         Assert.NotNull(loaded);
         Assert.Equal(Levels.MaxLevel, loaded!.Level);
 
-        // The password itself belongs to the operator, so the case stops at what a test can know
-        // without it: the row is there, its credential is a real Argon2id record, and a wrong
-        // password is refused against it rather than being taken for a new name.
+        // The snapshot ships no credential, so the case stops at what a test can know without one:
+        // the row exists, every password is refused against the empty hash, and a login attempt is
+        // not mistaken for a new character.
         PersistentAuthenticator authenticator = new(
             repository,
             new Argon2idPasswordHasher(Argon2Options.CheapForTests),
@@ -516,13 +514,20 @@ public class MigrationTests
     public async Task TheBootWarnsUntilTheSeededStaffRowIsSaved()
     {
         using TempDirectory root = new();
-        SqliteDatabase database = new(Path.Combine(root.Path, "noticed.db"));
+        string path = Path.Combine(root.Path, "noticed.db");
+        SqliteDatabase database = new(path);
 
         Assert.Empty(SeedNotice.UntouchedStaff(database));
 
         Apply(database, MigrationCatalog.Shipped);
 
-        // webbebb and fuzz sit below the immortal line, so only the staff row is worth a line.
+        // The shipped seed carries no credential, so a fresh file has nothing to say about it.
+        Assert.Empty(SeedNotice.UntouchedStaff(database));
+
+        // A file seeded by the earlier script still holds the hash, which is the case the warning
+        // is for. webbebb and fuzz sit below the immortal line, so only the staff row is worth a line.
+        Execute(path, "UPDATE characters SET password_hash = 'phc' WHERE name_normalized = 'torvold';");
+
         Assert.Equal(["torvold"], SeedNotice.UntouchedStaff(database));
 
         CharacterRepository repository = new(database);

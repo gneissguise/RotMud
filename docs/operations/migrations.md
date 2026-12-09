@@ -54,7 +54,7 @@ file both apply.
 | You are about to ship new versions | `--migrate verify`, which applies and reverts them on a throwaway replay of the history |
 | A development file must be emptied | `--migrate down --to 0 --force`. This runs the baseline's `down.sql`, so every table goes |
 | You want a table as a committed snapshot | `--migrate snapshot --table T`, which writes and proves the version |
-| The file was seeded by a snapshot | Rotate or delete the seeded accounts before the server is reachable. See [Security posture](runbook.md#11-security-posture) |
+| The file was seeded by a snapshot | Delete the seeded accounts before the server is reachable, and rotate any row an older seed left with a hash. See [Security posture](runbook.md#11-security-posture) |
 
 Back up before a downgrade. A `down.sql` is destructive by definition: a schema revert drops columns
 and the data in them, and a content revert deletes rows. The rule for writing one is that it removes
@@ -111,7 +111,9 @@ plays the game.
 - **A checksum mismatch, in either file.** An applied script was edited. History cannot be
   rewritten, because a database that ran the old statement has a different shape, and the way out
   of a version is history too: the ledger keeps a hash of `down.sql` beside the one for `up.sql`,
-  so editing either is refused the same way. Add a new version that changes the same thing.
+  so editing either is refused the same way. Add a new version that changes the same thing. The one
+  recorded exception is the rewrite that blanked the seed's published hashes, which changes neither
+  shape nor rows; the runbook has the one-time re-stamp for a database that applied the old file.
 - **A ledger and a `user_version` stamp that disagree.** `PRAGMA user_version` is written with every
   apply and revert so an outside tool can read the level with one query, and it is checked against
   the ledger on every run. Two records of one fact that drifted apart means the file was written by
