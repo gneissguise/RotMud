@@ -10,7 +10,7 @@ namespace RotMud.Server.Persistence;
 /// <remarks>
 /// <para>
 /// A snapshot of content ships in the migration set, and the character snapshot is part of it, which
-/// means a fresh deployment starts with three named rows, one of them an implementor at level 110.
+/// means a fresh deployment starts with two named rows, one of them an implementor at level 110.
 /// Those rows carry an empty password hash and cannot authenticate, so there is nothing to warn
 /// about. The warning is for a database seeded by an earlier file, whose staff row still carries a
 /// hash and therefore still accepts the password that file published. It needs no plaintext and no

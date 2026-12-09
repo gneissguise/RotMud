@@ -5287,6 +5287,7 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
     - The notice now counts only a row that still carries a hash, because an empty string is not a credential; a database the earlier file seeded keeps its hash, still warns, and is told to rotate or delete the row. `AFreshFileGainsTheSeedAndAStaffRowThatCannotAuthenticate` pins the refusal and the silence, and `TheBootWarnsUntilTheSeededStaffRowIsSaved` writes a hash onto the seeded row to prove the warning still fires for the earlier case.
     - The warning text needed no change: "set a new password, or delete the row" is exactly the duty for a database seeded before the scrub, and the runbook says why a fresh file says nothing.
     - Follow-up (2026-12-09): the empty hash is a usable bootstrap now. `RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is hashed once into `CharacterCredentialVerifier` at startup, accepted only by a row with no hash, and never logged; the login prints a notice to run `password`, that command takes the same value as the old password, and the boot warns while the key is set.
+    - Follow-up (2026-12-09): the default set is two accounts. `webbebb` is renamed `webber` (level 1, mortal) and `fuzz` is removed, so `0002_seed_characters` seeds `webber` and `torvold` (level 110); the down script is regenerated from those two rows, and both keep the empty hash so the bootstrap password still applies.
 
 - [ ] **18.18** Cut the version
   - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.

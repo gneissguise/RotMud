@@ -170,7 +170,7 @@ public class ReadOnlyCorpusTests
 
         // The content snapshot came from the read-only tree as well, so this boot is a full
         // install rather than only a schema.
-        Assert.Equal(3L, Count(migrated, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(2L, Count(migrated, "SELECT COUNT(*) FROM characters;"));
     }
 
     /// <summary>Starts a host, boots the world, and stops it again.</summary>

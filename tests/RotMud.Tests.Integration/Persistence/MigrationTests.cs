@@ -277,7 +277,7 @@ public class MigrationTests
         Assert.Equal(MigrationCatalog.Shipped.NewestVersion, report.Version);
         Assert.Equal((long)report.Version, UserVersion(adopted));
         Assert.Equal(1L, Scalar(adopted, "SELECT COUNT(*) FROM characters WHERE name_normalized = 'keeper';"));
-        Assert.Equal(4L, Scalar(adopted, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(3L, Scalar(adopted, "SELECT COUNT(*) FROM characters;"));
         Assert.Equal((long)report.Version, Scalar(adopted, "SELECT COUNT(*) FROM schema_migrations;"));
     }
 
@@ -456,7 +456,12 @@ public class MigrationTests
         MigrationReport report = Apply(database, MigrationCatalog.Shipped);
 
         Assert.Equal(2, report.Version);
-        Assert.Equal(3L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(2L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+
+        long webberLevel = Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'webber';");
+
+        Assert.Equal(1L, webberLevel);
+        Assert.True(webberLevel < Levels.Immortal, "webber is the mortal test character");
         Assert.Equal(
             110L,
             Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'torvold';"));
@@ -498,13 +503,13 @@ public class MigrationTests
         MigrationReport report = Apply(database, MigrationCatalog.Shipped);
 
         Assert.Equal(2, report.Version);
-        Assert.Equal(4L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(3L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
         Assert.Equal(
-            3L,
+            2L,
             Scalar(
                 database,
                 "SELECT COUNT(*) FROM characters "
-                + "WHERE name_normalized IN ('webbebb', 'fuzz', 'torvold');"));
+                + "WHERE name_normalized IN ('webber', 'torvold');"));
         Assert.Equal(
             12L,
             Scalar(database, "SELECT level FROM characters WHERE name_normalized = 'keeper';"));
@@ -525,7 +530,7 @@ public class MigrationTests
         Assert.Empty(SeedNotice.UntouchedStaff(database));
 
         // A file seeded by the earlier script still holds the hash, which is the case the warning
-        // is for. webbebb and fuzz sit below the immortal line, so only the staff row is worth a line.
+        // is for. webber sits below the immortal line, so only the staff row is worth a line.
         Execute(path, "UPDATE characters SET password_hash = 'phc' WHERE name_normalized = 'torvold';");
 
         Assert.Equal(["torvold"], SeedNotice.UntouchedStaff(database));
@@ -583,7 +588,7 @@ public class MigrationTests
 
         // Rolling forward puts back exactly what the down script removed.
         Apply(database, MigrationCatalog.Shipped);
-        Assert.Equal(4L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
+        Assert.Equal(3L, Scalar(database, "SELECT COUNT(*) FROM characters;"));
 
         // A seeded row somebody has since changed is not the version's to delete either.
         Execute(

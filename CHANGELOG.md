@@ -1618,6 +1618,11 @@ notice, or tagged by anyone below their level.
   bootstrap value as the old password and the notice clears when the replacement is stored. A boot
   warning fires while the key is set, and the value is never logged.
 
+- The default character set is two accounts. `webber` at level 1 replaces `webbebb`, and `fuzz`
+  is gone, so a fresh database holds the mortal test character `webber` and the implementor
+  `torvold`. Both keep an empty `password_hash`, so the bootstrap password claims them and the
+  login tells the player to set their own.
+
 ### Changed
 
 - A `dotnet publish` now produces the complete release. The corpus, the help files, the schema
@@ -6716,3 +6721,5 @@ classes.
 2026-12-09: [Removed] - The published password hashes left the repository. `git filter-repo` rewrote all 614 commits and 170 refs: `0002_seed_characters/up.sql` and `down.sql` now store `password_hash = ''` for `webbebb`, `fuzz`, and `torvold`, and `data/rotmud.db.bak`, its `-shm` and `-wal` companions, and `data/rotmud.db.before-torvold-reseed` are gone from history. `SeedNotice.UntouchedStaff` now skips a staff row whose hash is empty, because an empty string is not a credential, so a fresh file is quiet and only a database seeded by the earlier file keeps its warning. Verified: no object in the repository contains any of the three hashes, `git fsck --unreachable` is empty, and the rewritten tree differs from the original only in the two scripts. The seed header, the boot warning, and the security, schema, runbook, and migration pages now describe seeded rows with no credential.
 
 2026-12-09: [Implemented] - A character whose `password_hash` is empty has a bootstrap login. `RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is hashed once into `CharacterCredentialVerifier` at startup, `PersistentAuthenticator` accepts it only for an empty hash and returns `UsedDefaultPassword`, and `LoginFlow` prints a notice after the welcome line telling the player to run `password`. `PasswordFlow` uses the same verifier, so the bootstrap value is accepted as the old password for that row, and the notice flag clears when the replacement is stored. The value is never logged; the boot warns only that the key is set. Tests: `PersistentAuthenticatorTests` (accepts for an empty hash, rejects another value, rejects with no default, never applies to a stored hash), `PasswordFlowTests` (the bootstrap as the old password and the cleared flag), and `LoginFlowTests` (the notice on a default-password login and silence on an ordinary one).
+
+2026-12-09: [Modified] - The default character set is two accounts. `webbebb` is renamed `webber` (level 1, mortal) and `fuzz` is removed, so `0002_seed_characters` seeds `webber` and `torvold` (level 110) and its `down.sql` is regenerated from those two rows. Both keep the empty `password_hash`, so the configured bootstrap password still claims them and the login notice still asks for a replacement. The integration counts, the read-only corpus check, and the seeded-account pages follow.

@@ -1034,18 +1034,19 @@ See [the security model](../architecture/security.md) and
 
 ### Seeded accounts
 
-The default set ships three characters, and one of them is an implementor
-(`torvold`, level 110). None of them has a password of its own: `password_hash` is
-empty, and the hasher refuses an empty string. A row like that is admitted only
-when `RotMud__DefaultPassword` is set, so the first step of any deployment that will
-be reachable is to claim the accounts you want and delete the rest:
+The default set ships two characters: `webber` at level 1, the mortal test
+character, and `torvold` at level 110, the implementor the live probes use. Neither
+has a password of its own: `password_hash` is empty, and the hasher refuses an empty
+string. A row like that is admitted only when `RotMud__DefaultPassword` is set, so
+the first step of any deployment that will be reachable is to claim the accounts you
+want and delete the rest:
 
 ```bash
 # In .env, for the claim: a deployment-specific value, never the one in .env.example.
 RotMud__DefaultPassword=choose-a-bootstrap-secret
 
 sqlite3 content/data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
-sqlite3 content/data/rotmud.db "DELETE FROM characters WHERE name_normalized IN ('webbebb', 'fuzz');"
+sqlite3 content/data/rotmud.db "DELETE FROM characters WHERE name_normalized = 'webber';"  # or whichever you do not want
 ```
 
 Log in with the bootstrap value, run `password`, and the notice stops; the row now

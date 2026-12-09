@@ -189,7 +189,7 @@ character. Do not transfer control on the name alone.
 ### Seeded accounts carry no credential
 
 The default migration set includes a character snapshot (`0002_seed_characters`),
-because the operator asked for the three existing accounts to ship with a fresh
+because the operator asked for the two existing accounts to ship with a fresh
 database. One of them is an implementor at level 110. Every row carries an empty
 `password_hash`, and the hasher refuses an empty string, so no seeded account can
 authenticate: the row reserves a name and a level, not a way in.
