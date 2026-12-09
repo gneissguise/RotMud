@@ -70,6 +70,18 @@ public sealed class ServerOptions
     public bool AllowAnyLogin { get; set; }
 
     /// <summary>
+    /// Password a character with no stored hash accepts on its next login, bound from
+    /// <c>RotMud:DefaultPassword</c> (<c>RotMud__DefaultPassword</c> in <c>.env</c>). Empty
+    /// disables the fallback.
+    /// </summary>
+    /// <remarks>
+    /// This is a bootstrap credential, not a shared login: it is checked only when the row's
+    /// <c>password_hash</c> is empty, and the session is told to set its own password. A value
+    /// that is set logs a warning at boot so a deployment does not keep it by accident.
+    /// </remarks>
+    public string DefaultPassword { get; set; } = "";
+
+    /// <summary>
     /// With <see cref="AllowAnyLogin"/>, reports every name as an existing character so the
     /// k6 harness can skip creation and the Argon2id work it would otherwise pay per session.
     /// </summary>

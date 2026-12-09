@@ -263,8 +263,10 @@ can produce: a current body returned as the same instance, a newer build refused
 a negative version refused as `UnknownOlder`, and both version zero and a body with no `version`
 property stepped to current while keeping the rest of the body. Its JSON cases are what pin the
 source-generated reader's treatment of an absent member, which is the fact the missing-version
-case rests on. `PersistentAuthenticatorTests` covers both login outcomes over a real store, and
-`LoginPersistenceTests` carries the end-to-end case: a future-version row is refused with its own
+case rests on. `PersistentAuthenticatorTests` covers both login outcomes over a real store, including the
+empty-hash bootstrap: the configured default password is accepted only for a row with no hash, and
+every other value and every hashed row is refused. `LoginPersistenceTests` carries the end-to-end
+case: a future-version row is refused with its own
 line and a 4003 close, and the stored JSON is byte-identical afterwards.
 
 Phase 12 files the security suite by the boundary each class guards, and adds the classes that were
@@ -310,7 +312,9 @@ sits on three different boundaries. `PasswordFlowTests` (Unit, under `Net/`) dri
 over a real `CharacterRepository`: the prompt, the mask frame, and the forty-pulse lockout a wrong old
 password costs, the refusal of a new one under five characters before anything is hashed, exactly five
 accepted, a successful change replacing the verifier, the store failure line, a line typed while a hash
-runs, a line that belongs to the game instead, and a session that closes mid-hash. It uses a stand-in
+runs, a line that belongs to the game instead, and a session that closes mid-hash. A row with no
+hash takes the configured default as the old password, stores the replacement, and clears the login
+notice's flag. It uses a stand-in
 hasher that counts calls, because the production profile is 64 MiB and three passes a call and the
 branch order is what the cases are about. `PasswordChangeStoreTests` (Security, under `Account/`) is
 the other half with the real `Argon2idPasswordHasher`: the stored string carries the production PHC

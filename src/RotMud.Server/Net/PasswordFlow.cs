@@ -57,33 +57,33 @@ public sealed class PasswordFlow : IPasswordGate
 
     private readonly MudWorld _world;
     private readonly CharacterRepository _repository;
-    private readonly IPasswordHasher _hasher;
+    private readonly CharacterCredentialVerifier _credentials;
     private readonly PromptWriter _writer;
     private readonly TimeProvider _clock;
 
     /// <summary>Creates the flow.</summary>
     /// <param name="world">World that the pooled work posts its answer to.</param>
     /// <param name="repository">Credential store.</param>
-    /// <param name="hasher">Password hasher.</param>
+    /// <param name="credentials">Stored and default credential verifier.</param>
     /// <param name="writer">Output writer.</param>
     /// <param name="clock">Clock used for the row timestamp.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public PasswordFlow(
         MudWorld world,
         CharacterRepository repository,
-        IPasswordHasher hasher,
+        CharacterCredentialVerifier credentials,
         PromptWriter writer,
         TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(hasher);
+        ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(clock);
 
         _world = world;
         _repository = repository;
-        _hasher = hasher;
+        _credentials = credentials;
         _writer = writer;
         _clock = clock;
     }
@@ -211,7 +211,9 @@ public sealed class PasswordFlow : IPasswordGate
     {
         string? hash = await _repository.LoadPasswordHashAsync(name, token).ConfigureAwait(false);
 
-        return hash is not null && _hasher.Verify(buffer.AsSpan(0, length), hash);
+        // A row with no hash accepts the configured default as the old password, which is the
+        // bootstrap the login notice tells the player to replace.
+        return hash is not null && _credentials.Verify(buffer.AsSpan(0, length), hash);
     }
 
     private async Task UpdateAsync(DescriptorData session, string name, char[] buffer, int length)
@@ -233,12 +235,20 @@ public sealed class PasswordFlow : IPasswordGate
             ArrayPool<char>.Shared.Return(buffer);
         }
 
-        _world.EnqueueAction(() => End(session, written ? SuccessLine : StoreFailureLine));
+        _world.EnqueueAction(() =>
+        {
+            if (written)
+            {
+                session.MustChangePassword = false;
+            }
+
+            End(session, written ? SuccessLine : StoreFailureLine);
+        });
     }
 
     private async Task<bool> WriteAsync(string name, char[] buffer, int length, CancellationToken token)
     {
-        string phc = _hasher.Hash(buffer.AsSpan(0, length));
+        string phc = _credentials.Hash(buffer.AsSpan(0, length));
 
         return await _repository
             .SetPasswordHashAsync(name, phc, _clock.GetUtcNow(), token)

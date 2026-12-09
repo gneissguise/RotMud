@@ -17,14 +17,16 @@
 -- was exported keeps its own, which is also the file this snapshot came from. A
 -- default set fills gaps; it does not overwrite.
 --
--- These rows carry no credential: password_hash is empty, and the hasher refuses an
--- empty string, so no seeded account can authenticate. One of them is an implementor,
--- so the runbook makes deleting these accounts the first step of any deployment that
--- will be reachable and docs/architecture/security.md carries the rule beside the
--- other credential rules. The boot warns for as long as a staff row seeded by an
--- earlier file still carries a hash and has not been saved once. The warning needs no
--- plaintext, only the updated_at each row carries below: a seeded row is older than
--- the version that wrote it, so a staff row that is not newer has never been touched.
+-- These rows carry no credential of their own: password_hash is empty, and the hasher
+-- refuses an empty string. A login is admitted only when RotMud:DefaultPassword is set,
+-- which the verifier accepts for exactly this case and then tells the session to set a
+-- password at once. One of them is an implementor, so the runbook makes claiming or
+-- deleting these accounts the first step of any deployment that will be reachable and
+-- docs/architecture/security.md carries the rule beside the other credential rules. The
+-- boot warns for as long as a staff row seeded by an earlier file still carries a hash
+-- and has not been saved once. The warning needs no plaintext, only the updated_at each
+-- row carries below: a seeded row is older than the version that wrote it, so a staff
+-- row that is not newer has never been touched.
 --
 -- Withdrawing the fixture later is a new version with a down script of its own.
 -- Blanking these hashes was the exception: the values were published by mistake and

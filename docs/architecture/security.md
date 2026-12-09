@@ -199,7 +199,12 @@ The rule for anyone operating this server:
 - Delete every seeded account before the instance is reachable, and rotate a row
   an older seed left with a hash; the runbook's
   [seeded accounts](../operations/runbook.md#seeded-accounts) section is the
-  procedure.
+  procedure. To claim an account instead, set `RotMud:DefaultPassword`, log in,
+  run `password`, then clear the key and restart.
+- `RotMud:DefaultPassword` is a bootstrap credential, never a shared login. It is
+  hashed once at startup, accepted only by a row whose stored hash is empty, and
+  never written to a log; the login tells the player to replace it, and the boot
+  warns for as long as the key is set.
 - Treat a boot warning that names a seeded staff account as an open finding, not
   as noise. It is logged for each staff row that still carries a hash and whose
   `updated_at` has not moved since the snapshot ran, so it clears itself once the

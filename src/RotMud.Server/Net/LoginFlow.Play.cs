@@ -29,6 +29,18 @@ public sealed partial class LoginFlow
     private const string PleaseAnswerMessage = "Please type Y or N? ";
 
     /// <summary>
+    /// Shown after the welcome line when the row had no hash and the default password was
+    /// accepted.
+    /// </summary>
+    /// <remarks>
+    /// The notice is deliberately on its own block and names the command: the account is safe only
+    /// once somebody replaces the shared value, and that is the player's first task.
+    /// </remarks>
+    public const string DefaultPasswordNotice =
+        "\n\rThis character had no password of its own, so the server admitted you with the default\n\r"
+        + "password. Set your own now: type `password` and follow the two prompts.\n\r";
+
+    /// <summary>
     /// Shows the message of the day and waits for one line, the <c>CON_READ_MOTD</c> state.
     /// </summary>
     /// <param name="session">Session that just authenticated.</param>
@@ -78,6 +90,11 @@ public sealed partial class LoginFlow
         _sessions.BindCharacter(session);
 
         _writer.WriteLine(session, "Welcome to ROT 1.4.  Please do not feed the immortals.");
+
+        if (session.MustChangePassword)
+        {
+            _writer.WriteText(session, DefaultPasswordNotice);
+        }
 
         if (isNew)
         {

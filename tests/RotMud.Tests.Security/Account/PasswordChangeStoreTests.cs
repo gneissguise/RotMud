@@ -142,7 +142,12 @@ public class PasswordChangeStoreTests
                 Character = Character,
             };
 
-            Flow = new PasswordFlow(World, Repository, Hasher, Writer, TimeProvider.System);
+            Flow = new PasswordFlow(
+                World,
+                Repository,
+                new CharacterCredentialVerifier(Hasher, null),
+                Writer,
+                TimeProvider.System);
         }
 
         public TempDatabase Database { get; }

@@ -71,7 +71,10 @@ public class LoginPersistenceTests
 
             Flow = new LoginFlow(
                 World,
-                new PersistentAuthenticator(Repository, hasher, TimeProvider.System),
+                new PersistentAuthenticator(
+                    Repository,
+                    new CharacterCredentialVerifier(hasher, null),
+                    TimeProvider.System),
                 new CharacterRegistrar(Repository),
                 hasher,
                 TimeProvider.System,

@@ -28,6 +28,12 @@ namespace RotMud.Server.Net;
 /// rejection, so a failed login never reveals whether the name exists.
 /// </para>
 /// <para>
+/// A row whose stored hash is empty has no credential of its own. The optional
+/// <c>RotMud:DefaultPassword</c> is accepted for that row and only that row, and the success
+/// carries <see cref="LoginResult.UsedDefaultPassword"/> so the login flow can tell the player to
+/// set a password immediately.
+/// </para>
+/// <para>
 /// A document this build cannot read is a different answer from a rejected password, because
 /// the password was right: <see cref="SaveDataMigrator"/> either steps the body forward or the
 /// attempt ends as <see cref="LoginOutcome.Incompatible"/>, leaving the row untouched.
@@ -36,28 +42,28 @@ namespace RotMud.Server.Net;
 public sealed class PersistentAuthenticator : ILoginAuthenticator
 {
     private readonly CharacterRepository _repository;
-    private readonly IPasswordHasher _hasher;
+    private readonly CharacterCredentialVerifier _credentials;
     private readonly TimeProvider _clock;
     private readonly ILogger<PersistentAuthenticator>? _logger;
 
     /// <summary>Creates the authenticator.</summary>
     /// <param name="repository">Character store.</param>
-    /// <param name="hasher">Password hasher.</param>
+    /// <param name="credentials">Stored and default credential verifier.</param>
     /// <param name="clock">Clock used for the document timestamp.</param>
     /// <param name="logger">Server log, or null to drop the document refusal line.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public PersistentAuthenticator(
         CharacterRepository repository,
-        IPasswordHasher hasher,
+        CharacterCredentialVerifier credentials,
         TimeProvider clock,
         ILogger<PersistentAuthenticator>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(hasher);
+        ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(clock);
 
         _repository = repository;
-        _hasher = hasher;
+        _credentials = credentials;
         _clock = clock;
         _logger = logger;
     }
@@ -118,7 +124,9 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
                 return LoginResult.NewCharacter(request.Name);
             }
 
-            if (!_hasher.Verify(request.Password.Span, hash))
+            bool usedDefault = hash.Length == 0;
+
+            if (!_credentials.Verify(request.Password.Span, hash))
             {
                 return LoginResult.Rejected();
             }
@@ -142,7 +150,7 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
                 return LoginResult.Unreadable();
             }
 
-            return LoginResult.Success(prepared);
+            return LoginResult.Success(prepared, usedDefault);
         }
         catch (OperationCanceledException)
         {

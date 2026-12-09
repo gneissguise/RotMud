@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Net;
@@ -36,6 +37,9 @@ public class PasswordFlowTests
 
     /// <summary>The password the stored row is made from.</summary>
     private const string StoredPassword = "original-secret";
+
+    /// <summary>The bootstrap password a row with no hash accepts.</summary>
+    private const string DefaultPassword = "bootstrap-secret";
 
     /// <summary>
     /// The exchange starts, masks the terminal, and asks for the current password.
@@ -276,6 +280,29 @@ public class PasswordFlowTests
     }
 
     /// <summary>
+    /// A row with no hash takes the configured default as the old password, stores a hash of the
+    /// replacement, and clears the flag the login notice set.
+    /// </summary>
+    [Fact]
+    public async Task AnEmptyHashTakesTheDefaultPasswordAsTheOldOne()
+    {
+        using Harness harness = new(defaultPassword: DefaultPassword);
+
+        harness.BlankHash();
+        harness.Session.MustChangePassword = true;
+
+        string text = await harness.SendAsync(DefaultPassword);
+
+        Assert.Contains(PasswordFlow.NewPasswordPrompt, text, StringComparison.Ordinal);
+
+        text = await harness.SendAsync("brand-new-secret");
+
+        Assert.Contains(PasswordFlow.SuccessLine, text, StringComparison.Ordinal);
+        Assert.False(harness.Session.MustChangePassword);
+        Assert.True(harness.Hasher.Matches("brand-new-secret", await harness.StoredHashAsync()));
+    }
+
+    /// <summary>
     /// A fast hasher, so a case about branch order does not pay sixty-four mebibytes a call.
     /// </summary>
     /// <remarks>
@@ -312,7 +339,7 @@ public class PasswordFlowTests
     /// </summary>
     private sealed class Harness : IDisposable
     {
-        public Harness(string name = "Tester")
+        public Harness(string name = "Tester", string? defaultPassword = null)
         {
             Database = new TempDatabase();
             Repository = Database.CreateRepository();
@@ -348,7 +375,12 @@ public class PasswordFlowTests
                 Character = Character,
             };
 
-            Flow = new PasswordFlow(World, Repository, Hasher, Writer, TimeProvider.System);
+            Flow = new PasswordFlow(
+                World,
+                Repository,
+                new CharacterCredentialVerifier(Hasher, defaultPassword),
+                Writer,
+                TimeProvider.System);
         }
 
         public TempDatabase Database { get; }
@@ -374,6 +406,16 @@ public class PasswordFlowTests
         public async Task<string> StoredHashAsync() =>
             await Repository.LoadPasswordHashAsync(CharacterSaveData.NormalizeName(Character.Name))
                 .ConfigureAwait(false) ?? "";
+
+        /// <summary>Empties the stored hash, the shape the seeded rows ship with.</summary>
+        public void BlankHash()
+        {
+            using SqliteConnection connection = Database.Database.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "UPDATE characters SET password_hash = '' WHERE name_normalized = @name;";
+            command.Parameters.AddWithValue("@name", CharacterSaveData.NormalizeName(Character.Name));
+            command.ExecuteNonQuery();
+        }
 
         /// <summary>Sends one line of the exchange and reads everything it produced.</summary>
         /// <param name="line">Line as typed.</param>

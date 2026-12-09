@@ -128,6 +128,17 @@ public sealed class DescriptorData : IDisposable
     public string PendingPasswordHash { get; set; } = "";
 
     /// <summary>
+    /// Whether the session was admitted because its row had no password hash and the configured
+    /// default password was accepted, so the player must set one of their own.
+    /// </summary>
+    /// <remarks>
+    /// Set from <see cref="LoginResult.UsedDefaultPassword"/> when the credentials are applied and
+    /// cleared when the <c>password</c> exchange stores a replacement, so the notice is shown once
+    /// per login rather than on every prompt.
+    /// </remarks>
+    public bool MustChangePassword { get; set; }
+
+    /// <summary>
     /// Document being assembled during character creation.
     /// </summary>
     /// <remarks>

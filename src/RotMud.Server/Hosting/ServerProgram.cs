@@ -108,6 +108,14 @@ public static class ServerProgram
                 "RotMud:AllowAnyLogin is enabled outside Development; every login is accepted with a transient character that is never saved.");
         }
 
+        if (!string.IsNullOrEmpty(options.DefaultPassword))
+        {
+            // The value is never logged: only the fact that the bootstrap credential is set.
+            app.Logger.LogWarning(
+                "RotMud:DefaultPassword is set, so a character with no stored hash is admitted with it and told to "
+                + "set a password. Clear the setting once those accounts have an owner.");
+        }
+
 
         app.MapRotMud();
         app.Run();

@@ -1611,6 +1611,13 @@ notice, or tagged by anyone below their level.
   returned, checked against the roadmap's entries, the entries' own words, and the fact names in the
   assembly. `docs/development/testing.md` section 19 documents both.
 
+- A character with no password hash has a way in. `RotMud:DefaultPassword`
+  (`RotMud__DefaultPassword` in `.env`) is hashed once at startup and accepted only by a row whose
+  `password_hash` is empty, which is how the three seeded accounts start. A login that uses it is
+  told, immediately after the welcome line, to run `password`; that command accepts the same
+  bootstrap value as the old password and the notice clears when the replacement is stored. A boot
+  warning fires while the key is set, and the value is never logged.
+
 ### Changed
 
 - A `dotnet publish` now produces the complete release. The corpus, the help files, the schema
@@ -2732,6 +2739,10 @@ its line break, so the first object below it was printed on the same line.
   binds `127.0.0.1` only and compares the token in constant time. Each `EVAL` frame also names an
   operator, which must be an immortal who is in play; a missing or mortal name is refused before
   the interpreter runs, so the token alone cannot evaluate code without an in-play staff body.
+- A seeded account whose hash is empty is admitted only by `RotMud:DefaultPassword`, which is
+  hashed at startup with the production hasher, compared through the same constant-time verify as a
+  stored credential, and never logged. The boot warns while the key is set, and the login tells the
+  player to replace it.
 - The seeded character snapshot carries no credentials. `0002_seed_characters` inserts `webbebb`,
   `fuzz`, and `torvold` with an empty `password_hash`, so none of them can authenticate, and the
   Argon2id hashes that were published by mistake are gone from every commit along with the two
@@ -6703,3 +6714,5 @@ classes.
 
 2026-12-09: [Architectural Decision] - A published credential outranks the immutability of an applied script. The seed's password hashes were scrubbed with a history rewrite, so `0002_seed_characters` is the one applied script that has changed; a database that ran the old bytes is reconciled by re-stamping the `seed_characters` ledger row rather than by adding a version, and the runbook carries the step.
 2026-12-09: [Removed] - The published password hashes left the repository. `git filter-repo` rewrote all 614 commits and 170 refs: `0002_seed_characters/up.sql` and `down.sql` now store `password_hash = ''` for `webbebb`, `fuzz`, and `torvold`, and `data/rotmud.db.bak`, its `-shm` and `-wal` companions, and `data/rotmud.db.before-torvold-reseed` are gone from history. `SeedNotice.UntouchedStaff` now skips a staff row whose hash is empty, because an empty string is not a credential, so a fresh file is quiet and only a database seeded by the earlier file keeps its warning. Verified: no object in the repository contains any of the three hashes, `git fsck --unreachable` is empty, and the rewritten tree differs from the original only in the two scripts. The seed header, the boot warning, and the security, schema, runbook, and migration pages now describe seeded rows with no credential.
+
+2026-12-09: [Implemented] - A character whose `password_hash` is empty has a bootstrap login. `RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is hashed once into `CharacterCredentialVerifier` at startup, `PersistentAuthenticator` accepts it only for an empty hash and returns `UsedDefaultPassword`, and `LoginFlow` prints a notice after the welcome line telling the player to run `password`. `PasswordFlow` uses the same verifier, so the bootstrap value is accepted as the old password for that row, and the notice flag clears when the replacement is stored. The value is never logged; the boot warns only that the key is set. Tests: `PersistentAuthenticatorTests` (accepts for an empty hash, rejects another value, rejects with no default, never applies to a stored hash), `PasswordFlowTests` (the bootstrap as the old password and the cleared flag), and `LoginFlowTests` (the notice on a default-password login and silence on an ordinary one).

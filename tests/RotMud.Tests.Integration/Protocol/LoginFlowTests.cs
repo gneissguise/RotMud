@@ -544,4 +544,37 @@ public class LoginFlowTests
         Assert.Null(harness.Session.Character);
         Assert.Empty(harness.World.Characters);
     }
+
+    [Fact]
+    public void ADefaultPasswordLoginIsToldToSetAnOwnPassword()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Aria"), DateTimeOffset.UnixEpoch);
+        Harness harness = new(new FixedAuthenticator(LoginResult.Success(save, usedDefaultPassword: true)));
+        harness.Begin();
+        harness.Handle("Aria");
+        harness.Handle("hunter2");
+
+        string text = harness.Text(harness.Handle(""));
+
+        Assert.Equal(ConnectionState.Playing, harness.Session.State);
+        Assert.True(harness.Session.MustChangePassword);
+        Assert.Contains("had no password of its own", text, StringComparison.Ordinal);
+        Assert.Contains("`password`", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnOrdinaryLoginSaysNothingAboutTheDefaultPassword()
+    {
+        CharacterSaveData save = CharacterSaveData.FromCharacter(new Character(0, "Aria"), DateTimeOffset.UnixEpoch);
+        Harness harness = new(new FixedAuthenticator(LoginResult.Success(save)));
+        harness.Begin();
+        harness.Handle("Aria");
+        harness.Handle("hunter2");
+
+        string text = harness.Text(harness.Handle(""));
+
+        Assert.Equal(ConnectionState.Playing, harness.Session.State);
+        Assert.False(harness.Session.MustChangePassword);
+        Assert.DoesNotContain("had no password of its own", text, StringComparison.Ordinal);
+    }
 }

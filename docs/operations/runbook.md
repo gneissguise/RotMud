@@ -555,6 +555,7 @@ settings are:
 | `RotMud:AreasDirectory` | `content/area` | Area file directory the loader reads |
 | `RotMud:StartRoomVnum` | `3001` | Room a transient character joins in for `AllowAnyLogin` |
 | `RotMud:AllowAnyLogin` | `false` | Accept any login with a transient character; when off, logins use Argon2id and the character store |
+| `RotMud:DefaultPassword` | empty | Bootstrap password accepted only by a character whose stored hash is empty; the login is told to set its own, and a boot warning fires while it is set |
 | `RotMud:ReuseDevelopmentCharacters` | `false` | With `AllowAnyLogin` in Development, take the existing-character login path so k6 skips creation and Argon2id; never enable in a deployment |
 | `RotMud:MetricsEnabled` | `true` | Map `GET /metrics`; the endpoint exposes counters and gauges only |
 | `RotMud:TestControl:Enabled` | `false` | Map the `/test` control routes; also requires Development, loopback, and the token |
@@ -583,6 +584,12 @@ never reads `rot14-src/`.
 reads the same character store a deployment does. Set it explicitly (`RotMud__AllowAnyLogin=true`)
 for a transport session that should not need credentials; the character it builds is transient and
 is never written.
+
+`RotMud:DefaultPassword` (`RotMud__DefaultPassword` in `.env`) is the bootstrap for an account
+whose row has no hash, which is how the seeded characters start. It is hashed once at startup,
+checked only when the stored hash is empty, and never logged. The session that uses it is told to
+run `password` immediately, and the boot logs a warning for as long as the key is set. Clear it
+once the accounts have owners: it is not a shared deployment login.
 
 Autosave is fixed to `PULSE_TICK` (240 pulses, 60 s): `AutosaveHandler` snapshots
 every live player on the tick and the save worker writes them. `save` and `quit`
@@ -1028,20 +1035,26 @@ See [the security model](../architecture/security.md) and
 ### Seeded accounts
 
 The default set ships three characters, and one of them is an implementor
-(`torvold`, level 110). None of them has a password: `password_hash` is empty and
-the hasher refuses an empty string, so a fresh database holds three names and a
-staff level with no way to log in. The first step of any deployment that will be
-reachable is to delete the accounts you do not want:
+(`torvold`, level 110). None of them has a password of its own: `password_hash` is
+empty, and the hasher refuses an empty string. A row like that is admitted only
+when `RotMud__DefaultPassword` is set, so the first step of any deployment that will
+be reachable is to claim the accounts you want and delete the rest:
 
 ```bash
+# In .env, for the claim: a deployment-specific value, never the one in .env.example.
+RotMud__DefaultPassword=choose-a-bootstrap-secret
+
 sqlite3 content/data/rotmud.db "SELECT name_normalized, level, updated_at FROM characters ORDER BY level DESC;"
-sqlite3 content/data/rotmud.db "DELETE FROM characters WHERE name_normalized IN ('webbebb', 'fuzz', 'torvold');"
+sqlite3 content/data/rotmud.db "DELETE FROM characters WHERE name_normalized IN ('webbebb', 'fuzz');"
 ```
 
-A fresh database does not warn about these rows, because an empty hash cannot be
-logged into; the `SELECT` above is how you confirm they are gone. Deleting the row
-works too, and the snapshot only puts it back on a database that is rolled back
-past it.
+Log in with the bootstrap value, run `password`, and the notice stops; the row now
+has a hash of its own. Delete `RotMud__DefaultPassword` and restart once the
+accounts have owners, because while it is set the boot logs a warning and every
+empty-hash row still accepts it. A fresh database does not warn about the seeded
+staff row, since its hash is empty; the `SELECT` above is how you confirm which rows
+remain. Deleting the row works too, and the snapshot only puts it back on a database
+that is rolled back past it.
 
 Do this before the port is open, not after. The main app does not host the old
 loopback session, and the optional admin REPL token should be rotated if it leaked.

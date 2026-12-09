@@ -473,7 +473,7 @@ public class MigrationTests
         // not mistaken for a new character.
         PersistentAuthenticator authenticator = new(
             repository,
-            new Argon2idPasswordHasher(Argon2Options.CheapForTests),
+            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), null),
             TimeProvider.System);
 
         LoginResult refused = await authenticator.AuthenticateAsync(

@@ -576,6 +576,10 @@ public sealed partial class LoginFlow : ILoginGate
             return;
         }
 
+        // The default password is a bootstrap credential, so the session carries the fact into
+        // play and is told to replace it before the first prompt.
+        session.MustChangePassword = result.UsedDefaultPassword;
+
         if (session.TrySetMasking(false))
         {
             _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));

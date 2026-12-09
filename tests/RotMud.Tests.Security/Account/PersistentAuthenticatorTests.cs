@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using RotMud.Core.Domain;
 using RotMud.Core.Serialization;
 using RotMud.Server.Net;
@@ -13,8 +14,13 @@ public class PersistentAuthenticatorTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 25, 19, 0, 0, TimeSpan.Zero);
 
-    private static PersistentAuthenticator CreateAuthenticator(TempDatabase database) =>
-        new(database.CreateRepository(), new Argon2idPasswordHasher(Argon2Options.CheapForTests), TimeProvider.System);
+    private const string DefaultPassword = "bootstrap-secret";
+
+    private static PersistentAuthenticator CreateAuthenticator(TempDatabase database, string? defaultPassword = null) =>
+        new(
+            database.CreateRepository(),
+            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), defaultPassword),
+            TimeProvider.System);
 
     private static LoginRequest Request(string name, string password) =>
         new(name, password.ToCharArray());
@@ -29,6 +35,16 @@ public class PersistentAuthenticatorTests
 
     private static CharacterSaveData NewPlayerDocument(string name) =>
         CharacterSaveData.FromCharacter(new Character(0, name), Now);
+
+    /// <summary>Empties the stored hash, the shape the seeded rows ship with.</summary>
+    private static void BlankHash(TempDatabase database, string name)
+    {
+        using SqliteConnection connection = database.Database.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "UPDATE characters SET password_hash = '' WHERE name_normalized = @name;";
+        command.Parameters.AddWithValue("@name", CharacterSaveData.NormalizeName(name));
+        command.ExecuteNonQuery();
+    }
 
     [Fact]
     public async Task AnUnusedNameReportsThatCreationShouldStart()
@@ -61,6 +77,7 @@ public class PersistentAuthenticatorTests
         Assert.Equal(LoginOutcome.Success, result.Outcome);
         Assert.Equal(30, result.Save!.Level);
         Assert.Equal(3050, result.Save.RoomVnum);
+        Assert.False(result.UsedDefaultPassword);
     }
 
     [Fact]
@@ -139,5 +156,59 @@ public class PersistentAuthenticatorTests
         Assert.Equal(LoginOutcome.Success, result.Outcome);
         Assert.Equal(CharacterSaveData.CurrentVersion, result.Save!.Version);
         Assert.Equal(30, result.Save.Level);
+    }
+
+    [Fact]
+    public async Task AnEmptyHashAcceptsTheDefaultPasswordAndAsksForAChange()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Torvold", "unused");
+        BlankHash(database, "Torvold");
+
+        LoginResult result = await CreateAuthenticator(database, DefaultPassword)
+            .AuthenticateAsync(Request("Torvold", DefaultPassword), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Success, result.Outcome);
+        Assert.True(result.UsedDefaultPassword);
+        Assert.NotNull(result.Save);
+    }
+
+    [Fact]
+    public async Task AnEmptyHashRejectsAnyOtherPassword()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Torvold", "unused");
+        BlankHash(database, "Torvold");
+
+        LoginResult result = await CreateAuthenticator(database, DefaultPassword)
+            .AuthenticateAsync(Request("Torvold", "not-the-default"), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Denied, result.Outcome);
+        Assert.False(result.UsedDefaultPassword);
+    }
+
+    [Fact]
+    public async Task AnEmptyHashIsRejectedWhenNoDefaultPasswordIsConfigured()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Torvold", "unused");
+        BlankHash(database, "Torvold");
+
+        LoginResult result = await CreateAuthenticator(database)
+            .AuthenticateAsync(Request("Torvold", DefaultPassword), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Denied, result.Outcome);
+    }
+
+    [Fact]
+    public async Task AStoredHashDoesNotAcceptTheDefaultPassword()
+    {
+        using TempDatabase database = new();
+        await RegisterAsync(database, "Ameroth", "hunter2");
+
+        LoginResult result = await CreateAuthenticator(database, DefaultPassword)
+            .AuthenticateAsync(Request("Ameroth", DefaultPassword), CancellationToken.None);
+
+        Assert.Equal(LoginOutcome.Denied, result.Outcome);
     }
 }

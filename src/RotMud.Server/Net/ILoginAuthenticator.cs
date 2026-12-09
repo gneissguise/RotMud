@@ -52,11 +52,12 @@ public enum LoginOutcome
 /// <summary>Result of an authentication attempt.</summary>
 public readonly struct LoginResult
 {
-    private LoginResult(LoginOutcome outcome, CharacterSaveData? save, string name)
+    private LoginResult(LoginOutcome outcome, CharacterSaveData? save, string name, bool usedDefaultPassword)
     {
         Outcome = outcome;
         Save = save;
         Name = name;
+        UsedDefaultPassword = usedDefaultPassword;
     }
 
     /// <summary>Outcome of the attempt.</summary>
@@ -77,27 +78,37 @@ public readonly struct LoginResult
     /// <summary>Name to create, for <see cref="LoginOutcome.NewCharacter"/> only.</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// Whether the password checked out against the configured default because the row had no
+    /// hash, so the session has to set one of its own.
+    /// </summary>
+    public bool UsedDefaultPassword { get; }
+
     /// <summary>Credentials accepted.</summary>
     /// <param name="save">Document describing the character to attach.</param>
+    /// <param name="usedDefaultPassword">
+    /// Whether the row had no hash and the configured default password was accepted.
+    /// </param>
     /// <returns>A success result.</returns>
-    public static LoginResult Success(CharacterSaveData save) => new(LoginOutcome.Success, save, "");
+    public static LoginResult Success(CharacterSaveData save, bool usedDefaultPassword = false) =>
+        new(LoginOutcome.Success, save, "", usedDefaultPassword);
 
     /// <summary>The name is free, so creation starts.</summary>
     /// <param name="name">Name the player typed.</param>
     /// <returns>A new-character result.</returns>
-    public static LoginResult NewCharacter(string name) => new(LoginOutcome.NewCharacter, null, name);
+    public static LoginResult NewCharacter(string name) => new(LoginOutcome.NewCharacter, null, name, false);
 
     /// <summary>Credentials rejected.</summary>
     /// <returns>A denial result.</returns>
-    public static LoginResult Rejected() => new(LoginOutcome.Denied, null, "");
+    public static LoginResult Rejected() => new(LoginOutcome.Denied, null, "", false);
 
     /// <summary>The stored document cannot be read by this build.</summary>
     /// <returns>An incompatible result.</returns>
-    public static LoginResult Unreadable() => new(LoginOutcome.Incompatible, null, "");
+    public static LoginResult Unreadable() => new(LoginOutcome.Incompatible, null, "", false);
 
     /// <summary>The check continues off the pulse loop.</summary>
     /// <returns>A pending result.</returns>
-    public static LoginResult Deferred() => new(LoginOutcome.Pending, null, "");
+    public static LoginResult Deferred() => new(LoginOutcome.Pending, null, "", false);
 }
 
 /// <summary>

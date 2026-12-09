@@ -180,6 +180,12 @@ public static class ServerComposition
         Argon2Options.ValidateProduction(argonOptions);
         services.AddSingleton(argonOptions);
         services.AddSingleton<IPasswordHasher>(sp => new Argon2idPasswordHasher(sp.GetRequiredService<Argon2Options>()));
+
+        // The default password is hashed once here, so a login against an empty hash runs the same
+        // Argon2id verification as a stored one and the plaintext never lives in the repository.
+        services.AddSingleton(sp => new CharacterCredentialVerifier(
+            sp.GetRequiredService<IPasswordHasher>(),
+            sp.GetRequiredService<ServerOptions>().DefaultPassword));
         services.AddSingleton<ICharacterRegistrar, CharacterRegistrar>();
         services.AddSingleton<Pager>();
         services.AddSingleton<IPager>(sp => sp.GetRequiredService<Pager>());
@@ -236,7 +242,7 @@ public static class ServerComposition
             {
                 return new PersistentAuthenticator(
                     sp.GetRequiredService<CharacterRepository>(),
-                    sp.GetRequiredService<IPasswordHasher>(),
+                    sp.GetRequiredService<CharacterCredentialVerifier>(),
                     sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<PersistentAuthenticator>>());
             }
