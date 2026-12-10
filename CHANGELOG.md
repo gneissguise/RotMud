@@ -16,6 +16,12 @@ date and nothing moves.
 
 ### Added
 
+- An architecture and contributor on-ramp for C# developers new to MUD internals. `ARCHITECTURE.md`
+  is the short tour: the one rule that only the pulse loop mutates the world, the five projects and
+  what each owns, the phase-partitioned 250 ms pulse and its handler order, the threading boundary,
+  the zero-allocation rules and how the build enforces them, and a map from the C source files to
+  their C# homes. It links to `docs/architecture/overview.md` for the long version rather than
+  repeating it.
 - File logging and rotation in the runbook. The `Logging__File__*` keys are shown with an absolute
   path under `content/logs`, the directory and ownership `install.sh` creates, and the restart. One
   logrotate drop-in rotates daily, keeps fourteen archives, removes archives older than fourteen
@@ -1654,6 +1660,14 @@ notice, or tagged by anyone below their level.
 
 ### Changed
 
+- `CONTRIBUTING.md` is rewritten as a task guide rather than a rule list, aimed at a C# developer
+  who has never read a MUD codebase. It states the three rules that reject a pull request (the
+  single-threaded world, the zero-allocation hot paths, `rot14-src` as the specification and its
+  invariants), then gives the two recipes a newcomer needs first: adding a command (handler,
+  `CommandTable` row and its ordering test, span readers, test) and adding a spell (`SpellSlots`,
+  `Spells.Find`, the `SpellRoutine`, `AffectEngine`, and the sweep that already covers every table
+  row). The test section gains the classification and trait rules, the load section gains the k6
+  scenarios and their ceilings, and the licence rules keep their place as section 8.
 - A `dotnet publish` now produces the complete release. The corpus, the help files, the schema
   scripts, and the browser client are declared as content items and copied under `content/`;
   `content/data/` and `content/logs/` are excluded because both are runtime state.
@@ -6833,3 +6847,5 @@ classes.
 2026-12-09: [Modified] - The strict analyzer scan covered the projects `RotMud.slnx` does not build. `GenerateDocumentationFile` and the `CS1591` suppression moved to the global property group, so `IDE0005` now runs in every project, including `tools/ScriptRegistryGenerator`; that generator threw 16 CA1305 errors under the new rules, and its 15 interpolated `StringBuilder.Append`/`AppendLine` writes and one `Console.WriteLine` now pass `CultureInfo.InvariantCulture`. The widened scan also removed 95 unnecessary usings and corrected seven test XML documentation findings (a `params` tag, a missing `param`, an unresolved cref, two stray doc comments, and an unresolved property cref). Verified: the solution rebuilds with 0 warnings and 0 errors, the generator builds 0/0, `dotnet publish -c Release -r linux-x64` is warning free, unit 4,415 and integration 1,377 pass, and `dotnet format --verify-no-changes` and `git diff --check` are clean.
 
 2026-12-09: [Modified] - `ROADMAP.md` and the `CONTRIBUTING.md` prompt line pass the Markdown linter. The eighteen flagged lines lost the one-sided padding inside their code spans, the two runs of double blank lines are gone, the ignore list and the other globs are spans rather than bare asterisks, and `http://localhost:5000` is an autolink. Where the space was the literal behaviour a milestone pinned, the prose states it instead of the span: the two trailing spaces after `You raise a level!!`, the trailing space in the `who` flag column, the trailing space after a `(%2d)` count, the leading space before `is here.`, and the space that ends the `Name:`, `Password:`, `>`, `...`, and `Welcome,` prompts. No source changed. Verified: `ROADMAP.md` has no residual MD012, MD034, MD037, or MD038 pattern, no trailing whitespace or tab, no em dash or curly quote, and `git diff --check` is clean.
+
+2026-12-09: [Implemented] - Added the architecture and contributor on-ramp. New `ARCHITECTURE.md` is the short tour a C# developer needs before reading code: the single-writer rule over the cyclic entity graph, the five projects with the reference direction that only points inward, the phase-partitioned 250 ms pulse with `GameLoop.Step` order and the handler periods from `PulseConstants`, the threading boundary table, the zero-allocation rules beside the tests that enforce them, and a map from `comm.c`, `interp.c`, `update.c`, `fight.c`, `magic.c`, `db.c`, `handler.c`, `const.c`, `mob_prog.c`, `olc.c`, and `save.c` to their C# homes. It links to `docs/architecture/overview.md` rather than repeating the boot phases and persistence model. `CONTRIBUTING.md` was rewritten as a task guide: the three rules that reject a pull request (the pulse loop is the only writer, hot paths do not allocate, `rot14-src` is the specification with its six invariants restated), then adding a command (handler signature, the ordered `CommandTable` row and its columns, `ArgumentReader` and `SendToCharacter`, `TestCommandRunner`, and the ordering test that pins all 306 C rows), then adding a spell (`SpellSlots`, `Spells.Find`, the `SpellRoutine` shape, `AffectEngine`, and the sweep that already casts every one of the 109 table rows), then the five test projects with the classification and trait rules a new file must satisfy, the k6 scenarios with their ceilings and where those ceilings live, and the strict build, documentation, and commit rules. The licence and attribution rules keep section 8, which `.github/copilot-instructions.md` cites by number. `README.md` lists the new page, `docs/README.md` gains it in two reading paths, and `DocumentationTests.RootDocuments` audits it. Verified: `dotnet build RotMud.slnx` is clean with 0 warnings, unit 4,418 pass (the documentation audit gains a theory case per root page) and integration 1,377 pass, every relative link in the touched pages resolves, and `git diff --check` is clean.

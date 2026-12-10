@@ -5478,6 +5478,14 @@ pinning, disposables, and documentation corrections.
   - **Parity risk:** none beyond the findings fixed above.
   - **Depends:** 20.1 to 20.3.
 
+- [x] **20.6** Add the architecture and contributor on-ramp
+  - **Files:** new `ARCHITECTURE.md`, `CONTRIBUTING.md`, `README.md`, `docs/README.md`, `tests/RotMud.Tests.Unit/DocumentationTests.cs`, `CHANGELOG.md`.
+  - **Change:** `ARCHITECTURE.md` states the single-writer rule, the five projects and their reference direction, the phase-partitioned 250 ms pulse with the handler order and periods, the threading boundary, the zero-allocation rules and the tests that enforce them, and a table mapping the C source files to their C# homes; it links to `docs/architecture/overview.md` for the long version. `CONTRIBUTING.md` was rewritten as a task guide for a C# developer new to MUD internals: the three rules, the command recipe (handler, ordered row, span readers, ordering test, command test), the spell recipe (`SpellSlots`, `Spells.Find`, `SpellRoutine`, `AffectEngine`, `SpellSweepTests`), the classification and trait rules for a new test file, the k6 scenarios and their ceilings, and the strict build, documentation, and commit rules. The licence and attribution rules keep their place as section 8, which `.github/copilot-instructions.md` cites. `DocumentationTests.RootDocuments` lists the new root page so the link, dash, and status rules audit it.
+  - **Features:** an onboarding path that does not depend on reading the C source first, and two recipes that previously existed only as tribal knowledge.
+  - **Verify:** unit 4,418 pass (three more than before, because the documentation audit gains a theory case for each new root page) and integration 1,377 pass; every relative link in the touched pages resolves; `git diff --check` is clean.
+  - **Parity risk:** none. Documentation only, apart from one name added to a test's audit list.
+  - **Depends:** 20.1 to 20.5.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

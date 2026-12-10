@@ -33,10 +33,11 @@ phase is implemented.
 | Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
 | Build, test, run, or publish | [README build](../README.md#build), [test](../README.md#test), [run](../README.md#run), and [publish](../README.md#publish) tables, [runbook](operations/runbook.md), [Native AOT](development/aot.md) |
 | Connect a client | [Quickstart](quickstart.md), [WebSocket protocol](protocol/websocket.md), [browser terminal](client/web-terminal.md) |
-| Understand the engine | [Topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
+| Understand the engine | [Architecture](../ARCHITECTURE.md), [topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
 | Build or edit areas | [Area format](formats/area-file-spec.md), [flags](formats/bitvectors-and-flags.md), [OLC](scripting/olc.md), [item authoring](operations/item-authoring.md), [item editing](operations/item-editing.md), [item flags](operations/item-flags.md), [item cookbook](operations/item-cookbook.md) |
 | Read the game's own help | [Game help manual](game/README.md), [keyword index](game/appendix/topic-index.md) |
+| Add a command or a spell | [Architecture](../ARCHITECTURE.md), [Contributing](../CONTRIBUTING.md) |
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |

@@ -32,6 +32,7 @@ public class DocumentationTests
     private static readonly string[] RootDocuments =
     [
         "README.md",
+        "ARCHITECTURE.md",
         "ROADMAP.md",
         "CHANGELOG.md",
         "CONTRIBUTING.md",

@@ -16,6 +16,7 @@ ledger.
 
 ## Project documents
 
+- [Architecture](ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
@@ -484,6 +485,8 @@ Kestrel logs once the app is listening.
 
 ## Layout
 
+[ARCHITECTURE.md](ARCHITECTURE.md) is the short tour of how these fit together.
+The paths, in more detail:
 - `src/RotMud.Core`: domain model, flags, currency, dice, vitals.
 - `src/RotMud.IO`: area lexer and loader, ROM 2.4 normalization, ANSI parser.
 - `src/RotMud.Commands`: command table and interpreter.
