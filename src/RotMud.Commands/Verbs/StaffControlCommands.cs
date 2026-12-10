@@ -547,7 +547,6 @@ public static class StaffControlCommands
     /// <param name="argument">Target name, or <c>all</c>.</param>
     public static void Log(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)

@@ -32,7 +32,7 @@ still reaches copies already in the world. The full reach table is in
 character must not be switched into a mobile, must not be a mobile, and must pass
 one of three tests against the area.
 
-```
+```text
 security >= area security   OR   name appears in the builders list   OR   the list holds "All"
 ```
 
@@ -47,7 +47,7 @@ line `OEdit:  Vnum in an area you cannot build in.`
 above the actor's own security. The bootstrap is the REPL, which writes the field
 that `IsBuilder` reads directly:
 
-```
+```text
 eval Self.Security = 9;
 ```
 
@@ -93,7 +93,7 @@ This transcript is the real handler output, captured through the OLC test harnes
 instead of a socket, with the line breaks normalised and no ANSI codes because the
 sink writes plain lines.
 
-```
+```text
 > oedit create 3500
 Object Created.
 > name grimfang axe
@@ -191,7 +191,7 @@ players will fight with.
 
 Armor stores four AC numbers, one per damage class, and negative is better:
 
-```
+```text
 > oedit 3502
 > show
 Type:        [armor]
@@ -205,7 +205,7 @@ Wear flags:  [shield]
 A consumable stores a spell level and up to four spells. Setting a spell is by name,
 and the block echoes back:
 
-```
+```text
 > oedit 3501
 > show
 Type:        [potion]

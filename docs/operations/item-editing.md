@@ -40,7 +40,7 @@ the object.
 This is the one thing `set obj` cannot do. The source's `do_oset` has no affect field,
 so an affect word prints the usage block and changes nothing:
 
-```
+```text
 > set obj longsword affect 2
 Syntax:
   set obj <object> <field> <value>
@@ -53,7 +53,7 @@ Affects are prototype data, so they are added inside `oedit` with two rows and t
 saved with `asave`. `addaffect` is the common case: it adds one modifier against one
 apply location. The transcript below is the real handler output.
 
-```
+```text
 > oedit 3500
 > addaffect hitroll 3
 Affect added.
@@ -76,7 +76,7 @@ Newest first: each row is inserted at the head of the list, so the numbering in
 `show` runs backwards from the order you typed. `delaffect <n>` takes that number,
 and the removal renumbers everything below it:
 
-```
+```text
 > delaffect 4
 Affect removed.
 ```
@@ -97,11 +97,11 @@ prints the whole vocabulary. The useful ones:
 `addapply` is the other row, and it carries a flag vector as well as a modifier. All
 four arguments are required, in this order:
 
-```
+```text
 addapply <type> <location> <modifier> <bit>
 ```
 
-```
+```text
 > addapply affects none 0 infrared
 Apply added.
 > addapply adds none 0 infrared
@@ -129,7 +129,7 @@ An apply row stores its location and modifier in the affect, so `oedit show` pri
 `[n] 0 none` for a row that only carries a bit. That is not an error, but it means
 `show` cannot tell you what the bit does. `stat obj` on any live copy can:
 
-```
+```text
 > stat obj longsword
 Affects hit roll by 9, level 35.
 Affects none by 0, level 35.
@@ -152,7 +152,7 @@ adjustment any item type can carry. The four classes are separate, so `v0 -2` wi
 
 Most spell states are `affected_by` bits, so one `addapply` line puts them on an item:
 
-```
+```text
 > oedit 7802
 > addapply affects none 0 haste
 Apply added.
@@ -166,7 +166,7 @@ Number Modifier Affects
 The dump cannot say which bit row `[0]` carries, so `stat obj` is the check. It prints
 one line for the apply and one for the bit:
 
-```
+```text
 > stat obj longsword
 Affects none by 0, level 13.
 Adds haste affect.
@@ -177,7 +177,7 @@ Sanctuary is not in that table. ROT moved sanctuary, protection evil, protection
 invisibility, and the three elemental shields into `shielded_by`, and the affect table
 carries none of them, so the editor refuses the word:
 
-```
+```text
 > addapply affects none 0 sanctuary
 Invalid bitvector type.
 Valid bitvector types are:
@@ -189,7 +189,7 @@ There is no `shields` apply type either. `addapply shields none 0 sanctuary` ans
 the shield vector. That is the source's own gap, not the port's, and the REPL is the
 route:
 
-```
+```text
 eval { var p = World.GetObjectPrototype(7802)!; p.Affects.Add(new AffectData { Where = AffectWhere.Shields, Level = p.Level, Location = 0, Modifier = 0, BitVector = (ulong)ShieldFlags.Sanctuary }); }
 ```
 
@@ -216,7 +216,7 @@ There is no `set obj` field for affects, so the closest equivalent is a REPL app
 the object's own affect list. It behaves like `set obj` in every other way: it reaches
 that one object, it works at once, and it is gone at the next reset.
 
-```
+```text
 eval { var o = World.GameObjects.First(x => x.Vnum == 7802); AffectEngine.AddToObject(o, new Affect { Where = AffectWhere.Affects, Type = 0, Level = 0, Duration = -1, Location = 0, Modifier = 0, BitVector = (ulong)AffectedBy.Haste }); }
 ```
 
@@ -244,7 +244,7 @@ read when the piece is worn. A copy that has been enchanted is the exception:
 `GameObject.Enchanted` makes the instance list the whole truth and the prototype list
 is skipped. Armor takes the same rows:
 
-```
+```text
 > oedit 3502
 > addaffect ac -5
 Affect added.
@@ -275,7 +275,7 @@ it cannot touch strings or flags, which `string obj` and `flag obj` own.
 Each row acts on the instance alone, so `set obj` is the tool for a repair or a
 one-off gift, not for a permanent change.
 
-```
+```text
 > set obj longsword v1 5
 > set obj longsword v2 8
 > set obj longsword v3 2
@@ -290,7 +290,7 @@ one-off gift, not for a permanent change.
 Every one of those succeeded and printed nothing. The refusals are the useful part of
 the verb, and the usage block is the catch-all:
 
-```
+```text
 > set obj longsword extra magic
 Use the flag command instead.
 > set obj longsword wear wield
@@ -320,7 +320,7 @@ prototype's own level:
 The prototype here is level 35, so a level 108 builder is refused below 30 and a 109
 is refused below 25:
 
-```
+```text
 > set obj longsword level 1
 You may not lower an item more than 5 levels!
 > set obj longsword level 30
@@ -338,7 +338,7 @@ The result is visible through `stat obj`, which reports the instance rather than
 prototype. This is the state after the nine commands above, from the same capture. The
 room number is the harness fixture's.
 
-```
+```text
 > stat obj longsword
 Name(s): longsword steel
 Vnum: 3500  Format: old  Type: weapon  Resets: 0

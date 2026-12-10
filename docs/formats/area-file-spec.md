@@ -41,7 +41,7 @@ buffer alive for the whole record rather than copying each field.
 
 Examples:
 
-```
+```text
 3d8+12        read as 3, 'd', 8, '+', 12 by the caller
 100|5         fread_number returns 105
 A             fread_flag returns 1 << 0
@@ -84,7 +84,7 @@ which is the list the corpus probe loads, all 62 entries in order. The
 
 ### `#AREADATA` (current format)
 
-```
+```text
 #AREADATA
 Name Limbo~
 Builders None~
@@ -100,7 +100,7 @@ numbers. `End` terminates the block.
 
 ### `#AREA` (legacy format)
 
-```
+```text
 #AREA
 ROT v1.2 format~
 aarak.are~
@@ -252,7 +252,7 @@ Optional `A` and `E` blocks match the modern form but without the `F`, `C`, and
 
 ## 8. `#ROOMS`
 
-```
+```text
 #3
 The Corner~
 You are standing with your nose in the corner. ...~
@@ -343,7 +343,7 @@ for `P` and `M`. For `D`, lock state 0 leaves the door alone, 1 sets
 
 ## 10. `#MOBPROGS`
 
-```
+```text
 #MOBPROGS
 #1001
 if ispc($n)

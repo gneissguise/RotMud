@@ -13,7 +13,7 @@ tick that drives them.
 
 PC hit gain, before modifiers:
 
-```
+```text
 gain = max(3, con - 3 + level / 2) + class.hp_max - 10
 ```
 

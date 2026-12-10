@@ -72,7 +72,7 @@ The C pseudocode follows.
 
 `exp_per_level` returns the cost of one level:
 
-```
+```text
 if NPC: return 1000
 
 expl = 1000
@@ -97,7 +97,7 @@ return expl * class_mult / 100
 
 The threshold to reach `level + 1` is:
 
-```
+```text
 exp_per_level * (level + 1)
 ```
 

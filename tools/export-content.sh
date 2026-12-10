@@ -30,7 +30,7 @@ usage() {
     echo "usage: tools/export-content.sh [--check] [--content DIR]" >&2
 }
 
-mode=export
+mode='export'
 
 while [[ $# -gt 0 ]]; do
     case $1 in

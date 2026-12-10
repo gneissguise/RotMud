@@ -389,8 +389,7 @@ public static class ModalInterpreters
         }
 
         ReadOnlySpan<char> text = SmashTilde(line);
-        ReadOnlySpan<char> argument = text;
-        ReadOnlySpan<char> command = ArgumentReader.Word(text, out argument);
+        ReadOnlySpan<char> command = ArgumentReader.Word(text, out ReadOnlySpan<char> argument);
 
         if (command.Equals("done", StringComparison.OrdinalIgnoreCase))
         {

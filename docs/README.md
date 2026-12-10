@@ -328,7 +328,7 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 - `rot14-src/` is behavioral ground truth. Where a document and the C source
   disagree, the C source wins and the document is corrected. The tree is the
   RoT MUD v1.4 with OLC 2023 archive from itbacon.com, published by
-  jordan@itbacon.com; [the third-party notices](../THIRD-PARTY-NOTICES.md#provenance-of-the-reference-tree)
+  [jordan@itbacon.com](mailto:jordan@itbacon.com); [the third-party notices](../THIRD-PARTY-NOTICES.md#provenance-of-the-reference-tree)
   record its URL, size, and hash.
 - Source paths are cited per section so claims can be verified.
 - Milestone references map to `ROADMAP.md`.
@@ -348,4 +348,3 @@ reproduced from the loaded help data by `tools/generate_help_docs.py`, and
 - When a design contract is superseded, record the decision under `## Development log`
   in `CHANGELOG.md` and correct the document; do not leave both versions in place.
 - Before committing, check relative links, fenced code blocks, and dashes.
-

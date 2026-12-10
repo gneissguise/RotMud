@@ -27,7 +27,7 @@ port on 2026-12-09.
 | **Reset** | A repop instruction (`M`, `O`, `P`, `G`, `E`, `D`, `R`) executed when an area resets. |
 | **ROM 2.4** | The Diku/Merc derivative that ROT 1.4 is based on. Vintage ROM areas need normalization. |
 | **Room** | A location with a description, flags, exits, and contents. Identified by vnum. |
-| **ROT 1.4** | The reference server under `rot14-src/`, the RoT MUD v1.4 with OLC 2023 archive published by jordan@itbacon.com. Its behavior wins over port assumptions. |
+| **ROT 1.4** | The reference server under `rot14-src/`, the RoT MUD v1.4 with OLC 2023 archive published by [jordan@itbacon.com](mailto:jordan@itbacon.com). Its behavior wins over port assumptions. |
 | **Sector** | The terrain type of a room, used for movement cost and weather. |
 | **SGR** | Select Graphic Rendition, the ANSI escape sequence family used for color and blink (`ESC[...m`). |
 | **`sh_int`** | Signed 16-bit integer in the C source, used for vitals and many counters. Cap 32,767. |
@@ -42,4 +42,3 @@ port on 2026-12-09.
 | **Wear slot** | An equipment location such as finger, neck, body, wield, or hold. |
 | **World** | The live graph of areas, rooms, characters, and objects, owned by the pulse loop. |
 | **Zone** | Used loosely in the C source for an area, especially for mobile home and decay logic. |
-

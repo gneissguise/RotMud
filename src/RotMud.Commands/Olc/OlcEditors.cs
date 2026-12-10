@@ -279,7 +279,6 @@ public static class OlcEditors
             return;
         }
 
-        Character character = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (IsNumber(word))

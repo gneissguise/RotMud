@@ -38,7 +38,7 @@ OLC 2023** distribution:
 | --- | --- |
 | Announcement | <https://itbacon.com/2023/09/11/rot-mud-v1-4-with-olc-2023/> |
 | Archive | <https://itbacon.com/mud/files/rot1.4wolc2023.tgz> |
-| Archive author and provider | jordan@itbacon.com |
+| Archive author and provider | <jordan@itbacon.com> |
 | In this repository | `rot14-src/`, committed unmodified and read only |
 
 That archive is RoT 1.4 with Oasis OLC, packaged to build on a current Ubuntu, with a short

@@ -2,7 +2,7 @@
 
 ## Core Architectural Thesis & Language Selection
 **C# (.NET 11) was deliberately selected over Rust, Zig, and TypeScript for this engine.**
-MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim.Fighting`, `ch.InRoom <-> room.People`, `ch.Master <-> follower.Leader`). 
+MUDs are inherently **cyclic, in-memory object graphs** (`ch.Fighting <-> victim.Fighting`, `ch.InRoom <-> room.People`, `ch.Master <-> follower.Leader`).
 - Rust's borrow checker rejects cyclic mutable graphs without tedious arena indexing or `Rc<RefCell<T>>`.
 - TypeScript/JavaScript runtimes risk silent memory leaks if cyclic references linger in un-cleared event closures.
 - C# provides the exact sweet spot: a **high-throughput generational mark-and-sweep tracing GC** that collects cyclic reference islands naturally, paired with **`Span<T>`, `Memory<T>`, `ref struct`, and SIMD intrinsics** capable of running at near-C execution speeds with managed type safety.

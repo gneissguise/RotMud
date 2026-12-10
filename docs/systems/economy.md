@@ -8,7 +8,7 @@ how a shop prices a buy and a sell. Values come from `rot14-src/src/handler.c`,
 
 Three tiers, no copper:
 
-```
+```text
 1 platinum = 100 gold = 10,000 silver
 1 gold     = 100 silver
 ```
@@ -16,7 +16,7 @@ Three tiers, no copper:
 `Normalize` carries silver into gold and gold into platinum so each field stays
 below its base. Carried weight includes coin:
 
-```
+```text
 carry_weight = object_weight
              + silver / 10
              + gold * 2 / 5
@@ -32,7 +32,7 @@ A shop is a row in the area's `#SHOPS` block, keyed by the keeper's mobile vnum,
 indexes those rows so any mobile can be asked whether it trades. Price is a chain of
 multipliers and nothing else:
 
-```
+```text
 buy   price = item cost * profit_buy / 100
 sell  price = item cost * profit_sell / 100, only if the item's type is one the shop buys
 ```

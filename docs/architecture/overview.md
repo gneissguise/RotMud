@@ -202,7 +202,7 @@ awaits it while the loop continues.
 
 The default prompt is:
 
-```
+```text
 <%dhp %dm %dmv> %s
 ```
 

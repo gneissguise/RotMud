@@ -5494,6 +5494,14 @@ pinning, disposables, and documentation corrections.
   - **Parity risk:** none. Documentation and comments only; no signature, behaviour, or command changed.
   - **Depends:** 20.6.
 
+- [x] **20.8** Sweep the workspace with every available linter
+  - **Files:** `docs/GLOSSARY.md`, `docs/README.md`, `docs/development/k6.md`, `docs/development/testing.md`, `docs/development/code-audit.md`, `docs/development/test-inventory.md`, `docs/formats/*`, `docs/operations/item-*.md`, `docs/persistence/schema.md`, `docs/systems/*`, `docs/reference/ansi-and-prompt.md`, `.github/copilot-instructions.md`, `.github/instructions/tests.instructions.md`, `src/RotMud.Commands/Olc/ModalInterpreters.cs`, `src/RotMud.Commands/Olc/OlcEditors.cs`, `src/RotMud.Commands/Verbs/RecallCommand.cs`, `src/RotMud.Commands/Verbs/StaffControlCommands.cs`, `src/RotMud.Commands/Verbs/StaffPunishmentCommands.cs`, `tools/export-content.sh`, `tools/smoke.sh`, `CHANGELOG.md`.
+  - **Change:** ran the .NET build in Debug, Release, and `AnalysisMode=All`, the out-of-solution generator, `dotnet format` at warning and info severity, a markdown pass for MD001/009/012/022/034/037/038/040/047 plus heading anchors, `shellcheck` 0.11 over the 29 shell scripts, `ruff` over the 20 Python tools, and parsers for XML, JSON, YAML, `.editorconfig`, HTML, and the JavaScript structure. Fixed: a doubled `##` in the `testing.md` benchmarks heading and three links left pointing at sections the k6 move renumbered, a trailing blank line in two pages, a skipped heading level in `k6.md`, a missing blank line in `code-audit.md`, a trailing space and a missing final newline in `.github/copilot-instructions.md`, 55 untagged code fences now marked `text`, `mode='export'` quoted in `export-content.sh` (SC2209), `$((SECONDS - built))` in `smoke.sh` (SC2004), and five dead stores the compiler does not report: `RecallCommand`'s `twitOwner`, which the C hall rule never reads because it tests flags only, three unused locals, and one span initialised then overwritten by an `out` parameter.
+  - **Features:** a workspace that lints clean at warning severity in every language it ships, and no dead state in `src/`.
+  - **Verify:** 0 warnings and 0 errors in Debug, Release, and `AnalysisMode=All`, including the generator; unit 4,424 and integration 1,377 pass; `dotnet format --verify-no-changes` clean at warning severity; `shellcheck --severity=warning` reports nothing across 29 scripts; `ruff` passes the bug-level rule set across 20 tools; every heading anchor in every page resolves; `tools/export-content.sh --check` and `tools/smoke.sh` pass with the edited scripts.
+  - **Parity risk:** none. The dead stores had no observable effect, which is why only the linter saw them.
+  - **Depends:** 20.7.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

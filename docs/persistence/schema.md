@@ -355,7 +355,7 @@ shutdown drains the writer queue with a bounded timeout.
 Legacy files live in `rot14-src/player/` (git-ignored). They are tag based, for
 example:
 
-```
+```text
 #PLAYER
 Name Aragorn~
 Pass <crypt output>~
@@ -429,7 +429,7 @@ Parameters:
 
 Store the PHC string:
 
-```
+```text
 $argon2id$v=19$m=65536,t=3,p=2$<base64 salt>$<base64 hash>
 ```
 

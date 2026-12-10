@@ -25,7 +25,7 @@ Four ways in, from loosest to most exact:
 `vnum obj` is the one to start with, because it searches the whole prototype table
 rather than the room:
 
-```
+```text
 > vnum obj longsword
 [ 3428] the pitch-black flaming longsword
 [ 5100] a commoner's longsword
@@ -43,7 +43,7 @@ There is no count and no paging, so a very common word prints a long list.
 When you only have the object in front of you, `stat obj` names the vnum, which is
 the handle everything else needs:
 
-```
+```text
 > load obj 7802
 Ok.
 > stat obj longsword
@@ -79,7 +79,7 @@ grep ',armor,' docs/items/armor.csv | awk -F, '$7+$8+$9+$10 <= -20'
 `clone` copies a live object, so it must be in your hands or in the room. The copy
 carries every instance value the original has, including edits made with `set obj`.
 
-```
+```text
 > clone longsword
 You clone an elven longsword.
 ```
@@ -110,7 +110,7 @@ whatever the prototype says, which is why recipe 3 exists.
 There is no copy verb for prototypes. The recipe is: read the source, create the new
 vnum, retype the fields, save. Start by reading the source record:
 
-```
+```text
 > oedit 7802
 > show
 Name:        [longsword elven sword long]
@@ -140,7 +140,7 @@ Number Modifier Affects
 Then create the new vnum in an area you may build in, and set the fields in the order
 below. `type` clears all five values, so it has to come before the `v` rows:
 
-```
+```text
 > oedit create 3055
 Object Created.
 > name longsword runed
@@ -205,7 +205,7 @@ every future copy, `set obj` changes one live copy and is never saved.
 
 ### On a live copy
 
-```
+```text
 > load obj 3055
 Ok.
 > set obj runed v1 4
@@ -238,7 +238,7 @@ Four `set obj` lines, no output at all, and the dump shows every one of them. Th
 The same four numbers through `oedit`, which reaches every copy spawned afterwards
 and survives a save:
 
-```
+```text
 > oedit 3055
 > v1 4
 NUMBER OF DICE SET.
@@ -288,7 +288,7 @@ that routine.
 Read the current record first. It is a plain container, and every number in it is the
 container's, not the supplies':
 
-```
+```text
 > oedit 1203
 > show
 Type:        [container]
@@ -327,7 +327,7 @@ a load" and `v3` as "how many things".
 Hand one over with `pack`. The recipient sees the delivery line and the giver sees
 `Ok.`:
 
-```
+```text
 > pack newbie
 Ok.
 a survival pack suddenly appears in your inventory.
@@ -341,7 +341,7 @@ second tier, so a hero can run it as well as an immortal.
 The pack arrives full. `look in pack` from the recipient lists 34 objects, which is the
 24-entry supply list with the seven slices of pizza and the pairs counted out:
 
-```
+```text
 > look in pack
 a survival pack holds:
 a water jug
@@ -363,7 +363,7 @@ Building a replacement is the same recipe as any container, with the same descri
 rows as recipe 3 and `type container` before the value slots, because `type` clears
 them. The transcript below keeps only the rows that a pack needs and a weapon does not:
 
-```
+```text
 > oedit create 3056
 Object Created.
 > type container
@@ -396,7 +396,7 @@ Two things stop that from being a new newbie pack by itself.
 - **A prototype has no contents.** Only resets give an object contents, so fill the new
   pack where it spawns. `redit` in that room, then:
 
-```
+```text
 > oreset 1304 3056
 ```
 

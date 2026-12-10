@@ -25,7 +25,7 @@ value block. A word the table does not hold answers the syntax line instead, and
 `? extra` lists what the table carries. The prototype route is the one to use for
 anything a player should keep, because `flag obj` is lost at the next reset.
 
-```
+```text
 > oedit 3500
 > wear wield
 Wear flag toggled.
@@ -64,7 +64,7 @@ unknown word aborts the whole line before anything is applied, with
 `That flag doesn't exist!`. The marker may be glued (`+magic`) even though the source
 requires a space. Success is silent, so `stat obj` is the check:
 
-```
+```text
 > flag obj longsword extra + bless
 > flag obj longsword extra - glowing
 > flag obj longsword extra = nodrop

@@ -264,7 +264,7 @@ Three of the newer cases are worth reading before adding one:
   neither plaintext present. Its sibling, `AWrongPasswordAndAMissingRowAnswerTheSame`, is the
   enumeration property the flow would lose if a refusal ever named which half failed.
 
-## ## 7. Benchmarks and allocation budgets
+## 7. Benchmarks and allocation budgets
 
 Two in-process layers guard the hot paths, beside the wire-level suites in [k6](k6.md). They measure a
 single method with no networking, scheduler, or client noise.

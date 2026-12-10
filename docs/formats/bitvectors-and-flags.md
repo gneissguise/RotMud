@@ -19,7 +19,7 @@ character per bit. The port stores `ulong` and exposes each set as a distinct
 
 So:
 
-```
+```text
 A = 1 << 0   = 1
 Z = 1 << 25  = 33,554,432
 a = 1 << 26  = 67,108,864

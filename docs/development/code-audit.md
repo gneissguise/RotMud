@@ -118,6 +118,7 @@ that the number reader pushes back.
 `CMD-09` is closed as won't fix. The object is small and short lived, a shared instance would
 corrupt nested triggers, and a struct would ripple through every `MobStatements` method, so the
 change buys nothing measurable and costs a wide refactor.
+
 ## Scripting findings
 
 These were recorded against `src/RotMud.Scripting`, which the Native AOT boundary later deleted

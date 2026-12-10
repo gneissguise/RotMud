@@ -718,7 +718,6 @@ public static class StaffPunishmentCommands
     /// <summary>Stops every fight in a room and calms its mobiles.</summary>
     private static void Pacify(in CommandContext context, Room room)
     {
-        Character actor = context.Character;
         Fight fight = new(context.World, context.Sink, context.Generator);
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)

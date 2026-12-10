@@ -51,7 +51,7 @@ stateDiagram-v2
 `one_hit` resolves hit chance, damage dice, damage type, and defenses, then
 clamps incoming damage above 1,200. It then applies two compression steps:
 
-```
+```text
 if (dam > 35) dam = (dam - 35) / 2 + 35;
 if (dam > 80) dam = (dam - 80) / 2 + 80;
 ```

@@ -152,7 +152,7 @@ exactly what the source returns.
 If the player's prompt string is empty, the default is built by
 `sprintf(buf, "<%dhp %dm %dmv> %s", hit, mana, move, prefix)`:
 
-```
+```text
 <%dhp %dm %dmv> %s
 ```
 

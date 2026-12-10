@@ -159,7 +159,6 @@ public static class RecallCommand
 
         // A pet inherits its master's hall, which is the one extra destination the source adds.
         int clan = actor.IsNpc ? actor.Master?.Clan ?? 0 : actor.Clan;
-        int twitOwner = actor.IsNpc ? actor.Master?.Level ?? 0 : actor.Level;
 
         bool twit = actor.IsNpc
             ? actor.Master is Character master && (master.Act & (ActFlags)PlayerFlags.Twit) != 0

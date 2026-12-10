@@ -181,7 +181,7 @@ set +e
 exit_code=$?
 set -e
 
-ran=$(($SECONDS - built))
+ran=$((SECONDS - built))
 
 if [[ $exit_code -eq 0 && $ran -gt $budget ]]; then
     echo "smoke: the run took ${ran}s, over the ${budget}s budget" >&2

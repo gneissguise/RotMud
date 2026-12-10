@@ -183,7 +183,7 @@ Map close codes:
 
 Files:
 
-```
+```text
 content/wwwroot/index.html
 content/wwwroot/style.css
 content/wwwroot/terminal.js
