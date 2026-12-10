@@ -40,7 +40,7 @@ public class DocumentationTests
     ];
 
     /// <summary>Every Markdown file the rules apply to, as a path relative to the repository.</summary>
-    public static TheoryData<string> Documents { get; } = new(EnumerateDocuments());
+    public static TheoryData<string> Documents { get; } = [.. EnumerateDocuments()];
 
     [Theory]
     [MemberData(nameof(Documents))]
@@ -102,9 +102,10 @@ public class DocumentationTests
             return;
         }
 
-        string[] head = File.ReadAllLines(Path.Combine(Root, document))
-            .Take(8)
-            .ToArray();
+        string[] head =
+        [
+            .. File.ReadAllLines(Path.Combine(Root, document)).Take(8),
+        ];
 
         Assert.Contains(head, line => line.StartsWith("**Status:**", StringComparison.Ordinal));
     }
