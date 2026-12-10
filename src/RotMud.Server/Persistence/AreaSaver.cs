@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using Microsoft.Extensions.Logging;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;

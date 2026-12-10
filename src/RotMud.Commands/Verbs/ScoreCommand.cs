@@ -357,7 +357,7 @@ public static class ScoreCommand
 
     private static void WriteArmourLine(in CommandContext context, int value, string target)
     {
-        (string Colour, string Phrase) = value switch
+        (string colour, string phrase) = value switch
         {
             >= 101 => ("{R", "hopelessly vulnerable to "),
             >= 80 => ("{R", "defenseless against "),
@@ -373,7 +373,7 @@ public static class ScoreCommand
             _ => ("{W", "divinely armored against "),
         };
 
-        SendToCharacter.WriteLine(context, "{xYou are " + Colour + Phrase + target + ".{x");
+        SendToCharacter.WriteLine(context, "{xYou are " + colour + phrase + target + ".{x");
     }
 
     private static int PermanentStat(Character character, int index) =>

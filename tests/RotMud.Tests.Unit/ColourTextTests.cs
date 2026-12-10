@@ -40,8 +40,8 @@ public class ColourTextTests
     [Fact]
     public void Plain_LeavesTextWithNoCodesAlone()
     {
-        const string Text = "You receive 7 experience points.\n\r";
+        const string text = "You receive 7 experience points.\n\r";
 
-        Assert.Equal(Text, ColourText.Plain(Text));
+        Assert.Equal(text, ColourText.Plain(text));
     }
 }

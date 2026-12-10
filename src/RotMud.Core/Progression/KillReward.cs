@@ -1,8 +1,8 @@
 // Ported from RoT 1.4 (rot14-src/src/fight.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Core.Domain;
 using RotMud.Core.Dice;
+using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
 namespace RotMud.Core.Progression;

@@ -9,7 +9,7 @@ namespace RotMud.Core.Domain;
 /// <remarks>
 /// <para>
 /// <see cref="MudWorld.AddGameObject"/> appends at the tail, which is the order the source's
-/// <c>object_list</c> exposes once its head insertion is reversed. <see cref="RemoveGameObject"/>
+/// <c>object_list</c> exposes once its head insertion is reversed. <see cref="MudWorld.RemoveGameObject"/>
 /// unlinks through <see cref="GameObject.PrevLive"/> and <see cref="GameObject.NextLive"/>.
 /// </para>
 /// <para>

@@ -18,6 +18,8 @@ namespace RotMud.Tests.Integration;
 [Trait("Speed", "Fast")]
 public class NoteRepositoryTests
 {
+    private static readonly string[] ExpectedSubjects = ["first", "second"];
+
     [Fact]
     public void Save_ThenLoad_KeepsEveryField()
     {
@@ -66,7 +68,7 @@ public class NoteRepositoryTests
         NoteRepository.Load(reloaded, database.Database);
 
         Assert.Equal(
-            new[] { "first", "second" },
+            ExpectedSubjects,
             reloaded.Board(NoteKind.Note).Notes.Select(note => note.Subject));
         Assert.Equal("idea", reloaded.Board(NoteKind.Idea).Notes[0].Subject);
         Assert.Equal("change", reloaded.Board(NoteKind.Changes).Notes[0].Subject);

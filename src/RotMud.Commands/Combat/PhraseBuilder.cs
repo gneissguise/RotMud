@@ -1,9 +1,12 @@
+using System.Globalization;
+
 namespace RotMud.Commands.Combat;
 
 /// <summary>
 /// A stack buffer that builds a short phrase, so a combat message costs no allocation.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The damage messages are assembled from a verb, a noun, and a punctuation mark, which is
 /// exactly the shape a string concatenation would allocate for on every swing. A fixed
 /// buffer and an append cursor keep the hot path allocation free; the buffer is sized for
@@ -124,7 +127,7 @@ internal ref struct PhraseBuilder
     /// <param name="value">Number to append.</param>
     public void Append(int value)
     {
-        if (value.TryFormat(_buffer[_length..], out int written))
+        if (value.TryFormat(_buffer[_length..], out int written, provider: CultureInfo.InvariantCulture))
         {
             _length += written;
         }

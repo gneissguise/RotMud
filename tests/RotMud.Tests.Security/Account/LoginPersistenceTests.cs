@@ -73,8 +73,7 @@ public class LoginPersistenceTests
                 World,
                 new PersistentAuthenticator(
                     Repository,
-                    new CharacterCredentialVerifier(hasher, null),
-                    TimeProvider.System),
+                    new CharacterCredentialVerifier(hasher, null)),
                 new CharacterRegistrar(Repository),
                 hasher,
                 TimeProvider.System,
@@ -197,16 +196,16 @@ public class LoginPersistenceTests
         /// <returns>The first offered name, or <c>sword</c> when none was found.</returns>
         private static string OfferedWeapon(string text)
         {
-            const string Header = "choices:";
+            const string headerMarker = "choices:";
 
-            int header = text.LastIndexOf(Header, StringComparison.Ordinal);
+            int header = text.LastIndexOf(headerMarker, StringComparison.Ordinal);
 
             if (header < 0)
             {
                 return "sword";
             }
 
-            int start = header + Header.Length;
+            int start = header + headerMarker.Length;
 
             while (start < text.Length && (text[start] == '\r' || text[start] == '\n'))
             {

@@ -19,6 +19,8 @@ namespace RotMud.Tests.Unit;
 [Trait("Speed", "Fast")]
 public class EntityGraphTests
 {
+    private static readonly int[] ExpectedDamageTypes = [3, 7, 11];
+
     [Fact]
     public void MovingIntoARoom_LinksBothDirections()
     {
@@ -550,7 +552,7 @@ public class EntityGraphTests
         for (int seed = 0; seed < 20; seed++)
         {
             Character character = Character.FromPrototype(prototype, seed, new Random(seed));
-            Assert.Contains(character.DamageType, new[] { 3, 7, 11 });
+            Assert.Contains(character.DamageType, ExpectedDamageTypes);
         }
     }
 

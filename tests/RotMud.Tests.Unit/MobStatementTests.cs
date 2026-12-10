@@ -407,7 +407,7 @@ public class MobStatementTests
         world.AddCharacter(mobile);
         room.AddCharacter(mobile);
 
-        world.Areas.First().MobProgs.Add(new MobProgData { Vnum = 500, Source = "say hi\n" });
+        world.Areas[0].MobProgs.Add(new MobProgData { Vnum = 500, Source = "say hi\n" });
 
         Character builder = CommandFixtures.CreatePlayer(world, "builder", room, Levels.Immortal);
         CommandContext context = new(builder, world, sink);

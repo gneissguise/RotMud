@@ -70,7 +70,7 @@ public static class FuzzTargets
                 break;
 
             case FuzzTarget.FlagParser:
-                FlagParser.TryParse(text, out _);
+                _ = FlagParser.TryParse(text, out _);
                 break;
 
             case FuzzTarget.CommandInput:

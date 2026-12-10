@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using RotMud.Server.Backups;
 using RotMud.Server.Configuration;
 using RotMud.Server.Migrations;
@@ -10,7 +8,7 @@ namespace RotMud.Server.Hosting;
 /// The host program shared by the main server and any test or future JIT host.
 /// </summary>
 /// <remarks>
-/// The main application passes <see cref="WebApplication.CreateSlimBuilder"/> and no extra
+/// The main application passes <c>WebApplication.CreateSlimBuilder</c> and no extra
 /// registrations, with no reflection-based startup. The optional callback and builder factory
 /// exist so a test host or a future JIT entry point can reuse the same migration, dotenv, and
 /// startup path without forking it.

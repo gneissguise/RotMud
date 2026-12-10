@@ -7,8 +7,6 @@ namespace RotMud.Core.Serialization;
 /// One alias pair in the save document, the <c>Alias</c> and <c>AliasSub</c> keys of
 /// <c>save_char_obj</c>.
 /// </summary>
-/// <param name="Name">Word the player types.</param>
-/// <param name="Substitution">Text it stands for.</param>
 public sealed record AliasSaveData
 {
     /// <summary>Word the player types.</summary>

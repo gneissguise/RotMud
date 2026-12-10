@@ -1,7 +1,6 @@
 using System.Net.WebSockets;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
 using RotMud.Server.Diagnostics;
 using RotMud.Server.Loop;

@@ -1,6 +1,6 @@
-using RotMud.Core.Domain.Notes;
 using RotMud.Core.Ansi;
 using RotMud.Core.Dice;
+using RotMud.Core.Domain.Notes;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
 

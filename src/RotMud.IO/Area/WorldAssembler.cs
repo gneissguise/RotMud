@@ -17,7 +17,7 @@ namespace RotMud.IO.Area;
 /// where they cannot leave.
 /// </para>
 /// <para>
-/// MobProg delegate binding stays in Phase 5; <see cref="Area.MobProgs"/> carries
+/// MobProg delegate binding stays in Phase 5; <see cref="RotMud.Core.Domain.Area.MobProgs"/> carries
 /// the source text unbound until then.
 /// </para>
 /// </remarks>

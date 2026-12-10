@@ -26,7 +26,7 @@ namespace RotMud.Server.Persistence;
 /// save without allocating a state machine and without awaiting it.
 /// </para>
 /// </remarks>
-public sealed class CharacterRepository
+public sealed class CharacterRepository : IDisposable
 {
     private readonly IDatabase _database;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -317,4 +317,10 @@ public sealed class CharacterRepository
             out DateTimeOffset value)
             ? value
             : DateTimeOffset.UnixEpoch;
+    /// <summary>Releases the writer semaphore. The owner disposes it at shutdown.</summary>
+    public void Dispose()
+    {
+        _writeLock.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

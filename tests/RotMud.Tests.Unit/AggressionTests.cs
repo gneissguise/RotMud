@@ -15,7 +15,7 @@ namespace RotMud.Tests.Unit;
 public class AggressionTests
 {
     /// <summary>Always passes a one-in-two roll, so a gate test never depends on chance.</summary>
-    private sealed class WillingRandom : Random, RotMud.Core.Dice.INumberSource
+    private sealed class WillingRandom : Random, RotMud.Core.Dice.INumberSource, RotMud.Core.Dice.IScriptedRandom
     {
         public int NumberMm() => 1;
 

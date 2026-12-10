@@ -1,14 +1,233 @@
 root = true
 
-# Style diagnostics are off by default so a production build stays about the code rather than about
-# formatting preferences. The two that are promoted below are not preferences: they report a private
-# member nothing calls and a private field nothing reads, which is dead test support.
-[*.cs]
-dotnet_diagnostic.IDE0051.severity = none
-dotnet_diagnostic.IDE0052.severity = none
+# Baseline for every file: UTF-8, LF, four-space indentation, and a final newline. Markdown keeps
+# trailing spaces because two of them are a hard line break.
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
 
-# The test tree, the kit included, treats both as errors. The compiler reports neither on its own, so
-# without a severity here a helper left behind by a moved case stays until somebody notices it.
+[*.{json,jsonc,yml,yaml,xml,props,csproj,targets,slnx,editorconfig}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+
+# ------------------------------------------------------------------------------------------------
+# Using directives and namespace shape
+# ------------------------------------------------------------------------------------------------
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_style_namespace_declarations = file_scoped:warning
+
+# ------------------------------------------------------------------------------------------------
+# Formatting: Allman braces and the standard Microsoft spacing
+# ------------------------------------------------------------------------------------------------
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+csharp_indent_case_contents = true
+csharp_indent_case_contents_when_block = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_before_colon_in_inheritance_clause = true
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_before_comma = false
+csharp_space_after_comma = true
+csharp_space_before_dot = false
+csharp_space_after_dot = false
+csharp_space_before_open_square_brackets = false
+csharp_space_between_method_call_name_and_opening_parenthesis = false
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_method_declaration_name_and_open_parenthesis = false
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+csharp_space_between_parentheses = false
+csharp_space_between_square_brackets = false
+
+# ------------------------------------------------------------------------------------------------
+# Language style: standard Microsoft defaults, promoted only where the rule is a convention
+# ------------------------------------------------------------------------------------------------
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+dotnet_style_predefined_type_for_member_access = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_readonly_field = true:warning
+
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_explicit_tuple_names = true:suggestion
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+dotnet_style_prefer_inferred_tuple_names = true:suggestion
+dotnet_style_prefer_inferred_anonymous_type_member_names = true:suggestion
+dotnet_style_prefer_auto_properties = true:suggestion
+dotnet_style_prefer_compound_assignment = true:suggestion
+dotnet_style_prefer_simplified_interpolation = true:suggestion
+dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
+
+csharp_prefer_braces = true:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+csharp_prefer_static_local_function = true:suggestion
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = false:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_constructors = false:suggestion
+csharp_style_expression_bodied_operators = when_on_single_line:suggestion
+csharp_style_expression_bodied_properties = when_on_single_line:suggestion
+csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
+csharp_style_expression_bodied_accessors = when_on_single_line:suggestion
+csharp_style_expression_bodied_lambdas = when_on_single_line:suggestion
+csharp_style_expression_bodied_local_functions = when_on_single_line:suggestion
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+csharp_style_inlined_variable_declaration = true:suggestion
+csharp_style_throw_expression = true:suggestion
+csharp_style_conditional_delegate_call = true:suggestion
+csharp_style_prefer_index_operator = true:suggestion
+csharp_style_prefer_range_operator = true:suggestion
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+csharp_style_deconstructed_variable_declaration = true:suggestion
+csharp_style_prefer_local_over_anonymous_function = true:suggestion
+csharp_style_prefer_method_group_conversion = true:suggestion
+csharp_style_prefer_top_level_statements = false:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+
+# ------------------------------------------------------------------------------------------------
+# Naming rules: the Microsoft conventions, enforced as build warnings
+# ------------------------------------------------------------------------------------------------
+dotnet_naming_rule.interfaces_start_with_i.severity = warning
+dotnet_naming_rule.interfaces_start_with_i.symbols = interface_symbols
+dotnet_naming_rule.interfaces_start_with_i.style = i_prefix_style
+
+dotnet_naming_symbols.interface_symbols.applicable_kinds = interface
+dotnet_naming_style.i_prefix_style.required_prefix = I
+dotnet_naming_style.i_prefix_style.capitalization = pascal_case
+
+dotnet_naming_rule.types_are_pascal_case.severity = warning
+dotnet_naming_rule.types_are_pascal_case.symbols = type_symbols
+dotnet_naming_rule.types_are_pascal_case.style = pascal_style
+
+dotnet_naming_symbols.type_symbols.applicable_kinds = class, struct, enum, delegate, record
+dotnet_naming_style.pascal_style.capitalization = pascal_case
+
+# Static readonly tables are named like constants: they are immutable lookup data, and the
+# underscore prefix would read as mutable instance state.
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.severity = warning
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.symbols = static_readonly_field_symbols
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.style = pascal_style
+
+dotnet_naming_symbols.static_readonly_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_field_symbols.required_modifiers = static, readonly
+
+dotnet_naming_rule.private_fields_are_underscore_camel_case.severity = warning
+dotnet_naming_rule.private_fields_are_underscore_camel_case.symbols = private_field_symbols
+dotnet_naming_rule.private_fields_are_underscore_camel_case.style = underscore_camel_style
+
+dotnet_naming_symbols.private_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.private_field_symbols.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel_style.required_prefix = _
+dotnet_naming_style.underscore_camel_style.capitalization = camel_case
+
+dotnet_naming_rule.constants_are_pascal_case.severity = warning
+dotnet_naming_rule.constants_are_pascal_case.symbols = constant_symbols
+dotnet_naming_rule.constants_are_pascal_case.style = pascal_style
+
+dotnet_naming_symbols.constant_symbols.applicable_kinds = field
+dotnet_naming_symbols.constant_symbols.required_modifiers = const
+
+dotnet_naming_rule.members_are_pascal_case.severity = warning
+dotnet_naming_rule.members_are_pascal_case.symbols = member_symbols
+dotnet_naming_rule.members_are_pascal_case.style = pascal_style
+
+dotnet_naming_symbols.member_symbols.applicable_kinds = property, method, event
+dotnet_naming_symbols.member_symbols.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+
+dotnet_naming_rule.parameters_are_camel_case.severity = warning
+dotnet_naming_rule.parameters_are_camel_case.symbols = parameter_symbols
+dotnet_naming_rule.parameters_are_camel_case.style = camel_style
+
+dotnet_naming_symbols.parameter_symbols.applicable_kinds = parameter
+dotnet_naming_style.camel_style.capitalization = camel_case
+
+dotnet_naming_rule.locals_are_camel_case.severity = warning
+dotnet_naming_rule.locals_are_camel_case.symbols = local_symbols
+dotnet_naming_rule.locals_are_camel_case.style = camel_style
+
+dotnet_naming_symbols.local_symbols.applicable_kinds = local
+
+dotnet_naming_rule.type_parameters_start_with_t.severity = warning
+dotnet_naming_rule.type_parameters_start_with_t.symbols = type_parameter_symbols
+dotnet_naming_rule.type_parameters_start_with_t.style = t_prefix_style
+
+dotnet_naming_symbols.type_parameter_symbols.applicable_kinds = type_parameter
+dotnet_naming_style.t_prefix_style.required_prefix = T
+dotnet_naming_style.t_prefix_style.capitalization = pascal_case
+
+# ------------------------------------------------------------------------------------------------
+# Diagnostics promoted above their default severity
+# ------------------------------------------------------------------------------------------------
+dotnet_diagnostic.IDE0005.severity = warning   # unnecessary using directive
+dotnet_diagnostic.IDE0161.severity = warning   # file-scoped namespace
+dotnet_diagnostic.IDE1006.severity = warning   # naming rule violation
+dotnet_diagnostic.IDE0051.severity = warning   # unused private member
+dotnet_diagnostic.IDE0052.severity = warning   # unread private field
+dotnet_diagnostic.IDE0060.severity = suggestion # unused parameter
+
+# CA1822 is enforced where a static member is an implementation detail. A public member stays an
+# instance method so the facade and property shapes do not change under callers.
+dotnet_code_quality.CA1822.api_surface = private, internal
+
+# Logging in this server is lifecycle scale: a few lines per boot, connection, save, and shutdown.
+# CA1848 and CA1873 target high-volume logging where template parsing and boxing show up in a
+# profile; they stay suggestions so the IDE still offers the LoggerMessage form without turning a
+# non-hot path into a build gate.
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+
+# Domain vocabulary from the RoT source. The bitfield enums end in Flags, Exit and Loop are the
+# source's type and namespace names, Step is the router stage contract, and Long, Short, and Object
+# are the OLC field and script-token names. Renaming them would trade a readable port for an
+# analyser preference with no consumer benefit.
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+
+# Tests and the kit are development code; the same rules apply, and the two dead-member checks stay
+# errors so a helper left behind by a moved case cannot linger. xUnit encodes the scenario in the
+# method name, which is the one place the underscore convention is standard rather than a smell.
 [tests/**/*.cs]
 dotnet_diagnostic.IDE0051.severity = error
 dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.CA1707.severity = none
+# Test and benchmark code carries no XML documentation, so the compiler cannot run IDE0005 there.
+dotnet_diagnostic.IDE0005.severity = suggestion
+# Test doubles are internal classes whose public helpers are effectively internal; the static-member
+# preference is a library-design rule and does not buy anything in a test harness.
+dotnet_diagnostic.CA1822.severity = suggestion
+
+[benchmarks/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.IDE0005.severity = suggestion
+
+# EntitySnapshot<T> exposes its two factories on the generic type so the call site names the element
+# type once. Moving them to a non-generic helper would add a second name for no reader benefit.
+[src/RotMud.Core/Domain/EntitySnapshot.cs]
+dotnet_diagnostic.CA1000.severity = none

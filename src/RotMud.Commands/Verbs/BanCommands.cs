@@ -1,10 +1,10 @@
 // Ported from RoT 1.4 (rot14-src/src/ban.c and rot14-src/src/act_wiz.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -237,6 +237,7 @@ public static class BanCommands
             SendToCharacter.WriteLine(
                 context,
                 string.Format(
+                    CultureInfo.InvariantCulture,
                     "{0,-12}    {1,-3}  {2,-7}  {3}",
                     entry.Pattern,
                     entry.Level,

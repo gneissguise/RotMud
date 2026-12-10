@@ -12,7 +12,7 @@ namespace RotMud.Core.Progression;
 /// <c>THIRD-PARTY-NOTICES.md</c>.
 /// </para>
 /// <para>
-/// A group member can itself be a group, so <see cref="AddGroup"/> recurses. The C
+/// A group member can itself be a group, so <see cref="AddGroup(Character, ReadOnlySpan{char}, bool, int)"/> recurses. The C
 /// version relies on <c>group_known</c> to stop that recursion; here the guard is the
 /// learned percentage, because a member that is already known or already a member of
 /// another group costs nothing to add twice. Mobiles are skipped, exactly as

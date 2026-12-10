@@ -73,7 +73,7 @@ public class PromptByteTests
         string output = FlushPrompt(session);
 
         Assert.False(output.EndsWith("\r\n", StringComparison.Ordinal));
-        Assert.False(output.EndsWith("\n", StringComparison.Ordinal));
+        Assert.False(output.EndsWith('\n'));
     }
 
     [Fact]

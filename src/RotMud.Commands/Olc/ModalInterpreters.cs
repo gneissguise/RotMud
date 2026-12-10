@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (rot14-src/src/olc.c, rot14-src/src/olc_act.c, and rot14-src/src/comm.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
@@ -634,11 +635,11 @@ public static class ModalInterpreters
             AppendCell(text, row.Name, 20, int.MaxValue);
             text.Append(' ');
             AppendCell(text, row.Colour, 14, int.MaxValue);
-            text.Append(' ').Append(row.Proof.ToString().PadLeft(5));
-            text.Append(' ').Append(row.Full.ToString().PadLeft(4));
-            text.Append(' ').Append(row.Thirst.ToString().PadLeft(6));
-            text.Append(' ').Append(row.Food.ToString().PadLeft(4));
-            text.Append(' ').Append(row.SipSize.ToString().PadLeft(5));
+            text.Append(' ').Append(row.Proof.ToString(CultureInfo.InvariantCulture).PadLeft(5));
+            text.Append(' ').Append(row.Full.ToString(CultureInfo.InvariantCulture).PadLeft(4));
+            text.Append(' ').Append(row.Thirst.ToString(CultureInfo.InvariantCulture).PadLeft(6));
+            text.Append(' ').Append(row.Food.ToString(CultureInfo.InvariantCulture).PadLeft(4));
+            text.Append(' ').Append(row.SipSize.ToString(CultureInfo.InvariantCulture).PadLeft(5));
             text.Append('\n').Append('\r');
         }
 

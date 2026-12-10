@@ -3,10 +3,10 @@ using System.Net.WebSockets;
 using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
+using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
-using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Integration;
 

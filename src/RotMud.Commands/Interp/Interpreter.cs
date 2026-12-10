@@ -1,6 +1,5 @@
 using System.Buffers;
 using RotMud.Commands.Comm;
-using RotMud.Commands.Lookup;
 using RotMud.Commands.Socials;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Domain;
@@ -89,7 +88,7 @@ public sealed class Interpreter
     public void ExecuteLiteral(in CommandContext context, ReadOnlySpan<char> line) =>
         ExecuteExpanded(context, line);
 
-    private void ExecuteExpanded(in CommandContext context, ReadOnlySpan<char> line)
+    private static void ExecuteExpanded(in CommandContext context, ReadOnlySpan<char> line)
     {
         if (line.IndexOf('~') < 0)
         {

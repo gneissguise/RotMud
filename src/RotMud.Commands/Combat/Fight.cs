@@ -5,15 +5,12 @@ using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.MobProg;
-using RotMud.Commands.Money;
 using RotMud.Commands.Progression;
-using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Combat;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
-using RotMud.Core.Money;
 using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Combat;
@@ -181,11 +178,11 @@ public sealed partial class Fight
                 return true;
             }
 
-            const ActFlags Services =
+            const ActFlags services =
                 ActFlags.Train | ActFlags.Practice | ActFlags.IsHealer | ActFlags.IsChanger
                 | ActFlags.IsSatan | ActFlags.IsPriest;
 
-            if ((victim.Act & Services) != 0)
+            if ((victim.Act & services) != 0)
             {
                 Act.Write(context, "I don't think $G would approve.", ActTarget.ToChar);
                 return true;
@@ -362,11 +359,11 @@ public sealed partial class Fight
                 return true;
             }
 
-            const ActFlags Services =
+            const ActFlags services =
                 ActFlags.Train | ActFlags.Practice | ActFlags.IsHealer | ActFlags.IsChanger
                 | ActFlags.IsSatan | ActFlags.IsPriest;
 
-            if ((victim.Act & Services) != 0)
+            if ((victim.Act & services) != 0)
             {
                 return true;
             }

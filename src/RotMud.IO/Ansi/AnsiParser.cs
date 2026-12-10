@@ -1,7 +1,6 @@
-using RotMud.Core.Ansi;
-
 using System.Buffers;
 using System.Text;
+using RotMud.Core.Ansi;
 
 namespace RotMud.IO.Ansi;
 

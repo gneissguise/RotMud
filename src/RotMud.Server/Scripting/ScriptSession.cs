@@ -180,7 +180,7 @@ public sealed class ScriptSession
         }
     }
 
-    private IReadOnlyList<string> TakeOutput()
+    private string[] TakeOutput()
     {
         lock (_pending)
         {

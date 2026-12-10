@@ -16,7 +16,7 @@ namespace RotMud.Core.Dice;
 /// base <see cref="Random"/> methods consume one draw the same way.
 /// </para>
 /// </remarks>
-public sealed class ParityRandom : Random, INumberSource
+public sealed class ParityRandom : Random, INumberSource, IDisposable
 {
     private const ulong Multiplier = 1103515245UL;
     private const ulong Increment = 12345UL;
@@ -44,6 +44,13 @@ public sealed class ParityRandom : Random, INumberSource
 
     /// <inheritdoc />
     public override int Next() => (int)Step();
+
+    /// <summary>Closes the optional draw trace.</summary>
+    public void Dispose()
+    {
+        _trace?.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     private ulong Step()
     {

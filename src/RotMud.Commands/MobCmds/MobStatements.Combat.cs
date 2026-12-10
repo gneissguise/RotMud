@@ -4,7 +4,6 @@
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Combat;
 using RotMud.Core.Dice;

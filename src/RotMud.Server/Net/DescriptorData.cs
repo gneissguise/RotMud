@@ -13,10 +13,10 @@ namespace RotMud.Server.Net;
 /// <remarks>
 /// <para>
 /// The inbound and outbound sides are thread safe. Everything else is owned by
-/// the pulse loop: only <see cref="GameLoop"/> may change <see cref="State"/>,
-/// <see cref="Character"/>, or the prompt flags, because those describe world
-/// state. The socket receive loop may set <see cref="Client"/>,
-/// <see cref="LastClientActivity"/>, and call <see cref="RequestClose"/>.
+/// the pulse loop: only <see cref="RotMud.Server.Loop.GameLoop"/> may change
+/// <see cref="State"/>, <see cref="Character"/>, or the prompt flags, because those describe world
+/// state. The socket receive loop may stamp <see cref="LastClientActivity"/> and call
+/// <see cref="RequestClose"/>.
 /// </para>
 /// <para>
 /// <see cref="Staging"/> is a scratch buffer for the pulse loop so building a

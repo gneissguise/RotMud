@@ -16,7 +16,7 @@ namespace RotMud.Tests.Unit;
 [Trait("Speed", "Fast")]
 public class ServerControlTests
 {
-    private sealed class FakeLifetime : IHostApplicationLifetime
+    private sealed class FakeLifetime : IHostApplicationLifetime, IDisposable
     {
         private readonly CancellationTokenSource _stopping = new();
 
@@ -32,6 +32,12 @@ public class ServerControlTests
         {
             StopCount++;
             _stopping.Cancel();
+        }
+
+        public void Dispose()
+        {
+            _stopping.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 

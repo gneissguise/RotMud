@@ -28,23 +28,19 @@ public sealed class SessionHeartbeatHandler : IPulseHandler
     private const int PhasesPerPing = 10;
 
     private readonly SessionRegistry _sessions;
-    private readonly PromptWriter _writer;
     private readonly TimeProvider _clock;
     private int _phaseCount;
 
     /// <summary>Creates the handler.</summary>
     /// <param name="sessions">Session index to sweep.</param>
-    /// <param name="writer">Output writer for the ping frame.</param>
     /// <param name="clock">Clock used for the idle deadline.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public SessionHeartbeatHandler(SessionRegistry sessions, PromptWriter writer, TimeProvider clock)
+    public SessionHeartbeatHandler(SessionRegistry sessions, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(sessions);
-        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(clock);
 
         _sessions = sessions;
-        _writer = writer;
         _clock = clock;
     }
 

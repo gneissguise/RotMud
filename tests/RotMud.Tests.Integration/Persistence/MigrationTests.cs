@@ -485,8 +485,7 @@ public class MigrationTests
         // not mistaken for a new character.
         PersistentAuthenticator authenticator = new(
             repository,
-            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), null),
-            TimeProvider.System);
+            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), null));
 
         LoginResult refused = await authenticator.AuthenticateAsync(
             new LoginRequest("Torvold", "not-the-password".AsMemory()),
@@ -771,7 +770,7 @@ public class MigrationTests
 
     private static long UserVersion(SqliteDatabase database) => Scalar(database, "PRAGMA user_version;");
 
-    private static IReadOnlyList<long> LedgerVersions(SqliteDatabase database)
+    private static List<long> LedgerVersions(SqliteDatabase database)
     {
         using SqliteConnection connection = database.Open();
         using SqliteCommand command = connection.CreateCommand();

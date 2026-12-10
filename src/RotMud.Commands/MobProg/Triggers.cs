@@ -337,7 +337,7 @@ public static class Triggers
     }
 
     /// <summary>The bindings a mobile's prototype carries, in the order the loader left them.</summary>
-    private static IReadOnlyList<MobProgBinding> Bindings(Character mobile) =>
+    private static List<MobProgBinding> Bindings(Character mobile) =>
         mobile.Prototype?.MobProgs ?? [];
 
     /// <summary>Runs one binding's program, the <c>program_flow</c> call every trigger makes.</summary>

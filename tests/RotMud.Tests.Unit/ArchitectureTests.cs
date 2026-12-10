@@ -93,21 +93,21 @@ public class ArchitectureTests
     [Fact]
     public void SharedRandomAppearsOnlyInGameplayRandom()
     {
-        const string Allowed = "src/RotMud.Core/Dice/GameplayRandom.cs";
+        const string allowed = "src/RotMud.Core/Dice/GameplayRandom.cs";
 
         List<string> hits =
         [
             .. ScanSource()
                 .Where(entry => SharedRandom.IsMatch(entry.Line))
                 .Select(entry => entry.Path)
-                .Where(path => !string.Equals(path, Allowed, StringComparison.Ordinal))
+                .Where(path => !string.Equals(path, allowed, StringComparison.Ordinal))
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
 
         Assert.True(
             hits.Count == 0,
-            $"Random.Shared belongs to {Allowed} only. Found it in: {string.Join(", ", hits)}.");
+            $"Random.Shared belongs to {allowed} only. Found it in: {string.Join(", ", hits)}.");
     }
 
     [Fact]

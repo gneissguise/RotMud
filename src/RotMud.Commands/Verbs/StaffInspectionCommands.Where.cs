@@ -1,13 +1,9 @@
 // Ported from RoT 1.4 (rot14-src/src/act_wiz.c and rot14-src/src/db.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Core.Combat;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
-using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Verbs;
 
@@ -130,7 +126,7 @@ public static partial class StaffInspectionCommands
             return;
         }
 
-        const int MaximumFound = 200;
+        const int maximumFound = 200;
         List<string> lines = [];
         int number = 0;
 
@@ -175,7 +171,7 @@ public static partial class StaffInspectionCommands
 
             lines.Add(line);
 
-            if (number >= MaximumFound)
+            if (number >= maximumFound)
             {
                 break;
             }

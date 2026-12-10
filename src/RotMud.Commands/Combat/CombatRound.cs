@@ -1,11 +1,8 @@
 // Ported from RoT 1.4 (rot14-src/src/fight.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Commands.Comm;
-using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.MobProg;
-using RotMud.Commands.Money;
 using RotMud.Commands.Progression;
 using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
@@ -13,8 +10,6 @@ using RotMud.Core.Combat;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
-using RotMud.Core.Money;
-using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Combat;
 
@@ -243,7 +238,7 @@ internal sealed class CombatRound
     /// The order of the steps is the contract: the message type is resolved from the weapon,
     /// the attack roll is computed from thac0 against the victim's armour, one five bit roll
     /// decides the blow, and only then is damage rolled, scaled by the victim's state, and
-    /// handed to <see cref="Damage"/>.
+    /// handed to <see cref="Fight.Damage"/>.
     /// </remarks>
     public void OneHit(Character actor, Character victim, int damageType, bool secondary)
     {

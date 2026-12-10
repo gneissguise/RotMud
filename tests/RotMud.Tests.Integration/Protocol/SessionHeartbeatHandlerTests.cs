@@ -21,7 +21,7 @@ public class SessionHeartbeatHandlerTests
             Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
             Session.MarkActivity(Clock.GetUtcNow());
             _sessions.Add(Session);
-            Handler = new SessionHeartbeatHandler(_sessions, Writer, Clock);
+            Handler = new SessionHeartbeatHandler(_sessions, Clock);
         }
 
         public FakeTimeProvider Clock { get; }

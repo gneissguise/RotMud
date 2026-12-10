@@ -4,7 +4,7 @@ using RotMud.Server.Net;
 namespace RotMud.Benchmarks.Net;
 
 [MemoryDiagnoser]
-public class PromptWriterBenchmarks
+public class PromptWriterBenchmarks : IDisposable
 {
     private DescriptorData _session = null!;
     private PromptWriter _writer = null!;
@@ -17,7 +17,14 @@ public class PromptWriterBenchmarks
     }
 
     [GlobalCleanup]
-    public void Cleanup() => _session.Dispose();
+    public void Cleanup() => Dispose();
+
+    /// <summary>Releases the benchmark session's buffers.</summary>
+    public void Dispose()
+    {
+        _session.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     [Benchmark]
     public void WriteText()

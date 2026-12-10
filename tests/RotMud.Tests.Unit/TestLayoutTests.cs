@@ -433,7 +433,7 @@ public class TestLayoutTests
             int suites = SuiteTrait.Matches(text)
                 .Count(match => match.Groups["suite"].Value.Equals(suite, StringComparison.Ordinal));
 
-            int speeds = SpeedTrait.Matches(text).Count;
+            int speeds = SpeedTrait.Count(text);
 
             if (classes != suites || classes != speeds)
             {

@@ -1,5 +1,4 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using System.Globalization;
 using RotMud.Server.Persistence;
 
 namespace RotMud.Server.Backups;
@@ -70,18 +69,27 @@ public sealed class BackupWorker : BackgroundService
             _logger.LogWarning(
                 "RotMud:Backup:TimeOfDayUtc is '{Value}', which is not HH:mm; using {Fallback} UTC.",
                 _options.TimeOfDayUtc,
-                BackupOptions.DefaultTimeOfDay.ToString("HH:mm"));
+                BackupOptions.DefaultTimeOfDay.ToString("HH:mm", CultureInfo.InvariantCulture));
         }
 
         string directory = _options.ResolveDirectory(_database.DatabasePath, _root);
 
-        _logger.LogInformation(
-            _options.Frequency == BackupFrequency.Daily
-                ? "Backups are on: daily at {Time} UTC into {Directory}, keeping {Retention}."
-                : "Backups are on: every {Minutes} minutes into {Directory}, keeping {Retention}.",
-            _options.Frequency == BackupFrequency.Daily ? _options.ResolveTimeOfDay().ToString("HH:mm") : _options.IntervalMinutes,
-            directory,
-            _options.Retention);
+        if (_options.Frequency == BackupFrequency.Daily)
+        {
+            _logger.LogInformation(
+                "Backups are on: daily at {Time} UTC into {Directory}, keeping {Retention}.",
+                _options.ResolveTimeOfDay().ToString("HH:mm", CultureInfo.InvariantCulture),
+                directory,
+                _options.Retention);
+        }
+        else
+        {
+            _logger.LogInformation(
+                "Backups are on: every {Minutes} minutes into {Directory}, keeping {Retention}.",
+                _options.IntervalMinutes,
+                directory,
+                _options.Retention);
+        }
 
         while (!stoppingToken.IsCancellationRequested)
         {

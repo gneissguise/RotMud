@@ -1,8 +1,8 @@
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
-using RotMud.Core.Serialization;
 using RotMud.Core.Flags;
+using RotMud.Core.Serialization;
 
 namespace RotMud.Tests.Unit;
 

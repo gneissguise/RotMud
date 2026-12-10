@@ -501,7 +501,7 @@ public sealed partial class LoginFlow
         _world.EnqueueAction(() => Apply(session, result));
     }
 
-    private void WriteMasking(DescriptorData session, bool masking)
+    private static void WriteMasking(DescriptorData session, bool masking)
     {
         if (session.TrySetMasking(masking))
         {

@@ -40,29 +40,29 @@ public class PlayAndSaveTests : IClassFixture<StoredLoginBrowserFixture>
     [BrowserFact]
     public async Task APlayedChangeIsSavedAndReadBackByTheNextLogin()
     {
-        const string Name = "Saverling";
-        const string Title = "the persistent";
+        const string name = "Saverling";
+        const string title = "the persistent";
 
-        await SeedAsync(Name);
+        await SeedAsync(name);
 
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await journey.LoginAsync(Name, Password);
+        await journey.LoginAsync(name, Password);
 
         // Play a little first, so the save carries a session rather than an untouched character.
         await journey.SubmitAsync("look");
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
-        await journey.SubmitAsync("title " + Title);
+        await journey.SubmitAsync("title " + title);
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
         await journey.SubmitAsync("save");
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
         Assert.True(
-            await BrowserJourney.Terminal.ContainsAsync(journey.Page, Title),
+            await BrowserJourney.Terminal.ContainsAsync(journey.Page, title),
             "the title the player set is not in the terminal");
 
         await journey.SubmitAsync("quit");
@@ -72,14 +72,14 @@ public class PlayAndSaveTests : IClassFixture<StoredLoginBrowserFixture>
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await relog.LoginAsync(Name, Password);
+        await relog.LoginAsync(name, Password);
         await relog.SubmitAsync("score");
         await BrowserJourney.Terminal.WaitForTextAsync(relog.Page, "You have scored");
 
-        _output.WriteLine($"{Name} came back with the title it saved");
+        _output.WriteLine($"{name} came back with the title it saved");
 
         Assert.True(
-            await BrowserJourney.Terminal.ContainsAsync(relog.Page, Title),
+            await BrowserJourney.Terminal.ContainsAsync(relog.Page, title),
             "the saved title did not survive the relog");
         relog.AssertNoLoadFailures();
     }
@@ -87,15 +87,15 @@ public class PlayAndSaveTests : IClassFixture<StoredLoginBrowserFixture>
     [BrowserFact]
     public async Task ACommandTheGameRefusesLeavesTheSessionPlaying()
     {
-        const string Name = "Stubborn";
+        const string name = "Stubborn";
 
-        await SeedAsync(Name);
+        await SeedAsync(name);
 
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await journey.LoginAsync(Name, Password);
+        await journey.LoginAsync(name, Password);
 
         await journey.SubmitAsync("womble");
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Huh?");

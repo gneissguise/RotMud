@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using RotMud.Server.Configuration;
 
 namespace RotMud.Server.Scripting;

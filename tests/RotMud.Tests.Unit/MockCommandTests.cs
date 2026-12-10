@@ -1,3 +1,4 @@
+using System.Globalization;
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Core.Combat;
@@ -159,7 +160,7 @@ public class MockCommandTests
 
         Assert.True(taken > 0, "The scripted swing was expected to land.");
         Assert.Contains(
-            string.Concat("would have done {R", taken.ToString(), " hp"),
+            string.Concat("would have done {R", taken.ToString(CultureInfo.InvariantCulture), " hp"),
             report,
             StringComparison.Ordinal);
     }

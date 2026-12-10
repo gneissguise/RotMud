@@ -2,11 +2,9 @@
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using System.Globalization;
-using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.World;
-using RotMud.Commands.Progression;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Progression;
@@ -121,8 +119,6 @@ public static class StaffRecordCommands
 
     /// <summary>The banner's title, which the source centres in its frame.</summary>
     public const string WizListTitle = "The Gods of Realms of Thoth";
-
-    private const string Break = "\n\r";
 
     /// <summary>Runs <c>trust</c>: park a trust level on a character.</summary>
     /// <param name="context">Command context.</param>

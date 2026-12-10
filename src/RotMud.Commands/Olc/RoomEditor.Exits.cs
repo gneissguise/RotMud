@@ -1,11 +1,9 @@
 // Ported from RoT 1.4 (rot14-src/src/olc_act.c and rot14-src/src/olc.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using System.Text;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Verbs;
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
@@ -59,6 +57,7 @@ public static partial class RoomEditor
 
     /// <summary>The <c>change_exit</c> port, which every direction row funnels into.</summary>
     /// <param name="context">Command context.</param>
+    /// <param name="session">Editor session that owns the room.</param>
     /// <param name="argument">Door subcommand and its argument.</param>
     /// <param name="door">Standard direction slot.</param>
     /// <returns>Whether the record changed.</returns>

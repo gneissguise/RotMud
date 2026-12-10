@@ -1,7 +1,6 @@
 // Ported from RoT 1.4 (rot14-src/src/act_wiz.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Core.Domain;

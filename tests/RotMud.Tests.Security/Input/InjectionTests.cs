@@ -126,13 +126,13 @@ public class InjectionTests
     [Fact]
     public async Task ADescriptionFullOfStatementCharactersRoundTripsUnchanged()
     {
-        const string Hostile =
+        const string hostile =
             "He said \"hi\"; DROP TABLE characters; -- {rred{x ' OR 1=1 -- {{braces}} 100% \\ %s %d {0}";
 
         using TempDatabase database = new();
 
         CharacterSaveData save = CharacterSaveData.FromCharacter(
-            new Character(1, "Ameroth") { Description = Hostile },
+            new Character(1, "Ameroth") { Description = hostile },
             new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
 
         await database.CreateRepository().CreateAsync(
@@ -142,7 +142,7 @@ public class InjectionTests
         CharacterSaveData? reloaded = await database.CreateRepository().LoadAsync("ameroth", TestContext.Current.CancellationToken);
 
         Assert.NotNull(reloaded);
-        Assert.Equal(Hostile, reloaded.Description);
+        Assert.Equal(hostile, reloaded.Description);
     }
 
     private static async Task RegisterAsync(TempDatabase database, string name, string password)

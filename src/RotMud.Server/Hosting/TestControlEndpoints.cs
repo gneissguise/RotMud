@@ -3,8 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using RotMud.Core.Domain;
 using RotMud.Core.Resets;
 using RotMud.Server.Configuration;
@@ -34,7 +32,7 @@ internal sealed partial class TestControlJsonContext : JsonSerializerContext;
 /// The surface is for the throwaway k6 host, never a deployment. It is mapped only when
 /// <c>RotMud:TestControl:Enabled</c> is true, and the filter refuses unless the host is
 /// Development, the remote address is loopback, and the bearer token matches with
-/// <see cref="CryptographicOperations.FixedTimeEquals"/>. Every refusal is a 404, so a caller
+/// <c>CryptographicOperations.FixedTimeEquals</c>. Every refusal is a 404, so a caller
 /// cannot tell a disabled surface from a wrong token.
 /// </para>
 /// <para>

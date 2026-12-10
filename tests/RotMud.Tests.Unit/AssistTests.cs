@@ -14,7 +14,7 @@ namespace RotMud.Tests.Unit;
 public class AssistTests
 {
     /// <summary>Passes every one-in-two roll, so an assist gate never depends on chance.</summary>
-    private sealed class WillingRandom : Random, RotMud.Core.Dice.INumberSource
+    private sealed class WillingRandom : Random, RotMud.Core.Dice.INumberSource, RotMud.Core.Dice.IScriptedRandom
     {
         public int NumberMm() => 1;
 

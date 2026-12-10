@@ -126,7 +126,7 @@ public class HelpManualTests
     public void TheKeywordIndexListsEveryRecord()
     {
         string index = File.ReadAllText(Path.Combine(Manual, "appendix", "topic-index.md"));
-        int rows = Regex.Matches(index, @"^\| `", RegexOptions.Multiline).Count;
+        int rows = Regex.Count(index, @"^\| `", RegexOptions.Multiline);
 
         Assert.Equal(LoadRecords().Count, rows);
 

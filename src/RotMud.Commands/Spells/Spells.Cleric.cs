@@ -1,8 +1,6 @@
 // Ported from RoT 1.4 (rot14-src/src/magic.c, rot14-src/src/magic2.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Commands.Combat;
-using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;
 using RotMud.Commands.Verbs;

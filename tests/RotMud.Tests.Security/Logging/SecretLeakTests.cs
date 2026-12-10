@@ -94,7 +94,6 @@ public class SecretLeakTests
         PersistentAuthenticator authenticator = new(
             database.CreateRepository(),
             new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), null),
-            TimeProvider.System,
             new CapturingLogger<PersistentAuthenticator>(log));
 
         LoginResult result = await authenticator.AuthenticateAsync(

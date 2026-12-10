@@ -6,7 +6,6 @@ using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;
-using RotMud.Commands.Verbs;
 using RotMud.Core.Affects;
 using RotMud.Core.Combat;
 using RotMud.Core.Dice;

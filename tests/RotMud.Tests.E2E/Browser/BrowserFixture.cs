@@ -220,6 +220,7 @@ public sealed class BrowserServer : IAsyncDisposable
                 // A leftover probe file is harmless.
             }
         }
+        GC.SuppressFinalize(this);
     }
 
     private static string RepositoryRoot()
@@ -312,5 +313,7 @@ public abstract class BrowserFixtureBase : IAsyncLifetime
         {
             await Server.DisposeAsync().ConfigureAwait(false);
         }
+
+        GC.SuppressFinalize(this);
     }
 }

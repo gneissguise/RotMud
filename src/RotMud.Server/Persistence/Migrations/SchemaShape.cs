@@ -130,11 +130,11 @@ public sealed class SchemaShape
 
         foreach (string index in expected._indexes.Keys.Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (!_indexes.ContainsKey(index))
+            if (!_indexes.TryGetValue(index, out string? actual))
             {
                 differences.Add($"missing index '{index}'");
             }
-            else if (!string.Equals(_indexes[index], expected._indexes[index], StringComparison.Ordinal))
+            else if (!string.Equals(actual, expected._indexes[index], StringComparison.Ordinal))
             {
                 differences.Add($"index '{index}' is defined differently");
             }

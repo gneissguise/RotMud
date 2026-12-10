@@ -1,6 +1,4 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
 using Context = RotMud.IO.Area.AreaLoader.LoadContext;
 
@@ -15,7 +13,7 @@ internal sealed class HelpReader : ISectionReader
         LoadHelps(ref lexer, context);
     }
 
-    private void LoadHelps(ref AreaSpanLexer lexer, Context context)
+    private static void LoadHelps(ref AreaSpanLexer lexer, Context context)
     {
         while (true)
         {

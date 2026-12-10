@@ -5431,6 +5431,47 @@ compiler-verified; the two allocation slices are pinned by new zero-byte budget 
   - **Parity risk:** none beyond the slices it verifies.
   - **Depends:** 19.1 to 19.14.
 
+## Phase 20: Strict analyzer baseline
+
+[STATUS: COMPLETE]
+
+The tree compiled with `AnalysisLevel=latest`, and the IDE analyzers ran only in the test tree. This
+phase makes the standard .NET analyzer set part of every build: the recommended rules, Microsoft
+naming and formatting, the AOT and trim analyzers on the shipping projects, and warnings as errors.
+It changes no gameplay, protocol, or public game behaviour; the edits are dead-code removal, culture
+pinning, disposables, and documentation corrections.
+
+- [x] **20.1** Adopt the strict build baseline
+  - **Files:** `Directory.Build.props`.
+  - **Change:** enabled `EnableNETAnalyzers`, set `AnalysisLevel=latest-recommended` and `AnalysisMode=Recommended`, turned on `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, and `CodeAnalysisTreatWarningsAsErrors`. The shipping projects keep `IsAotCompatible` and now declare the trim, AOT, and single-file analyzers explicitly. `GenerateDocumentationFile` is on with `CS1591` suppressed so `IDE0005` runs during the build without turning doc coverage into a compiler gate.
+  - **Features:** one analyzer baseline for the solution, warnings as errors, AOT analyzers on every shipped assembly.
+  - **Verify:** `dotnet build RotMud.slnx -t:Rebuild` reported 0 warnings and 0 errors.
+  - **Parity risk:** none. Build configuration only.
+  - **Depends:** none.
+
+- [x] **20.2** Add the standard naming and formatting rules
+  - **Files:** `.editorconfig`.
+  - **Change:** encoded the Microsoft C# conventions: file-scoped namespaces, Allman braces, system-using order, the standard spacing set, PascalCase types and members, `_camelCase` private instance fields, PascalCase static readonly tables, camelCase parameters and locals, `I` and `T` prefixes, and the promoted style diagnostics (`IDE0005`, `IDE0161`, `IDE1006`, `IDE0051`, `IDE0052`). Scoped exceptions cover the ported domain vocabulary (`CA1711`, `CA1716`, `CA1720`), the xUnit and BenchmarkDotNet method names (`CA1707`), test-double static helpers (`CA1822`), and the low-volume logging advisories (`CA1848`, `CA1873`).
+  - **Features:** naming and formatting rules enforced by the build, not only by the IDE.
+  - **Verify:** `dotnet format RotMud.slnx --verify-no-changes` is clean.
+  - **Parity risk:** none.
+  - **Depends:** 20.1.
+
+- [x] **20.3** Fix the surfaced findings
+  - **Files:** `src/`, `tests/`, `benchmarks/` across the analyzer report.
+  - **Change:** removed four unused private members and two unused fields; made private helpers static; pinned every culture-sensitive number, money, and time format to `CultureInfo.InvariantCulture`; narrowed private collection returns to their concrete types; forwarded or explicitly suppressed cancellation tokens on the save and delete workers; made `ParityRandom`, `CharacterRepository`, and `Argon2idPasswordHasher` disposable; added the missing `ScriptValue` equality operators; replaced a double dictionary lookup with `TryGetValue`; split a dynamic log template into two constant templates; and removed 174 unnecessary using directives. Corrected the twenty seven XML documentation findings (unresolved crefs, missing `param` tags, and the malformed `PhraseBuilder` remarks block).
+  - **Features:** a clean analyzer build and correct culture-independent formatting.
+  - **Verify:** unit 4,415 and integration 1,377 pass; `dotnet format` and `git diff --check` are clean.
+  - **Parity risk:** low. The culture pinning makes the existing invariant output explicit; no message text changed.
+  - **Depends:** 20.2.
+
+- [x] **20.4** Run the phase gate
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`.
+  - **Change:** closed the phase.
+  - **Verify:** `dotnet build RotMud.slnx -t:Rebuild` is clean with 0 warnings and 0 errors; unit and integration pass; formatting and whitespace checks are clean.
+  - **Parity risk:** none beyond the findings fixed above.
+  - **Depends:** 20.1 to 20.3.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -5454,6 +5495,7 @@ compiler-verified; the two allocation slices are pinned by new zero-byte budget 
 - Phase 17 depends on Phase 16 for the AOT and trim boundary and the headless proof, and on Phase 5 for the MobProg parser and AST. It changes no gameplay.
 - Phase 18 depends on Phase 6 for the persistence and licence stores and on Phase 17 for the native host. It changes no gameplay and no protocol message.
 - Phase 19 depends on Phases 12 and 16 for the allocation budgets and seams it tightens, and on Phase 18 for the shipped tree. It changes no gameplay, prompt, protocol frame, or command-table order.
+- Phase 20 depends on Phases 16 and 19 for the AOT boundary and the allocation budgets it tightens, and on Phase 18 for the shipped tree. It changes no gameplay, prompt, protocol frame, or command-table order.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 
 ## Development log

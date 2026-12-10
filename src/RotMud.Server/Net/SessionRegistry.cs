@@ -8,14 +8,14 @@ namespace RotMud.Server.Net;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="GameLoop"/> takes its dispatcher and flush hooks as
+/// <see cref="RotMud.Server.Loop.GameLoop"/> takes its dispatcher and flush hooks as
 /// <see cref="ConnectionChannel"/> delegates, so this table is the bridge
-/// between the transport's session object and the loop's connection list.
+/// between the transport's session object and the loop's <c>Connections</c> list.
 /// </para>
 /// <para>
 /// Registration and removal are thread safe because the accept loop and the
 /// pulse loop both touch the table. Membership in
-/// <see cref="GameLoop.Connections"/> is still changed only from the pulse
+/// <see cref="RotMud.Server.Loop.GameLoop.Connections"/> is still changed only from the pulse
 /// thread, through <c>MudWorld.EnqueueAction</c>.
 /// </para>
 /// </remarks>

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
@@ -43,28 +42,23 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
 {
     private readonly CharacterRepository _repository;
     private readonly CharacterCredentialVerifier _credentials;
-    private readonly TimeProvider _clock;
     private readonly ILogger<PersistentAuthenticator>? _logger;
 
     /// <summary>Creates the authenticator.</summary>
     /// <param name="repository">Character store.</param>
     /// <param name="credentials">Stored and default credential verifier.</param>
-    /// <param name="clock">Clock used for the document timestamp.</param>
     /// <param name="logger">Server log, or null to drop the document refusal line.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public PersistentAuthenticator(
         CharacterRepository repository,
         CharacterCredentialVerifier credentials,
-        TimeProvider clock,
         ILogger<PersistentAuthenticator>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(credentials);
-        ArgumentNullException.ThrowIfNull(clock);
 
         _repository = repository;
         _credentials = credentials;
-        _clock = clock;
         _logger = logger;
     }
 

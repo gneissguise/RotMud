@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
 

@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -43,12 +42,12 @@ public interface IPasswordHasher
 /// existing credentials.
 /// </para>
 /// <para>
-/// Comparison goes through <see cref="CryptographicOperations.FixedTimeEquals"/>,
+/// Comparison goes through <c>CryptographicOperations.FixedTimeEquals</c>,
 /// and the derived bytes are cleared before they leave scope. A wrong length is
 /// rejected without comparing.
 /// </para>
 /// </remarks>
-public sealed class Argon2idPasswordHasher : IPasswordHasher
+public sealed class Argon2idPasswordHasher : IPasswordHasher, IDisposable
 {
     /// <summary>Bytes of salt written for a new hash.</summary>
     public const int SaltLength = Argon2Options.ProductionSaltLength;
@@ -81,8 +80,6 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
 
     /// <summary>Ceiling for the lane count a stored hash may ask for.</summary>
     public const int MaximumParallelism = Argon2Options.MaximumParallelismCeiling;
-
-    private const string Algorithm = "argon2id";
 
     private readonly SemaphoreSlim _gate = new(MaximumConcurrency, MaximumConcurrency);
     private readonly Argon2Options _options;
@@ -226,14 +223,14 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
         parsed = default;
 
         // $argon2id$v=19$m=65536,t=3,p=2$<salt>$<hash>
-        const string Header = "$argon2id$v=19$";
+        const string header = "$argon2id$v=19$";
 
-        if (!phcString.StartsWith(Header, StringComparison.Ordinal))
+        if (!phcString.StartsWith(header, StringComparison.Ordinal))
         {
             return false;
         }
 
-        ReadOnlySpan<char> rest = phcString[Header.Length..];
+        ReadOnlySpan<char> rest = phcString[header.Length..];
 
         int parametersEnd = rest.IndexOf('$');
         if (parametersEnd < 0)
@@ -302,4 +299,10 @@ public sealed class Argon2idPasswordHasher : IPasswordHasher
     }
 
     private readonly record struct PhcHash(byte[] Salt, byte[] Hash, int MemoryKibibytes, int Iterations, int Parallelism);
+    /// <summary>Releases the concurrency gate. The host disposes the singleton at shutdown.</summary>
+    public void Dispose()
+    {
+        _gate.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

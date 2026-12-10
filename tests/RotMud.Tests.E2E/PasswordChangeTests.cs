@@ -50,21 +50,21 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
     [Fact]
     public async Task AChangedPasswordIsTheOneThatLogsInAfterwards()
     {
-        const string Name = "Xylophon";
+        const string name = "Xylophon";
 
         using CancellationTokenSource cts = new(Timeout);
 
-        await SeedAsync(Name);
+        await SeedAsync(name);
 
         using (WebSocket socket = await ConnectAsync(cts.Token))
         {
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.NamePrompt), cts.Token);
 
-            await SendTextAsync(socket, Name + "\n", cts.Token);
+            await SendTextAsync(socket, name + "\n", cts.Token);
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
 
             await SendTextAsync(socket, OriginalPassword + "\n", cts.Token);
-            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + Name + "."), cts.Token);
+            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
 
             await SendTextAsync(socket, "password\n", cts.Token);
 
@@ -84,11 +84,11 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
         {
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.NamePrompt), cts.Token);
 
-            await SendTextAsync(socket, Name + "\n", cts.Token);
+            await SendTextAsync(socket, name + "\n", cts.Token);
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
 
             await SendTextAsync(socket, NewPassword + "\n", cts.Token);
-            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + Name + "."), cts.Token);
+            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
 
             socket.Abort();
         }
@@ -97,7 +97,7 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
         {
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.NamePrompt), cts.Token);
 
-            await SendTextAsync(socket, Name + "\n", cts.Token);
+            await SendTextAsync(socket, name + "\n", cts.Token);
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
 
             await SendTextAsync(socket, OriginalPassword + "\n", cts.Token);
@@ -112,19 +112,19 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
     [Fact]
     public async Task AWrongOldPasswordUnmasksAndEndsTheExchange()
     {
-        const string Name = "Qwiller";
+        const string name = "Qwiller";
 
         using CancellationTokenSource cts = new(Timeout);
 
-        await SeedAsync(Name);
+        await SeedAsync(name);
 
         using WebSocket socket = await ConnectAsync(cts.Token);
 
         await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.NamePrompt), cts.Token);
-        await SendTextAsync(socket, Name + "\n", cts.Token);
+        await SendTextAsync(socket, name + "\n", cts.Token);
         await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
         await SendTextAsync(socket, OriginalPassword + "\n", cts.Token);
-        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + Name + "."), cts.Token);
+        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
 
         await SendTextAsync(socket, "password\n", cts.Token);
         await ReadUntilAsync(socket, frame => Control(frame, "\"mask\":true"), cts.Token);
@@ -243,7 +243,7 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
                 return frame;
             }
 
-            seen.Append(frame.Type).Append(": ").Append(frame.Payload).Append("\n");
+            seen.Append(frame.Type).Append(": ").Append(frame.Payload).Append('\n');
         }
     }
 

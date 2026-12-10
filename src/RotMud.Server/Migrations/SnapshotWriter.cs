@@ -183,7 +183,7 @@ public static class SnapshotWriter
     /// <param name="columns">Every column, including the surrogate.</param>
     /// <param name="written">Columns the snapshot writes, which exclude the surrogate.</param>
     /// <returns>The identity columns, or every written column when the table has no unique key.</returns>
-    private static IReadOnlyList<string> IdentityOf(
+    private static List<string> IdentityOf(
         SqliteConnection connection,
         string table,
         IReadOnlyList<TableColumn> columns,

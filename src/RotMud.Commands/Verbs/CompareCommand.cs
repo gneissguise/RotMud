@@ -3,7 +3,6 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 

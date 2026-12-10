@@ -3,8 +3,8 @@ using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Serialization;
-using RotMud.Server.Persistence;
 using RotMud.Server.Net.Routing;
+using RotMud.Server.Persistence;
 using RotMud.Server.Security;
 
 namespace RotMud.Server.Net;
@@ -653,7 +653,7 @@ public sealed partial class LoginFlow : ILoginGate
         session.RequestClose(WebSocketCloseCode.PolicyViolation);
     }
 
-    private void SendState(DescriptorData session)
+    private static void SendState(DescriptorData session)
     {
         ConnectionState state = session.State;
         ControlMessageWriter.SendState(session, state);

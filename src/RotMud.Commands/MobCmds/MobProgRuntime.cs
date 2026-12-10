@@ -449,7 +449,7 @@ public sealed class MobProgRuntime : IProgRuntime
     }
 
     /// <summary>The actor-and-value shape: <c>carries $n sword</c>.</summary>
-    private bool EvaluateActorValue(
+    private static bool EvaluateActorValue(
         in ProgContext context,
         ProgCheck check,
         Character? subject,

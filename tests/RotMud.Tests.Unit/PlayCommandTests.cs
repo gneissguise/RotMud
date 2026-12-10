@@ -381,7 +381,7 @@ public class PlayCommandTests
         for (int index = 0; index < SongLimits.MaxSongs + 5; index++)
         {
             text.Append("Artist~").Append('\n')
-                .Append("Song ").Append(index).Append("~").Append('\n')
+                .Append("Song ").Append(index).Append('~').Append('\n')
                 .Append("A line").Append('\n')
                 .Append('~').Append('\n');
         }

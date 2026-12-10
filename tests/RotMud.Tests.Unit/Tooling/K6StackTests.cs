@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RotMud.Server.Configuration;
@@ -164,14 +165,14 @@ public class K6StackTests
         Assert.Contains("break", script[gate..(gate + 400)], StringComparison.Ordinal);
 
         Match bound = Regex.Match(script[poll..gate], @"seq 1 (?<count>\d+)");
-        Assert.True(int.Parse(bound.Groups["count"].Value) >= 2, "The poll would give up on the first answer.");
+        Assert.True(int.Parse(bound.Groups["count"].Value, CultureInfo.InvariantCulture) >= 2, "The poll would give up on the first answer.");
     }
 
-    private static IEnumerable<JsonElement> Panels() =>
-        JsonDocument.Parse(File.ReadAllText(Dashboard))
-            .RootElement.GetProperty("panels")
+    private static List<JsonElement> Panels() =>
+        JsonElement.Parse(File.ReadAllText(Dashboard)).GetProperty("panels")
             .EnumerateArray()
-            .Where(panel => panel.GetProperty("type").GetString() != "row");
+            .Where(panel => panel.GetProperty("type").GetString() != "row")
+            .ToList();
 
     /// <summary>The published port mappings under every <c>ports:</c> key in the compose file.</summary>
     /// <remarks>
@@ -227,6 +228,6 @@ public class K6StackTests
         }
     }
 
-    private static IEnumerable<JsonElement> Targets(JsonElement panel) =>
-        panel.GetProperty("targets").EnumerateArray();
+    private static List<JsonElement> Targets(JsonElement panel) =>
+        [.. panel.GetProperty("targets").EnumerateArray()];
 }

@@ -3,7 +3,6 @@
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
 using System.Globalization;
-using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Core.Domain;

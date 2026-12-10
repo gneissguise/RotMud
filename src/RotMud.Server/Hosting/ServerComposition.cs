@@ -1,9 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
 using RotMud.Commands.Interp;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
@@ -16,8 +12,8 @@ using RotMud.Server.Loop;
 using RotMud.Server.Net;
 using RotMud.Server.Net.Routing;
 using RotMud.Server.Persistence;
-using RotMud.Server.Security;
 using RotMud.Server.Scripting;
+using RotMud.Server.Security;
 
 namespace RotMud.Server.Hosting;
 
@@ -243,7 +239,6 @@ public static class ServerComposition
                 return new PersistentAuthenticator(
                     sp.GetRequiredService<CharacterRepository>(),
                     sp.GetRequiredService<CharacterCredentialVerifier>(),
-                    sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<PersistentAuthenticator>>());
             }
 

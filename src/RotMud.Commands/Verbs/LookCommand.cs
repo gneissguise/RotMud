@@ -1,5 +1,4 @@
 using System.Globalization;
-using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;

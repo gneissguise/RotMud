@@ -255,7 +255,7 @@ public static class AreaLoader
             }
         }
 
-        internal int ReadCondition(ref AreaSpanLexer lexer) => lexer.ReadLetter() switch
+        internal static int ReadCondition(ref AreaSpanLexer lexer) => lexer.ReadLetter() switch
         {
             'P' => 100,
             'G' => 90,

@@ -41,7 +41,7 @@ public sealed class BanSaveWorker : IHostedService
     /// <inheritdoc/>
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _loop ??= Task.Run(RunAsync);
+        _loop ??= Task.Run(RunAsync, CancellationToken.None);
 
         return Task.CompletedTask;
     }

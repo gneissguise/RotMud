@@ -51,6 +51,11 @@ public class RegressionGoldenTests
 
     private static readonly DateTimeOffset SavedAt = new(2026, 11, 15, 9, 30, 0, TimeSpan.Zero);
 
+    private static readonly JsonSerializerOptions GoldenOptions = new(CharacterSaveJsonContext.Default.Options)
+    {
+        WriteIndented = true,
+    };
+
     /// <summary>Every golden file and the subject that reproduces it.</summary>
     /// <remarks>
     /// Written out rather than discovered, because a golden with no subject is an orphan and a
@@ -313,12 +318,7 @@ public class RegressionGoldenTests
         // The stored document is one line, which is unreadable as a diff. The golden is the same
         // document with the context's own options and indentation on, so the property names and
         // values are still the generator's; CharacterSaveDataTests pins the compact form.
-        JsonSerializerOptions options = new(CharacterSaveJsonContext.Default.Options)
-        {
-            WriteIndented = true,
-        };
-
-        return JsonSerializer.Serialize(save, typeof(CharacterSaveData), options) + "\n";
+        return JsonSerializer.Serialize(save, GoldenOptions) + "\n";
     }
 
     private static string OrderedCommandTable()

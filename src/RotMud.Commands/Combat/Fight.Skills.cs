@@ -1208,7 +1208,7 @@ public sealed partial class Fight
     /// <c>RoomSearch</c> skips the speaker so that a misaimed <c>kill</c> cannot land on it.
     /// </param>
     /// <returns>Whether a target was found.</returns>
-    private bool TryResolveTarget(
+    private static bool TryResolveTarget(
         in CommandContext context,
         Character actor,
         ReadOnlySpan<char> name,

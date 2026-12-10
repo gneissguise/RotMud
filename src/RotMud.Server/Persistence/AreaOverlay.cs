@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using RotMud.IO.Area;
 using RotMud.IO.Lexing;
 
@@ -103,7 +102,7 @@ public static class AreaOverlay
     /// order, which a corpus change can shift, and a row that matched the wrong area would be
     /// worse than a row that matches none.
     /// </remarks>
-    private static int Find(IReadOnlyList<AreaFile> files, StoredArea document)
+    private static int Find(List<AreaFile> files, StoredArea document)
     {
         string name = Normalize(document.FileName);
 

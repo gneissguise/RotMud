@@ -786,7 +786,7 @@ public sealed class ScriptParser
         }
     }
 
-    private IReadOnlyList<ScriptExpression> ParseArguments()
+    private List<ScriptExpression> ParseArguments()
     {
         List<ScriptExpression> arguments = [];
 
@@ -910,7 +910,7 @@ public sealed class ScriptParser
         }
     }
 
-    private ScriptExpression ParseNew()
+    private ScriptNewExpression ParseNew()
     {
         ScriptToken keyword = Advance();
         ScriptToken name = Expect(ScriptTokenKind.Identifier, "expected a type after 'new'");

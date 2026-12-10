@@ -21,7 +21,7 @@ internal sealed class MobileReader : ISectionReader
         ParseOldMobiles(ref lexer, context);
     }
 
-    private void ParseMobiles(ref AreaSpanLexer lexer, Context context)
+    private static void ParseMobiles(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 
@@ -120,7 +120,7 @@ internal sealed class MobileReader : ISectionReader
     }
 
 
-    private MobileData ParseMobileBlocks(ref AreaSpanLexer lexer, MobileData mob, Context context)
+    private static MobileData ParseMobileBlocks(ref AreaSpanLexer lexer, MobileData mob, Context context)
     {
         while (true)
         {
@@ -169,7 +169,7 @@ internal sealed class MobileReader : ISectionReader
     }
 
 
-    private MobileData RemoveMobileFlag(
+    private static MobileData RemoveMobileFlag(
         ref AreaSpanLexer lexer,
         MobileData mob,
         ReadOnlySpan<char> field,
@@ -225,7 +225,7 @@ internal sealed class MobileReader : ISectionReader
     }
 
 
-    private void ParseOldMobiles(ref AreaSpanLexer lexer, Context context)
+    private static void ParseOldMobiles(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 

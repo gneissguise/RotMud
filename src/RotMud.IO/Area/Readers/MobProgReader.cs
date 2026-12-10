@@ -1,6 +1,4 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
 using Context = RotMud.IO.Area.AreaLoader.LoadContext;
 
@@ -15,7 +13,7 @@ internal sealed class MobProgReader : ISectionReader
         ParseMobProgs(ref lexer, context);
     }
 
-    private void ParseMobProgs(ref AreaSpanLexer lexer, Context context)
+    private static void ParseMobProgs(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 

@@ -499,12 +499,12 @@ public class MigrationVerbsTests
         Directory.CreateDirectory(sourceScripts);
         Directory.CreateDirectory(targetScripts);
 
-        const string Schema =
+        const string schema =
             "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT, pinned INTEGER);"
             + "CREATE TABLE roster (name TEXT NOT NULL, level INTEGER NOT NULL, PRIMARY KEY (name));";
 
-        WriteScript(sourceScripts, new Version("0001_schema", Schema));
-        WriteScript(targetScripts, new Version("0001_schema", Schema));
+        WriteScript(sourceScripts, new Version("0001_schema", schema));
+        WriteScript(targetScripts, new Version("0001_schema", schema));
 
         string source = Path.Combine(root.Path, "source.db");
         string target = Path.Combine(root.Path, "target.db");

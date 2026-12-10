@@ -1,7 +1,6 @@
 // Ported from RoT 1.4 (rot14-src/src/act_obj.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Progression;
@@ -37,8 +36,6 @@ namespace RotMud.Commands.Verbs;
 /// </remarks>
 public static class OffhandCommands
 {
-    private const int OffhandMultiplier = 2;
-
     private const int FoodImprovement = 4;
 
     private const int WeaponImprovement = 3;

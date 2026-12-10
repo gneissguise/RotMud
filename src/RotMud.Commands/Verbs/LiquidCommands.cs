@@ -3,7 +3,6 @@
 
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Commands.Spells;
 using RotMud.Core.Domain;
 using SpellRoutines = RotMud.Commands.Spells.Spells;
 

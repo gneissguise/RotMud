@@ -1,6 +1,4 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
 using Context = RotMud.IO.Area.AreaLoader.LoadContext;
 
@@ -21,7 +19,7 @@ internal sealed class AreaDataReader : ISectionReader
         ParseLegacyArea(ref lexer, context);
     }
 
-    private void ParseAreaData(ref AreaSpanLexer lexer, Context context)
+    private static void ParseAreaData(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireNoHeader(ref lexer);
         context._flavor = AreaFlavor.Rot14;
@@ -81,7 +79,7 @@ internal sealed class AreaDataReader : ISectionReader
     }
 
 
-    private void ParseLegacyArea(ref AreaSpanLexer lexer, Context context)
+    private static void ParseLegacyArea(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireNoHeader(ref lexer);
 

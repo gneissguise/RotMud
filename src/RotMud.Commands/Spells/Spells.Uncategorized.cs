@@ -1,8 +1,6 @@
 // Ported from RoT 1.4 (rot14-src/src/magic.c and rot14-src/src/magic2.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using Talk = RotMud.Commands.Comm.Comm;
-using RotMud.Commands.Combat;
 using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
@@ -13,6 +11,7 @@ using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Magic;
+using Talk = RotMud.Commands.Comm.Comm;
 
 namespace RotMud.Commands.Spells;
 

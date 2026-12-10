@@ -19,6 +19,9 @@ namespace RotMud.Tests.Unit;
 [Trait("Speed", "Fast")]
 public class StaffRecordCommandTests
 {
+    private static readonly string[] SingleSecondDupe = ["Second"];
+    private static readonly string[] SingleVictimQuery = ["victim"];
+
     // ----------------------------------------------------------------- trust
 
     [Fact]
@@ -188,7 +191,7 @@ public class StaffRecordCommandTests
 
         f.Run("dupe Victim Second");
 
-        Assert.Equal(new[] { "Second" }, victim.Dupes);
+        Assert.Equal(SingleSecondDupe, victim.Dupes);
         Assert.Contains("Victim now has the dupe Second set.", f.Sink.Text, StringComparison.Ordinal);
 
         Assert.Contains(StaffRecordCommands.DupeListHeaderLine, f.Run("dupe Victim"), StringComparison.Ordinal);
@@ -256,7 +259,7 @@ public class StaffRecordCommandTests
         string output = f.Run("finger Victim");
 
         Assert.Equal("Victim last logged off on Fri Oct 30 12:34:56 2026", output.Trim());
-        Assert.Equal(new[] { "victim" }, f.Archive.Queries);
+        Assert.Equal(SingleVictimQuery, f.Archive.Queries);
     }
 
     [Fact]

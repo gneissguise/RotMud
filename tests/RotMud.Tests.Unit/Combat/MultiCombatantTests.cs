@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using RotMud.Commands.Combat;
 using RotMud.Core.Combat;
@@ -535,16 +536,16 @@ public class MultiCombatantTests
     /// </summary>
     private static long Awarded(RecordingSink sink, Character member)
     {
-        const string Marker = "You receive ";
+        const string marker = "You receive ";
 
         string text = ColourText.Plain(sink.TextFor(member));
-        int at = text.IndexOf(Marker, StringComparison.Ordinal);
+        int at = text.IndexOf(marker, StringComparison.Ordinal);
 
         Assert.True(at >= 0, $"{member.Name} was told nothing about experience: {text}");
 
-        ReadOnlySpan<char> rest = text.AsSpan(at + Marker.Length);
+        ReadOnlySpan<char> rest = text.AsSpan(at + marker.Length);
 
-        return long.Parse(rest[..rest.IndexOf(' ')]);
+        return long.Parse(rest[..rest.IndexOf(' ')], CultureInfo.InvariantCulture);
     }
 
     /// <summary>The award each grouped member takes home from one kill, or the single award alone.</summary>

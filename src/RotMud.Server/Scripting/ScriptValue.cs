@@ -351,6 +351,12 @@ public readonly struct ScriptValue : IEquatable<ScriptValue>
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is ScriptValue other && Equals(other);
 
+    /// <summary>Compares two values with the same rule as <see cref="Equals(ScriptValue)"/>.</summary>
+    public static bool operator ==(ScriptValue left, ScriptValue right) => left.Equals(right);
+
+    /// <summary>Compares two values with the same rule as <see cref="Equals(ScriptValue)"/>.</summary>
+    public static bool operator !=(ScriptValue left, ScriptValue right) => !left.Equals(right);
+
     /// <inheritdoc/>
     public override int GetHashCode() => _box?.GetHashCode() ?? 0;
 

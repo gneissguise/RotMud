@@ -46,7 +46,7 @@ public class SessionShutdownServiceTests
         await service.StopAsync(CancellationToken.None);
     }
 
-    private sealed class TestLifetime : IHostApplicationLifetime
+    private sealed class TestLifetime : IHostApplicationLifetime, IDisposable
     {
         private readonly CancellationTokenSource _stopping = new();
         private readonly CancellationTokenSource _stopped = new();
@@ -61,6 +61,13 @@ public class SessionShutdownServiceTests
         {
             _stopping.Cancel();
             _stopped.Cancel();
+        }
+
+        public void Dispose()
+        {
+            _stopping.Dispose();
+            _stopped.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 }

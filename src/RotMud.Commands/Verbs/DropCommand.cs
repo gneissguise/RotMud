@@ -1,6 +1,6 @@
+using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
-using RotMud.Commands.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Money;
 

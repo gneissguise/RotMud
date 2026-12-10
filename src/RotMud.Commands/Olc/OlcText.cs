@@ -342,7 +342,7 @@ public static class OlcText
         return output.ToString();
     }
 
-    /// <summary>Whether the character before <paramref name="length"/> is a space.</summary>
+    /// <summary>Whether the character before <paramref name="index"/> is a space.</summary>
     /// <param name="buffer">Text written so far.</param>
     /// <param name="index">Index to test.</param>
     /// <returns>False for a negative index, which is the C's out-of-range look-behind.</returns>

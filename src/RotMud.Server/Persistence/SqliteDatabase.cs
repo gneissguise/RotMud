@@ -1,5 +1,4 @@
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 using RotMud.Server.Persistence.Migrations;
 
 namespace RotMud.Server.Persistence;

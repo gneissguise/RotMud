@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using RotMud.Server.Boot;
-using RotMud.Server.Scripting;
 using RotMud.Server.Configuration;
+using RotMud.Server.Scripting;
 
 namespace RotMud.Tests.Unit;
 

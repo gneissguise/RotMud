@@ -83,10 +83,10 @@ public class SaveDataMigratorTests
         // A body written before the version property existed. The source-generated reader
         // leaves an absent member at its default, so a missing key and an explicit zero are the
         // same case and walk the same step.
-        const string Json = """{"name":"Ameroth","nameNormalized":"ameroth","level":42}""";
+        const string json = """{"name":"Ameroth","nameNormalized":"ameroth","level":42}""";
 
         CharacterSaveData? document = JsonSerializer.Deserialize(
-            Json,
+            json,
             CharacterSaveJsonContext.Default.CharacterSaveData);
 
         Assert.NotNull(document);

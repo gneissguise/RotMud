@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using RotMud.Core.Domain;
 using RotMud.IO.Area;
 using RotMud.MobProg;
@@ -110,8 +109,8 @@ public static class WorldBoot
 
         // Phase one: the immutable corpus and everything that ships beside it.
         IReadOnlyList<AreaFile> corpus = ReadCorpus(options, loggers);
-        IReadOnlyList<HelpData> licensing = ReadLicensing(options.LicensingHelpPath, options.AreaFiles, loggers);
-        IReadOnlyList<HelpData> extra = ReadExtraHelp(options.ExtraHelpPath, options.AreaFiles, loggers);
+        List<HelpData> licensing = ReadLicensing(options.LicensingHelpPath, options.AreaFiles, loggers);
+        List<HelpData> extra = ReadExtraHelp(options.ExtraHelpPath, options.AreaFiles, loggers);
         SongBook songs = ReadSongs(options.AreasDirectory, options.AreaFiles, loggers);
 
         if (extra.Count > 0)
@@ -222,9 +221,10 @@ public static class WorldBoot
 
     /// <summary>Reads the licence help entries, which every build has to ship.</summary>
     /// <param name="path">Path of the licensing help file.</param>
+    /// <param name="source">Area file source used to read it.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The help entries, empty when the file is missing.</returns>
-    private static IReadOnlyList<HelpData> ReadLicensing(
+    private static List<HelpData> ReadLicensing(
         string path,
         IAreaFileSource source,
         ILoggerFactory loggers)
@@ -243,9 +243,10 @@ public static class WorldBoot
 
     /// <summary>Reads the help entries the corpus does not list.</summary>
     /// <param name="path">Path of the extra help file, or null.</param>
+    /// <param name="source">Area file source used to read it.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The help entries, empty when no file is configured or it is missing.</returns>
-    private static IReadOnlyList<HelpData> ReadExtraHelp(
+    private static List<HelpData> ReadExtraHelp(
         string? path,
         IAreaFileSource source,
         ILoggerFactory loggers)
@@ -269,6 +270,7 @@ public static class WorldBoot
 
     /// <summary>Reads the song file that sits beside the corpus.</summary>
     /// <param name="areaDirectory">Area corpus directory.</param>
+    /// <param name="source">Area file source used to read it.</param>
     /// <param name="loggers">Logger factory.</param>
     /// <returns>The songs, empty when the file is missing.</returns>
     private static SongBook ReadSongs(

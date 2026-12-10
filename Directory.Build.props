@@ -1,30 +1,37 @@
 <Project>
 
+  <!-- Compiler and analyzer baseline for every project in the tree. Warnings are errors so a
+       diagnostic cannot become background noise; the .editorconfig file supplies the naming and
+       formatting rules that the IDE analyzers enforce during the build. -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AnalysisLevel>latest</AnalysisLevel>
     <Version>0.1.0</Version>
+
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Every shipping project under src/ is Native AOT compatible. Tests, the test kit, the fuzz
-       harness, and the benchmarks are development tools and keep their JIT harnesses. -->
+  <!-- Every shipping project under src/ is Native AOT compatible. IsAotCompatible turns on the AOT
+       and trim analyzers; the single-file analyzer is declared so a publish-shape regression is
+       reported at build time. Tests, the test kit, the fuzz harness, and the benchmarks are
+       development tools and keep their JIT harnesses. -->
   <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.')) AND !$(MSBuildProjectName.StartsWith('RotMud.Tests')) AND !$(MSBuildProjectName.StartsWith('RotMud.TestKit')) AND !$(MSBuildProjectName.StartsWith('RotMud.Fuzz')) AND '$(MSBuildProjectName)' != 'RotMud.Benchmarks'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
-  </PropertyGroup>
-
-  <!-- Treat warnings as errors for production projects only. -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'RotMud.Benchmarks' AND !$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  </PropertyGroup>
-
-  <!-- The IDE analyzers run in the build for the test tree, where `.editorconfig` promotes exactly
-       two to errors: a private member nothing calls and a private field nothing reads. The compiler
-       reports neither on its own, and both are dead test support. -->
-  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.Tests')) Or '$(MSBuildProjectName)' == 'RotMud.TestKit'">
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <!-- XML docs are generated so the IDE can check crefs and so IDE0005 works in the build. CS1591
+         is suppressed: doc coverage is a review standard here, and the compiler is not the place to
+         gate every public member. The doc-correctness warnings (CS157x, CS1584, CS1734) stay on. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- A hung test has to fail the run, not sit until the job's own timeout fires. The test platform

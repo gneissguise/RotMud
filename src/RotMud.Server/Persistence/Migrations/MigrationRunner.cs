@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace RotMud.Server.Persistence.Migrations;
@@ -293,15 +292,15 @@ public static class MigrationRunner
 
         if (differences.Count > 0)
         {
-            const int Shown = 8;
+            const int shown = 8;
 
-            string detail = string.Join("; ", differences.Take(Shown));
+            string detail = string.Join("; ", differences.Take(shown));
 
             throw new MigrationException(
                 $"This database has tables but no migration ledger, and its shape is not the one "
                 + $"{baseline.Label} creates, so it cannot be adopted: {detail}"
-                + (differences.Count > Shown
-                    ? $"; and {(differences.Count - Shown).ToString(CultureInfo.InvariantCulture)} more"
+                + (differences.Count > shown
+                    ? $"; and {(differences.Count - shown).ToString(CultureInfo.InvariantCulture)} more"
                     : "")
                 + ". Restore a backup, or start from an empty file and let the scripts build it.");
         }

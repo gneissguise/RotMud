@@ -2194,6 +2194,30 @@ escape prints.
   split by record, fields, shop, race, group, dice, resets, listings, and exits. Bodies moved
   unchanged.
 
+- Every build now runs the standard .NET analyzer set. `Directory.Build.props` enables
+  `EnableNETAnalyzers`, `AnalysisLevel=latest-recommended`, `AnalysisMode=Recommended`,
+  `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, and `CodeAnalysisTreatWarningsAsErrors`, and
+  declares the trim, AOT, and single-file analyzers on the shipping projects. `GenerateDocumentationFile`
+  is on with `CS1591` suppressed so `IDE0005` runs in the build without turning doc coverage into a
+  compiler gate.
+- `.editorconfig` carries the Microsoft naming and formatting conventions: file-scoped namespaces,
+  Allman braces, system-using order, PascalCase types and members, `_camelCase` private fields,
+  PascalCase static readonly tables, camelCase parameters and locals, `I` and `T` prefixes, and the
+  promoted diagnostics `IDE0005`, `IDE0161`, `IDE1006`, `IDE0051`, and `IDE0052`. The ported domain
+  vocabulary (`*Flags`, `Exit`, `Loop`, `Step`, `Long`, `Short`, `Object`), the xUnit and
+  BenchmarkDotNet method names, test-double static helpers, and the low-volume logging advisories
+  keep scoped exceptions with their reasons in the file.
+
+- The analyzer pass removed four unused private members and two unused fields, made private
+  helpers static, pinned every culture-sensitive number, money, and time format to the invariant
+  culture, narrowed private collection returns to their concrete types, forwarded cancellation on
+  the save and delete workers, made `ParityRandom`, `CharacterRepository`, and
+  `Argon2idPasswordHasher` disposable, added the missing `ScriptValue` equality operators, replaced
+  a double dictionary lookup with `TryGetValue`, split a dynamic log template into two constant
+  templates, and removed 174 unnecessary using directives. Twenty XML documentation findings
+  (unresolved crefs, missing `param` tags, and the malformed `PhraseBuilder` remarks block) were
+  corrected.
+
 ### Fixed` blocks, followed by a second
   `## [0.1.0] - 2026-10-25` section that repeated the same categories. Everything now sits under
   `## [0.1.0]`, undated until the version ships, with a single Added, Changed, Fixed, and Security
@@ -6797,3 +6821,5 @@ classes.
 2026-12-09: [Modified] - `LicensingComplianceTests` gained `TheShippedCorpusAnswersTheLicenceTopicsInBootOrder`, because every existing licensing case builds a world from `licensing.are` alone and could not fail if the corpus entry the Merc licence points at changed. The case loads every shipped area in `area.lst` order, adds its helps, then the licensing overlay, and asserts at level 1 that `help merc` prints the shipped Merc 2.1 text, `help rom` the shipped ROM entry, and `help rot` the RoT entry with the Russ Walsh copyright, with no unanswered topic. Mutation-checked by changing `Merc 2.1` to `Merc 2.2` in `content/area/rot.are`: the case failed with a missing substring, and passed again once the file was restored. Unit 4,415 and integration 1,377 pass and the solution builds with no warnings.
 
 2026-12-09: [Implemented] - Pre-release code polish (Phase 19). The measured hot paths were already zero-allocation, so the work was consistency and readability. `Fight.Mock.Report` now builds its sentence in a stack buffer with `PhraseBuilder` and the control frames are written as UTF-8 by a `ref struct` builder, which removes the last staff-path and login/heartbeat allocations; `AllocationBudgetTests` gained zero-byte cases for the mock report, the control frame, frame splitting plus `CommandInput.Canonicalize`, and `KeywordResolver`, and passed 19 cases. `ch` became `actor` across `src/RotMud.Commands` (531 identifiers, 102 files), `obj` and `victimObject` became `item` and `targetItem` in `Act` and `WiznetBroadcast` with their named-argument call sites, and `mob` became `mobile` in the MobProg runtime. `PulseScheduler` moved into its own file and the remaining internal and public members gained XML docs. The command table's 308 rows now use a `Row` factory with named columns and unchanged values. Five C-shaped files were split into partial files along their real seams: `SpecProcs`, `StaffInspectionCommands`, `MobStatements`, `MobileEditor`, `ObjectEditor`, and `RoomEditor`. No gameplay, message order, prompt, table order, protocol frame, or random draw changed. Verified: `dotnet build RotMud.slnx` is clean with zero warnings, unit 4,415 and integration 1,377 pass, `AllocationBudgetTests` passed 19, `dotnet format --verify-no-changes` is clean after repairing one pre-existing whitespace fault in `LicensingComplianceTests`, and `git diff --check` is clean.
+
+2026-12-09: [Implemented] - Strict analyzer baseline (Phase 20). `Directory.Build.props` now enables `EnableNETAnalyzers`, `AnalysisLevel=latest-recommended`, `AnalysisMode=Recommended`, `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, and `CodeAnalysisTreatWarningsAsErrors`, keeps `IsAotCompatible` on the shipping projects, and declares the trim, AOT, and single-file analyzers explicitly. `GenerateDocumentationFile` is on with `CS1591` suppressed so `IDE0005` runs in the build. `.editorconfig` encodes the Microsoft C# naming and formatting rules and scopes the exceptions the port needs: the RoT vocabulary (`CA1711`, `CA1716`, `CA1720`), xUnit and BenchmarkDotNet method names (`CA1707`), test-double static helpers (`CA1822`), and the low-volume logging advisories (`CA1848`, `CA1873`). The findings were fixed rather than suppressed: dead members and fields removed, private helpers made static, cultures pinned to `InvariantCulture`, private collection returns narrowed, cancellation forwarded, `ParityRandom`, `CharacterRepository`, and `Argon2idPasswordHasher` made disposable, `ScriptValue` equality operators added, a double lookup replaced with `TryGetValue`, a dynamic log template split into constant templates, 174 unnecessary usings removed, and twenty seven XML documentation findings corrected. Verified: `dotnet build RotMud.slnx -t:Rebuild` is clean with 0 warnings and 0 errors; unit 4,415 and integration 1,377 pass; `dotnet format RotMud.slnx --verify-no-changes` and `git diff --check` are clean.

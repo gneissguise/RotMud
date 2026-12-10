@@ -99,7 +99,7 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
             // Taken before the row is read, so a write that lands in between still wakes the loop.
             Task written = saver.WaitForWriteAsync(cancellationToken);
 
-            CharacterSaveData? stored = await repository.LoadAsync(normalized);
+            CharacterSaveData? stored = await repository.LoadAsync(normalized, cancellationToken);
 
             if (stored is not null && arrived(stored))
             {

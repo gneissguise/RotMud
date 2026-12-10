@@ -21,7 +21,7 @@ namespace RotMud.Commands.MobCmds;
 /// <para>
 /// The source writes into a <c>MAX_STRING_LENGTH</c> stack buffer and the caller then interprets
 /// it, so the expansion never outlives the statement. <see cref="Expand"/> is the same shape: a
-/// pooled buffer behind a <see cref="ref struct"/> the caller disposes, and the interpreter is
+/// pooled buffer behind a <c>ref struct</c> the caller disposes, and the interpreter is
 /// handed a span over it. A mob program speaks on every trigger, so allocating a string per line
 /// would be the one allocation in the engine's scripting path.
 /// </para>

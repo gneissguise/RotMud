@@ -1,6 +1,3 @@
-using RotMud.Core.Dice;
-using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
 using Context = RotMud.IO.Area.AreaLoader.LoadContext;
 
@@ -15,7 +12,7 @@ internal sealed class SpecialReader : ISectionReader
         ParseSpecials(ref lexer, context);
     }
 
-    private void ParseSpecials(ref AreaSpanLexer lexer, Context context)
+    private static void ParseSpecials(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 

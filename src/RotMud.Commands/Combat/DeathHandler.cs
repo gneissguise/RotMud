@@ -5,15 +5,12 @@ using RotMud.Commands.Comm;
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.Money;
-using RotMud.Commands.Progression;
-using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Combat;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
-using RotMud.Core.Progression;
 
 namespace RotMud.Commands.Combat;
 
@@ -427,7 +424,7 @@ internal sealed class DeathHandler
         }
     }
 
-    private (string Message, int Vnum) BodyCry(Character victim, int roll) => roll switch
+    private static (string Message, int Vnum) BodyCry(Character victim, int roll) => roll switch
     {
         0 => ("$n hits the ground ... DEAD.", ObjectVnums.Blood),
         1 => ("$n splatters blood on your armor.", ObjectVnums.Blood),
@@ -532,28 +529,5 @@ internal sealed class DeathHandler
         return placeholder < 0
             ? template
             : string.Concat(template[..placeholder], name, template[(placeholder + 2)..]);
-    }
-
-    private void DropCarried(Character victim)
-    {
-        Room? room = victim.InRoom;
-        GameObject? item = victim.Carrying;
-
-        while (item is not null)
-        {
-            GameObject? next = item.NextContent;
-
-            if (room is not null)
-            {
-                item.MoveToRoom(room);
-            }
-            else
-            {
-                item.Detach();
-                _world.RemoveGameObject(item);
-            }
-
-            item = next;
-        }
     }
 }

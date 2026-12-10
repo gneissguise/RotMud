@@ -111,6 +111,7 @@ public static class Comm
 
     /// <summary>Applies a channel message's lag, never shortening a longer wait.</summary>
     /// <param name="actor">Speaker.</param>
+    /// <param name="pulses">Pulses of lag to apply.</param>
     public static void WaitState(Character actor, int pulses)
     {
         ArgumentNullException.ThrowIfNull(actor);

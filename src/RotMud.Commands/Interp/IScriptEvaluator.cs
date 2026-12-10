@@ -16,7 +16,7 @@ namespace RotMud.Commands.Interp;
 /// A submission is not run where it is handed over. <c>eval</c> runs inside a command dispatch,
 /// and a script is unbounded work that may move, kill, or create anything, so the session queues
 /// the whole submission on the pulse loop and reports its lines from there:
-/// <paramref name="reply"/> is invoked on the pulse thread, one pulse or more after the call
+/// <c>reply</c> is invoked on the pulse thread, one pulse or more after the call
 /// returns. A character who has left by then simply receives nothing, because the sink drops
 /// text for a session that is gone.
 /// </para>

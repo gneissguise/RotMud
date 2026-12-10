@@ -35,7 +35,7 @@ public interface ICommandExecutor
     /// <remarks>
     /// An OLC editor body in the source ends in <c>interpret(ch, arg)</c>, and
     /// <c>substitute_alias</c> is never called on a line that reached an editor, so an alias
-    /// does not expand inside one. The default forwards to <see cref="Execute"/>, which is
+    /// does not expand inside one. The default forwards to <see cref="Execute(DescriptorData, ReadOnlySpan{char})"/>, which is
     /// the right answer for a stand-in that has no aliases to expand.
     /// </remarks>
     void ExecuteLiteral(DescriptorData session, ReadOnlySpan<char> command) => Execute(session, command);

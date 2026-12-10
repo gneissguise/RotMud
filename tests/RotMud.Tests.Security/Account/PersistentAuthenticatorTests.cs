@@ -19,8 +19,7 @@ public class PersistentAuthenticatorTests
     private static PersistentAuthenticator CreateAuthenticator(TempDatabase database, string? defaultPassword = null) =>
         new(
             database.CreateRepository(),
-            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), defaultPassword),
-            TimeProvider.System);
+            new CharacterCredentialVerifier(new Argon2idPasswordHasher(Argon2Options.CheapForTests), defaultPassword));
 
     private static LoginRequest Request(string name, string password) =>
         new(name, password.ToCharArray());

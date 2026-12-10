@@ -1,4 +1,3 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
@@ -21,7 +20,7 @@ internal sealed class ObjectReader : ISectionReader
         ParseOldObjects(ref lexer, context);
     }
 
-    private void ParseObjects(ref AreaSpanLexer lexer, Context context)
+    private static void ParseObjects(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 
@@ -52,7 +51,7 @@ internal sealed class ObjectReader : ISectionReader
             int level = lexer.ReadNumber();
             int weight = lexer.ReadNumber();
             int cost = lexer.ReadNumber();
-            int condition = context.ReadCondition(ref lexer);
+            int condition = Context.ReadCondition(ref lexer);
 
             List<AffectData> affects = [];
             List<ExtraDescription> extras = [];
@@ -170,7 +169,7 @@ internal sealed class ObjectReader : ISectionReader
     }
 
 
-    private int[] ReadObjectValues(ref AreaSpanLexer lexer, int itemType, Context context)
+    private static int[] ReadObjectValues(ref AreaSpanLexer lexer, int itemType, Context context)
     {
         int[] value = new int[ObjectData.ValueCount];
 
@@ -234,7 +233,7 @@ internal sealed class ObjectReader : ISectionReader
     }
 
 
-    private void ParseOldObjects(ref AreaSpanLexer lexer, Context context)
+    private static void ParseOldObjects(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 

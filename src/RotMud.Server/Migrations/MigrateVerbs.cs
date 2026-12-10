@@ -411,7 +411,7 @@ public static class MigrateVerbs
             throw new MigrationException($"There is no table named '{table}' in '{databasePath}'.");
         }
 
-        IReadOnlyList<string> columns = Columns(connection, table);
+        List<string> columns = Columns(connection, table);
         string quotedTable = SqlText.Quote(table);
         string columnList = string.Join(", ", columns.Select(SqlText.Quote));
 
@@ -549,7 +549,7 @@ public static class MigrateVerbs
     /// <param name="connection">Open connection.</param>
     /// <param name="table">Table to read.</param>
     /// <returns>Column names.</returns>
-    private static IReadOnlyList<string> Columns(SqliteConnection connection, string table)
+    private static List<string> Columns(SqliteConnection connection, string table)
     {
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = $"PRAGMA table_info({SqlText.Quote(table)});";

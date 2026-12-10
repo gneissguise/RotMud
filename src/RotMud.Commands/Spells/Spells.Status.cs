@@ -1,8 +1,6 @@
 // Ported from RoT 1.4 (rot14-src/src/magic.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
-using RotMud.Commands.Combat;
-using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Core.Affects;
 using RotMud.Core.Combat;
@@ -1021,14 +1019,14 @@ public static partial class Spells
         if (target.ItemType == ItemTypes.Weapon)
         {
             WeaponFlags state = target.Value.Length > 4 ? (WeaponFlags)target.Value[4] : WeaponFlags.None;
-            const WeaponFlags Blocked = WeaponFlags.Flaming
+            const WeaponFlags blocked = WeaponFlags.Flaming
                 | WeaponFlags.Frost
                 | WeaponFlags.Vampiric
                 | WeaponFlags.Sharp
                 | WeaponFlags.Vorpal
                 | WeaponFlags.Shocking;
 
-            if ((state & Blocked) != 0
+            if ((state & blocked) != 0
                 || (target.ExtraFlags & (ExtraFlags.Bless | ExtraFlags.BurnProof)) != 0)
             {
                 Act.Write(context.For(caster), "You can't seem to envenom $p.", ActTarget.ToChar, item: target);

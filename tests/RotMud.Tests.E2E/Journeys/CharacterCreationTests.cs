@@ -43,21 +43,21 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
     {
         // nanny upper-cases the first letter before it validates, so the prompts name the
         // capitalised form and the sheet carries it.
-        const string Name = "Craftling";
+        const string name = "Craftling";
 
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
-        await journey.SubmitAsync(Name);
+        await journey.SubmitAsync(name);
 
         // The first password is the credential check, and an unused name passes it whatever is
         // typed: the authenticator answers NewCharacter and the creation states begin from there.
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Password:");
         await journey.SubmitAsync(Password);
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Give me a password for {Name}:");
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Give me a password for {name}:");
         await journey.SubmitAsync(Password);
 
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Please retype password:");
@@ -89,7 +89,7 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
         // naming a weapon a mage may not be given.
         await journey.SubmitAsync(await FirstChoiceAsync(journey));
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Welcome, {Name}.");
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Welcome, {name}.");
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
         // The sheet is the proof that the answers were taken rather than accepted and dropped: the
@@ -113,11 +113,11 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
-        await relog.LoginAsync(Name, Password);
+        await relog.LoginAsync(name, Password);
         await relog.SubmitAsync("score");
         await BrowserJourney.Terminal.WaitForTextAsync(relog.Page, "You have scored");
 
-        _output.WriteLine($"{Name} logged back in");
+        _output.WriteLine($"{name} logged back in");
 
         Assert.True(
             await BrowserJourney.Terminal.ContainsAsync(relog.Page, "Class:  mage"),
@@ -130,15 +130,15 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
     /// <returns>The first offered name.</returns>
     private static async Task<string> FirstChoiceAsync(BrowserJourney journey)
     {
-        const string Header = "choices:";
+        const string headerMarker = "choices:";
 
         string text = await BrowserJourney.Terminal.TextAsync(journey.Page);
-        int header = text.LastIndexOf(Header, StringComparison.Ordinal);
+        int header = text.LastIndexOf(headerMarker, StringComparison.Ordinal);
         Assert.True(header >= 0, "the weapon menu has no header in the buffer");
 
         string[] offered =
         [
-            .. text[(header + Header.Length)..]
+            .. text[(header + headerMarker.Length)..]
                 .Split(['\n'], StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => line.Trim())
                 .Where(line => line.Length > 0 && !line.EndsWith('?')),

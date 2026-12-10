@@ -10,7 +10,7 @@ namespace RotMud.Server.Security;
 /// A byte-by-byte comparison stops at the first difference, so its duration
 /// reveals how much of a guess was correct. Every check on a password hash, a
 /// session token, or an API key must go through
-/// <see cref="CryptographicOperations.FixedTimeEquals"/> instead, which always
+/// <c>CryptographicOperations.FixedTimeEquals</c> instead, which always
 /// reads both inputs in full.
 /// </remarks>
 public static class TokenComparer

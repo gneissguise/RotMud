@@ -189,13 +189,13 @@ public static class MigrationVerifier
 
         if (differences.Count > 0)
         {
-            const int Shown = 6;
+            const int shown = 6;
 
             throw new MigrationException(
                 $"{step} did not restore the shape a fresh install had: "
-                + string.Join("; ", differences.Take(Shown))
-                + (differences.Count > Shown
-                    ? $"; and {Describe(differences.Count - Shown)} more"
+                + string.Join("; ", differences.Take(shown))
+                + (differences.Count > shown
+                    ? $"; and {Describe(differences.Count - shown)} more"
                     : "")
                 + ".");
         }

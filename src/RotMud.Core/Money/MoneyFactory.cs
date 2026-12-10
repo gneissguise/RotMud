@@ -1,6 +1,7 @@
 // Ported from RoT 1.4 (rot14-src/src/handler.c).
 // RoT 1.4 is copyright 1996-1997 Russ Walsh. See THIRD-PARTY-NOTICES.md.
 
+using System.Globalization;
 using RotMud.Core.Domain;
 
 namespace RotMud.Core.Money;
@@ -194,6 +195,6 @@ public static class MoneyFactory
 
         return placeholder < 0
             ? template
-            : string.Concat(template[..placeholder], count.ToString(), template[(placeholder + 2)..]);
+            : string.Concat(template[..placeholder], count.ToString(CultureInfo.InvariantCulture), template[(placeholder + 2)..]);
     }
 }

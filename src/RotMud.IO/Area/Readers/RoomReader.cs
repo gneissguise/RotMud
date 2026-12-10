@@ -1,4 +1,3 @@
-using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.IO.Lexing;
@@ -15,7 +14,7 @@ internal sealed class RoomReader : ISectionReader
         ParseRooms(ref lexer, context);
     }
 
-    private void ParseRooms(ref AreaSpanLexer lexer, Context context)
+    private static void ParseRooms(ref AreaSpanLexer lexer, Context context)
     {
         context.RequireHeader(ref lexer);
 

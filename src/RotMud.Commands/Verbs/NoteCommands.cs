@@ -6,7 +6,6 @@ using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
-using RotMud.Core.Flags;
 
 namespace RotMud.Commands.Verbs;
 
@@ -871,6 +870,7 @@ public static class NoteCommands
     /// Whether a note counts as already read, the <c>hide_note</c> port.
     /// </summary>
     /// <param name="actor">Reader.</param>
+    /// <param name="kind">Board kind the note belongs to.</param>
     /// <param name="note">Note being tested.</param>
     /// <returns>Whether the note should be treated as read or invisible.</returns>
     public static bool IsHidden(Character actor, NoteKind kind, NoteEntry note)

@@ -1,6 +1,6 @@
 using RotMud.Commands.Combat;
-using RotMud.Commands.Commerce;
 using RotMud.Commands.Comm;
+using RotMud.Commands.Commerce;
 using RotMud.Commands.MobCmds;
 using RotMud.Commands.Money;
 using RotMud.Commands.Olc;
