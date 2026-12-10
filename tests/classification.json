@@ -33,6 +33,7 @@
     "RotMud.TestKit/Infrastructure/CorpusPaths.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/CorpusWorld.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/FixtureCorpus.cs": "TestKit",
+    "RotMud.TestKit/Infrastructure/LoginHandshake.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/ProbeServerFactory.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/SessionFleet.cs": "TestKit",
     "RotMud.TestKit/Infrastructure/SessionLoopHarness.cs": "TestKit",

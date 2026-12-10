@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RotMud.Core.Progression;
 using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E;
 
@@ -162,8 +163,10 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
         await ReadUntilAsync(socket, frame => Text(frame, "Your choice?"), cancellationToken);
         await SendTextAsync(socket, "sword\n", cancellationToken);
 
-        // The welcome line is followed by the pack, the newbie help, and the arrival look.
-        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cancellationToken);
+        // The acknowledgement releases the world, and the greeting that follows it is where the
+        // pack, the newbie help, and the arrival look begin.
+        await AcknowledgeMotdAsync(socket, cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
 
         return socket;
     }
@@ -195,6 +198,22 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
             }
         }
     }
+
+    /// <summary>Acknowledges the message of the day every login prints.</summary>
+    /// <param name="socket">Connection that just authenticated.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes once the session is in the world.</returns>
+    private static Task AcknowledgeMotdAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        LoginHandshake.AcknowledgeMotdAsync(
+            (text, token) => SendTextAsync(socket, text, token),
+            async token =>
+            {
+                byte[] buffer = new byte[64 * 1024];
+                WebSocketReceiveResult result = await socket.ReceiveAsync(buffer, token);
+
+                return (result.MessageType == WebSocketMessageType.Binary, Encoding.UTF8.GetString(buffer, 0, result.Count));
+            },
+            cancellationToken);
 
     private static async Task SendTextAsync(WebSocket socket, string text, CancellationToken cancellationToken) =>
         await socket.SendAsync(

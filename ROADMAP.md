@@ -5502,6 +5502,14 @@ pinning, disposables, and documentation corrections.
   - **Parity risk:** none. The dead stores had no observable effect, which is why only the linter saw them.
   - **Depends:** 20.7.
 
+- [/] **20.9** Repair the E2E suite against the login flow
+  - **Files:** `src/RotMud.Server/Net/LoginFlow.Play.cs`, new `tests/RotMud.TestKit/Infrastructure/LoginHandshake.cs`, `tests/classification.json`, `tests/RotMud.Tests.E2E/{PasswordChangeTests,WebSocketTransportTests,SessionEndPersistenceTests,ReadOnlyCorpusTests,ConcurrentPlayerTests}.cs`, `tests/RotMud.Tests.E2E/Journeys/{BrowserJourney,CharacterCreationTests}.cs`.
+  - **Change:** running the pre-release gate showed the E2E suite had been red since `4956652`: that commit replaced the port-only `Welcome, <name>.` line with the source's `comm.c:2587` greeting and sent every login through the message of the day, and no E2E test was updated. The greeting is now `LoginFlow.WelcomeLine`, so a test cannot disagree with the server; `LoginHandshake` in the test kit holds the state frame, the pager marker, and one acknowledgement that both socket tests and browser journeys call; `PasswordChangeTests` acknowledges the message of the day and asserts the shared constant, and passes 2 of 2. The remaining 14 socket cases still assume the old walk: a name the store has never seen now runs the full creation states (`confirm-new-name`, a new password twice, race, sex, class, alignment, customize, weapon) before the message of the day, which those helpers do not send. Nine browser cases fail earlier, at `BrowserJourney.OpenAsync`, because the served client never reaches `online`.
+  - **Features:** one owner for the login handshake in tests, and the greeting asserted against the server's own constant.
+  - **Verify:** unit 4,424 and integration 1,377 pass; `PasswordChangeTests` 2 of 2; the E2E suite reports 7 of 30 with the two causes above; unit and integration are unaffected by the server constant.
+  - **Parity risk:** none. The server change is a constant that already held the same text.
+  - **Depends:** 20.8.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

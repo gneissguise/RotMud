@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E;
 
@@ -67,7 +68,7 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         Frame unmasked = await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: false), cts.Token);
         Assert.Contains("\"mask\":false", unmasked.Payload, StringComparison.Ordinal);
 
-        Frame welcome = await ReadUntilAsync(socket, frame => Text(frame, "Welcome, Prober."), cts.Token);
+        Frame welcome = await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
 
         Assert.EndsWith(DefaultPrompt, welcome.Payload, StringComparison.Ordinal);
         // The prompt has no trailing newline, so the browser keeps the cursor on it.
@@ -230,8 +231,24 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         await SendTextAsync(socket, name + "\n", cancellationToken);
         await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: true), cancellationToken);
         await SendTextAsync(socket, "hunter2\n", cancellationToken);
-        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cancellationToken);
+        await AcknowledgeMotdAsync(socket, cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
     }
+
+    /// <summary>Reads and acknowledges the message of the day every login prints.</summary>
+    /// <param name="socket">Connection that just authenticated.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes once the session is in the world.</returns>
+    private static Task AcknowledgeMotdAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        LoginHandshake.AcknowledgeMotdAsync(
+            (text, token) => SendTextAsync(socket, text, token),
+            async token =>
+            {
+                Frame frame = await ReadFrameAsync(socket, token);
+
+                return (frame.Type == WebSocketMessageType.Binary, frame.Payload);
+            },
+            cancellationToken);
 
     private static bool Text(in Frame frame, string contains) =>
         frame.Type == WebSocketMessageType.Text && frame.Payload.Contains(contains, StringComparison.Ordinal);

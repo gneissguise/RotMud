@@ -29,6 +29,13 @@ public sealed partial class LoginFlow
     private const string PleaseAnswerMessage = "Please type Y or N? ";
 
     /// <summary>
+    /// The greeting sent once the message of the day is acknowledged, matching the line at
+    /// <c>comm.c:2587</c>. Tests assert against this constant so a test can never disagree with the
+    /// server about it.
+    /// </summary>
+    public const string WelcomeLine = "Welcome to ROT 1.4.  Please do not feed the immortals.";
+
+    /// <summary>
     /// Shown after the welcome line when the row had no hash and the default password was
     /// accepted.
     /// </summary>
@@ -89,7 +96,7 @@ public sealed partial class LoginFlow
         SendState(session);
         _sessions.BindCharacter(session);
 
-        _writer.WriteLine(session, "Welcome to ROT 1.4.  Please do not feed the immortals.");
+        _writer.WriteLine(session, WelcomeLine);
 
         if (session.MustChangePassword)
         {

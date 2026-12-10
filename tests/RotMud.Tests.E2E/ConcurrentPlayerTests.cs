@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using RotMud.Core.Domain;
 using RotMud.Server.Net;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E;
 
@@ -123,7 +124,8 @@ public sealed class ConcurrentPlayerTests : IClassFixture<RotMudServerFactory>
         await SendAsync(socket, name + "\n", cancellationToken).ConfigureAwait(false);
         await ReadUntilAsync(socket, "\"mask\":true", cancellationToken).ConfigureAwait(false);
         await SendAsync(socket, "hunter2\n", cancellationToken).ConfigureAwait(false);
-        await ReadUntilAsync(socket, "Welcome, " + name + ".", cancellationToken).ConfigureAwait(false);
+        await AcknowledgeMotdAsync(socket, cancellationToken).ConfigureAwait(false);
+        await ReadUntilAsync(socket, LoginHandshake.WelcomeLine, cancellationToken).ConfigureAwait(false);
 
         return socket;
     }
@@ -189,7 +191,17 @@ public sealed class ConcurrentPlayerTests : IClassFixture<RotMudServerFactory>
 
     /// <summary>Reads one whole message, however many frames it arrives in.</summary>
     /// <returns>The text, or an empty string once the peer has closed.</returns>
-    private static async Task<string> ReceiveAsync(WebSocket socket, CancellationToken cancellationToken)
+    private static async Task<string> ReceiveAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        (await ReceiveTypedAsync(socket, cancellationToken).ConfigureAwait(false)).Payload;
+
+    /// <summary>
+    /// Reads one whole message and keeps its type, which the state handshake needs: the control
+    /// frames are the only binary messages.
+    /// </summary>
+    /// <returns>The message type and text, or an empty payload once the peer has closed.</returns>
+    private static async Task<(bool IsBinary, string Payload)> ReceiveTypedAsync(
+        WebSocket socket,
+        CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[16 * 1024];
         StringBuilder message = new();
@@ -202,17 +214,27 @@ public sealed class ConcurrentPlayerTests : IClassFixture<RotMudServerFactory>
 
             if (result.MessageType == WebSocketMessageType.Close)
             {
-                return string.Empty;
+                return (false, string.Empty);
             }
 
             message.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
 
             if (result.EndOfMessage)
             {
-                return message.ToString();
+                return (result.MessageType == WebSocketMessageType.Binary, message.ToString());
             }
         }
     }
+
+    /// <summary>Acknowledges the message of the day every login prints.</summary>
+    /// <param name="socket">Connection that just authenticated.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes once the session is in the world.</returns>
+    private static Task AcknowledgeMotdAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        LoginHandshake.AcknowledgeMotdAsync(
+            (text, token) => SendAsync(socket, text, token),
+            token => ReceiveTypedAsync(socket, token),
+            cancellationToken);
 
     private static async Task<string> ReadUntilAsync(WebSocket socket, string needle, CancellationToken cancellationToken)
     {

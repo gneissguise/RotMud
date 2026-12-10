@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E.Journeys;
 
@@ -22,6 +23,9 @@ public sealed class BrowserJourney : IAsyncDisposable
 {
     /// <summary>How long any single wait is given.</summary>
     public const int Timeout = 20_000;
+
+    /// <summary>Pause between a blank line and the check that reads the buffer back.</summary>
+    private static readonly TimeSpan MotdPollDelay = TimeSpan.FromMilliseconds(150);
 
     public BrowserJourney(IBrowserContext context, IPage page)
     {
@@ -85,7 +89,7 @@ public sealed class BrowserJourney : IAsyncDisposable
         await Page.Keyboard.PressAsync("Enter");
     }
 
-    /// <summary>Signs in with an existing account and waits for the greeting.</summary>
+    /// <summary>Signs in with an existing account and waits for the game prompt.</summary>
     /// <param name="name">Account name.</param>
     /// <param name="password">Account password.</param>
     /// <returns>A task that completes once the game prompt is drawn.</returns>
@@ -95,8 +99,37 @@ public sealed class BrowserJourney : IAsyncDisposable
         await SubmitAsync(name);
         await Terminal.WaitForTextAsync(Page, "Password:");
         await SubmitAsync(password);
-        await Terminal.WaitForTextAsync(Page, "Welcome, ");
-        await Terminal.WaitForPromptAsync(Page);
+        await FinishLoginAsync();
+    }
+
+    /// <summary>
+    /// Acknowledges the message of the day and waits for the game prompt, which is the state the
+    /// server reaches once the acknowledgement is received.
+    /// </summary>
+    /// <returns>A task that completes once the prompt is drawn.</returns>
+    /// <remarks>
+    /// Every login prints the message of the day before the greeting (<c>comm.c:2566-2588</c>), and
+    /// the pager takes a line per screen. A blank line is what both the pager and the
+    /// acknowledgement consume, and a blank line in play is ignored, so pressing Enter until the
+    /// greeting is in the buffer converges whichever of the two is waiting.
+    /// </remarks>
+    public async Task FinishLoginAsync()
+    {
+        for (int page = 0; page < LoginHandshake.MaxMotdPages; page++)
+        {
+            if (await Terminal.ContainsAsync(Page, LoginHandshake.WelcomeLine))
+            {
+                await Terminal.WaitForPromptAsync(Page);
+                return;
+            }
+
+            await SubmitAsync("");
+            await Task.Delay(MotdPollDelay);
+        }
+
+        await AssertShowsAsync(
+            LoginHandshake.WelcomeLine,
+            "a login always prints the greeting once the message of the day is acknowledged");
     }
 
     /// <summary>Waits for a line, and fails with the buffer tail when it never arrives.</summary>

@@ -88,8 +88,9 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
         // naming a weapon a mage may not be given.
         await journey.SubmitAsync(await FirstChoiceAsync(journey));
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Welcome, {name}.");
-        await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
+        // The creation walk ends in the message of the day like every other login, so the greeting
+        // and the prompt arrive once it is acknowledged.
+        await journey.FinishLoginAsync();
 
         // The sheet is the proof that the answers were taken rather than accepted and dropped: the
         // race, class, and sex the player chose are read back out of the character.

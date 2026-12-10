@@ -7,6 +7,7 @@ using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E;
 
@@ -64,7 +65,8 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
 
             await SendTextAsync(socket, OriginalPassword + "\n", cts.Token);
-            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
+            await EnterWorldAsync(socket, cts.Token);
+            await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
 
             await SendTextAsync(socket, "password\n", cts.Token);
 
@@ -88,7 +90,8 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
             await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
 
             await SendTextAsync(socket, NewPassword + "\n", cts.Token);
-            await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
+            await EnterWorldAsync(socket, cts.Token);
+            await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
 
             socket.Abort();
         }
@@ -124,7 +127,8 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
         await SendTextAsync(socket, name + "\n", cts.Token);
         await ReadUntilAsync(socket, frame => Text(frame, LoginFlow.PasswordPrompt), cts.Token);
         await SendTextAsync(socket, OriginalPassword + "\n", cts.Token);
-        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + name + "."), cts.Token);
+        await EnterWorldAsync(socket, cts.Token);
+        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
 
         await SendTextAsync(socket, "password\n", cts.Token);
         await ReadUntilAsync(socket, frame => Control(frame, "\"mask\":true"), cts.Token);
@@ -203,6 +207,25 @@ public class PasswordChangeTests : IClassFixture<PersistentLoginServerFactory>
             answered |= Text(frame, line);
         }
     }
+
+    /// <summary>Acknowledges the message of the day, which every login prints.</summary>
+    /// <param name="socket">Connection that just authenticated.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes once the session is in the world.</returns>
+    /// <remarks>
+    /// The greeting arrives after the acknowledgement rather than after the password, so a test that
+    /// types a command at once loses it to the pager.
+    /// </remarks>
+    private static Task EnterWorldAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        LoginHandshake.AcknowledgeMotdAsync(
+            (text, token) => SendTextAsync(socket, text, token),
+            async token =>
+            {
+                Frame frame = await ReadFrameAsync(socket, token);
+
+                return (frame.Type == WebSocketMessageType.Binary, frame.Payload);
+            },
+            cancellationToken);
 
     private static async Task<Frame> ReadFrameAsync(WebSocket socket, CancellationToken cancellationToken)
     {

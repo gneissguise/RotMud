@@ -12,6 +12,7 @@ using RotMud.Core.Serialization;
 using RotMud.Server.Persistence;
 using RotMud.Server.Persistence.Migrations;
 using RotMud.Server.Security;
+using RotMud.TestKit.Infrastructure;
 
 namespace RotMud.Tests.E2E;
 
@@ -229,7 +230,8 @@ public class ReadOnlyCorpusTests
         await ReadUntilAsync(socket, frame => Text(frame, "Password: "), cancellationToken);
         await SendTextAsync(socket, Password + "\n", cancellationToken);
 
-        await ReadUntilAsync(socket, frame => Text(frame, "Welcome, " + Builder + "."), cancellationToken);
+        await AcknowledgeMotdAsync(socket, cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
 
         return socket;
     }
@@ -428,6 +430,22 @@ public class ReadOnlyCorpusTests
             }
         }
     }
+
+    /// <summary>Acknowledges the message of the day every login prints.</summary>
+    /// <param name="socket">Connection that just authenticated.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes once the session is in the world.</returns>
+    private static Task AcknowledgeMotdAsync(WebSocket socket, CancellationToken cancellationToken) =>
+        LoginHandshake.AcknowledgeMotdAsync(
+            (text, token) => SendTextAsync(socket, text, token),
+            async token =>
+            {
+                byte[] buffer = new byte[64 * 1024];
+                WebSocketReceiveResult result = await socket.ReceiveAsync(buffer, token);
+
+                return (result.MessageType == WebSocketMessageType.Binary, Encoding.UTF8.GetString(buffer, 0, result.Count));
+            },
+            cancellationToken);
 
     private static async Task SendTextAsync(WebSocket socket, string text, CancellationToken cancellationToken) =>
         await socket.SendAsync(
