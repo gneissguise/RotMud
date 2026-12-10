@@ -132,8 +132,58 @@ public class LicensingComplianceTests
     }
 
     [Fact]
-    public void ShippedCommandTextDoesNotNameTheUpstreamGame()
+    public void TheShippedCorpusAnswersTheLicenceTopicsInBootOrder()
     {
+        // The boot adds the corpus helps first, then licensing.are, then game-help.are, and the
+        // lookup is first match wins. The corpus carries its own merc, rom, and rot entries, so
+        // those are what a player reads, and the licensing.are copies are the fallback for a
+        // corpus that lacks them. A world built from the overlay alone, which the test above does,
+        // cannot fail when someone edits or drops the shipped entry the Merc licence points at.
+        MudWorld world = new();
+
+        foreach (AreaFile area in AreaCorpusLoader.LoadDirectory(CorpusAreaDirectory()))
+        {
+            foreach (HelpData help in area.Helps)
+            {
+                world.AddHelp(help);
+            }
+        }
+
+        foreach (HelpData help in AreaLoader.Load(LicensingHelpPath()).Helps)
+        {
+            world.AddHelp(help);
+        }
+
+        Character character = new(1, "Tester") { Level = 1, Position = Positions.Standing };
+
+        static string Show(MudWorld world, Character character, string topic)
+        {
+            RecordingSink sink = new();
+            CommandContext context = new(character, world, sink);
+            new Interpreter().Execute(context, "help " + topic);
+            return sink.Text;
+        }
+
+        foreach (string topic in new[] { "merc", "rom", "rot" })
+        {
+            Assert.DoesNotContain("No help on that word.", Show(world, character, topic), StringComparison.Ordinal);
+        }
+
+        // license.txt: "'Help merc' must report our help text, as shipped."
+        Assert.Contains(
+            "This mud is based on Merc 2.1, created by Furey, Hatchet, and Kahn",
+            Show(world, character, "merc"),
+            StringComparison.Ordinal);
+
+        Assert.Contains("ROM started in early February 1993", Show(world, character, "rom"), StringComparison.Ordinal);
+
+        string rot = Show(world, character, "rot");
+        Assert.Contains("RoT is a ROM2.4 derived mud", rot, StringComparison.Ordinal);
+        Assert.Contains("copyright 1996-1997 by Russ Walsh", rot, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShippedCommandTextDoesNotNameTheUpstreamGame()    {
         // The arrival lines used to say "has entered RoD." and shipped it to every player and to
         // wiznet. ROM attribution belongs on the login banner and in the help corpus, not in
         // player-facing command text, so the command constants must stay clear of the old names.

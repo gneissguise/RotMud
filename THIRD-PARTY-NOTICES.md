@@ -72,9 +72,9 @@ upstream notices shipping with it.
 | The Diku licence must always travel with copies | Diku | Reproduced verbatim below and present at `rot14-src/doc/license.doc`. |
 | Original authors' names in the login sequence | Diku | `LoginOptions.Banner` in `src/RotMud.Server/Net/LoginOptions.cs`. Covered by `LicensingComplianceTests`. |
 | A `credits` command with names, addresses, and the DikuMud notice | Diku | `CreditsCommand` resolves `help diku`, which is the shipped entry in `content/area/help.are`. |
-| `help merc` reports the Merc terms | Merc | `content/licensing.are`, `MERC` entry. |
+| `help merc` reports the Merc terms | Merc | `content/area/rot.are`, the `MERC` entry, which is the shipped Merc 2.1 help; `content/licensing.are` carries a fallback for a corpus that lacks it. |
 | Login notice for ROM 2.4 and RoT 1.4 | ROM, RoT | `LoginOptions.Banner`. |
-| `help rom` and `help rot` readable by every player | ROM, RoT | `content/licensing.are`, level `-1` entries. |
+| `help rom` and `help rot` readable by every player | ROM, RoT | `content/area/rot.are`, level `-1` entries; `content/licensing.are` carries fallbacks. |
 | Do not name the game ROM or Rivers of Mud | ROM | The game is named RotMud and describes itself as a port of RoT 1.4. |
 | Game must stay reachable from the internet | RoT | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. |
 | Notify the DikuMud creators and the ROM author before opening the game | Diku, ROM | Operator duty, documented in [README](README.md) and `docs/operations/runbook.md`. Cannot be automated. |

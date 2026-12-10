@@ -50,13 +50,16 @@ extra and left in place.
 ```bash
 tools/export-content.sh            # restore the shipped files, keep extras
 tools/export-content.sh --check    # report drift without writing
+tools/export-content.sh --check --content /tmp/bundle/content   # check a deployed tree
 ```
 
 `--check` fails when a shipped file is missing or differs, which is what a release from a pristine
-tree wants. A tree customised on purpose reports drift by design.
+tree wants. A tree customised on purpose reports drift by design. `--content DIR` points both modes
+at another tree, which is how a pre-flight checks an unpacked release or an installed prefix.
 
 ## Licence duty
 
-`licensing.are` and `area/help.are` carry the DikuMud, Merc, ROM, and RoT help entries the upstream
-terms require. Do not remove them, retitle them, or lower their player level. See
-`THIRD-PARTY-NOTICES.md`.
+`area/help.are` carries the `diku` entry, and `area/rot.are` carries the `merc`, `rom`, and `rot`
+entries the boot answers with; `licensing.are` carries the Merc, ROM, and RoT entries as a fallback
+for a corpus that lacks them. Do not remove them, retitle them, or lower their player level, and do
+not edit the corpus copies. See `THIRD-PARTY-NOTICES.md`.

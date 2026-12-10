@@ -152,7 +152,7 @@ is_server() {
 find_binary() {
     if [[ -n $binary ]]; then
         [[ -x $binary ]] || die "$binary is not executable."
-        echo "$binary"
+        printf '%s/%s\n' "$(cd -- "$(dirname -- "$binary")" && pwd)" "$(basename -- "$binary")"
         return 0
     fi
 
@@ -264,11 +264,14 @@ start() {
 
     command+=("$executable")
 
-    # The pid is taken in a subshell so the working directory does not leak into the other verbs.
-    # nohup carries the server past the terminal that ran this script, and the redirects keep the
-    # console in the log rather than the shell's own descriptor.
+    # The server starts in its own directory, because that is what a bundle needs: the host looks
+    # for RotMud.slnx from the content root and then from the working directory, and a checkout's
+    # working directory would make an unpacked release read the checkout's content instead of its
+    # own. A build under src/ still finds the repository above it either way. The pid is taken in a
+    # subshell so this cd does not leak into the other verbs, nohup carries the server past the
+    # terminal that ran this script, and the redirects keep the console in the log.
     started=$(
-        cd "$root"
+        cd "$(dirname -- "$executable")" || exit 1
         nohup "${command[@]}" </dev/null >>"$log" 2>&1 &
         echo $!
     )

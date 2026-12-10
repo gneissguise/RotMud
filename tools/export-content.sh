@@ -7,6 +7,11 @@
 #   tools/export-content.sh --check    report drift against the shipped corpus, write nothing
 #   tools/export-content.sh --help     this text
 #
+# --content DIR names the tree to write or check instead of this checkout's content/, so the same
+# check covers an unpacked release or an installed prefix:
+#
+#   tools/export-content.sh --check --content /tmp/bundle/content
+#
 # The export owns exactly what area.lst names, plus music.txt from beside it. It never deletes:
 # an area added by hand under content/area is reported as extra and left in place, so a rerun
 # restores the shipped files without discarding the operator's own. rot14-src/ is only read.
@@ -17,12 +22,12 @@ set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source_dir=$root/rot14-src/area
-target_dir=$root/content/area
+content_dir=$root/content
 list_file=$source_dir/area.lst
 music_file=$source_dir/music.txt
 
 usage() {
-    echo "usage: tools/export-content.sh [--check]" >&2
+    echo "usage: tools/export-content.sh [--check] [--content DIR]" >&2
 }
 
 mode=export
@@ -30,6 +35,10 @@ mode=export
 while [[ $# -gt 0 ]]; do
     case $1 in
         --check) mode=check ;;
+        --content)
+            content_dir=${2:?--content needs a value}
+            shift
+            ;;
         --help | -h)
             usage
             exit 0
@@ -44,6 +53,8 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
+target_dir=$content_dir/area
+
 require_file() {
     if [[ ! -f $1 ]]; then
         echo "export-content: $1 is missing." >&2
@@ -55,8 +66,8 @@ require_file() {
 # tree that cannot serve it is refused here instead of at boot.
 require_file "$list_file"
 require_file "$music_file"
-require_file "$root/content/licensing.are"
-require_file "$root/content/game-help.are"
+require_file "$content_dir/licensing.are"
+require_file "$content_dir/game-help.are"
 
 # Read the list the same way AreaCorpusLoader does: blanks and '*' lines are skipped and '$' ends
 # it. A name with a path separator is refused so the copy can never leave the corpus directory.

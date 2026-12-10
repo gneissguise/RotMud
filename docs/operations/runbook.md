@@ -1167,24 +1167,79 @@ RotMud is a derivative of RoT 1.4, ROM 2.4, Merc Diku Mud, and DikuMud. The
 upstream licences are not MIT and they bind every running instance; the full
 texts and a mapping of each duty are in `THIRD-PARTY-NOTICES.md`.
 
-Checks to run before opening a public instance:
+### Pre-flight on a bundle
 
-- Log in and confirm the banner still names the DikuMud authors and states that
-  the game is based on RoT 1.4 and ROM 2.4. `LicensingComplianceTests` covers
-  the banner text, but the live build is what players see.
-- Confirm `credits` prints the DikuMud credits from `help.are`, and that
-  `help merc`, `help rom`, and `help rot` all resolve at a normal player level.
-- Confirm the deployed `content/` still carries `licensing.are` and `area/help.are`
-  unedited, and that the licence texts (`rot14-src/doc/` or
-  [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)) travel with the
-  instance, so the original copyright notices ship with the build.
-- Confirm the game takes no payment and is reachable from the public internet,
-  per the RoT terms.
-- Notify the DikuMud creators and the ROM author before opening. This is a
-  human duty and cannot be automated.
+Run the four checks against the bundle that will be deployed, not against the source tree.
+`LicensingComplianceTests` guards the same duties in the unit suite, but it builds its own world;
+the bundle is what a player sees.
 
-Never stub out `credits`, edit the four licence help entries, or trim the banner
-credits, including when rebranding the game.
+**1. The deployed content is the shipped corpus.** Unpack the release and point the export check at
+its `content/`. It compares every file `area.lst` names, plus `music.txt` and the list itself,
+against `rot14-src/area`, and requires `licensing.are` and `game-help.are` to be present in the
+deployed tree:
+
+```bash
+tools/release/package.sh --out /tmp/licence
+mkdir -p /tmp/licence/bundle
+tar -xzf /tmp/licence/rotmud-*-linux-x64.tar.gz -C /tmp/licence/bundle --strip-components=1
+tools/export-content.sh --check --content /tmp/licence/bundle/content
+```
+
+It exits zero with `... matches ... (64 files, 0 extra)` and names every file that differs, is
+missing, or is an unshipped extra.
+
+**2. Start the bundle on a scratch database.** The seeded characters carry no credential, so the
+bootstrap password is what admits one. `--binary` keeps the pid file and console log:
+
+```bash
+export RotMud__DefaultPassword=licence-check
+tools/rotmud.sh up --binary /tmp/licence/bundle/RotMud.Server --port 5988 \
+    --db /tmp/licence/rotmud.db --pid /tmp/licence/rotmud.pid --log /tmp/licence/rotmud.out
+```
+
+The helper forwards the environment it was started with, so the export is what the bundle sees. Use
+a value that is not reused anywhere else.
+
+**3. Log in as the seeded mortal.** Open `http://127.0.0.1:5988/`, or attach the same protocol with
+`websocat --text --binary-prefix=@BIN@ ws://127.0.0.1:5988/ws` and send:
+
+| Send | Expect |
+| --- | --- |
+| `@BIN@{"type":"client.hello","protocol":1,"client":"licence"}` | the banner, then the name prompt |
+| `webber` | `Password:` |
+| `licence-check` | the message of the day |
+| an empty line (return) | `Welcome to ROT 1.4.` and the prompt |
+| `scroll 0` | the prompt; the pager is off from here |
+
+`scroll 0` matters: the long entries page at 22 lines, and a word sent while a page waits only
+cancels it, which looks like a missing entry.
+
+**4. Read the four duties.** At level 1, a seeded mortal:
+
+| Command | Must show |
+| --- | --- |
+| the banner | Sebastian Hammer, Michael Seifert, Hans Henrik Staerfeldt, Tom Madsen, and Katja Nyboe; the RoT 1.4 notice (1996-1997, Russ Walsh); the ROM 2.4 notice (1993-1994, Russ Taylor) |
+| `credits` | `Original game idea, concept, and design`, the five authors, and the `@freja.diku.dk` addresses |
+| `help merc` | `This mud is based on Merc 2.1, created by Furey, Hatchet, and Kahn`, the Merc help text as shipped |
+| `help rom` | `ROM started in early February 1993`, the shipped ROM entry |
+| `help rot` | `RoT is a ROM2.4 derived mud` and `copyright 1996-1997 by Russ Walsh` |
+
+The merc, rom, and rot topics are answered by `content/area/rot.are`, which the boot loads before
+`content/licensing.are`; the licensing copies answer only when a corpus lacks them. All four
+entries are level `-1`, so any player can read them. Stop the run with
+`tools/rotmud.sh down --pid /tmp/licence/rotmud.pid`.
+
+### Operator duties
+
+- Confirm the game takes no payment and is reachable from the public internet, per the RoT terms.
+- Notify the DikuMud creators and the ROM author before opening. This is a human duty and cannot be
+  automated.
+- Keep the licence texts (`rot14-src/doc/` or
+  [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)) with the instance, so the original
+  copyright notices ship with the build.
+
+Never stub out `credits`, edit the four licence help entries, or trim the banner credits, including
+when rebranding the game.
 
 ## Related
 
