@@ -39,9 +39,9 @@ public static class AffectsCommand
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Affects.Count == 0)
+        if (actor.Affects.Count == 0)
         {
             SendToCharacter.WriteLine(context, "You are not affected by any spells.");
             return;
@@ -52,11 +52,11 @@ public static class AffectsCommand
         Span<char> buffer = stackalloc char[160];
         int previousType = -1;
 
-        foreach (Affect affect in ch.Affects)
+        foreach (Affect affect in actor.Affects)
         {
             if (affect.Type == previousType)
             {
-                if (ch.Level < DetailLevel)
+                if (actor.Level < DetailLevel)
                 {
                     continue;
                 }
@@ -71,7 +71,7 @@ public static class AffectsCommand
                 SendToCharacter.Write(context, phrase.Text);
             }
 
-            if (ch.Level >= DetailLevel)
+            if (actor.Level >= DetailLevel)
             {
                 PhraseBuilder phrase = new(buffer);
                 phrase.Append(": modifies ");

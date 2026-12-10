@@ -36,31 +36,31 @@ public static class Followers
     /// Starts one character following another, the <c>add_follower</c> port.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character that will follow.</param>
+    /// <param name="actor">Character that will follow.</param>
     /// <param name="master">Character being followed.</param>
-    public static void Add(in CommandContext context, Character ch, Character master)
+    public static void Add(in CommandContext context, Character actor, Character master)
     {
-        if (ch.Master is not null)
+        if (actor.Master is not null)
         {
             return;
         }
 
-        ch.Master = master;
-        ch.Leader = null;
+        actor.Master = master;
+        actor.Leader = null;
 
-        if (Visibility.CanSee(master, ch, context.World))
+        if (Visibility.CanSee(master, actor, context.World))
         {
-            Act.Write(context.For(ch), "$n now follows you.", ActTarget.ToVictim, master);
+            Act.Write(context.For(actor), "$n now follows you.", ActTarget.ToVictim, master);
         }
 
-        Act.Write(context.For(ch), "You now follow $N.", ActTarget.ToChar, master);
+        Act.Write(context.For(actor), "You now follow $N.", ActTarget.ToChar, master);
     }
 
     /// <summary>
     /// Ends one character's following, the <c>stop_follower</c> port.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character that stops following.</param>
+    /// <param name="actor">Character that stops following.</param>
     /// <remarks>
     /// <para>
     /// A charmed follower loses the charm on the way out, which is what makes a
@@ -72,56 +72,56 @@ public static class Followers
     /// ever.
     /// </para>
     /// </remarks>
-    public static void Stop(in CommandContext context, Character ch)
+    public static void Stop(in CommandContext context, Character actor)
     {
-        if (ch.Master is not Character master)
+        if (actor.Master is not Character master)
         {
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0)
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0)
         {
-            ch.AffectedBy &= ~AffectedBy.Charm;
-            AffectEngine.Strip(ch, SpellSlots.CharmPerson);
+            actor.AffectedBy &= ~AffectedBy.Charm;
+            AffectEngine.Strip(actor, SpellSlots.CharmPerson);
         }
 
-        if (ch.IsNpc && (ch.Act & ActFlags.Pet) != 0)
+        if (actor.IsNpc && (actor.Act & ActFlags.Pet) != 0)
         {
-            ch.Act &= ~ActFlags.Pet;
-            ch.Timer = 0;
-            ch.Hastimer = true;
+            actor.Act &= ~ActFlags.Pet;
+            actor.Timer = 0;
+            actor.Hastimer = true;
         }
 
-        if (Visibility.CanSee(master, ch, context.World) && ch.InRoom is not null)
+        if (Visibility.CanSee(master, actor, context.World) && actor.InRoom is not null)
         {
-            Act.Write(context.For(ch), "$n stops following you.", ActTarget.ToVictim, master);
-            Act.Write(context.For(ch), "You stop following $N.", ActTarget.ToChar, master);
+            Act.Write(context.For(actor), "$n stops following you.", ActTarget.ToVictim, master);
+            Act.Write(context.For(actor), "You stop following $N.", ActTarget.ToChar, master);
         }
 
-        if (ReferenceEquals(master.Pet, ch))
+        if (ReferenceEquals(master.Pet, actor))
         {
             master.Pet = null;
         }
 
-        ch.Master = null;
-        ch.Leader = null;
+        actor.Master = null;
+        actor.Leader = null;
     }
 
     /// <summary>
     /// Destroys a character's pet, the <c>nuke_pets</c> port from <c>act_comm.c:2775</c>.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character whose pet is destroyed.</param>
+    /// <param name="actor">Character whose pet is destroyed.</param>
     /// <remarks>
     /// The source calls this from <c>extract_char</c>, so a pet dies with its owner at logout,
     /// and from <c>remove_obj</c> when a demon stone comes off. It is a no-op for a character
     /// with no pet, which is why both call sites run it unconditionally.
     /// </remarks>
-    public static void NukePet(in CommandContext context, Character ch)
+    public static void NukePet(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (ch.Pet is not Character pet)
+        if (actor.Pet is not Character pet)
         {
             return;
         }
@@ -130,11 +130,11 @@ public static class Followers
 
         if (pet.InRoom is not null)
         {
-            Act.Write(context.For(ch), "$N slowly fades away.", ActTarget.ToNotVictim, pet);
+            Act.Write(context.For(actor), "$N slowly fades away.", ActTarget.ToNotVictim, pet);
         }
 
         Extract(context, pet);
-        ch.Pet = null;
+        actor.Pet = null;
     }
 
     /// <summary>
@@ -209,32 +209,32 @@ public static class Followers
     /// Releases everyone attached to a character, the <c>die_follower</c> port.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character leaving play, dying, or refusing followers.</param>
+    /// <param name="actor">Character leaving play, dying, or refusing followers.</param>
     /// <remarks>
     /// Every character in the world is checked, because a follower can be in another room and
     /// still point at this character. A member of the character's group becomes its own leader,
     /// which is what the source's <c>fch-&gt;leader = fch</c> means: the group keeps its members
     /// but loses its head.
     /// </remarks>
-    public static void Die(in CommandContext context, Character ch)
+    public static void Die(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (ch.Master is not null)
+        if (actor.Master is not null)
         {
-            Stop(context, ch);
+            Stop(context, actor);
         }
 
-        ch.Leader = null;
+        actor.Leader = null;
 
         foreach (Character other in context.World.Characters)
         {
-            if (ReferenceEquals(other.Master, ch))
+            if (ReferenceEquals(other.Master, actor))
             {
                 Stop(context, other);
             }
 
-            if (ReferenceEquals(other.Leader, ch))
+            if (ReferenceEquals(other.Leader, actor))
             {
                 other.Leader = other;
             }

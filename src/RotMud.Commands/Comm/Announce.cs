@@ -54,16 +54,16 @@ public static class Announce
     /// </remarks>
     public static void Broadcast(in CommandContext context, ReadOnlySpan<char> text)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        ch.Comm &= ~CommFlags.NoAnnounce;
+        actor.Comm &= ~CommFlags.NoAnnounce;
 
         Act.Write(context, InfoFormat, ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || (other.Comm & CommFlags.NoAnnounce) != 0)
             {
                 continue;

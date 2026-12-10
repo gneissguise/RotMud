@@ -104,14 +104,14 @@ public static class VoodooCommands
     /// <param name="argument">One of <c>pin</c>, <c>trip</c>, or <c>throw</c>.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Hold) is not GameObject doll
+        if (actor.GetEquipment(WearSlots.Hold) is not GameObject doll
             || doll.Prototype.Vnum != ObjectVnums.Voodoo)
         {
             SendToCharacter.WriteLine(context, NotHoldingLine);
@@ -286,24 +286,24 @@ public static class VoodooCommands
     /// <returns>The victim, or null after the refusal line has been written.</returns>
     private static Character? FindVictim(in CommandContext context, ReadOnlySpan<char> victimName)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || !Visibility.CanSee(ch, other, context.World)
+                || !Visibility.CanSee(actor, other, context.World)
                 || !other.Name.Equals(victimName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (other.IsImmortal && other.Level > ch.Level)
+            if (other.IsImmortal && other.Level > actor.Level)
             {
                 SendToCharacter.WriteLine(context, TooPowerfulLine);
                 return null;
             }
 
-            if (other.Level < MinimumVictimLevel && !ch.IsImmortal)
+            if (other.Level < MinimumVictimLevel && !actor.IsImmortal)
             {
                 SendToCharacter.WriteLine(context, TooYoungLine);
                 return null;

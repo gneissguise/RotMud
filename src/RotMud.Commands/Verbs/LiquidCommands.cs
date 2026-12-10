@@ -43,7 +43,7 @@ public static class LiquidCommands
     /// <param name="argument">Container to fill, which must be carried.</param>
     public static void Fill(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -52,13 +52,13 @@ public static class LiquidCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject container)
+        if (ObjectSearch.FindCarriedUnworn(actor, name) is not GameObject container)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;
         }
 
-        GameObject? fountain = FindFountain(ch);
+        GameObject? fountain = FindFountain(actor);
 
         if (fountain is null)
         {
@@ -93,18 +93,18 @@ public static class LiquidCommands
                 context,
                 $"You get some {liquidName} from $P.",
                 ActTarget.ToChar,
-                obj: container,
-                victimObject: fountain);
+                item: container,
+                targetItem: fountain);
             Act.Write(
                 context,
                 $"$n gets some {liquidName} from $P.",
                 ActTarget.ToRoom,
-                obj: container,
-                victimObject: fountain);
+                item: container,
+                targetItem: fountain);
 
             container.Value[2] = liquid;
             container.Value[1]++;
-            SpellRoutines.Extract(context.World, ch, fountain);
+            SpellRoutines.Extract(context.World, actor, fountain);
             return;
         }
 
@@ -112,14 +112,14 @@ public static class LiquidCommands
             context,
             $"You fill $p with {liquidName} from $P.",
             ActTarget.ToChar,
-            obj: container,
-            victimObject: fountain);
+            item: container,
+            targetItem: fountain);
         Act.Write(
             context,
             $"$n fills $p with {liquidName} from $P.",
             ActTarget.ToRoom,
-            obj: container,
-            victimObject: fountain);
+            item: container,
+            targetItem: fountain);
 
         container.Value[2] = liquid;
         container.Value[1] = container.Value[0];
@@ -130,7 +130,7 @@ public static class LiquidCommands
     /// <param name="argument">Source container, then <c>out</c>, a container, or a character.</param>
     public static void Pour(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> sourceName = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> destinationName = rest.Trim();
 
@@ -140,7 +140,7 @@ public static class LiquidCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, sourceName) is not GameObject source)
+        if (ObjectSearch.FindCarriedUnworn(actor, sourceName) is not GameObject source)
         {
             SendToCharacter.WriteLine(context, "You don't have that item.");
             return;
@@ -165,17 +165,17 @@ public static class LiquidCommands
             source.Value[1] = 0;
             source.Value[3] = 0;
 
-            Act.Write(context, $"You invert $p, spilling {spilled} all over the ground.", ActTarget.ToChar, obj: source);
-            Act.Write(context, $"$n inverts $p, spilling {spilled} all over the ground.", ActTarget.ToRoom, obj: source);
+            Act.Write(context, $"You invert $p, spilling {spilled} all over the ground.", ActTarget.ToChar, item: source);
+            Act.Write(context, $"$n inverts $p, spilling {spilled} all over the ground.", ActTarget.ToRoom, item: source);
             return;
         }
 
         Character? recipient = null;
-        GameObject? destination = ObjectSearch.FindHere(ch, destinationName);
+        GameObject? destination = ObjectSearch.FindHere(actor, destinationName);
 
         if (destination is null)
         {
-            recipient = RoomSearch.FindCharacter(context, ch.InRoom, destinationName);
+            recipient = RoomSearch.FindCharacter(context, actor.InRoom, destinationName);
 
             if (recipient is null)
             {
@@ -212,13 +212,13 @@ public static class LiquidCommands
 
         if (source.Value[1] == 0)
         {
-            Act.Write(context, "There's nothing in $p to pour.", ActTarget.ToChar, obj: source);
+            Act.Write(context, "There's nothing in $p to pour.", ActTarget.ToChar, item: source);
             return;
         }
 
         if (destination.Value[1] >= destination.Value[0])
         {
-            Act.Write(context, "$p is already filled to the top.", ActTarget.ToChar, obj: destination);
+            Act.Write(context, "$p is already filled to the top.", ActTarget.ToChar, item: destination);
             return;
         }
 
@@ -236,14 +236,14 @@ public static class LiquidCommands
                 context,
                 $"You pour {liquidName} from $p into $P.",
                 ActTarget.ToChar,
-                obj: source,
-                victimObject: destination);
+                item: source,
+                targetItem: destination);
             Act.Write(
                 context,
                 $"$n pours {liquidName} from $p into $P.",
                 ActTarget.ToRoom,
-                obj: source,
-                victimObject: destination);
+                item: source,
+                targetItem: destination);
             return;
         }
 
@@ -253,11 +253,11 @@ public static class LiquidCommands
     }
 
     /// <summary>The first fountain in the room.</summary>
-    /// <param name="ch">Character filling.</param>
+    /// <param name="actor">Character filling.</param>
     /// <returns>The fountain, or null when the room has none.</returns>
-    private static GameObject? FindFountain(Character ch)
+    private static GameObject? FindFountain(Character actor)
     {
-        for (GameObject? item = ch.InRoom?.Contents; item is not null; item = item.NextContent)
+        for (GameObject? item = actor.InRoom?.Contents; item is not null; item = item.NextContent)
         {
             if (item.ItemType == ItemTypes.Fountain)
             {

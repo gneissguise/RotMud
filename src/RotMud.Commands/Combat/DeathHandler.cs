@@ -108,7 +108,7 @@ internal sealed class DeathHandler
     /// <summary>
     /// The auto-loot, auto-gold, and auto-sacrifice tail of <c>damage</c>.
     /// </summary>
-    /// <param name="ch">Killer, a player.</param>
+    /// <param name="actor">Killer, a player.</param>
     /// <param name="victim">Character that died, a mobile.</param>
     /// <remarks>
     /// These three flags save a player from typing the same three commands after every kill.
@@ -116,33 +116,33 @@ internal sealed class DeathHandler
     /// when auto-loot is off, and auto-sacrifice burns the body unless auto-loot left treasure
     /// in it.
     /// </remarks>
-    internal void AutoLoot(Character ch, Character victim)
+    internal void AutoLoot(Character actor, Character victim)
     {
-        if (!victim.IsNpc || ch.InRoom is not Room room)
+        if (!victim.IsNpc || actor.InRoom is not Room room)
         {
             return;
         }
 
-        GameObject? corpse = ObjectSearch.FindInList(ch, room.Contents, "corpse");
+        GameObject? corpse = ObjectSearch.FindInList(actor, room.Contents, "corpse");
 
         if (corpse is null)
         {
             return;
         }
 
-        ulong flags = (ulong)ch.Act;
+        ulong flags = (ulong)actor.Act;
         bool autoLoot = (flags & (ulong)PlayerFlags.AutoLoot) != 0;
         bool autoGold = (flags & (ulong)PlayerFlags.AutoGold) != 0;
         bool autoSac = (flags & (ulong)PlayerFlags.AutoSac) != 0;
 
         if (autoLoot && corpse.Contains is not null)
         {
-            GetCommand.Execute(_fight.ContextFor(ch), "all corpse");
+            GetCommand.Execute(_fight.ContextFor(actor), "all corpse");
         }
 
         if (autoGold && !autoLoot && corpse.Contains is not null)
         {
-            GetCommand.Execute(_fight.ContextFor(ch), "all.gcash corpse");
+            GetCommand.Execute(_fight.ContextFor(actor), "all.gcash corpse");
         }
 
         if (!autoSac)
@@ -155,7 +155,7 @@ internal sealed class DeathHandler
             return;
         }
 
-        SacrificeCommand.Execute(_fight.ContextFor(ch), "corpse");
+        SacrificeCommand.Execute(_fight.ContextFor(actor), "corpse");
     }
 
 

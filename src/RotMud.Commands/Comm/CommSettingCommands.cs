@@ -33,56 +33,56 @@ public static class CommSettingCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         SendToCharacter.WriteLine(context, "   channel     status");
         SendToCharacter.WriteLine(context, "---------------------");
 
-        ChannelStatus(context, ch, "gossip         ", CommFlags.NoGossip, off: false);
-        ChannelStatus(context, ch, "clan gossip    ", CommFlags.NoCGossip, off: false);
-        ChannelStatus(context, ch, "quest gossip   ", CommFlags.NoCGossip, off: false);
-        ChannelStatus(context, ch, "ooc            ", CommFlags.NoOoc, off: false);
-        ChannelStatus(context, ch, "music          ", CommFlags.NoMusic, off: false);
-        ChannelStatus(context, ch, "Q/A            ", CommFlags.NoAsk, off: false);
-        ChannelStatus(context, ch, "Quote          ", CommFlags.NoQuote, off: false);
-        ChannelStatus(context, ch, "grats          ", CommFlags.NoGrats, off: false);
+        ChannelStatus(context, actor, "gossip         ", CommFlags.NoGossip, off: false);
+        ChannelStatus(context, actor, "clan gossip    ", CommFlags.NoCGossip, off: false);
+        ChannelStatus(context, actor, "quest gossip   ", CommFlags.NoCGossip, off: false);
+        ChannelStatus(context, actor, "ooc            ", CommFlags.NoOoc, off: false);
+        ChannelStatus(context, actor, "music          ", CommFlags.NoMusic, off: false);
+        ChannelStatus(context, actor, "Q/A            ", CommFlags.NoAsk, off: false);
+        ChannelStatus(context, actor, "Quote          ", CommFlags.NoQuote, off: false);
+        ChannelStatus(context, actor, "grats          ", CommFlags.NoGrats, off: false);
 
-        if (ch.IsImmortal)
+        if (actor.IsImmortal)
         {
-            ChannelStatus(context, ch, "god channel    ", CommFlags.NoWiz, off: false);
+            ChannelStatus(context, actor, "god channel    ", CommFlags.NoWiz, off: false);
         }
 
-        ChannelStatus(context, ch, "shouts         ", CommFlags.ShoutsOff, off: false);
-        ChannelStatus(context, ch, "tells          ", CommFlags.Deaf, off: false);
+        ChannelStatus(context, actor, "shouts         ", CommFlags.ShoutsOff, off: false);
+        ChannelStatus(context, actor, "tells          ", CommFlags.Deaf, off: false);
 
         // Quiet mode reads the opposite way: the bit being set means it is on.
-        ChannelStatus(context, ch, "quiet mode     ", CommFlags.Quiet, off: true);
+        ChannelStatus(context, actor, "quiet mode     ", CommFlags.Quiet, off: true);
 
-        if ((ch.Comm & CommFlags.Afk) != 0)
+        if ((actor.Comm & CommFlags.Afk) != 0)
         {
             SendToCharacter.WriteLine(context, "You are AFK.");
         }
 
-        if ((ch.Comm & CommFlags.Store) != 0)
+        if ((actor.Comm & CommFlags.Store) != 0)
         {
             SendToCharacter.WriteLine(context, "You store tells during fights.");
         }
 
-        if ((ch.Comm & CommFlags.SnoopProof) != 0)
+        if ((actor.Comm & CommFlags.SnoopProof) != 0)
         {
             SendToCharacter.WriteLine(context, "You are immune to snooping.");
         }
 
         // The source says nothing at the boot page length, which is why only a character who
         // has changed it reads a line here.
-        if (ch.Lines != PageLengths.Default)
+        if (actor.Lines != PageLengths.Default)
         {
-            if (ch.Lines > 0)
+            if (actor.Lines > 0)
             {
                 Span<char> buffer = stackalloc char[64];
                 PhraseBuilder phrase = new(buffer);
                 phrase.Append("You display ");
-                phrase.Append(ch.Lines + PageLengths.Overhead);
+                phrase.Append(actor.Lines + PageLengths.Overhead);
                 phrase.Append(" lines of scroll.");
                 SendToCharacter.WriteLine(context, phrase.Text);
             }
@@ -92,28 +92,28 @@ public static class CommSettingCommands
             }
         }
 
-        if (!string.IsNullOrEmpty(ch.Prompt))
+        if (!string.IsNullOrEmpty(actor.Prompt))
         {
             SendToCharacter.Write(context, "Your current prompt is: ");
-            SendToCharacter.WriteLine(context, ch.Prompt);
+            SendToCharacter.WriteLine(context, actor.Prompt);
         }
 
-        if ((ch.Comm & CommFlags.NoShout) != 0)
+        if ((actor.Comm & CommFlags.NoShout) != 0)
         {
             SendToCharacter.WriteLine(context, "You cannot shout.");
         }
 
-        if ((ch.Comm & CommFlags.NoTell) != 0)
+        if ((actor.Comm & CommFlags.NoTell) != 0)
         {
             SendToCharacter.WriteLine(context, "You cannot use tell.");
         }
 
-        if ((ch.Comm & CommFlags.NoChannels) != 0)
+        if ((actor.Comm & CommFlags.NoChannels) != 0)
         {
             SendToCharacter.WriteLine(context, "You cannot use channels.");
         }
 
-        if ((ch.Comm & CommFlags.NoEmote) != 0)
+        if ((actor.Comm & CommFlags.NoEmote) != 0)
         {
             SendToCharacter.WriteLine(context, "You cannot show emotions.");
         }
@@ -126,17 +126,17 @@ public static class CommSettingCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & CommFlags.Deaf) != 0)
+        if ((actor.Comm & CommFlags.Deaf) != 0)
         {
             SendToCharacter.WriteLine(context, "You can now hear tells again.");
-            ch.Comm &= ~CommFlags.Deaf;
+            actor.Comm &= ~CommFlags.Deaf;
         }
         else
         {
             SendToCharacter.WriteLine(context, "From now on, you won't hear tells.");
-            ch.Comm |= CommFlags.Deaf;
+            actor.Comm |= CommFlags.Deaf;
         }
     }
 
@@ -147,17 +147,17 @@ public static class CommSettingCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & CommFlags.Quiet) != 0)
+        if ((actor.Comm & CommFlags.Quiet) != 0)
         {
             SendToCharacter.WriteLine(context, "Quiet mode removed.");
-            ch.Comm &= ~CommFlags.Quiet;
+            actor.Comm &= ~CommFlags.Quiet;
         }
         else
         {
             SendToCharacter.WriteLine(context, "From now on, you will only hear says and emotes.");
-            ch.Comm |= CommFlags.Quiet;
+            actor.Comm |= CommFlags.Quiet;
         }
     }
 
@@ -168,25 +168,25 @@ public static class CommSettingCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & CommFlags.Afk) == 0)
+        if ((actor.Comm & CommFlags.Afk) == 0)
         {
             SendToCharacter.WriteLine(context, "You are now in AFK mode.");
-            ch.Comm |= CommFlags.Afk;
+            actor.Comm |= CommFlags.Afk;
             return;
         }
 
-        ch.Comm &= ~CommFlags.Afk;
+        actor.Comm &= ~CommFlags.Afk;
 
-        if (ch.Tells == 0)
+        if (actor.Tells == 0)
         {
             SendToCharacter.WriteLine(context, "AFK mode removed.  You have no tells waiting.");
             return;
         }
 
         SendToCharacter.Write(context, "AFK mode removed.  You have {R");
-        SendToCharacter.Write(context, ch.Tells.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        SendToCharacter.Write(context, actor.Tells.ToString(System.Globalization.CultureInfo.InvariantCulture));
         SendToCharacter.WriteLine(context, "{x tells waiting.");
         SendToCharacter.WriteLine(context, "Type 'replay' to see tells.");
     }
@@ -198,42 +198,42 @@ public static class CommSettingCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             SendToCharacter.WriteLine(context, "You can't replay.");
             return;
         }
 
-        if (ch.BufferedTells.Count == 0)
+        if (actor.BufferedTells.Count == 0)
         {
             SendToCharacter.WriteLine(context, "You have no tells to replay.");
             return;
         }
 
-        foreach (string line in ch.BufferedTells)
+        foreach (string line in actor.BufferedTells)
         {
             SendToCharacter.WriteLine(context, line);
         }
 
-        ch.BufferedTells.Clear();
+        actor.BufferedTells.Clear();
     }
 
     /// <summary>Writes one <c>channels</c> row.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character reading the list.</param>
+    /// <param name="actor">Character reading the list.</param>
     /// <param name="label">Left column, padded to line up.</param>
     /// <param name="flag">Bit the row reports.</param>
     /// <param name="off">Whether a set bit means the row reads ON.</param>
     private static void ChannelStatus(
         in CommandContext context,
-        Character ch,
+        Character actor,
         string label,
         CommFlags flag,
         bool off)
     {
-        bool set = (ch.Comm & flag) != 0;
+        bool set = (actor.Comm & flag) != 0;
 
         SendToCharacter.Write(context, label);
         SendToCharacter.WriteLine(context, set == off ? "ON" : "OFF");

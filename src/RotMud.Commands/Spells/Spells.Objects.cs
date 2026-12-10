@@ -50,7 +50,7 @@ public static partial class Spells
     {
         if ((target.ExtraFlags & ExtraFlags.Bless) != 0)
         {
-            Act.Write(context.For(caster), "$p is already blessed.", ActTarget.ToChar, obj: target);
+            Act.Write(context.For(caster), "$p is already blessed.", ActTarget.ToChar, item: target);
             return;
         }
 
@@ -75,7 +75,7 @@ public static partial class Spells
                 context.For(caster),
                 "The evil of $p is too powerful for you to overcome.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             return;
         }
@@ -187,7 +187,7 @@ public static partial class Spells
                 context.For(caster),
                 "$p is already protected from burning.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             return;
         }
@@ -203,8 +203,8 @@ public static partial class Spells
             BitVector = (ulong)ExtraFlags.BurnProof,
         });
 
-        Act.Write(context.For(caster), "You protect $p from fire.", ActTarget.ToChar, obj: target);
-        Act.Write(context.For(caster), "$p is surrounded by a protective aura.", ActTarget.ToRoom, obj: target);
+        Act.Write(context.For(caster), "You protect $p from fire.", ActTarget.ToChar, item: target);
+        Act.Write(context.For(caster), "$p is surrounded by a protective aura.", ActTarget.ToRoom, item: target);
     }
 
     /// <summary>
@@ -257,8 +257,8 @@ public static partial class Spells
             }
 
             item.ExtraFlags &= ~(ExtraFlags.NoDrop | ExtraFlags.NoRemove);
-            Act.Write(context.For(victim), "Your $p glows blue.", ActTarget.ToChar, obj: item);
-            Act.Write(context.For(victim), "$n's $p glows blue.", ActTarget.ToRoom, obj: item);
+            Act.Write(context.For(victim), "Your $p glows blue.", ActTarget.ToChar, item: item);
+            Act.Write(context.For(victim), "$n's $p glows blue.", ActTarget.ToRoom, item: item);
             return;
         }
     }
@@ -282,7 +282,7 @@ public static partial class Spells
                 context.For(caster),
                 "$p is already filled with evil.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             return;
         }
@@ -308,7 +308,7 @@ public static partial class Spells
                 context.For(caster),
                 "The holy aura of $p is too powerful for you to overcome.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             return;
         }
@@ -340,7 +340,7 @@ public static partial class Spells
     {
         if ((target.ExtraFlags & (ExtraFlags.NoDrop | ExtraFlags.NoRemove)) == 0)
         {
-            Act.Write(context.For(caster), "There is no curse on $p.", ActTarget.ToChar, obj: target);
+            Act.Write(context.For(caster), "There is no curse on $p.", ActTarget.ToChar, item: target);
             return;
         }
 
@@ -351,7 +351,7 @@ public static partial class Spells
                 context.For(caster),
                 "The curse on $p is beyond your power.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             return;
         }
@@ -371,8 +371,8 @@ public static partial class Spells
         ReadOnlySpan<char> format,
         GameObject item)
     {
-        Act.Write(context.For(caster), format, ActTarget.ToChar, obj: item);
-        Act.Write(context.For(caster), format, ActTarget.ToRoom, obj: item);
+        Act.Write(context.For(caster), format, ActTarget.ToChar, item: item);
+        Act.Write(context.For(caster), format, ActTarget.ToRoom, item: item);
     }
 
     /// <summary>Runs <c>spell_enchant_armor</c> from <c>magic.c:2515</c>.</summary>
@@ -480,9 +480,9 @@ public static partial class Spells
                 context.For(caster),
                 "$p glows brightly, then fades...oops.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
-            Act.Write(context.For(caster), "$p glows brightly, then fades.", ActTarget.ToRoom, obj: target);
+            Act.Write(context.For(caster), "$p glows brightly, then fades.", ActTarget.ToRoom, item: target);
 
             target.Enchanted = true;
             target.Affects.Clear();
@@ -638,13 +638,13 @@ public static partial class Spells
                 context.For(caster),
                 "$p shivers violently and explodes!",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
             Act.Write(
                 context.For(caster),
                 "$p shivers violently and explodeds!",
                 ActTarget.ToRoom,
-                obj: target);
+                item: target);
 
             Extract(context.World, caster, target);
             return;
@@ -656,9 +656,9 @@ public static partial class Spells
                 context.For(caster),
                 "$p glows brightly, then fades...oops.",
                 ActTarget.ToChar,
-                obj: target);
+                item: target);
 
-            Act.Write(context.For(caster), "$p glows brightly, then fades.", ActTarget.ToRoom, obj: target);
+            Act.Write(context.For(caster), "$p glows brightly, then fades.", ActTarget.ToRoom, item: target);
 
             target.Enchanted = true;
             target.Affects.Clear();
@@ -847,11 +847,11 @@ public static partial class Spells
 
     /// <summary>Destroys an object outright, the <c>extract_obj</c> call both enchantments make.</summary>
     /// <param name="world">Live world.</param>
-    /// <param name="ch">Owner of the object.</param>
+    /// <param name="actor">Owner of the object.</param>
     /// <param name="item">Object being destroyed.</param>
-    internal static void Extract(MudWorld world, Character ch, GameObject item)
+    internal static void Extract(MudWorld world, Character actor, GameObject item)
     {
-        ch.Unwear(item);
+        actor.Unwear(item);
         item.Detach();
         world.RemoveGameObject(item);
     }

@@ -56,7 +56,7 @@ public static class ConsumeCommands
     /// <param name="argument">Food or pill name.</param>
     public static void Eat(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -65,19 +65,19 @@ public static class ConsumeCommands
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;
         }
 
-        if (!Visibility.IsImmortal(ch))
+        if (!Visibility.IsImmortal(actor))
         {
             if (item.ItemType is not (ItemTypes.Food or ItemTypes.Pill))
             {
@@ -85,26 +85,26 @@ public static class ConsumeCommands
                 return;
             }
 
-            if (!ch.IsNpc && ch.Conditions[Conditions.Full] > EatFullnessLimit)
+            if (!actor.IsNpc && actor.Conditions[Conditions.Full] > EatFullnessLimit)
             {
                 SendToCharacter.WriteLine(context, "You are too full to eat more.");
                 return;
             }
         }
 
-        Act.Write(context, "$n eats $p.", ActTarget.ToRoom, obj: item);
-        Act.Write(context, "You eat $p.", ActTarget.ToChar, obj: item);
+        Act.Write(context, "$n eats $p.", ActTarget.ToRoom, item: item);
+        Act.Write(context, "You eat $p.", ActTarget.ToChar, item: item);
 
         switch (item.ItemType)
         {
             case ItemTypes.Food:
-                EatFood(context, ch, item);
+                EatFood(context, actor, item);
                 break;
 
             case ItemTypes.Pill:
                 for (int slot = 1; slot <= 4; slot++)
                 {
-                    ObjCast.Cast(Ambient(context), SlotOf(item, slot), item.Value[0], ch, ch, null);
+                    ObjCast.Cast(Ambient(context), SlotOf(item, slot), item.Value[0], actor, actor, null);
                 }
 
                 break;
@@ -113,7 +113,7 @@ public static class ConsumeCommands
                 break;
         }
 
-        SpellRoutines.Extract(context.World, ch, item);
+        SpellRoutines.Extract(context.World, actor, item);
     }
 
     /// <summary>Runs <c>drink</c>.</summary>
@@ -121,14 +121,14 @@ public static class ConsumeCommands
     /// <param name="argument">Drink container or fountain name.</param>
     public static void Drink(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         GameObject? item;
 
         if (name.IsEmpty)
         {
-            item = FindFountain(ch);
+            item = FindFountain(actor);
 
             if (item is null)
             {
@@ -136,13 +136,13 @@ public static class ConsumeCommands
                 return;
             }
         }
-        else if ((item = ObjectSearch.FindHere(ch, name)) is null)
+        else if ((item = ObjectSearch.FindHere(actor, name)) is null)
         {
             SendToCharacter.WriteLine(context, "You can't find it.");
             return;
         }
 
-        if (!ch.IsNpc && ch.Conditions[Conditions.Drunk] > DrunkenStupor)
+        if (!actor.IsNpc && actor.Conditions[Conditions.Drunk] > DrunkenStupor)
         {
             SendToCharacter.WriteLine(context, "You fail to reach your mouth.  *Hic*");
             return;
@@ -174,7 +174,7 @@ public static class ConsumeCommands
                 return;
         }
 
-        if (!ch.IsNpc && !Visibility.IsImmortal(ch) && ch.Conditions[Conditions.Full] > DrinkFullnessLimit)
+        if (!actor.IsNpc && !Visibility.IsImmortal(actor) && actor.Conditions[Conditions.Full] > DrinkFullnessLimit)
         {
             SendToCharacter.WriteLine(context, "You're too full to drink more.");
             return;
@@ -182,32 +182,32 @@ public static class ConsumeCommands
 
         LiquidData drink = Liquids.Get(liquid);
 
-        Act.Write(context, "$n drinks $T from $p.", ActTarget.ToRoom, obj: item, text: drink.Name);
-        Act.Write(context, "You drink $T from $p.", ActTarget.ToChar, obj: item, text: drink.Name);
+        Act.Write(context, "$n drinks $T from $p.", ActTarget.ToRoom, item: item, text: drink.Name);
+        Act.Write(context, "You drink $T from $p.", ActTarget.ToChar, item: item, text: drink.Name);
 
-        Regeneration.GainCondition(ch, Conditions.Drunk, amount * drink.Proof / 36);
-        Regeneration.GainCondition(ch, Conditions.Full, amount * drink.Full / 4);
-        Regeneration.GainCondition(ch, Conditions.Thirst, amount * drink.Thirst / 10);
-        Regeneration.GainCondition(ch, Conditions.Hunger, amount * drink.Food / 2);
+        Regeneration.GainCondition(actor, Conditions.Drunk, amount * drink.Proof / 36);
+        Regeneration.GainCondition(actor, Conditions.Full, amount * drink.Full / 4);
+        Regeneration.GainCondition(actor, Conditions.Thirst, amount * drink.Thirst / 10);
+        Regeneration.GainCondition(actor, Conditions.Hunger, amount * drink.Food / 2);
 
-        if (!ch.IsNpc && ch.Conditions[Conditions.Drunk] > DrunkenStupor)
+        if (!actor.IsNpc && actor.Conditions[Conditions.Drunk] > DrunkenStupor)
         {
             SendToCharacter.WriteLine(context, "You feel drunk.");
         }
 
-        if (!ch.IsNpc && ch.Conditions[Conditions.Full] > 40)
+        if (!actor.IsNpc && actor.Conditions[Conditions.Full] > 40)
         {
             SendToCharacter.WriteLine(context, "You are full.");
         }
 
-        if (!ch.IsNpc && ch.Conditions[Conditions.Thirst] > 40)
+        if (!actor.IsNpc && actor.Conditions[Conditions.Thirst] > 40)
         {
             SendToCharacter.WriteLine(context, "Your thirst is quenched.");
         }
 
-        if (liquid == Liquids.Blood && DrinksBlood(ch))
+        if (liquid == Liquids.Blood && DrinksBlood(actor))
         {
-            Vitals vitals = ch.Vitals;
+            Vitals vitals = actor.Vitals;
 
             vitals.Hit = (short)Math.Min(vitals.Hit + (vitals.MaxHit / 20), vitals.MaxHit);
             vitals.Mana = (short)Math.Min(vitals.Mana + (vitals.MaxMana / 15), vitals.MaxMana);
@@ -219,7 +219,7 @@ public static class ConsumeCommands
             Act.Write(context, "$n chokes and gags.", ActTarget.ToRoom);
             SendToCharacter.WriteLine(context, "You choke and gag.");
 
-            AffectEngine.Join(ch, new Affect
+            AffectEngine.Join(actor, new Affect
             {
                 Where = AffectWhere.Affects,
                 Type = SpellSlots.Poison,
@@ -238,7 +238,7 @@ public static class ConsumeCommands
 
         if (item.ItemType == ItemTypes.Fountain && liquid == Liquids.Blood)
         {
-            SpellRoutines.Extract(context.World, ch, item);
+            SpellRoutines.Extract(context.World, actor, item);
         }
     }
 
@@ -247,7 +247,7 @@ public static class ConsumeCommands
     /// <param name="argument">Potion name.</param>
     public static void Quaff(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -256,7 +256,7 @@ public static class ConsumeCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that potion.");
             return;
@@ -268,47 +268,47 @@ public static class ConsumeCommands
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
         }
 
-        if (ch.Level < item.Level)
+        if (actor.Level < item.Level)
         {
             SendToCharacter.WriteLine(context, "This liquid is too powerful for you to drink.");
             return;
         }
 
-        Act.Write(context, "$n quaffs $p.", ActTarget.ToRoom, obj: item);
-        Act.Write(context, "You quaff $p.", ActTarget.ToChar, obj: item);
+        Act.Write(context, "$n quaffs $p.", ActTarget.ToRoom, item: item);
+        Act.Write(context, "You quaff $p.", ActTarget.ToChar, item: item);
 
         for (int slot = 1; slot <= 4; slot++)
         {
-            ObjCast.Cast(Ambient(context), SlotOf(item, slot), item.Value[0], ch, ch, null);
+            ObjCast.Cast(Ambient(context), SlotOf(item, slot), item.Value[0], actor, actor, null);
         }
 
-        SpellRoutines.Extract(context.World, ch, item);
+        SpellRoutines.Extract(context.World, actor, item);
     }
 
     /// <summary>The food half of <c>eat</c>: the two counters, the poison, and the two lines.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character eating.</param>
+    /// <param name="actor">Character eating.</param>
     /// <param name="item">Food being eaten.</param>
-    private static void EatFood(in CommandContext context, Character ch, GameObject item)
+    private static void EatFood(in CommandContext context, Character actor, GameObject item)
     {
-        if (!ch.IsNpc)
+        if (!actor.IsNpc)
         {
-            int hunger = ch.Conditions[Conditions.Hunger];
+            int hunger = actor.Conditions[Conditions.Hunger];
 
-            Regeneration.GainCondition(ch, Conditions.Full, item.Value[0]);
-            Regeneration.GainCondition(ch, Conditions.Hunger, item.Value[1]);
+            Regeneration.GainCondition(actor, Conditions.Full, item.Value[0]);
+            Regeneration.GainCondition(actor, Conditions.Hunger, item.Value[1]);
 
-            if (hunger == 0 && ch.Conditions[Conditions.Hunger] > 0)
+            if (hunger == 0 && actor.Conditions[Conditions.Hunger] > 0)
             {
                 SendToCharacter.WriteLine(context, "You are no longer hungry.");
             }
-            else if (ch.Conditions[Conditions.Full] > 40)
+            else if (actor.Conditions[Conditions.Full] > 40)
             {
                 SendToCharacter.WriteLine(context, "You are full.");
             }
@@ -322,7 +322,7 @@ public static class ConsumeCommands
         Act.Write(context, "$n chokes and gags.", ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You choke and gag.");
 
-        AffectEngine.Join(ch, new Affect
+        AffectEngine.Join(actor, new Affect
         {
             Where = AffectWhere.Affects,
             Type = SpellSlots.Poison,
@@ -335,11 +335,11 @@ public static class ConsumeCommands
     }
 
     /// <summary>The first fountain in the room, which a bare <c>drink</c> reaches for.</summary>
-    /// <param name="ch">Character drinking.</param>
+    /// <param name="actor">Character drinking.</param>
     /// <returns>The fountain, or null when the room has none.</returns>
-    private static GameObject? FindFountain(Character ch)
+    private static GameObject? FindFountain(Character actor)
     {
-        for (GameObject? item = ch.InRoom?.Contents; item is not null; item = item.NextContent)
+        for (GameObject? item = actor.InRoom?.Contents; item is not null; item = item.NextContent)
         {
             if (item.ItemType == ItemTypes.Fountain)
             {
@@ -366,11 +366,11 @@ public static class ConsumeCommands
     }
 
     /// <summary>Whether the drinker is one of the two classes that gain from blood.</summary>
-    /// <param name="ch">Character drinking.</param>
+    /// <param name="actor">Character drinking.</param>
     /// <returns>Whether the class is a vampire or a lich.</returns>
-    private static bool DrinksBlood(Character ch)
+    private static bool DrinksBlood(Character actor)
     {
-        ReadOnlySpan<char> name = ClassTable.NameOf(ch.Class);
+        ReadOnlySpan<char> name = ClassTable.NameOf(actor.Class);
 
         return name.SequenceEqual("vampire") || name.SequenceEqual("lich");
     }

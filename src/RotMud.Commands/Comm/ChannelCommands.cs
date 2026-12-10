@@ -166,12 +166,12 @@ public static class ChannelCommands
     {
         ArgumentNullException.ThrowIfNull(channel);
 
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         // do_qgossip refuses before the toggle, so an off-quest character cannot even
         // silence or unsilence the channel.
-        if (channel.QuestOnly && !ch.IsImmortal && !ch.OnQuest)
+        if (channel.QuestOnly && !actor.IsImmortal && !actor.OnQuest)
         {
             SendToCharacter.WriteLine(context, QuestRefusal);
             return;
@@ -179,49 +179,49 @@ public static class ChannelCommands
 
         if (text.IsEmpty)
         {
-            if ((ch.Comm & channel.OffFlag) != 0)
+            if ((actor.Comm & channel.OffFlag) != 0)
             {
                 SendToCharacter.WriteLine(context, channel.OnLine);
-                ch.Comm &= ~channel.OffFlag;
+                actor.Comm &= ~channel.OffFlag;
             }
             else
             {
                 SendToCharacter.WriteLine(context, channel.OffLine);
-                ch.Comm |= channel.OffFlag;
+                actor.Comm |= channel.OffFlag;
             }
 
-            Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
+            Comm.WaitState(actor, Comm.ChannelWait(actor.Level));
             return;
         }
 
-        if (Comm.RefuseQuiet(context, ch)
-            || Comm.RefuseRevoked(context, ch))
+        if (Comm.RefuseQuiet(context, actor)
+            || Comm.RefuseRevoked(context, actor))
         {
             return;
         }
 
-        if (channel.Screened && !ch.IsImmortal && Comm.IsProfane(text))
+        if (channel.Screened && !actor.IsImmortal && Comm.IsProfane(text))
         {
             SendToCharacter.WriteLine(context, ClanCommands.ProfanityRefusal);
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
 
-        ch.Comm &= ~channel.OffFlag;
+        actor.Comm &= ~channel.OffFlag;
 
         Act.Write(context, channel.SelfFormat, ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || (other.Comm & (channel.OffFlag | CommFlags.Quiet)) != 0
                 || (channel.QuestOnly && !other.IsImmortal && !other.OnQuest)
-                || other.IsForgotten(ch.Name))
+                || other.IsForgotten(actor.Name))
             {
                 continue;
             }
@@ -229,6 +229,6 @@ public static class ChannelCommands
             Act.Write(context, channel.OtherFormat, ActTarget.ToVictim, other, text: text);
         }
 
-        Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
+        Comm.WaitState(actor, Comm.ChannelWait(actor.Level));
     }
 }

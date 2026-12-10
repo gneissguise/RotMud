@@ -35,7 +35,7 @@ public static class KillCommand
     /// <param name="argument">Target keyword list.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -44,7 +44,7 @@ public static class KillCommand
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -54,14 +54,14 @@ public static class KillCommand
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, "{hYou hit yourself.  {z{COuch!{x");
-            fight.MultiHit(ch, ch, AttackTable.TypeUndefined);
+            fight.MultiHit(actor, actor, AttackTable.TypeUndefined);
             return;
         }
 
-        if (fight.IsSafe(ch, victim))
+        if (fight.IsSafe(actor, victim))
         {
             return;
         }
@@ -72,31 +72,31 @@ public static class KillCommand
             return;
         }
 
-        if (victim.Fighting is not null && !CombatMath.IsSameGroup(ch, victim.Fighting))
+        if (victim.Fighting is not null && !CombatMath.IsSameGroup(actor, victim.Fighting))
         {
             SendToCharacter.WriteLine(context, "Kill stealing is not permitted.");
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(ch.Master, victim))
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(actor.Master, victim))
         {
             Verbs.Act.Write(context, "$N is your beloved master.", Verbs.ActTarget.ToChar, victim);
             return;
         }
 
-        if (ch.Position == Positions.Fighting)
+        if (actor.Position == Positions.Fighting)
         {
             SendToCharacter.WriteLine(context, "You do the best you can!");
             return;
         }
 
-        if (ch.Fighting is null && !ch.IsNpc && !victim.IsNpc)
+        if (actor.Fighting is null && !actor.IsNpc && !victim.IsNpc)
         {
-            ch.Attacker = true;
+            actor.Attacker = true;
             victim.Attacker = false;
         }
 
-        ch.Wait = Math.Max(ch.Wait, Fight.PulseViolence);
-        fight.MultiHit(ch, victim, AttackTable.TypeUndefined);
+        actor.Wait = Math.Max(actor.Wait, Fight.PulseViolence);
+        fight.MultiHit(actor, victim, AttackTable.TypeUndefined);
     }
 }

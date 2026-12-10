@@ -61,9 +61,9 @@ public static class PlayCommand
     /// <param name="argument">Song to play, or <c>list</c> and <c>loud</c> forms.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> remainder);
-        GameObject? jukebox = FindJukebox(ch);
+        GameObject? jukebox = FindJukebox(actor);
 
         if (argument.IsEmpty)
         {

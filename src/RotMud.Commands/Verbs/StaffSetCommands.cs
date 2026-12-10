@@ -114,7 +114,7 @@ public static class StaffSetCommands
     /// <param name="argument">Target name, field, and value.</param>
     private static void MSet(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> target = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> field = ArgumentReader.Word(rest, out ReadOnlySpan<char> valueWord);
 
@@ -125,7 +125,7 @@ public static class StaffSetCommands
         }
 
         if (WorldSearch.FindCharacter(context, target) is not Character victim
-            || (victim.Level > ch.Level && victim.Level == Levels.MaxLevel))
+            || (victim.Level > actor.Level && victim.Level == Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, TheyArentHereLine);
             return;
@@ -150,12 +150,12 @@ public static class StaffSetCommands
                 return;
             }
 
-            if (value > ch.Security || value < 0)
+            if (value > actor.Security || value < 0)
             {
                 SendToCharacter.WriteLine(
                     context,
-                    ch.Security != 0
-                        ? $"Valid security is 0-{ch.Security}."
+                    actor.Security != 0
+                        ? $"Valid security is 0-{actor.Security}."
                         : "Valid security is 0 only.");
                 return;
             }
@@ -234,9 +234,9 @@ public static class StaffSetCommands
                 return;
             }
 
-            if (value < 0 || value > ch.Level)
+            if (value < 0 || value > actor.Level)
             {
-                SendToCharacter.WriteLine(context, $"Level range is 0 to {ch.Level}.");
+                SendToCharacter.WriteLine(context, $"Level range is 0 to {actor.Level}.");
                 return;
             }
 
@@ -493,7 +493,7 @@ public static class StaffSetCommands
     /// <param name="argument">Object keyword, field, and value.</param>
     private static void OSet(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> target = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> field = ArgumentReader.Word(rest, out ReadOnlySpan<char> valueWord);
 
@@ -608,12 +608,12 @@ public static class StaffSetCommands
 
         if (Matches(field, "level"))
         {
-            int trust = TrustResolver.Resolve(ch);
+            int trust = TrustResolver.Resolve(actor);
             int prototypeLevel = item.Prototype.Level;
 
             if (trust < Levels.Creator
                 && (prototypeLevel - 5) > value
-                && (ch.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0)
+                && (actor.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0)
             {
                 SendToCharacter.WriteLine(context, "You may not lower an item more than 5 levels!");
                 return;
@@ -621,7 +621,7 @@ public static class StaffSetCommands
 
             if (trust == Levels.Creator
                 && (prototypeLevel - 10) > value
-                && (ch.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0)
+                && (actor.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0)
             {
                 SendToCharacter.WriteLine(context, "You may not lower an item more than 10 levels!");
                 return;
@@ -667,7 +667,7 @@ public static class StaffSetCommands
     /// <param name="argument">Location, field, and value.</param>
     private static void RSet(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> location = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> field = ArgumentReader.Word(rest, out ReadOnlySpan<char> valueWord);
 
@@ -686,10 +686,10 @@ public static class StaffSetCommands
             return;
         }
 
-        if (!IsRoomOwner(ch, room)
-            && !ReferenceEquals(ch.InRoom, room)
-            && Visibility.RoomIsPrivate(ch, room)
-            && TrustResolver.Resolve(ch) < Levels.Implementor)
+        if (!IsRoomOwner(actor, room)
+            && !ReferenceEquals(actor.InRoom, room)
+            && Visibility.RoomIsPrivate(actor, room)
+            && TrustResolver.Resolve(actor) < Levels.Implementor)
         {
             SendToCharacter.WriteLine(context, "That room is private right now.");
             return;
@@ -829,10 +829,10 @@ public static class StaffSetCommands
     }
 
     /// <summary>Whether the character owns the room, the <c>is_room_owner</c> test.</summary>
-    private static bool IsRoomOwner(Character ch, Room room) =>
+    private static bool IsRoomOwner(Character actor, Room room) =>
         !string.IsNullOrEmpty(room.Prototype.Owner)
-        && !ch.IsNpc
-        && string.Equals(ch.Name, room.Prototype.Owner, StringComparison.OrdinalIgnoreCase);
+        && !actor.IsNpc
+        && string.Equals(actor.Name, room.Prototype.Owner, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The source's <c>is_number</c>: an optional sign then digits.</summary>
     private static bool IsNumber(ReadOnlySpan<char> word)

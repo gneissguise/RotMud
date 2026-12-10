@@ -139,7 +139,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Kind, then its own arguments.</param>
     public static void Load(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> kind = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (kind.IsEmpty)
@@ -160,7 +160,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (EqualsWord(kind, "voodoo") && ch.Level >= Levels.Creator)
+        if (EqualsWord(kind, "voodoo") && actor.Level >= Levels.Creator)
         {
             LoadVoodoo(context, rest);
             return;
@@ -174,7 +174,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Optional victim name.</param>
     public static void Purge(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -191,9 +191,9 @@ public static class StaffWorldCommands
 
         if (!victim.IsNpc)
         {
-            int trust = TrustResolver.Resolve(ch);
+            int trust = TrustResolver.Resolve(actor);
 
-            if (ReferenceEquals(ch, victim))
+            if (ReferenceEquals(actor, victim))
             {
                 SendToCharacter.WriteLine(context, PurgeSelfLine);
                 return;
@@ -202,7 +202,7 @@ public static class StaffWorldCommands
             if (trust <= TrustResolver.Resolve(victim))
             {
                 SendToCharacter.WriteLine(context, PurgeRankLine);
-                SendToCharacter.WriteLine(context, victim, ch.Name + PurgeWarnedLine);
+                SendToCharacter.WriteLine(context, victim, actor.Name + PurgeWarnedLine);
                 return;
             }
 
@@ -233,7 +233,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Kind word, then what to copy.</param>
     public static void Clone(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> kind = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (kind.IsEmpty)
@@ -247,16 +247,16 @@ public static class StaffWorldCommands
 
         if (IsPrefix(kind, "object"))
         {
-            item = ObjectSearch.FindHere(ch, rest);
+            item = ObjectSearch.FindHere(actor, rest);
         }
         else if (IsPrefix(kind, "mobile") || IsPrefix(kind, "character"))
         {
-            mobile = RoomSearch.FindCharacter(context, ch.InRoom, rest);
+            mobile = RoomSearch.FindCharacter(context, actor.InRoom, rest);
         }
         else
         {
-            mobile = RoomSearch.FindCharacter(context, ch.InRoom, argument);
-            item = ObjectSearch.FindHere(ch, argument);
+            mobile = RoomSearch.FindCharacter(context, actor.InRoom, argument);
+            item = ObjectSearch.FindHere(actor, argument);
         }
 
         if (item is null && mobile is null)
@@ -279,7 +279,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Optional target, <c>room</c>, or <c>all</c>.</param>
     public static void Restore(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty || EqualsWord(name, "room"))
@@ -288,7 +288,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (TrustResolver.Resolve(ch) >= Levels.Supreme && EqualsWord(name, "all"))
+        if (TrustResolver.Resolve(actor) >= Levels.Supreme && EqualsWord(name, "all"))
         {
             foreach (Character player in context.World.Characters)
             {
@@ -328,10 +328,10 @@ public static class StaffWorldCommands
         WiznetBroadcast.Send(
             context,
             $"$N restored {described}",
-            ch,
+            actor,
             WiznetFlags.Restore,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
 
         SendToCharacter.WriteLine(context, OkLine);
     }
@@ -387,7 +387,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Target name.</param>
     public static void Pack(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -402,7 +402,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (victim.Level >= 10 && ch.Level < Levels.Demi)
+        if (victim.Level >= 10 && actor.Level < Levels.Demi)
         {
             SendToCharacter.WriteLine(context, PackLevelLine);
             return;
@@ -429,7 +429,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Target name.</param>
     public static void Wipe(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -450,7 +450,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, WipeFailedLine);
             return;
@@ -461,10 +461,10 @@ public static class StaffWorldCommands
         WiznetBroadcast.Send(
             context,
             $"$N wipes access to {victim.Name}",
-            ch,
+            actor,
             WiznetFlags.Penalties,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
 
         SendToCharacter.WriteLine(context, WipeOkLine);
         context.Sink.SaveCharacter(victim);
@@ -481,9 +481,9 @@ public static class StaffWorldCommands
     /// <param name="context">Command context.</param>
     private static void PurgeRoom(in CommandContext context)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -493,7 +493,7 @@ public static class StaffWorldCommands
 
         for (Character? person = room.People; person is not null; person = person.NextInRoom)
         {
-            if (person.IsNpc && (person.Act & ActFlags.NoPurge) == 0 && !ReferenceEquals(person, ch))
+            if (person.IsNpc && (person.Act & ActFlags.NoPurge) == 0 && !ReferenceEquals(person, actor))
             {
                 mobiles.Add(person);
             }
@@ -526,7 +526,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Vnum.</param>
     private static void LoadMobile(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (!TryParseNumber(word, out int vnum))
@@ -541,7 +541,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -561,10 +561,10 @@ public static class StaffWorldCommands
         WiznetBroadcast.Send(
             context,
             $"$N loads {mobile.ShortDescription}.",
-            ch,
+            actor,
             WiznetFlags.Load,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
 
         SendToCharacter.WriteLine(context, OkLine);
     }
@@ -574,10 +574,10 @@ public static class StaffWorldCommands
     /// <param name="argument">Vnum and an optional level.</param>
     private static void LoadObject(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> vnumWord = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> levelWord = ArgumentReader.Word(rest, out _);
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
         int level = trust;
 
         if (!TryParseNumber(vnumWord, out int vnum))
@@ -620,19 +620,19 @@ public static class StaffWorldCommands
 
         if (item.IsTakeable)
         {
-            ch.AddCarried(item);
+            actor.AddCarried(item);
         }
-        else if (ch.InRoom is Room room)
+        else if (actor.InRoom is Room room)
         {
             item.MoveToRoom(room);
         }
 
-        Act.Write(context, "$n has created $p!", ActTarget.ToRoom, obj: item);
+        Act.Write(context, "$n has created $p!", ActTarget.ToRoom, item: item);
 
         WiznetBroadcast.Send(
             context,
             $"$N loads {item.ShortDescription}.",
-            ch,
+            actor,
             WiznetFlags.Load,
             WiznetFlags.Secure,
             trust);
@@ -645,7 +645,7 @@ public static class StaffWorldCommands
     /// <param name="argument">Player name or prefix.</param>
     private static void LoadVoodoo(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
@@ -657,8 +657,8 @@ public static class StaffWorldCommands
         foreach (Character candidate in context.World.Characters)
         {
             if (candidate.IsNpc
-                || candidate.Level > ch.Level
-                || !Visibility.CanSee(ch, candidate, context.World)
+                || candidate.Level > actor.Level
+                || !Visibility.CanSee(actor, candidate, context.World)
                 || !candidate.Name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -682,22 +682,22 @@ public static class StaffWorldCommands
 
             if (doll.IsTakeable)
             {
-                ch.AddCarried(doll);
+                actor.AddCarried(doll);
             }
-            else if (ch.InRoom is Room room)
+            else if (actor.InRoom is Room room)
             {
                 doll.MoveToRoom(room);
             }
 
-            Act.Write(context, "$n has created $p!", ActTarget.ToRoom, obj: doll);
+            Act.Write(context, "$n has created $p!", ActTarget.ToRoom, item: doll);
 
             WiznetBroadcast.Send(
                 context,
                 $"$N loads {doll.ShortDescription}.",
-                ch,
+                actor,
                 WiznetFlags.Load,
                 WiznetFlags.Secure,
-                TrustResolver.Resolve(ch));
+                TrustResolver.Resolve(actor));
 
             SendToCharacter.WriteLine(context, OkLine);
             return;
@@ -711,7 +711,7 @@ public static class StaffWorldCommands
     /// <param name="source">Object being copied.</param>
     private static void CloneItem(in CommandContext context, GameObject source)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (!MayClone(context, source))
         {
@@ -730,25 +730,25 @@ public static class StaffWorldCommands
 
         if (source.CarriedBy is not null)
         {
-            ch.AddCarried(clone);
+            actor.AddCarried(clone);
         }
-        else if (ch.InRoom is Room room)
+        else if (actor.InRoom is Room room)
         {
             clone.MoveToRoom(room);
         }
 
         RecursiveClone(context, source, clone);
 
-        Act.Write(context, "$n has created $p.", ActTarget.ToRoom, obj: clone);
-        Act.Write(context, "You clone $p.", ActTarget.ToChar, obj: clone);
+        Act.Write(context, "$n has created $p.", ActTarget.ToRoom, item: clone);
+        Act.Write(context, "You clone $p.", ActTarget.ToChar, item: clone);
 
         WiznetBroadcast.Send(
             context,
             $"$N clones {clone.ShortDescription}.",
-            ch,
+            actor,
             WiznetFlags.Load,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
     }
 
     /// <summary>The mobile half of <c>clone</c>.</summary>
@@ -756,7 +756,7 @@ public static class StaffWorldCommands
     /// <param name="source">Mobile being copied.</param>
     private static void CloneMobile(in CommandContext context, Character source)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (!source.IsNpc)
         {
@@ -764,7 +764,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
 
         if ((source.Level > 100 && trust < Levels.God)
             || (source.Level > 90 && trust < Levels.HighImmortal)
@@ -776,7 +776,7 @@ public static class StaffWorldCommands
             return;
         }
 
-        if (source.Prototype is not MobileData prototype || ch.InRoom is not Room room)
+        if (source.Prototype is not MobileData prototype || actor.InRoom is not Room room)
         {
             return;
         }
@@ -818,7 +818,7 @@ public static class StaffWorldCommands
         WiznetBroadcast.Send(
             context,
             $"$N clones {clone.ShortDescription}.",
-            ch,
+            actor,
             WiznetFlags.Load,
             WiznetFlags.Secure,
             trust);
@@ -899,9 +899,9 @@ public static class StaffWorldCommands
     /// <param name="context">Command context.</param>
     private static void RestoreRoom(in CommandContext context)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -924,10 +924,10 @@ public static class StaffWorldCommands
         WiznetBroadcast.Send(
             context,
             $"$N restored room {room.Vnum}.",
-            ch,
+            actor,
             WiznetFlags.Restore,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
 
         SendToCharacter.WriteLine(context, RoomRestoredLine);
     }

@@ -60,9 +60,9 @@ public static class RecallCommand
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc && (ch.Act & ActFlags.Pet) == 0)
+        if (actor.IsNpc && (actor.Act & ActFlags.Pet) == 0)
         {
             SendToCharacter.WriteLine(context, "Only players can recall.");
             return;
@@ -70,7 +70,7 @@ public static class RecallCommand
 
         Act.Write(context, "$n prays for transportation!", ActTarget.ToRoom);
 
-        Room? location = Destination(context, ch);
+        Room? location = Destination(context, actor);
 
         if (location is null)
         {
@@ -78,42 +78,42 @@ public static class RecallCommand
             return;
         }
 
-        if (ReferenceEquals(ch.InRoom, location))
+        if (ReferenceEquals(actor.InRoom, location))
         {
             return;
         }
 
-        bool barred = ch.InRoom is Room current
-            && ((current.Flags & RoomFlags.NoRecall) != 0 || (ch.AffectedBy & AffectedBy.Curse) != 0);
+        bool barred = actor.InRoom is Room current
+            && ((current.Flags & RoomFlags.NoRecall) != 0 || (actor.AffectedBy & AffectedBy.Curse) != 0);
 
-        if (barred && ch.Level <= Levels.Hero)
+        if (barred && actor.Level <= Levels.Hero)
         {
             Act.Write(context, "$G has forsaken you.", ActTarget.ToChar);
             return;
         }
 
-        if (ch.Fighting is Character victim)
+        if (actor.Fighting is Character victim)
         {
-            int skill = CombatMath.SkillPercent(ch, GsnRecall);
+            int skill = CombatMath.SkillPercent(actor, GsnRecall);
 
             if (Roll.Percent(context.Generator) < (FailurePercent * skill / 100))
             {
-                SkillImprove.Check(context, ch, GsnRecall, false, FailureImprovement);
-                RotMud.Commands.Comm.Comm.WaitState(ch, 4);
+                SkillImprove.Check(context, actor, GsnRecall, false, FailureImprovement);
+                RotMud.Commands.Comm.Comm.WaitState(actor, 4);
                 SendToCharacter.WriteLine(context, "You failed!.");
                 return;
             }
 
             int loss = LinkedExperienceLoss;
 
-            ch.Experience -= loss;
-            SkillImprove.Check(context, ch, GsnRecall, true, SuccessImprovement);
+            actor.Experience -= loss;
+            SkillImprove.Check(context, actor, GsnRecall, true, SuccessImprovement);
 
             SendToCharacter.Write(context, "You recall from combat!  You lose ");
             SendToCharacter.Write(context, VerbText.Number(loss));
             SendToCharacter.WriteLine(context, " exps.");
 
-            if (!ch.IsNpc && !victim.IsNpc && ch.Attacker)
+            if (!actor.IsNpc && !victim.IsNpc && actor.Attacker)
             {
                 SendToCharacter.WriteLine(
                     context,
@@ -123,30 +123,30 @@ public static class RecallCommand
                     "$n is {Yzapped{x in the butt by a lightning bolt from above!",
                     ActTarget.ToRoom);
 
-                ch.Vitals.Hit = (short)Math.Max(0, ch.Vitals.Hit - (ch.Vitals.Hit / 4));
+                actor.Vitals.Hit = (short)Math.Max(0, actor.Vitals.Hit - (actor.Vitals.Hit / 4));
             }
 
-            new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
+            new Fight(context.World, context.Sink, context.Generator).StopFighting(actor, true);
         }
 
-        ch.Vitals.Move = (short)(ch.Vitals.Move * 3 / 4);
+        actor.Vitals.Move = (short)(actor.Vitals.Move * 3 / 4);
 
         Act.Write(context, "$n disappears.", ActTarget.ToRoom);
 
-        if (ch.InRoom is Room origin)
+        if (actor.InRoom is Room origin)
         {
             // A recall is not a step through an exit, so the trail records no destination: the
             // source stores a bare zero there, which is what makes `track` report a vanished
             // trail instead of a direction.
-            ch.RecordTrack(origin.Vnum, 0, flying: false);
+            actor.RecordTrack(origin.Vnum, 0, flying: false);
         }
 
-        ch.LeaveRoom();
-        location.AddCharacter(ch);
+        actor.LeaveRoom();
+        location.AddCharacter(actor);
         Act.Write(context, "$n appears in the room.", ActTarget.ToRoom);
         LookCommand.Execute(context, "auto");
 
-        if (ch.Pet is Character pet)
+        if (actor.Pet is Character pet)
         {
             // The source calls itself with the pet as the actor, so the pet prays, moves, and
             // looks through exactly the same code.
@@ -154,17 +154,17 @@ public static class RecallCommand
         }
     }
 
-    internal static Room? Destination(in CommandContext context, Character ch)
+    internal static Room? Destination(in CommandContext context, Character actor)
     {
-        int fallen = ch.Alignment < 0 ? RoomVnums.TempleEvil : RoomVnums.Temple;
+        int fallen = actor.Alignment < 0 ? RoomVnums.TempleEvil : RoomVnums.Temple;
 
         // A pet inherits its master's hall, which is the one extra destination the source adds.
-        int clan = ch.IsNpc ? ch.Master?.Clan ?? 0 : ch.Clan;
-        int twitOwner = ch.IsNpc ? ch.Master?.Level ?? 0 : ch.Level;
+        int clan = actor.IsNpc ? actor.Master?.Clan ?? 0 : actor.Clan;
+        int twitOwner = actor.IsNpc ? actor.Master?.Level ?? 0 : actor.Level;
 
-        bool twit = ch.IsNpc
-            ? ch.Master is Character master && (master.Act & (ActFlags)PlayerFlags.Twit) != 0
-            : (ch.Act & (ActFlags)PlayerFlags.Twit) != 0;
+        bool twit = actor.IsNpc
+            ? actor.Master is Character master && (master.Act & (ActFlags)PlayerFlags.Twit) != 0
+            : (actor.Act & (ActFlags)PlayerFlags.Twit) != 0;
 
         if (clan > 0
             && !twit

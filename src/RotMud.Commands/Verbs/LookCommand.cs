@@ -356,7 +356,7 @@ public static class LookCommand
             return;
         }
 
-        Act.Write(context, "$p holds:", ActTarget.ToChar, obj: container);
+        Act.Write(context, "$p holds:", ActTarget.ToChar, item: container);
         ObjectList.Write(context, container.Contains);
     }
 

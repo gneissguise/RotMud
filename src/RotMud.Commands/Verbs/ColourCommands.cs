@@ -114,13 +114,13 @@ public static class ColourCommands
     /// <param name="argument">Nothing, <c>list</c>, a number, or a channel and a number.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
         if (word.IsEmpty)
         {
-            Toggle(context, ch);
+            Toggle(context, actor);
             return;
         }
 
@@ -136,7 +136,7 @@ public static class ColourCommands
 
         if (TrySelection(word, out byte selection))
         {
-            ch.Color = selection == MaximumSelection ? (byte)0 : selection;
+            actor.Color = selection == MaximumSelection ? (byte)0 : selection;
 
             SendToCharacter.WriteLine(context, OkLine);
             return;
@@ -163,7 +163,7 @@ public static class ColourCommands
                 continue;
             }
 
-            ch.ChannelColours[channel] = (byte)value;
+            actor.ChannelColours[channel] = (byte)value;
             SendToCharacter.WriteLine(context, confirmation);
             return;
         }
@@ -171,18 +171,18 @@ public static class ColourCommands
         SendToCharacter.WriteLine(context, SyntaxLine);
     }
 
-    private static void Toggle(in CommandContext context, Character ch)
+    private static void Toggle(in CommandContext context, Character actor)
     {
-        if ((ch.Act & (ActFlags)PlayerFlags.Colour) == 0)
+        if ((actor.Act & (ActFlags)PlayerFlags.Colour) == 0)
         {
-            ch.Act |= (ActFlags)PlayerFlags.Colour;
+            actor.Act |= (ActFlags)PlayerFlags.Colour;
             SendToCharacter.WriteLine(context, ColourOnLine);
             return;
         }
 
         // The source turns colour off first and then writes through send_to_char_bw, so this
         // message reaches the player as plain text with the tokens intact.
-        ch.Act &= ~(ActFlags)PlayerFlags.Colour;
+        actor.Act &= ~(ActFlags)PlayerFlags.Colour;
         SendToCharacter.WriteLine(context, ColourOffLine);
     }
 

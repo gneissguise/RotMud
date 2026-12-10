@@ -42,14 +42,14 @@ public static class EnterExitCommand
     /// <param name="argument">Name of the gate to step through.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Fighting is not null || argument.IsEmpty || ch.InRoom is not Room oldRoom)
+        if (actor.Fighting is not null || argument.IsEmpty || actor.InRoom is not Room oldRoom)
         {
             return;
         }
 
-        if (ObjectSearch.FindInList(ch, oldRoom.Contents, argument) is not GameObject portal)
+        if (ObjectSearch.FindInList(actor, oldRoom.Contents, argument) is not GameObject portal)
         {
             SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
             return;
@@ -65,48 +65,48 @@ public static class EnterExitCommand
 
         if (location is null
             || ReferenceEquals(location, oldRoom)
-            || !Visibility.CanSeeRoom(ch, location)
-            || (Visibility.RoomIsPrivate(ch, location) && TrustResolver.Resolve(ch) < Levels.Implementor))
+            || !Visibility.CanSeeRoom(actor, location)
+            || (Visibility.RoomIsPrivate(actor, location) && TrustResolver.Resolve(actor) < Levels.Implementor))
         {
             SendToCharacter.WriteLine(context, "Alas, you cannot go that way.");
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0
-            && ch.Master is not null
-            && ReferenceEquals(oldRoom, ch.Master.InRoom))
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0
+            && actor.Master is not null
+            && ReferenceEquals(oldRoom, actor.Master.InRoom))
         {
             SendToCharacter.WriteLine(context, "What?  And leave your beloved master?");
             return;
         }
 
-        if (ch.IsNpc && (ch.Act & ActFlags.Aggressive) != 0 && (location.Flags & RoomFlags.Law) != 0)
+        if (actor.IsNpc && (actor.Act & ActFlags.Aggressive) != 0 && (location.Flags & RoomFlags.Law) != 0)
         {
             SendToCharacter.WriteLine(context, "You aren't allowed in the city.");
             return;
         }
 
-        if (!ch.IsNpc
-            && !MovementCommands.CheckPlayerRestrictions(context, ch, oldRoom, location, quiet: false, guildRooms: false))
+        if (!actor.IsNpc
+            && !MovementCommands.CheckPlayerRestrictions(context, actor, oldRoom, location, quiet: false, guildRooms: false))
         {
             return;
         }
 
-        Comm.Comm.WaitState(ch, 1);
+        Comm.Comm.WaitState(actor, 1);
 
-        if (!MovementCommands.MovesUnannounced(ch))
+        if (!MovementCommands.MovesUnannounced(actor))
         {
-            Act.Write(context, "$n leaves $p.", ActTarget.ToRoom, obj: portal);
+            Act.Write(context, "$n leaves $p.", ActTarget.ToRoom, item: portal);
         }
 
-        ch.RecordTrack(oldRoom.Vnum, location.Vnum, (ch.AffectedBy & AffectedBy.Flying) != 0);
-        ch.LeaveRoom();
-        location.AddCharacter(ch);
+        actor.RecordTrack(oldRoom.Vnum, location.Vnum, (actor.AffectedBy & AffectedBy.Flying) != 0);
+        actor.LeaveRoom();
+        location.AddCharacter(actor);
 
-        MovementCommands.WriteArrival(context, ch);
+        MovementCommands.WriteArrival(context, actor);
         LookCommand.Execute(context, "auto");
 
-        EnterFollowers(context, ch, oldRoom, argument, location);
+        EnterFollowers(context, actor, oldRoom, argument, location);
     }
 
     /// <summary>

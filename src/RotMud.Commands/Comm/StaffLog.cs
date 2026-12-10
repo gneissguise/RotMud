@@ -37,31 +37,31 @@ public static class StaffLog
     /// <param name="policy">Logging policy of the row that matched, or <c>Never</c> when none did.</param>
     public static void Run(in CommandContext context, ReadOnlySpan<char> line, CommandLog policy)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (policy == CommandLog.Never)
         {
-            context.Sink.SnoopLine(ch, default);
+            context.Sink.SnoopLine(actor, default);
             return;
         }
 
-        bool flagged = !ch.IsNpc && ((ulong)ch.Act & (ulong)PlayerFlags.Log) != 0;
+        bool flagged = !actor.IsNpc && ((ulong)actor.Act & (ulong)PlayerFlags.Log) != 0;
 
         if (flagged
             || context.World.LogAllCommands
-            || (policy == CommandLog.Always && ch.Level != Levels.MaxLevel))
+            || (policy == CommandLog.Always && actor.Level != Levels.MaxLevel))
         {
-            context.Sink.LogCommand(ch, line);
+            context.Sink.LogCommand(actor, line);
 
             WiznetBroadcast.Send(
                 context,
-                $"Log {ch.Name}: {line.ToString()}",
-                ch,
+                $"Log {actor.Name}: {line.ToString()}",
+                actor,
                 WiznetFlags.Secure,
                 WiznetFlags.None,
-                Interp.TrustResolver.Resolve(ch));
+                Interp.TrustResolver.Resolve(actor));
         }
 
-        context.Sink.SnoopLine(ch, line);
+        context.Sink.SnoopLine(actor, line);
     }
 }

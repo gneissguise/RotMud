@@ -44,26 +44,26 @@ public static class LevelUps
     /// Announces every level in a grant and queues the save that follows them.
     /// </summary>
     /// <param name="context">Command context, for the sink and the save hook.</param>
-    /// <param name="ch">Character who gained the levels.</param>
+    /// <param name="actor">Character who gained the levels.</param>
     /// <param name="grant">What <see cref="Experience.Grant"/> returned.</param>
     /// <remarks>
     /// A grant that gained nothing is silent and saves nothing, which is the common case: a
     /// skill improvement or a kill reward that does not cross a threshold.
     /// </remarks>
-    public static void Announce(in CommandContext context, Character ch, in ExperienceGrant grant)
+    public static void Announce(in CommandContext context, Character actor, in ExperienceGrant grant)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
         if (!grant.LeveledUp)
         {
             return;
         }
 
-        ref Vitals vitals = ref ch.Vitals;
+        ref Vitals vitals = ref actor.Vitals;
         int maxHit = vitals.MaxHit;
         int maxMana = vitals.MaxMana;
         int maxMove = vitals.MaxMove;
-        int practice = ch.Practice;
+        int practice = actor.Practice;
 
         // Wind the totals back to what they were before this batch of levels.
         foreach (LevelGain gain in grant.Gained)
@@ -81,26 +81,26 @@ public static class LevelUps
             maxMove += gain.Movement;
             practice += gain.Practice;
 
-            SendToCharacter.Write(context, ch, Raised);
-            SendToCharacter.WriteLine(context, ch, GainLine(gain, maxHit, maxMana, maxMove, practice));
+            SendToCharacter.Write(context, actor, Raised);
+            SendToCharacter.WriteLine(context, actor, GainLine(gain, maxHit, maxMana, maxMove, practice));
         }
 
         // The levels are the last ones this batch reached, so the first of them is the final
         // level less everything the batch added.
-        int first = ch.Level - grant.Gained.Count + 1;
+        int first = actor.Level - grant.Gained.Count + 1;
 
         for (int step = 0; step < grant.Gained.Count; step++)
         {
             WiznetBroadcast.Send(
                 context,
                 "$N has attained level " + VerbText.Number(first + step) + "!",
-                ch,
+                actor,
                 WiznetFlags.Levels,
                 WiznetFlags.None,
                 0);
         }
 
-        context.Sink.SaveCharacter(ch);
+        context.Sink.SaveCharacter(actor);
     }
 
     /// <summary>Builds one <c>Your gain is:</c> line, the <c>advance_level</c> format.</summary>

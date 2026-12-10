@@ -57,7 +57,7 @@ public static class OffhandCommands
     /// <param name="argument">Keyword of a carried weapon.</param>
     public static void Second(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (argument.IsEmpty)
         {
@@ -65,7 +65,7 @@ public static class OffhandCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, argument) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, argument) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You have no such thing in your backpack.");
             return;
@@ -77,28 +77,28 @@ public static class OffhandCommands
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Shield) is not null && !CanUseShieldAndOffhand(ch))
+        if (actor.GetEquipment(WearSlots.Shield) is not null && !CanUseShieldAndOffhand(actor))
         {
             SendToCharacter.WriteLine(context, "You cannot use a secondary weapon while using a shield.");
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Hold) is not null)
+        if (actor.GetEquipment(WearSlots.Hold) is not null)
         {
             SendToCharacter.WriteLine(context, "You cannot use a secondary weapon while holding an item.");
             return;
         }
 
-        if (!PassesObjectLevel(ch, item))
+        if (!PassesObjectLevel(actor, item))
         {
             SendToCharacter.Write(context, "You must be level ");
             SendToCharacter.Write(context, VerbText.Number(item.Level));
             SendToCharacter.WriteLine(context, " to use this object.");
-            Act.Write(context, "$n tries to use $p, but is too inexperienced.", ActTarget.ToRoom, obj: item);
+            Act.Write(context, "$n tries to use $p, but is too inexperienced.", ActTarget.ToRoom, item: item);
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Wield) is not GameObject primary)
+        if (actor.GetEquipment(WearSlots.Wield) is not GameObject primary)
         {
             SendToCharacter.WriteLine(
                 context,
@@ -118,7 +118,7 @@ public static class OffhandCommands
             return;
         }
 
-        int strength = ch.GetCurrentStat(Stats.Strength);
+        int strength = actor.GetCurrentStat(Stats.Strength);
         if (item.TotalWeight > AttributeTables.WieldWeight(strength) * 8)
         {
             SendToCharacter.WriteLine(
@@ -135,20 +135,20 @@ public static class OffhandCommands
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.WieldSecondary) is GameObject held)
+        if (actor.GetEquipment(WearSlots.WieldSecondary) is GameObject held)
         {
-            ch.Unwear(held);
+            actor.Unwear(held);
         }
 
-        if (ch.GetEquipment(WearSlots.Shield) is GameObject shield && LevitatesShield(ch))
+        if (actor.GetEquipment(WearSlots.Shield) is GameObject shield && LevitatesShield(actor))
         {
-            Act.Write(context, "$n levitates $p in front of $m.", ActTarget.ToRoom, obj: shield);
-            Act.Write(context, "You levitate $p in front of you.", ActTarget.ToChar, obj: shield);
+            Act.Write(context, "$n levitates $p in front of $m.", ActTarget.ToRoom, item: shield);
+            Act.Write(context, "You levitate $p in front of you.", ActTarget.ToChar, item: shield);
         }
 
-        Act.Write(context, "$n wields $p in $s off-hand.", ActTarget.ToRoom, obj: item);
-        Act.Write(context, "You wield $p in your off-hand.", ActTarget.ToChar, obj: item);
-        ch.Wear(item, WearSlots.WieldSecondary);
+        Act.Write(context, "$n wields $p in $s off-hand.", ActTarget.ToRoom, item: item);
+        Act.Write(context, "You wield $p in your off-hand.", ActTarget.ToChar, item: item);
+        actor.Wear(item, WearSlots.WieldSecondary);
 
         int weaponSkill = WeaponTypes.SkillOf(item.Value[0]);
 
@@ -157,7 +157,7 @@ public static class OffhandCommands
             return;
         }
 
-        int skill = (CombatMath.SkillPercent(ch, weaponSkill) * CombatMath.SkillPercent(ch, GsnDualWield)) / 100;
+        int skill = (CombatMath.SkillPercent(actor, weaponSkill) * CombatMath.SkillPercent(actor, GsnDualWield)) / 100;
 
         string line = skill switch
         {
@@ -170,7 +170,7 @@ public static class OffhandCommands
             _ => "You don't even know which end is up on $p.",
         };
 
-        Act.Write(context, line, ActTarget.ToChar, obj: item);
+        Act.Write(context, line, ActTarget.ToChar, item: item);
     }
 
     /// <summary>Runs <c>envenom</c>.</summary>
@@ -178,9 +178,9 @@ public static class OffhandCommands
     /// <param name="argument">Keyword of a carried object.</param>
     public static void Envenom(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ObjectSearch.FindCarried(ch, argument) is not GameObject item)
+        if (ObjectSearch.FindCarried(actor, argument) is not GameObject item)
         {
             SendToCharacter.WriteLine(
                 context,
@@ -188,7 +188,7 @@ public static class OffhandCommands
             return;
         }
 
-        int skill = CombatMath.SkillPercent(ch, GsnEnvenom);
+        int skill = CombatMath.SkillPercent(actor, GsnEnvenom);
 
         if (skill < 1)
         {
@@ -198,65 +198,65 @@ public static class OffhandCommands
 
         if (item.ItemType is ItemTypes.Food or ItemTypes.DrinkContainer)
         {
-            EnvenomFood(context, ch, item, skill);
+            EnvenomFood(context, actor, item, skill);
             return;
         }
 
         if (item.ItemType == ItemTypes.Weapon)
         {
-            EnvenomWeapon(context, ch, item, skill);
+            EnvenomWeapon(context, actor, item, skill);
             return;
         }
 
-        Act.Write(context, "You can't poison $p.", ActTarget.ToChar, obj: item);
+        Act.Write(context, "You can't poison $p.", ActTarget.ToChar, item: item);
     }
 
     private static void EnvenomFood(
         in CommandContext context,
-        Character ch,
+        Character actor,
         GameObject item,
         int skill)
     {
         if ((item.ExtraFlags & (ExtraFlags.Bless | ExtraFlags.BurnProof)) != 0)
         {
-            Act.Write(context, "You fail to poison $p.", ActTarget.ToChar, obj: item);
+            Act.Write(context, "You fail to poison $p.", ActTarget.ToChar, item: item);
             return;
         }
 
         if (Roll.Percent(context.Generator) < skill)
         {
-            Act.Write(context, "$n treats $p with deadly poison.", ActTarget.ToRoom, obj: item);
-            Act.Write(context, "You treat $p with deadly poison.", ActTarget.ToChar, obj: item);
+            Act.Write(context, "$n treats $p with deadly poison.", ActTarget.ToRoom, item: item);
+            Act.Write(context, "You treat $p with deadly poison.", ActTarget.ToChar, item: item);
 
             if (item.Value[3] == 0)
             {
                 item.Value[3] = 1;
-                SkillImprove.Check(context, ch, GsnEnvenom, true, FoodImprovement);
+                SkillImprove.Check(context, actor, GsnEnvenom, true, FoodImprovement);
             }
 
-            Wait(context, ch);
+            Wait(context, actor);
             return;
         }
 
-        Act.Write(context, "You fail to poison $p.", ActTarget.ToChar, obj: item);
+        Act.Write(context, "You fail to poison $p.", ActTarget.ToChar, item: item);
 
         if (item.Value[3] == 0)
         {
-            SkillImprove.Check(context, ch, GsnEnvenom, false, FoodImprovement);
+            SkillImprove.Check(context, actor, GsnEnvenom, false, FoodImprovement);
         }
 
-        Wait(context, ch);
+        Wait(context, actor);
     }
 
     private static void EnvenomWeapon(
         in CommandContext context,
-        Character ch,
+        Character actor,
         GameObject item,
         int skill)
     {
         if (IsProtectedWeapon(item))
         {
-            Act.Write(context, "You can't seem to envenom $p.", ActTarget.ToChar, obj: item);
+            Act.Write(context, "You can't seem to envenom $p.", ActTarget.ToChar, item: item);
             return;
         }
 
@@ -270,7 +270,7 @@ public static class OffhandCommands
 
         if ((item.Value.Length > 4 && ((WeaponFlags)item.Value[4] & WeaponFlags.Poison) != 0))
         {
-            Act.Write(context, "$p is already envenomed.", ActTarget.ToChar, obj: item);
+            Act.Write(context, "$p is already envenomed.", ActTarget.ToChar, item: item);
             return;
         }
 
@@ -282,27 +282,27 @@ public static class OffhandCommands
             {
                 Where = AffectWhere.Weapon,
                 Type = GsnPoison,
-                Level = ch.Level * percent / 100,
-                Duration = ch.Level / 2 * percent / 100,
+                Level = actor.Level * percent / 100,
+                Duration = actor.Level / 2 * percent / 100,
                 Location = ApplyLocations.None,
                 Modifier = 0,
                 BitVector = (ulong)WeaponFlags.Poison,
             });
 
-            Act.Write(context, "$n coats $p with deadly venom.", ActTarget.ToRoom, obj: item);
-            Act.Write(context, "You coat $p with venom.", ActTarget.ToChar, obj: item);
-            SkillImprove.Check(context, ch, GsnEnvenom, true, WeaponImprovement);
-            Wait(context, ch);
+            Act.Write(context, "$n coats $p with deadly venom.", ActTarget.ToRoom, item: item);
+            Act.Write(context, "You coat $p with venom.", ActTarget.ToChar, item: item);
+            SkillImprove.Check(context, actor, GsnEnvenom, true, WeaponImprovement);
+            Wait(context, actor);
             return;
         }
 
-        Act.Write(context, "You fail to envenom $p.", ActTarget.ToChar, obj: item);
-        SkillImprove.Check(context, ch, GsnEnvenom, false, WeaponImprovement);
-        Wait(context, ch);
+        Act.Write(context, "You fail to envenom $p.", ActTarget.ToChar, item: item);
+        SkillImprove.Check(context, actor, GsnEnvenom, false, WeaponImprovement);
+        Wait(context, actor);
     }
 
-    private static void Wait(in CommandContext context, Character ch) =>
-        ch.Wait = Math.Max(ch.Wait, SkillTable.BeatsOf(GsnEnvenom));
+    private static void Wait(in CommandContext context, Character actor) =>
+        actor.Wait = Math.Max(actor.Wait, SkillTable.BeatsOf(GsnEnvenom));
 
     private static bool IsProtectedWeapon(GameObject item)
     {
@@ -328,14 +328,14 @@ public static class OffhandCommands
     /// Whether an object's level is within what the wearer may use, the class-split gate
     /// <c>do_second</c> applies before it looks at the primary weapon.
     /// </summary>
-    private static bool PassesObjectLevel(Character ch, GameObject item)
+    private static bool PassesObjectLevel(Character actor, GameObject item)
     {
-        if (ch.Level >= item.Level)
+        if (actor.Level >= item.Level)
         {
             return true;
         }
 
-        int ceiling = ch.Class < SkillTable.ClassCount / 2 ? 19 : 27;
+        int ceiling = actor.Class < SkillTable.ClassCount / 2 ? 19 : 27;
 
         return item.Level <= ceiling;
     }
@@ -344,9 +344,9 @@ public static class OffhandCommands
     /// Whether a shield may stay in place beside an off-hand weapon, the class and level test of
     /// <c>do_second</c>.
     /// </summary>
-    private static bool CanUseShieldAndOffhand(Character ch)
+    private static bool CanUseShieldAndOffhand(Character actor)
     {
-        ReadOnlySpan<char> name = ClassTable.NameOf(ch.Class);
+        ReadOnlySpan<char> name = ClassTable.NameOf(actor.Class);
 
         if (!IsCaster(name))
         {
@@ -355,17 +355,17 @@ public static class OffhandCommands
 
         if (Matches(name, "cleric"))
         {
-            return ch.Level >= 50;
+            return actor.Level >= 50;
         }
 
         if (Matches(name, "priest"))
         {
-            return ch.Level >= 25;
+            return actor.Level >= 25;
         }
 
         if (Matches(name, "strider"))
         {
-            return ch.Level >= 50;
+            return actor.Level >= 50;
         }
 
         return true;
@@ -375,9 +375,9 @@ public static class OffhandCommands
     /// Whether the shield is levitated rather than simply kept, the second half of the same test
     /// which uses the level the character has to reach.
     /// </summary>
-    private static bool LevitatesShield(Character ch)
+    private static bool LevitatesShield(Character actor)
     {
-        ReadOnlySpan<char> name = ClassTable.NameOf(ch.Class);
+        ReadOnlySpan<char> name = ClassTable.NameOf(actor.Class);
 
         if (!IsCaster(name))
         {
@@ -386,12 +386,12 @@ public static class OffhandCommands
 
         if (Matches(name, "cleric") || Matches(name, "strider"))
         {
-            return ch.Level > 49;
+            return actor.Level > 49;
         }
 
         if (Matches(name, "priest"))
         {
-            return ch.Level > 24;
+            return actor.Level > 24;
         }
 
         return true;

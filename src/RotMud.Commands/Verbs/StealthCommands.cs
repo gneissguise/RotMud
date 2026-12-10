@@ -76,20 +76,20 @@ public static class StealthCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         SendToCharacter.WriteLine(context, "You attempt to hide.");
 
-        ch.AffectedBy &= ~AffectedBy.Hide;
+        actor.AffectedBy &= ~AffectedBy.Hide;
 
-        bool hidden = Roll.Percent(context.Generator) < CombatMath.SkillPercent(ch, GsnHide);
+        bool hidden = Roll.Percent(context.Generator) < CombatMath.SkillPercent(actor, GsnHide);
 
         if (hidden)
         {
-            ch.AffectedBy |= AffectedBy.Hide;
+            actor.AffectedBy |= AffectedBy.Hide;
         }
 
-        SkillImprove.Check(context, ch, GsnHide, hidden, StealthMultiplier);
+        SkillImprove.Check(context, actor, GsnHide, hidden, StealthMultiplier);
     }
 
     /// <summary>Runs <c>sneak</c>.</summary>
@@ -99,33 +99,33 @@ public static class StealthCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         SendToCharacter.WriteLine(context, "You attempt to move silently.");
-        AffectEngine.Strip(ch, GsnSneak);
+        AffectEngine.Strip(actor, GsnSneak);
 
-        if ((ch.AffectedBy & AffectedBy.Sneak) != 0)
+        if ((actor.AffectedBy & AffectedBy.Sneak) != 0)
         {
             return;
         }
 
-        bool sneaking = Roll.Percent(context.Generator) < CombatMath.SkillPercent(ch, GsnSneak);
+        bool sneaking = Roll.Percent(context.Generator) < CombatMath.SkillPercent(actor, GsnSneak);
 
         if (sneaking)
         {
-            AffectEngine.Add(ch, new Affect
+            AffectEngine.Add(actor, new Affect
             {
                 Where = AffectWhere.Affects,
                 Type = GsnSneak,
-                Level = ch.Level,
-                Duration = ch.Level,
+                Level = actor.Level,
+                Duration = actor.Level,
                 Location = ApplyLocations.None,
                 Modifier = 0,
                 BitVector = (ulong)AffectedBy.Sneak,
             });
         }
 
-        SkillImprove.Check(context, ch, GsnSneak, sneaking, StealthMultiplier);
+        SkillImprove.Check(context, actor, GsnSneak, sneaking, StealthMultiplier);
     }
 
     /// <summary>Runs <c>visible</c>, the undo for every stealth and invisibility effect.</summary>
@@ -135,14 +135,14 @@ public static class StealthCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        AffectEngine.Strip(ch, GsnInvis);
-        AffectEngine.Strip(ch, GsnMassInvis);
-        AffectEngine.Strip(ch, GsnSneak);
+        AffectEngine.Strip(actor, GsnInvis);
+        AffectEngine.Strip(actor, GsnMassInvis);
+        AffectEngine.Strip(actor, GsnSneak);
 
-        ch.AffectedBy &= ~(AffectedBy.Hide | AffectedBy.Sneak);
-        ch.ShieldedBy &= ~ShieldFlags.Invisible;
+        actor.AffectedBy &= ~(AffectedBy.Hide | AffectedBy.Sneak);
+        actor.ShieldedBy &= ~ShieldFlags.Invisible;
 
         SendToCharacter.WriteLine(context, "Ok.");
     }
@@ -152,7 +152,7 @@ public static class StealthCommands
     /// <param name="argument">What to take, then whose it is.</param>
     public static void Steal(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> what = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> whom = ArgumentReader.Word(rest, out _);
@@ -163,7 +163,7 @@ public static class StealthCommands
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, whom);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, whom);
 
         if (victim is null)
         {
@@ -171,7 +171,7 @@ public static class StealthCommands
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, "That's pointless.");
             return;
@@ -179,7 +179,7 @@ public static class StealthCommands
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (fight.IsSafe(ch, victim))
+        if (fight.IsSafe(actor, victim))
         {
             return;
         }
@@ -191,9 +191,9 @@ public static class StealthCommands
             return;
         }
 
-        ch.Wait = Math.Max(ch.Wait, SkillTable.BeatsOf(GsnSteal));
+        actor.Wait = Math.Max(actor.Wait, SkillTable.BeatsOf(GsnSteal));
 
-        int skill = CombatMath.SkillPercent(ch, GsnSteal);
+        int skill = CombatMath.SkillPercent(actor, GsnSteal);
         int percent = Roll.Percent(context.Generator);
 
         if (skill >= 1)
@@ -201,13 +201,13 @@ public static class StealthCommands
             percent += victim.IsAwake ? 10 : -50;
         }
 
-        bool outmatched = (ch.Level + 7 < victim.Level || ch.Level - 7 > victim.Level)
+        bool outmatched = (actor.Level + 7 < victim.Level || actor.Level - 7 > victim.Level)
             && !victim.IsNpc
-            && !ch.IsNpc;
+            && !actor.IsNpc;
 
-        if (outmatched || (!ch.IsNpc && percent > skill) || (!ch.IsNpc && !ClanTable.IsClan(ch)))
+        if (outmatched || (!actor.IsNpc && percent > skill) || (!actor.IsNpc && !ClanTable.IsClan(actor)))
         {
-            Fail(context, ch, victim, fight);
+            Fail(context, actor, victim, fight);
             return;
         }
 
@@ -216,19 +216,19 @@ public static class StealthCommands
             || what.Equals("gold", StringComparison.OrdinalIgnoreCase)
             || what.Equals("silver", StringComparison.OrdinalIgnoreCase))
         {
-            StealCoins(context, ch, victim);
+            StealCoins(context, actor, victim);
             return;
         }
 
-        StealObject(context, ch, victim, what);
+        StealObject(context, actor, victim, what);
     }
 
     /// <summary>The unsuccessful half of <c>steal</c>: the shout, the yell, and the retaliation.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Thief.</param>
+    /// <param name="actor">Thief.</param>
     /// <param name="victim">Mark.</param>
     /// <param name="fight">Combat engine for the retaliation.</param>
-    private static void Fail(in CommandContext context, Character ch, Character victim, Fight fight)
+    private static void Fail(in CommandContext context, Character actor, Character victim, Fight fight)
     {
         SendToCharacter.WriteLine(context, "Oops.");
         Act.Write(context, "$n tried to steal from you.", ActTarget.ToVictim, victim);
@@ -236,15 +236,15 @@ public static class StealthCommands
 
         string insult = Roll.Range(context.Generator, 0, 3) switch
         {
-            0 => $"{{z{{R{ch.Name}{{x{{R is a lousy thief!{{x",
-            1 => $"{{z{{R{ch.Name}{{x{{R couldn't rob {(ch.Sex == 2 ? "her" : "his")} way out of a paper bag!{{x",
-            2 => $"{{z{{R{ch.Name}{{x{{R tried to rob me!{{x",
-            _ => $"{{RKeep your hands out of there, {{z{ch.Name}{{x{{R!{{x",
+            0 => $"{{z{{R{actor.Name}{{x{{R is a lousy thief!{{x",
+            1 => $"{{z{{R{actor.Name}{{x{{R couldn't rob {(actor.Sex == 2 ? "her" : "his")} way out of a paper bag!{{x",
+            2 => $"{{z{{R{actor.Name}{{x{{R tried to rob me!{{x",
+            _ => $"{{RKeep your hands out of there, {{z{actor.Name}{{x{{R!{{x",
         };
 
         SpeakCommands.Yell(context.For(victim), insult);
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -256,7 +256,7 @@ public static class StealthCommands
             WiznetBroadcast.Send(
                 context,
                 "{R$N{x tried to steal from {B" + victim.Name + "{x.",
-                ch,
+                actor,
                 WiznetFlags.Flags,
                 WiznetFlags.None,
                 0);
@@ -264,22 +264,22 @@ public static class StealthCommands
             return;
         }
 
-        SkillImprove.Check(context, ch, GsnSteal, false, StealMultiplier);
-        fight.MultiHit(victim, ch, AttackTable.TypeUndefined);
+        SkillImprove.Check(context, actor, GsnSteal, false, StealMultiplier);
+        fight.MultiHit(victim, actor, AttackTable.TypeUndefined);
     }
 
     /// <summary>The coin half of a successful <c>steal</c>.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Thief.</param>
+    /// <param name="actor">Thief.</param>
     /// <param name="victim">Mark.</param>
-    private static void StealCoins(in CommandContext context, Character ch, Character victim)
+    private static void StealCoins(in CommandContext context, Character actor, Character victim)
     {
         Currency purse = victim.Currency;
 
         // Kept in `long` from the purse to the transfer: a rich victim's share overflows an int
         // and would turn a successful steal into a negative one that refunds the thief.
-        long gold = purse.Gold * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor;
-        long silver = purse.Silver * Roll.Range(context.Generator, 1, ch.Level) / StealDivisor;
+        long gold = purse.Gold * Roll.Range(context.Generator, 1, actor.Level) / StealDivisor;
+        long silver = purse.Silver * Roll.Range(context.Generator, 1, actor.Level) / StealDivisor;
 
         if (gold <= 0 && silver <= 0)
         {
@@ -287,10 +287,10 @@ public static class StealthCommands
             return;
         }
 
-        ch.Currency = ch.Currency with
+        actor.Currency = actor.Currency with
         {
-            Gold = ch.Currency.Gold + gold,
-            Silver = ch.Currency.Silver + silver,
+            Gold = actor.Currency.Gold + gold,
+            Silver = actor.Currency.Silver + silver,
         };
 
         victim.Currency = purse with
@@ -314,17 +314,17 @@ public static class StealthCommands
                 $"Bingo!  You got {{g{silver}{{x silver and {{g{gold}{{x gold coins.");
         }
 
-        SkillImprove.Check(context, ch, GsnSteal, true, StealMultiplier);
+        SkillImprove.Check(context, actor, GsnSteal, true, StealMultiplier);
     }
 
     /// <summary>The object half of a successful <c>steal</c>.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Thief.</param>
+    /// <param name="actor">Thief.</param>
     /// <param name="victim">Mark.</param>
     /// <param name="name">Object to take.</param>
     private static void StealObject(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character victim,
         ReadOnlySpan<char> name)
     {
@@ -336,15 +336,15 @@ public static class StealthCommands
 
         // The source tests can_drop_obj against the thief rather than the mark, which is why a
         // noreport item cannot be stolen out of somebody else's hands either.
-        if (!ObjectSearch.CanDrop(ch, item)
+        if (!ObjectSearch.CanDrop(actor, item)
             || (item.ExtraFlags & ExtraFlags.Inventory) != 0
-            || item.Level > ch.Level)
+            || item.Level > actor.Level)
         {
             SendToCharacter.WriteLine(context, "You can't pry it away.");
             return;
         }
 
-        switch (ch.CheckCarry(item))
+        switch (actor.CheckCarry(item))
         {
             case CarryLimit.Count:
                 SendToCharacter.WriteLine(context, "You have your hands full.");
@@ -355,8 +355,8 @@ public static class StealthCommands
                 return;
         }
 
-        item.MoveToCharacter(ch);
-        SkillImprove.Check(context, ch, GsnSteal, true, StealMultiplier);
+        item.MoveToCharacter(actor);
+        SkillImprove.Check(context, actor, GsnSteal, true, StealMultiplier);
         SendToCharacter.WriteLine(context, "Got it!");
     }
 }

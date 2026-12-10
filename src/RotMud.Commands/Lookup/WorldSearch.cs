@@ -34,9 +34,9 @@ public static class WorldSearch
     /// <returns>The matching character, or <see langword="null"/> when absent.</returns>
     public static Character? FindCharacter(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (RoomSearch.FindCharacter(context, ch.InRoom, argument) is Character here)
+        if (RoomSearch.FindCharacter(context, actor.InRoom, argument) is Character here)
         {
             return here;
         }
@@ -50,9 +50,9 @@ public static class WorldSearch
 
         // get_char_room walks the room's own list, which holds the searcher too, so a staff
         // member can name themselves.
-        if (KeywordResolver.IsName(name, ch.Name) && Visibility.CanSee(ch, ch, context.World))
+        if (KeywordResolver.IsName(name, actor.Name) && Visibility.CanSee(actor, actor, context.World))
         {
-            return ch;
+            return actor;
         }
 
         int count = 0;
@@ -63,9 +63,9 @@ public static class WorldSearch
         {
             Character candidate = context.World.Characters[index];
 
-            if (ReferenceEquals(candidate, ch)
+            if (ReferenceEquals(candidate, actor)
                 || candidate.InRoom is null
-                || !Visibility.CanSee(ch, candidate, context.World)
+                || !Visibility.CanSee(actor, candidate, context.World)
                 || !KeywordResolver.IsName(name, candidate.Name))
             {
                 continue;
@@ -119,9 +119,9 @@ public static class WorldSearch
     /// <returns>The matching object, or <see langword="null"/> when absent.</returns>
     public static GameObject? FindObject(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ObjectSearch.FindHere(ch, argument) is GameObject here)
+        if (ObjectSearch.FindHere(actor, argument) is GameObject here)
         {
             return here;
         }
@@ -138,7 +138,7 @@ public static class WorldSearch
         // object_list is head-linked too (db.c:2459), which is why the sweep runs backwards.
         for (GameObject? item = context.World.GameObjects.Tail; item is not null; item = item.PrevLive)
         {
-            if (!Visibility.CanSeeObject(ch, item) || !KeywordResolver.IsName(name, item.Keywords))
+            if (!Visibility.CanSeeObject(actor, item) || !KeywordResolver.IsName(name, item.Keywords))
             {
                 continue;
             }

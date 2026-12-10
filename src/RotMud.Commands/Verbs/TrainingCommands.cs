@@ -81,14 +81,14 @@ public static class TrainingCommands
     /// <param name="argument">Fixed word, group name, or skill name.</param>
     public static void Gain(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (RoomSearch.FindMobileWithAct(ch.InRoom, ActFlags.Gain) is not Character trainer)
+        if (RoomSearch.FindMobileWithAct(actor.InRoom, ActFlags.Gain) is not Character trainer)
         {
             SendToCharacter.WriteLine(context, NoTrainerLine);
             return;
@@ -104,13 +104,13 @@ public static class TrainingCommands
 
         if (Starts(word, "list"))
         {
-            WriteGainList(context, ch);
+            WriteGainList(context, actor);
             return;
         }
 
         if (Starts(word, "convert"))
         {
-            if (ch.Practice < SessionsPerPractice)
+            if (actor.Practice < SessionsPerPractice)
             {
                 Act.Write(context, NotReadyLine, ActTarget.ToChar, trainer);
                 return;
@@ -122,14 +122,14 @@ public static class TrainingCommands
                 ActTarget.ToChar,
                 trainer);
 
-            ch.Practice -= SessionsPerPractice;
-            ch.Train++;
+            actor.Practice -= SessionsPerPractice;
+            actor.Train++;
             return;
         }
 
         if (Starts(word, "study"))
         {
-            if (ch.Train < 1)
+            if (actor.Train < 1)
             {
                 Act.Write(context, NotReadyLine, ActTarget.ToChar, trainer);
                 return;
@@ -141,20 +141,20 @@ public static class TrainingCommands
                 ActTarget.ToChar,
                 trainer);
 
-            ch.Train--;
-            ch.Practice += SessionsPerPractice;
+            actor.Train--;
+            actor.Practice += SessionsPerPractice;
             return;
         }
 
         if (Starts(word, "points"))
         {
-            if (ch.Train < SessionsPerPoint)
+            if (actor.Train < SessionsPerPoint)
             {
                 Act.Write(context, NotReadyLine, ActTarget.ToChar, trainer);
                 return;
             }
 
-            if (ch.CreationPoints <= MinimumPointsToBuy)
+            if (actor.CreationPoints <= MinimumPointsToBuy)
             {
                 Act.Write(context, NoPointLine, ActTarget.ToChar, trainer);
                 return;
@@ -166,9 +166,9 @@ public static class TrainingCommands
                 ActTarget.ToChar,
                 trainer);
 
-            ch.Train -= SessionsPerPoint;
-            ch.CreationPoints--;
-            ch.Experience = Experience.Cost(ch) * ch.Level;
+            actor.Train -= SessionsPerPoint;
+            actor.CreationPoints--;
+            actor.Experience = Experience.Cost(actor) * actor.Level;
             return;
         }
 
@@ -176,7 +176,7 @@ public static class TrainingCommands
 
         if (group >= 0)
         {
-            BuyGroup(context, ch, trainer, group);
+            BuyGroup(context, actor, trainer, group);
             return;
         }
 
@@ -184,7 +184,7 @@ public static class TrainingCommands
 
         if (skill >= 0)
         {
-            BuySkill(context, ch, trainer, skill);
+            BuySkill(context, actor, trainer, skill);
             return;
         }
 
@@ -196,9 +196,9 @@ public static class TrainingCommands
     /// <param name="argument">Empty for what is held, <c>all</c>, or a group name.</param>
     public static void Groups(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -209,8 +209,8 @@ public static class TrainingCommands
 
         if (argument.IsEmpty)
         {
-            WriteHeldGroups(context, ch);
-            WriteCreationPoints(context, ch);
+            WriteHeldGroups(context, actor);
+            WriteCreationPoints(context, actor);
             return;
         }
 
@@ -239,9 +239,9 @@ public static class TrainingCommands
     /// <param name="argument">Empty for what is held, <c>all</c>, or a group name.</param>
     public static void Class(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -250,8 +250,8 @@ public static class TrainingCommands
         {
             SendToCharacter.WriteLine(context, "Groups you currently have:");
             SendToCharacter.WriteLine(context, "--------------------------");
-            WriteHeldGroups(context, ch);
-            WriteCreationPoints(context, ch);
+            WriteHeldGroups(context, actor);
+            WriteCreationPoints(context, actor);
             return;
         }
 
@@ -259,7 +259,7 @@ public static class TrainingCommands
         {
             SendToCharacter.WriteLine(context, "Groups available to your class:");
             SendToCharacter.WriteLine(context, "-------------------------------");
-            WriteClassGroups(context, ch);
+            WriteClassGroups(context, actor);
             return;
         }
 
@@ -282,14 +282,14 @@ public static class TrainingCommands
 
         foreach (string member in GroupTable.MembersOf(group))
         {
-            if (SpellAvailable(ch, member) is not int slot)
+            if (SpellAvailable(actor, member) is not int slot)
             {
                 continue;
             }
 
             SendToCharacter.Write(
                 context,
-                "{B" + VerbText.Pad(VerbText.Number(SkillTable.LevelOf(slot, ch.Class)), 5)
+                "{B" + VerbText.Pad(VerbText.Number(SkillTable.LevelOf(slot, actor.Class)), 5)
                 + " {G" + member.PadRight(ListingWidth, ' ') + " ");
 
             if (++col % 2 == 0)
@@ -306,17 +306,17 @@ public static class TrainingCommands
 
     private static void BuyGroup(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character trainer,
         int group)
     {
-        if (ch.KnowsGroup(group))
+        if (actor.KnowsGroup(group))
         {
             Act.Write(context, AlreadyKnownGroupLine, ActTarget.ToChar, trainer);
             return;
         }
 
-        int rating = GroupTable.RatingOf(group, ch.Class);
+        int rating = GroupTable.RatingOf(group, actor.Class);
 
         if (rating <= 0)
         {
@@ -324,13 +324,13 @@ public static class TrainingCommands
             return;
         }
 
-        if (ch.Train < rating)
+        if (actor.Train < rating)
         {
             Act.Write(context, GroupNotReadyLine, ActTarget.ToChar, trainer);
             return;
         }
 
-        SkillGrants.Add(ch, GroupTable.NameOf(group));
+        SkillGrants.Add(actor, GroupTable.NameOf(group));
         Act.Write(
             context,
             TrainedLine,
@@ -338,12 +338,12 @@ public static class TrainingCommands
             trainer,
             text: GroupTable.NameOf(group).ToString());
 
-        ch.Train -= rating;
+        actor.Train -= rating;
     }
 
     private static void BuySkill(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character trainer,
         int skill)
     {
@@ -353,13 +353,13 @@ public static class TrainingCommands
             return;
         }
 
-        if (ch.KnowsSkill(skill))
+        if (actor.KnowsSkill(skill))
         {
             Act.Write(context, AlreadyKnownSkillLine, ActTarget.ToChar, trainer);
             return;
         }
 
-        int rating = SkillTable.RatingOf(skill, ch.Class);
+        int rating = SkillTable.RatingOf(skill, actor.Class);
 
         if (rating <= 0)
         {
@@ -367,13 +367,13 @@ public static class TrainingCommands
             return;
         }
 
-        if (ch.Train < rating)
+        if (actor.Train < rating)
         {
             Act.Write(context, SkillNotReadyLine, ActTarget.ToChar, trainer);
             return;
         }
 
-        ch.SetLearned(skill, 1);
+        actor.SetLearned(skill, 1);
         Act.Write(
             context,
             TrainedLine,
@@ -381,10 +381,10 @@ public static class TrainingCommands
             trainer,
             text: SkillTable.NameOf(skill).ToString());
 
-        ch.Train -= rating;
+        actor.Train -= rating;
     }
 
-    private static void WriteGainList(in CommandContext context, Character ch)
+    private static void WriteGainList(in CommandContext context, Character actor)
     {
         SendToCharacter.WriteLine(
             context,
@@ -394,9 +394,9 @@ public static class TrainingCommands
 
         for (int group = 0; group < GroupTable.Count; group++)
         {
-            int rating = GroupTable.RatingOf(group, ch.Class);
+            int rating = GroupTable.RatingOf(group, actor.Class);
 
-            if (ch.KnowsGroup(group) || rating <= 0)
+            if (actor.KnowsGroup(group) || rating <= 0)
             {
                 continue;
             }
@@ -426,9 +426,9 @@ public static class TrainingCommands
 
         for (int skill = 0; skill < SkillTable.Count; skill++)
         {
-            if (ch.KnowsSkill(skill)
+            if (actor.KnowsSkill(skill)
                 || SkillTable.IsSpell(skill)
-                || SkillTable.RatingOf(skill, ch.Class) <= 0)
+                || SkillTable.RatingOf(skill, actor.Class) <= 0)
             {
                 continue;
             }
@@ -436,7 +436,7 @@ public static class TrainingCommands
             SendToCharacter.Write(
                 context,
                 SkillTable.NameOf(skill).ToString().PadRight(ListingWidth, ' ')
-                + " " + VerbText.Number(SkillTable.RatingOf(skill, ch.Class)).PadRight(5, ' ')
+                + " " + VerbText.Number(SkillTable.RatingOf(skill, actor.Class)).PadRight(5, ' ')
                 + " ");
 
             if (++col % 3 == 0)
@@ -451,13 +451,13 @@ public static class TrainingCommands
         }
     }
 
-    private static void WriteHeldGroups(in CommandContext context, Character ch)
+    private static void WriteHeldGroups(in CommandContext context, Character actor)
     {
         int col = 0;
 
         for (int group = 0; group < GroupTable.Count; group++)
         {
-            if (!ch.KnowsGroup(group))
+            if (!actor.KnowsGroup(group))
             {
                 continue;
             }
@@ -500,13 +500,13 @@ public static class TrainingCommands
         }
     }
 
-    private static void WriteClassGroups(in CommandContext context, Character ch)
+    private static void WriteClassGroups(in CommandContext context, Character actor)
     {
         int col = 0;
 
         for (int group = 0; group < GroupTable.Count; group++)
         {
-            if (GroupTable.RatingOf(group, ch.Class) <= 0)
+            if (GroupTable.RatingOf(group, actor.Class) <= 0)
             {
                 continue;
             }
@@ -547,19 +547,19 @@ public static class TrainingCommands
         }
     }
 
-    private static void WriteCreationPoints(in CommandContext context, Character ch) =>
+    private static void WriteCreationPoints(in CommandContext context, Character actor) =>
         SendToCharacter.WriteLine(
             context,
-            "Creation points: " + VerbText.Number(ch.CreationPoints));
+            "Creation points: " + VerbText.Number(actor.CreationPoints));
 
     /// <summary>
     /// The <c>spell_avail</c> port: the skill slot a group member names, when the
     /// character's class can learn it.
     /// </summary>
-    /// <param name="ch">Character whose class gates the check.</param>
+    /// <param name="actor">Character whose class gates the check.</param>
     /// <param name="name">Member name from the group table.</param>
     /// <returns>The slot, or -1 when the class cannot learn it.</returns>
-    private static int? SpellAvailable(Character ch, string name)
+    private static int? SpellAvailable(Character actor, string name)
     {
         int slot = SkillTable.Lookup(name);
 
@@ -568,7 +568,7 @@ public static class TrainingCommands
             return null;
         }
 
-        return SkillTable.LevelOf(slot, ch.Class) <= Levels.Hero ? slot : null;
+        return SkillTable.LevelOf(slot, actor.Class) <= Levels.Hero ? slot : null;
     }
 
     /// <summary>The source's <c>!str_prefix</c>: the input must be a prefix of a keyword.</summary>

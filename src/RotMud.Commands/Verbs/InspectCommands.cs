@@ -43,7 +43,7 @@ public static class InspectCommands
     /// <param name="argument">What to examine.</param>
     public static void Examine(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -54,7 +54,7 @@ public static class InspectCommands
 
         LookCommand.Execute(context, name);
 
-        if (ObjectSearch.FindHere(ch, name) is not GameObject item)
+        if (ObjectSearch.FindHere(actor, name) is not GameObject item)
         {
             return;
         }

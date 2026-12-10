@@ -192,7 +192,7 @@ public sealed partial class LoginFlow : ILoginGate
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        _writer.WriteControl(session, static staging => ControlMessageWriter.WriteHello(staging));
+        ControlMessageWriter.SendHello(session);
         _writer.WriteLine(session, _options.Banner);
 
         session.TrySetState(ConnectionState.GetName);
@@ -582,7 +582,7 @@ public sealed partial class LoginFlow : ILoginGate
 
         if (session.TrySetMasking(false))
         {
-            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
+            ControlMessageWriter.SendEcho(session, false);
         }
 
         if (IsAlreadyPlaying(session, save.Name))
@@ -656,7 +656,7 @@ public sealed partial class LoginFlow : ILoginGate
     private void SendState(DescriptorData session)
     {
         ConnectionState state = session.State;
-        _writer.WriteControl(session, staging => ControlMessageWriter.WriteState(staging, state));
+        ControlMessageWriter.SendState(session, state);
     }
 
     /// <summary>Clears a rented password line and hands it back to the pool.</summary>

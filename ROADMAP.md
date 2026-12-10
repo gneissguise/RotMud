@@ -5304,6 +5304,133 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
   - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
   - **Depends:** 18.15, 18.16, and 18.17.
 
+## Phase 19: Pre-release code polish
+
+[STATUS: COMPLETE]
+
+The engine already meets the allocation and determinism tiers on every measured path, so this phase
+is the readability and consistency pass a contributor sees first. It changes no gameplay, message
+order, prompt, command-table order, protocol frame, or random draw. Pure renames and file moves are
+compiler-verified; the two allocation slices are pinned by new zero-byte budget cases.
+
+| Wave | Slices | Why |
+| --- | --- | --- |
+| A | 19.1, 19.2 | Measure the unmeasured paths and clear the documentation and file-layout tail |
+| B | 19.3 to 19.8 | Replace C-era names and self-document the command table |
+| C | 19.9, 19.10 | Remove the last staff-path and control-frame allocations |
+| D | 19.11 to 19.14 | Split the remaining C-shaped files along real concern boundaries |
+| E | 19.15 | Run the gate and close the phase |
+
+- [x] **19.1** Measure the unmeasured hot paths
+  - **Files:** `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
+  - **Change:** added zero-byte budgets for `TextFrameLineReader` plus `CommandInput.Canonicalize`, for `KeywordResolver.IsName` and `IsExactName`, for the new allocation-free mock report, and for the control-frame builder. The per-line `new string` stays because the `Channel<string>` contract requires it.
+  - **Features:** four new zero-byte ratchets over paths that had no budget.
+  - **Verify:** `AllocationBudgetTests` passed 19 cases, each new measurement reporting 0 bytes.
+  - **Parity risk:** none. The cases assert allocation, not text or rolls.
+  - **Depends:** none.
+
+- [x] **19.2** Clear the documentation and layout tail
+  - **Files:** `src/RotMud.Core/Domain/PulseConstants.cs`, new `src/RotMud.Core/Domain/PulseScheduler.cs`, `src/RotMud.IO/Area/AreaLoader.cs`, `src/RotMud.IO/Lexing/AreaFormatException.cs`, `src/RotMud.IO/Lexing/AreaSpanLexer.cs`.
+  - **Change:** moved `PulseScheduler` out of the constants file into its own file, and documented the remaining internal and public members that had no summary: `LoadContext` and its parse and build steps, the exception constructors, and the lexer constructor.
+  - **Features:** one class per file and complete XML docs on the remaining public and internal surface.
+  - **Verify:** the solution builds with zero warnings.
+  - **Parity risk:** none.
+  - **Depends:** 19.1.
+
+- [x] **19.3** Rename the public command-layer parameters
+  - **Files:** `src/RotMud.Commands/Verbs/Act.cs`, `src/RotMud.Commands/Comm/WiznetBroadcast.cs`, `src/RotMud.Commands/Lookup/LootRights.cs`, `src/RotMud.Commands/Verbs/NoteCommands.cs`, `OutfitCommand.cs`, `VoodooCommands.cs`, `src/RotMud.Commands/Combat/Fight*.cs`, and the named-argument call sites.
+  - **Change:** `Act` and `WiznetBroadcast` now name the object arguments `item` and `targetItem`; `Fight`, `Fight.Skills`, `Fight.Mock`, `LootRights`, `NoteCommands`, `OutfitCommand`, and `VoodooCommands` name the actor `actor` instead of `ch`. The 130 `obj:` call sites became `item:` and the 16 `victimObject:` sites became `targetItem:`. `victim` stays because it is already the correct domain word.
+  - **Features:** public parameter names that read as the domain model.
+  - **Verify:** the solution builds, and the command, combat, and mock suites pass.
+  - **Parity risk:** none. Identifiers only; no call order or argument value changed.
+  - **Depends:** 19.2.
+
+- [x] **19.4** Rename the combat locals
+  - **Files:** `CombatRound.cs`, `CombatMath.cs`, `Aggression.cs`, `DamageCalculator.cs`, `DeathHandler.cs`, `FleeHandler.cs`, `KillCommand.cs`, `MurderCommand.cs`, `FleeCommand.cs`, `Effects.cs`, `ConsiderCommand.cs`.
+  - **Change:** every local and helper parameter named `ch` is now `actor`.
+  - **Verify:** the combat, death, flee, and affect suites pass.
+  - **Parity risk:** none.
+  - **Depends:** 19.3.
+
+- [x] **19.5** Rename the communication locals
+  - **Files:** `Comm/ChannelCommands.cs`, `Comm/Comm.cs`, `Comm/Announce.cs`, `Comm/TellCommand.cs`, `Comm/GroupCommands.cs`, `Comm/WiznetLines.cs`, `Comm/StaffLog.cs`, `Comm/CommSettingCommands.cs`, `Comm/ClanCommands.cs`.
+  - **Change:** the same `ch` to `actor` rename across the channel and clan verbs.
+  - **Verify:** the channel, tell, group, and clan suites pass.
+  - **Parity risk:** none.
+  - **Depends:** 19.4.
+
+- [x] **19.6** Rename the verbs hot-file locals
+  - **Files:** `LookCommand.cs`, `MovementCommands.cs`, `DoorCommands.cs`, `GetCommand.cs`, `PutCommand.cs`, `DropCommand.cs`, `InventoryCommand.cs`, `SayCommand.cs`, `WearCommand.cs`, `RemoveCommand.cs`, `PositionCommands.cs`, `ScoreCommand.cs`, `WhoCommand.cs`, `EquipmentCommand.cs`, `EnterExitCommand.cs`, `StealthCommands.cs`, and the remaining verb files.
+  - **Change:** the `ch` to `actor` rename in the 298 occurrences under `Verbs`, including interpolated-string holes. Command words and C source references in docs are unchanged.
+  - **Verify:** the object, movement, door, information, and stealth suites pass.
+  - **Parity risk:** none.
+  - **Depends:** 19.5.
+
+- [x] **19.7** Rename the spell, MobProg, and special locals
+  - **Files:** `Spells/*`, `MobCmds/MobProgramText.cs`, `MobCmds/MobProgRuntime.cs`, `Verbs/UtilityCommands.cs`, `Specials/*`.
+  - **Change:** `ch` to `actor` in the spells and specials, and `mob` to `mobile` in the MobProg runtime, program text, and the one utility local. The command word `mob` and the `mob call` documentation are unchanged.
+  - **Verify:** the spell sweep, MobProg statement, and special procedure suites pass.
+  - **Parity risk:** none.
+  - **Depends:** 19.6.
+
+- [x] **19.8** Make the command table self-documenting
+  - **Files:** `src/RotMud.Commands/Interp/CommandTable.cs`.
+  - **Change:** added a private `Row` factory whose defaults are the common columns, open to everyone, logged normally, and listed. All 308 rows now name only the columns they change, for example `Row("north", MovementCommands.North, Positions.Standing, log: LogNever, show: false)`. Order, level, tier, log, and show values are unchanged.
+  - **Features:** named arguments and a single row factory.
+  - **Verify:** `CommandTable` and `Interpreter` tests passed 247, including the ambiguous-prefix cases.
+  - **Parity risk:** medium if a value moved; the prefix and tier tests pin it.
+  - **Depends:** 19.7.
+
+- [x] **19.9** Remove the mock report allocation
+  - **Files:** `src/RotMud.Commands/Combat/Fight.Mock.cs`, `tests/RotMud.Tests.Performance/AllocationBudgetTests.cs`.
+  - **Change:** `Report` builds each sentence in a stack buffer with `PhraseBuilder` and hands the span to `Act.Write`; `AttackNoun` is no longer stringified and `VerbText.Number` is no longer called. The new budget case reports zero bytes.
+  - **Verify:** `AllocationBudgetTests` passes and the mock suite still reports the same text.
+  - **Parity risk:** low. The sentence shape and order are unchanged.
+  - **Depends:** 19.8.
+
+- [x] **19.10** Remove the control-frame allocation
+  - **Files:** `src/RotMud.Server/Net/ControlMessageWriter.cs`, `PromptWriter.cs`, `PasswordFlow.cs`, `LoginFlow.cs`, `LoginFlow.Play.cs`, `LoginFlow.Creation.cs`, `src/RotMud.Server/Loop/SessionHeartbeatHandler.cs`.
+  - **Change:** the four fixed-shape frames are written as UTF-8 into a stack buffer by a `FrameBuilder`, with `Utf8Formatter` for the numbers and `Encoding.UTF8` for the state name. `server.error` keeps `Utf8JsonWriter` because its text needs escaping. `PromptWriter.WriteControl` and its per-frame delegate are gone; callers use `ControlMessageWriter.Send*`.
+  - **Features:** a `ref struct` frame builder and no serializer on the fixed frames.
+  - **Verify:** `ControlMessageWriterTests` passed 6, the budget case reports zero bytes, and the heartbeat and login integration paths pass.
+  - **Parity risk:** low. The unit tests parse every frame as JSON and assert its fields.
+  - **Depends:** 19.9.
+
+- [x] **19.11** Split `SpecProcs` by family
+  - **Files:** `src/RotMud.Commands/Specials/SpecProcs.cs` plus `.Brawl.cs`, `.Dragons.cs`, `.Casters.cs`, `.Oddities.cs`.
+  - **Change:** partial-class file moves only. The main file keeps the constants, the lookup, the runner, and the shared helpers.
+  - **Verify:** the special procedure suites passed 87.
+  - **Parity risk:** none. Bodies are copied, not rewritten.
+  - **Depends:** 19.10.
+
+- [x] **19.12** Split `StaffInspectionCommands` by verb family
+  - **Files:** `StaffInspectionCommands.cs` plus `.Stat.cs`, `.String.cs`, `.Where.cs`, `.Diagnostics.cs`.
+  - **Change:** partial-class file moves only; the constants and shared helpers stay in the main file.
+  - **Verify:** the staff inspection suites passed 29.
+  - **Parity risk:** none.
+  - **Depends:** 19.11.
+
+- [x] **19.13** Split `MobStatements` by statement family
+  - **Files:** `src/RotMud.Commands/MobCmds/MobStatements.cs` plus `.Echo.cs`, `.Combat.cs`, `.World.cs`, `.Force.cs`, `.Prog.cs`.
+  - **Change:** partial-class file moves only; the dispatch helpers stay in the main file.
+  - **Verify:** the MobProg suites passed 135.
+  - **Parity risk:** none.
+  - **Depends:** 19.12.
+
+- [x] **19.14** Split the OLC editors
+  - **Files:** `src/RotMud.Commands/Olc/MobileEditor.cs` plus `.Record.cs`, `.MobProgs.cs`, `.Fields.cs`, `.Race.cs`, `.Group.cs`, `.Shop.cs`, `.Dice.cs`; `ObjectEditor.cs` plus `.Record.cs`, `.Affects.cs`, `.Fields.cs`; `RoomEditor.cs` plus `.Fields.cs`, `.Resets.cs`, `.Listings.cs`, `.Exits.cs`.
+  - **Change:** partial-class file moves only. The constants and shared formatting helpers stay in each main file.
+  - **Verify:** the OLC suites passed 149.
+  - **Parity risk:** none.
+  - **Depends:** 19.13.
+
+- [x] **19.15** Run the phase gate
+  - **Files:** `ROADMAP.md`, `CHANGELOG.md`, `tests/RotMud.Tests.Unit/LicensingComplianceTests.cs`.
+  - **Change:** closed the phase and repaired the one pre-existing whitespace fault that made `dotnet format --verify-no-changes` fail.
+  - **Verify:** `dotnet build RotMud.slnx` is clean with zero warnings; unit 4,415 and integration 1,377 pass; `AllocationBudgetTests` passed 19; `dotnet format RotMud.slnx --verify-no-changes` and `git diff --check` are clean.
+  - **Parity risk:** none beyond the slices it verifies.
+  - **Depends:** 19.1 to 19.14.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.
@@ -5326,6 +5453,7 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
 - Phase 16 depends on Phase 12 for the seams and suites it tightens, on Phase 13 for the k6 harness that the app metrics join, and on Phase 15 for the parity baseline the output-affecting slices are checked against. Slices 16.20 to 16.29 depend on Phase 17's AOT boundary and change no gameplay.
 - Phase 17 depends on Phase 16 for the AOT and trim boundary and the headless proof, and on Phase 5 for the MobProg parser and AST. It changes no gameplay.
 - Phase 18 depends on Phase 6 for the persistence and licence stores and on Phase 17 for the native host. It changes no gameplay and no protocol message.
+- Phase 19 depends on Phases 12 and 16 for the allocation budgets and seams it tightens, and on Phase 18 for the shipped tree. It changes no gameplay, prompt, protocol frame, or command-table order.
 - **Parallel opportunities:** Core-side work (1.2, 1.3, 2.1, 2.2, 2.5) alongside IO-side work (1.1, 1.5); Phase 6 crypto and serialization alongside Phases 3-5; Phase 8 front end alongside Phases 5-7.
 
 ## Development log

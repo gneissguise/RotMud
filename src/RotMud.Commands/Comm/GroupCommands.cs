@@ -41,7 +41,7 @@ public static class GroupCommands
     /// <param name="argument">Name of the character to follow.</param>
     public static void Follow(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -50,9 +50,9 @@ public static class GroupCommands
             return;
         }
 
-        Character? victim = KeywordResolver.IsName(name, ch.Name)
-            ? ch
-            : RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = KeywordResolver.IsName(name, actor.Name)
+            ? actor
+            : RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -60,49 +60,49 @@ public static class GroupCommands
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0 && ch.Master is Character master)
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0 && actor.Master is Character master)
         {
             Act.Write(context, "But you'd rather follow $N!", ActTarget.ToChar, master);
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
-            if (ch.Master is null)
+            if (actor.Master is null)
             {
                 SendToCharacter.WriteLine(context, "You already follow yourself.");
                 return;
             }
 
-            Followers.Stop(context, ch);
+            Followers.Stop(context, actor);
             return;
         }
 
         if (!victim.IsNpc
             && (victim.Act & (ActFlags)PlayerFlags.NoFollow) != 0
-            && !Visibility.IsImmortal(ch))
+            && !Visibility.IsImmortal(actor))
         {
             Act.Write(context, "$N doesn't seem to want any followers.", ActTarget.ToChar, victim);
             return;
         }
 
         if (!victim.IsNpc
-            && !ch.IsNpc
-            && !Visibility.IsImmortal(ch)
+            && !actor.IsNpc
+            && !Visibility.IsImmortal(actor)
             && !Visibility.IsImmortal(victim))
         {
             Act.Write(context, "You can't seem to follow $N.", ActTarget.ToChar, victim);
             return;
         }
 
-        ch.Act &= ~(ActFlags)PlayerFlags.NoFollow;
+        actor.Act &= ~(ActFlags)PlayerFlags.NoFollow;
 
-        if (ch.Master is not null)
+        if (actor.Master is not null)
         {
-            Followers.Stop(context, ch);
+            Followers.Stop(context, actor);
         }
 
-        Followers.Add(context, ch, victim);
+        Followers.Add(context, actor, victim);
     }
 
     /// <summary>Runs <c>order</c>, the <c>do_order</c> port from <c>act_comm.c:2819</c>.</summary>
@@ -115,7 +115,7 @@ public static class GroupCommands
     /// </remarks>
     public static void Order(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> second = ArgumentReader.Word(rest, out _);
 
@@ -137,7 +137,7 @@ public static class GroupCommands
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0)
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0)
         {
             SendToCharacter.WriteLine(context, "You feel like taking, not giving, orders.");
             return;
@@ -148,7 +148,7 @@ public static class GroupCommands
 
         if (!everyone)
         {
-            victim = RoomSearch.FindCharacter(context, ch.InRoom, name);
+            victim = RoomSearch.FindCharacter(context, actor.InRoom, name);
 
             if (victim is null)
             {
@@ -156,7 +156,7 @@ public static class GroupCommands
                 return;
             }
 
-            if (ReferenceEquals(victim, ch))
+            if (ReferenceEquals(victim, actor))
             {
                 SendToCharacter.WriteLine(context, "Aye aye, right away!");
                 return;
@@ -165,8 +165,8 @@ public static class GroupCommands
             bool charmed = (victim.AffectedBy & AffectedBy.Charm) != 0;
 
             if (!charmed
-                || !ReferenceEquals(victim.Master, ch)
-                || (Visibility.IsImmortal(victim) && victim.Trust >= ch.Trust))
+                || !ReferenceEquals(victim.Master, actor)
+                || (Visibility.IsImmortal(victim) && victim.Trust >= actor.Trust))
             {
                 SendToCharacter.WriteLine(context, "Do it yourself!");
                 return;
@@ -175,10 +175,10 @@ public static class GroupCommands
 
         bool found = false;
 
-        for (Character? och = ch.InRoom?.People; och is not null; och = och.NextInRoom)
+        for (Character? och = actor.InRoom?.People; och is not null; och = och.NextInRoom)
         {
             if ((och.AffectedBy & AffectedBy.Charm) == 0
-                || !ReferenceEquals(och.Master, ch)
+                || !ReferenceEquals(och.Master, actor)
                 || (!everyone && !ReferenceEquals(och, victim)))
             {
                 continue;
@@ -186,7 +186,7 @@ public static class GroupCommands
 
             found = true;
             Act.Write(
-                context.For(ch),
+                context.For(actor),
                 "$n orders you to '$t'.",
                 ActTarget.ToVictim,
                 och,
@@ -200,7 +200,7 @@ public static class GroupCommands
             return;
         }
 
-        ch.Wait = Math.Max(ch.Wait, PulseConstants.PulseViolence);
+        actor.Wait = Math.Max(actor.Wait, PulseConstants.PulseViolence);
         SendToCharacter.WriteLine(context, "Ok.");
     }
 
@@ -209,28 +209,28 @@ public static class GroupCommands
     /// <param name="argument">Empty to list the group, otherwise the character to add or drop.</param>
     public static void Group(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
         {
-            List(context, ch);
+            List(context, actor);
             return;
         }
-        if (RoomSearch.FindCharacter(context, ch.InRoom, name) is not Character victim)
+        if (RoomSearch.FindCharacter(context, actor.InRoom, name) is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't here.");
             return;
         }
 
-        if (ch.Master is not null
-            || (ch.Leader is not null && !ReferenceEquals(ch.Leader, ch)))
+        if (actor.Master is not null
+            || (actor.Leader is not null && !ReferenceEquals(actor.Leader, actor)))
         {
             SendToCharacter.WriteLine(context, "But you are following someone else!");
             return;
         }
 
-        if (!ReferenceEquals(victim.Master, ch) && !ReferenceEquals(ch, victim))
+        if (!ReferenceEquals(victim.Master, actor) && !ReferenceEquals(actor, victim))
         {
             Act.Write(context, "$N isn't following you.", ActTarget.ToChar, victim);
             return;
@@ -242,42 +242,42 @@ public static class GroupCommands
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0)
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0)
         {
-            Act.Write(context.For(ch), "You like your master too much to leave $m!", ActTarget.ToVictim, victim);
+            Act.Write(context.For(actor), "You like your master too much to leave $m!", ActTarget.ToVictim, victim);
             return;
         }
 
-        if (victim.Level - ch.Level > LevelSpread)
+        if (victim.Level - actor.Level > LevelSpread)
         {
             SendToCharacter.WriteLine(context, "They are to high of a level for your group.");
             return;
         }
 
-        if (victim.Level - ch.Level < -LevelSpread)
+        if (victim.Level - actor.Level < -LevelSpread)
         {
             SendToCharacter.WriteLine(context, "They are to low of a level for your group.");
             return;
         }
 
-        if (CombatMath.IsSameGroup(victim, ch) && !ReferenceEquals(ch, victim))
+        if (CombatMath.IsSameGroup(victim, actor) && !ReferenceEquals(actor, victim))
         {
             victim.Leader = null;
             Act.Write(context, "$n removes $N from $s group.", ActTarget.ToNotVictim, victim);
-            Act.Write(context.For(ch), "$n removes you from $s group.", ActTarget.ToVictim, victim);
+            Act.Write(context.For(actor), "$n removes you from $s group.", ActTarget.ToVictim, victim);
             Act.Write(context, "You remove $N from your group.", ActTarget.ToChar, victim);
             return;
         }
 
-        if (!ch.IsNpc && !victim.IsNpc && !Visibility.IsImmortal(ch) && !Visibility.IsImmortal(victim))
+        if (!actor.IsNpc && !victim.IsNpc && !Visibility.IsImmortal(actor) && !Visibility.IsImmortal(victim))
         {
             SendToCharacter.WriteLine(context, "They are unable to join your group.");
             return;
         }
 
-        victim.Leader = ch;
+        victim.Leader = actor;
         Act.Write(context, "$N joins $n's group.", ActTarget.ToNotVictim, victim);
-        Act.Write(context.For(ch), "You join $n's group.", ActTarget.ToVictim, victim);
+        Act.Write(context.For(actor), "You join $n's group.", ActTarget.ToVictim, victim);
         Act.Write(context, "$N joins your group.", ActTarget.ToChar, victim);
     }
 
@@ -292,24 +292,24 @@ public static class GroupCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if ((ch.Act & (ActFlags)PlayerFlags.NoFollow) != 0)
+        if ((actor.Act & (ActFlags)PlayerFlags.NoFollow) != 0)
         {
             SendToCharacter.WriteLine(context, "You now accept followers.");
-            ch.Act &= ~(ActFlags)PlayerFlags.NoFollow;
+            actor.Act &= ~(ActFlags)PlayerFlags.NoFollow;
             return;
         }
 
         SendToCharacter.WriteLine(context, "You no longer accept followers.");
-        ch.Act |= (ActFlags)PlayerFlags.NoFollow;
+        actor.Act |= (ActFlags)PlayerFlags.NoFollow;
 
-        Followers.Die(context, ch);
+        Followers.Die(context, actor);
     }
 
     /// <summary>Runs <c>report</c>, the <c>do_report</c> port from <c>act_info.c:3380</c>.</summary>
@@ -319,13 +319,13 @@ public static class GroupCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         string state = "I have "
-            + VerbText.Number(ch.Vitals.Hit) + "/" + VerbText.Number(ch.Vitals.MaxHit) + " hp "
-            + VerbText.Number(ch.Vitals.Mana) + "/" + VerbText.Number(ch.Vitals.MaxMana) + " mana "
-            + VerbText.Number(ch.Vitals.Move) + "/" + VerbText.Number(ch.Vitals.MaxMove) + " mv "
-            + VerbText.Number(ch.Experience) + " xp.";
+            + VerbText.Number(actor.Vitals.Hit) + "/" + VerbText.Number(actor.Vitals.MaxHit) + " hp "
+            + VerbText.Number(actor.Vitals.Mana) + "/" + VerbText.Number(actor.Vitals.MaxMana) + " mana "
+            + VerbText.Number(actor.Vitals.Move) + "/" + VerbText.Number(actor.Vitals.MaxMove) + " mv "
+            + VerbText.Number(actor.Experience) + " xp.";
 
         SendToCharacter.WriteLine(context, "You say '{S" + state + "{x'");
         Act.Write(context, "$n says '{S" + state + "{x'", ActTarget.ToRoom);
@@ -333,16 +333,16 @@ public static class GroupCommands
 
     /// <summary>Lists a group in the source's column format.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character asking.</param>
-    private static void List(in CommandContext context, Character ch)
+    /// <param name="actor">Character asking.</param>
+    private static void List(in CommandContext context, Character actor)
     {
-        Character leader = ch.Leader ?? ch;
+        Character leader = actor.Leader ?? actor;
 
         SendToCharacter.WriteLine(context, SendToCharacter.Pers(leader) + "'s group:");
 
         foreach (Character member in context.World.Characters)
         {
-            if (!CombatMath.IsSameGroup(member, ch))
+            if (!CombatMath.IsSameGroup(member, actor))
             {
                 continue;
             }

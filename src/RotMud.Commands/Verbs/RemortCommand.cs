@@ -72,9 +72,9 @@ public static class RemortCommand
     /// <param name="argument">Class name or prefix, then an optional character.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -98,7 +98,7 @@ public static class RemortCommand
 
         ReadOnlySpan<char> targetName = ArgumentReader.Word(rest, out _);
         bool remote = !targetName.IsEmpty;
-        Character target = ch;
+        Character target = actor;
 
         if (remote)
         {
@@ -108,14 +108,14 @@ public static class RemortCommand
                 return;
             }
 
-            if (ReferenceEquals(found, ch))
+            if (ReferenceEquals(found, actor))
             {
                 // Naming yourself is the self form, so the rank gate does not apply.
                 remote = false;
             }
             else
             {
-                if (TrustResolver.Resolve(ch) < Levels.God)
+                if (TrustResolver.Resolve(actor) < Levels.God)
                 {
                     SendToCharacter.WriteLine(context, RemoteRefusalLine);
                     return;
@@ -145,7 +145,7 @@ public static class RemortCommand
                     ? target.Name + " is already "
                         + ClassTable.NameOf(target.Class).ToString() + "."
                     : "You are already "
-                        + ClassTable.NameOf(ch.Class).ToString() + ".");
+                        + ClassTable.NameOf(actor.Class).ToString() + ".");
             return;
         }
 
@@ -171,7 +171,7 @@ public static class RemortCommand
             SendToCharacter.WriteLine(
                 context,
                 target,
-                ch.Name + " remorts you from " + oldName + " to " + newName
+                actor.Name + " remorts you from " + oldName + " to " + newName
                 + ". Your level and experience are unchanged, and the " + newName
                 + " skills are now yours.");
             Act.Write(context, "$N is remade in a shimmer of silver light.", ActTarget.ToNotVictim, target);

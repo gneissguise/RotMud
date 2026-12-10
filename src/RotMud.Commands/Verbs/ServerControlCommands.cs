@@ -171,15 +171,15 @@ public static class ServerControlCommands
             return;
         }
 
-        Character ch = context.Character;
-        bool visible = TrustResolver.Resolve(ch) < Levels.Hero;
-        string message = visible ? "Shutdown by " + ch.Name + "." : "";
+        Character actor = context.Character;
+        bool visible = TrustResolver.Resolve(actor) < Levels.Hero;
+        string message = visible ? "Shutdown by " + actor.Name + "." : "";
 
         if (visible)
         {
             // The source appends this line to shutdown.txt. The pulse loop may not touch the
             // disk, so it goes through the queued report channel the boards already use.
-            context.Sink.LogReport("shutdown", ch, message.AsSpan());
+            context.Sink.LogReport("shutdown", actor, message.AsSpan());
         }
 
         control.Halt(ServerHalt.Shutdown, message);

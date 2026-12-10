@@ -31,18 +31,18 @@ namespace RotMud.Commands.Lookup;
 public static class LootRights
 {
     /// <summary>Whether a character may take from a container or corpse.</summary>
-    /// <param name="ch">Character reaching in.</param>
+    /// <param name="actor">Character reaching in.</param>
     /// <param name="item">Corpse or container being searched.</param>
     /// <param name="world">World used to find the owner and killer by name.</param>
     /// <returns>Whether the take is allowed.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public static bool CanLoot(Character ch, GameObject item, MudWorld world)
+    public static bool CanLoot(Character actor, GameObject item, MudWorld world)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(world);
 
-        if (ch.IsImmortal)
+        if (actor.IsImmortal)
         {
             return true;
         }
@@ -60,13 +60,13 @@ public static class LootRights
             return true;
         }
 
-        if (string.Equals(ch.Name, owner.Name, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(actor.Name, owner.Name, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
         if (killer is not null
-            && string.Equals(ch.Name, killer.Name, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(actor.Name, killer.Name, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -76,14 +76,14 @@ public static class LootRights
             return true;
         }
 
-        return CombatMath.IsSameGroup(ch, owner);
+        return CombatMath.IsSameGroup(actor, owner);
     }
 
     /// <summary>
     /// The <c>can_quest</c> port from <c>act_obj.c:4052</c>: whether a character may pick up
     /// another quest item.
     /// </summary>
-    /// <param name="ch">Character reaching for the item.</param>
+    /// <param name="actor">Character reaching for the item.</param>
     /// <returns>Whether the take is allowed.</returns>
     /// <remarks>
     /// <para>
@@ -97,17 +97,17 @@ public static class LootRights
     /// down a session, so a mobile is the only case that can reach it.
     /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="ch"/> is null.</exception>
-    public static bool CanQuest(Character ch)
+    /// <exception cref="ArgumentNullException"><paramref name="actor"/> is null.</exception>
+    public static bool CanQuest(Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (ch.IsNpc || ch.Level > Levels.Hero)
+        if (actor.IsNpc || actor.Level > Levels.Hero)
         {
             return true;
         }
 
-        for (GameObject? item = ch.Carrying; item is not null; item = item.NextContent)
+        for (GameObject? item = actor.Carrying; item is not null; item = item.NextContent)
         {
             if ((item.ExtraFlags & ExtraFlags.Quest) != 0)
             {

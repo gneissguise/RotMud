@@ -297,7 +297,7 @@ public sealed partial class LoginFlow
 
         if (session.TrySetMasking(false))
         {
-            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
+            ControlMessageWriter.SendEcho(session, false);
         }
 
         session.TrySetState(ConnectionState.GetNewRace);

@@ -59,11 +59,11 @@ public static class ItemCastCommands
     /// <param name="argument">Scroll name, then an optional target name.</param>
     public static void Recite(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> scrollName = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> targetName = ArgumentReader.Word(rest, out _);
 
-        if (ObjectSearch.FindCarriedUnworn(ch, scrollName) is not GameObject scroll)
+        if (ObjectSearch.FindCarriedUnworn(actor, scrollName) is not GameObject scroll)
         {
             SendToCharacter.WriteLine(context, "You do not have that scroll.");
             return;
@@ -75,47 +75,47 @@ public static class ItemCastCommands
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
         }
 
-        if (ch.Level < scroll.Level)
+        if (actor.Level < scroll.Level)
         {
             SendToCharacter.WriteLine(context, "This scroll is too complex for you to comprehend.");
             return;
         }
 
-        ch.Wait = Math.Max(ch.Wait, 2 * PulseConstants.PulseViolence);
+        actor.Wait = Math.Max(actor.Wait, 2 * PulseConstants.PulseViolence);
 
         Character? victim = null;
         GameObject? item = null;
 
         if (targetName.IsEmpty)
         {
-            victim = ch;
+            victim = actor;
         }
         else
         {
-            victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+            victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName);
 
-            if (victim is null && (item = ObjectSearch.FindHere(ch, targetName)) is null)
+            if (victim is null && (item = ObjectSearch.FindHere(actor, targetName)) is null)
             {
                 SendToCharacter.WriteLine(context, "You can't find it.");
                 return;
             }
         }
 
-        Act.Write(context, "$n recites $p.", ActTarget.ToRoom, obj: scroll);
-        Act.Write(context, "You recite $p.", ActTarget.ToChar, obj: scroll);
+        Act.Write(context, "$n recites $p.", ActTarget.ToRoom, item: scroll);
+        Act.Write(context, "You recite $p.", ActTarget.ToChar, item: scroll);
 
-        int scrolls = SkillPercent(ch, "scrolls");
+        int scrolls = SkillPercent(actor, "scrolls");
 
         if (Roll.Percent(context.Generator) >= BaseDifficulty + (scrolls * SkillNumerator / SkillDenominator))
         {
             SendToCharacter.WriteLine(context, "You mispronounce a syllable.");
-            SkillImprove.Check(context, ch, SkillSlots.Scrolls, false, ItemMultiplier);
+            SkillImprove.Check(context, actor, SkillSlots.Scrolls, false, ItemMultiplier);
         }
         else
         {
@@ -123,13 +123,13 @@ public static class ItemCastCommands
 
             for (int index = 1; index <= 4; index++)
             {
-                ObjCast.Cast(spells, SlotOf(scroll, index), scroll.Value[0], ch, victim, item);
+                ObjCast.Cast(spells, SlotOf(scroll, index), scroll.Value[0], actor, victim, item);
             }
 
-            SkillImprove.Check(context, ch, SkillSlots.Scrolls, true, ItemMultiplier);
+            SkillImprove.Check(context, actor, SkillSlots.Scrolls, true, ItemMultiplier);
         }
 
-        Destroy(context.World, ch, scroll);
+        Destroy(context.World, actor, scroll);
     }
 
     /// <summary>Runs <c>brandish</c>, the <c>do_brandish</c> port from <c>act_obj.c:2823</c>.</summary>
@@ -139,9 +139,9 @@ public static class ItemCastCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.GetEquipment(WearSlots.Hold) is not GameObject staff)
+        if (actor.GetEquipment(WearSlots.Hold) is not GameObject staff)
         {
             SendToCharacter.WriteLine(context, "You hold nothing in your hand.");
             return;
@@ -153,7 +153,7 @@ public static class ItemCastCommands
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
@@ -166,36 +166,36 @@ public static class ItemCastCommands
             return;
         }
 
-        ch.Wait = Math.Max(ch.Wait, 2 * PulseConstants.PulseViolence);
+        actor.Wait = Math.Max(actor.Wait, 2 * PulseConstants.PulseViolence);
 
         if (staff.Value[2] > 0)
         {
-            Act.Write(context, "$n brandishes $p.", ActTarget.ToRoom, obj: staff);
-            Act.Write(context, "You brandish $p.", ActTarget.ToChar, obj: staff);
+            Act.Write(context, "$n brandishes $p.", ActTarget.ToRoom, item: staff);
+            Act.Write(context, "You brandish $p.", ActTarget.ToChar, item: staff);
 
-            int staves = SkillPercent(ch, "staves");
+            int staves = SkillPercent(actor, "staves");
 
-            if (ch.Level < staff.Level
+            if (actor.Level < staff.Level
                 || Roll.Percent(context.Generator) >= BaseDifficulty + (staves * SkillNumerator / SkillDenominator))
             {
-                Act.Write(context, "You fail to invoke $p.", ActTarget.ToChar, obj: staff);
+                Act.Write(context, "You fail to invoke $p.", ActTarget.ToChar, item: staff);
                 Act.Write(context, "...and nothing happens.", ActTarget.ToRoom);
-                SkillImprove.Check(context, ch, SkillSlots.Staves, false, ItemMultiplier);
+                SkillImprove.Check(context, actor, SkillSlots.Staves, false, ItemMultiplier);
             }
             else
             {
                 SpellContext spells = Ambient(context);
                 int kind = SkillTable.TargetOf(skill);
 
-                for (Character? vch = ch.InRoom?.People; vch is not null; vch = vch.NextInRoom)
+                for (Character? vch = actor.InRoom?.People; vch is not null; vch = vch.NextInRoom)
                 {
-                    if (!BrandishTarget(kind, ch, vch))
+                    if (!BrandishTarget(kind, actor, vch))
                     {
                         continue;
                     }
 
-                    ObjCast.Cast(spells, skill, staff.Value[0], ch, vch, null);
-                    SkillImprove.Check(context, ch, SkillSlots.Staves, true, ItemMultiplier);
+                    ObjCast.Cast(spells, skill, staff.Value[0], actor, vch, null);
+                    SkillImprove.Check(context, actor, SkillSlots.Staves, true, ItemMultiplier);
                 }
             }
         }
@@ -204,9 +204,9 @@ public static class ItemCastCommands
 
         if (staff.Value[2] <= 0)
         {
-            Act.Write(context, "$n's $p blazes bright and is gone.", ActTarget.ToRoom, obj: staff);
-            Act.Write(context, "Your $p blazes bright and is gone.", ActTarget.ToChar, obj: staff);
-            Destroy(context.World, ch, staff);
+            Act.Write(context, "$n's $p blazes bright and is gone.", ActTarget.ToRoom, item: staff);
+            Act.Write(context, "Your $p blazes bright and is gone.", ActTarget.ToChar, item: staff);
+            Destroy(context.World, actor, staff);
         }
     }
 
@@ -215,16 +215,16 @@ public static class ItemCastCommands
     /// <param name="argument">Target name, or empty to use the current opponent.</param>
     public static void Zap(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> targetName = ArgumentReader.Word(argument, out _);
 
-        if (targetName.IsEmpty && ch.Fighting is null)
+        if (targetName.IsEmpty && actor.Fighting is null)
         {
             SendToCharacter.WriteLine(context, "Zap whom or what?");
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Hold) is not GameObject wand)
+        if (actor.GetEquipment(WearSlots.Hold) is not GameObject wand)
         {
             SendToCharacter.WriteLine(context, "You hold nothing in your hand.");
             return;
@@ -236,7 +236,7 @@ public static class ItemCastCommands
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
@@ -247,7 +247,7 @@ public static class ItemCastCommands
 
         if (targetName.IsEmpty)
         {
-            victim = ch.Fighting;
+            victim = actor.Fighting;
 
             if (victim is null)
             {
@@ -257,16 +257,16 @@ public static class ItemCastCommands
         }
         else
         {
-            victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+            victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName);
 
-            if (victim is null && (item = ObjectSearch.FindHere(ch, targetName)) is null)
+            if (victim is null && (item = ObjectSearch.FindHere(actor, targetName)) is null)
             {
                 SendToCharacter.WriteLine(context, "You can't find it.");
                 return;
             }
         }
 
-        ch.Wait = Math.Max(ch.Wait, 2 * PulseConstants.PulseViolence);
+        actor.Wait = Math.Max(actor.Wait, 2 * PulseConstants.PulseViolence);
 
         if (wand.Value[2] > 0)
         {
@@ -277,28 +277,28 @@ public static class ItemCastCommands
             }
             else
             {
-                Act.Write(context, "$n zaps $P with $p.", ActTarget.ToRoom, obj: wand, victimObject: item);
-                Act.Write(context, "You zap $P with $p.", ActTarget.ToChar, obj: wand, victimObject: item);
+                Act.Write(context, "$n zaps $P with $p.", ActTarget.ToRoom, item: wand, targetItem: item);
+                Act.Write(context, "You zap $P with $p.", ActTarget.ToChar, item: wand, targetItem: item);
             }
 
-            int wands = SkillPercent(ch, "wands");
+            int wands = SkillPercent(actor, "wands");
 
-            if (ch.Level < wand.Level
+            if (actor.Level < wand.Level
                 || Roll.Percent(context.Generator) >= BaseDifficulty + (wands * SkillNumerator / SkillDenominator))
             {
-                Act.Write(context, "Your efforts with $p produce only smoke and sparks.", ActTarget.ToChar, obj: wand);
+                Act.Write(context, "Your efforts with $p produce only smoke and sparks.", ActTarget.ToChar, item: wand);
                 Act.Write(
                     context,
                     "$n's efforts with $p produce only smoke and sparks.",
                     ActTarget.ToRoom,
-                    obj: wand);
+                    item: wand);
 
-                SkillImprove.Check(context, ch, SkillSlots.Wands, false, ItemMultiplier);
+                SkillImprove.Check(context, actor, SkillSlots.Wands, false, ItemMultiplier);
             }
             else
             {
-                ObjCast.Cast(Ambient(context), SlotOf(wand, 3), wand.Value[0], ch, victim, item);
-                SkillImprove.Check(context, ch, SkillSlots.Wands, true, ItemMultiplier);
+                ObjCast.Cast(Ambient(context), SlotOf(wand, 3), wand.Value[0], actor, victim, item);
+                SkillImprove.Check(context, actor, SkillSlots.Wands, true, ItemMultiplier);
             }
         }
 
@@ -306,9 +306,9 @@ public static class ItemCastCommands
 
         if (wand.Value[2] <= 0)
         {
-            Act.Write(context, "$n's $p explodes into fragments.", ActTarget.ToRoom, obj: wand);
-            Act.Write(context, "Your $p explodes into fragments.", ActTarget.ToChar, obj: wand);
-            Destroy(context.World, ch, wand);
+            Act.Write(context, "$n's $p explodes into fragments.", ActTarget.ToRoom, item: wand);
+            Act.Write(context, "Your $p explodes into fragments.", ActTarget.ToChar, item: wand);
+            Destroy(context.World, actor, wand);
         }
     }
 
@@ -334,11 +334,11 @@ public static class ItemCastCommands
         (uint)index < (uint)item.Value.Length ? item.Value[index] : -1;
 
     /// <summary>Learned percentage of an item skill by name.</summary>
-    /// <param name="ch">Character wielding the item.</param>
+    /// <param name="actor">Character wielding the item.</param>
     /// <param name="name">Skill name from the table.</param>
     /// <returns>The percentage, or zero when the character has not learned it.</returns>
-    private static int SkillPercent(Character ch, string name) =>
-        CombatMath.SkillPercent(ch, SkillTable.Lookup(name));
+    private static int SkillPercent(Character actor, string name) =>
+        CombatMath.SkillPercent(actor, SkillTable.Lookup(name));
 
     /// <summary>Builds the ambient spell state out of a command context.</summary>
     /// <param name="context">Command context.</param>
@@ -348,10 +348,10 @@ public static class ItemCastCommands
 
     /// <summary>Takes an item out of the world, worn slot first.</summary>
     /// <param name="world">World the item leaves.</param>
-    /// <param name="ch">Character holding it.</param>
+    /// <param name="actor">Character holding it.</param>
     /// <param name="item">Item to destroy.</param>
-    private static void Destroy(MudWorld world, Character ch, GameObject item) =>
-        Spells.Extract(world, ch, item);
+    private static void Destroy(MudWorld world, Character actor, GameObject item) =>
+        Spells.Extract(world, actor, item);
 }
 
 /// <summary>The three item skills, resolved once per process.</summary>

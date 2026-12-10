@@ -83,9 +83,9 @@ public static class ImmortalTravelCommands
     /// <param name="argument">Location, then the command line to run there.</param>
     public static void At(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             SendToCharacter.WriteLine(context, AtMobileLine);
             return;
@@ -105,30 +105,30 @@ public static class ImmortalTravelCommands
             return;
         }
 
-        if (Visibility.RoomIsPrivate(ch, location) && ch.Level < Levels.MaxLevel)
+        if (Visibility.RoomIsPrivate(actor, location) && actor.Level < Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, PrivateRoomLine);
             return;
         }
 
-        Room? original = ch.InRoom;
+        Room? original = actor.InRoom;
 
         if (original is null)
         {
             return;
         }
 
-        ch.LeaveRoom();
-        location.AddCharacter(ch);
+        actor.LeaveRoom();
+        location.AddCharacter(actor);
 
         new Interpreter().Execute(context, rest);
 
         // The command may have been a quit, which removes the character, so the
         // journey home is only made when the character is still in the world.
-        if (IsInWorld(context.World, ch) && ch.InRoom is not null)
+        if (IsInWorld(context.World, actor) && actor.InRoom is not null)
         {
-            ch.LeaveRoom();
-            original.AddCharacter(ch);
+            actor.LeaveRoom();
+            original.AddCharacter(actor);
         }
     }
 
@@ -137,7 +137,7 @@ public static class ImmortalTravelCommands
     /// <param name="argument">Room vnum, character name, or object keyword.</param>
     public static void Goto(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         // The recall point is reached by the bare form, and that is the only form that drags a
@@ -146,13 +146,13 @@ public static class ImmortalTravelCommands
 
         if (name.IsEmpty)
         {
-            if (ch.GotoPoint == 0)
+            if (actor.GotoPoint == 0)
             {
                 SendToCharacter.WriteLine(context, GotoWhereLine);
                 return;
             }
 
-            name = VerbText.Number(ch.GotoPoint);
+            name = VerbText.Number(actor.GotoPoint);
         }
 
         if (FindLocation(context, name) is not Room location)
@@ -167,29 +167,29 @@ public static class ImmortalTravelCommands
             occupants++;
         }
 
-        if (!StaffPunishmentCommands.IsRoomOwner(ch, location)
-            && Visibility.RoomIsPrivate(ch, location)
-            && (occupants > 1 || ch.Level < Levels.MaxLevel))
+        if (!StaffPunishmentCommands.IsRoomOwner(actor, location)
+            && Visibility.RoomIsPrivate(actor, location)
+            && (occupants > 1 || actor.Level < Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, PrivateRoomLine);
             return;
         }
 
-        if (ch.Fighting is not null)
+        if (actor.Fighting is not null)
         {
-            new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
+            new Fight(context.World, context.Sink, context.Generator).StopFighting(actor, true);
         }
 
-        AnnouncePoof(context, ch.BamfOut, DepartureLine);
+        AnnouncePoof(context, actor.BamfOut, DepartureLine);
 
-        ch.LeaveRoom();
-        location.AddCharacter(ch);
+        actor.LeaveRoom();
+        location.AddCharacter(actor);
 
-        AnnouncePoof(context, ch.BamfIn, ArrivalLine);
+        AnnouncePoof(context, actor.BamfIn, ArrivalLine);
 
         // char_from_room and char_to_room on the pet, in the source's own order and only for
         // the bare form: goto <room> leaves the pet behind, goto to the recall point does not.
-        if (toRecallPoint && ch.Pet is Character pet)
+        if (toRecallPoint && actor.Pet is Character pet)
         {
             pet.LeaveRoom();
             location.AddCharacter(pet);
@@ -206,7 +206,7 @@ public static class ImmortalTravelCommands
     /// <param name="argument">Victim, then an optional destination.</param>
     public static void Transfer(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> whom = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> destination = ArgumentReader.Word(rest, out _);
 
@@ -216,7 +216,7 @@ public static class ImmortalTravelCommands
             return;
         }
 
-        if (whom.Equals("all", StringComparison.OrdinalIgnoreCase) && ch.Level >= Levels.Creator)
+        if (whom.Equals("all", StringComparison.OrdinalIgnoreCase) && actor.Level >= Levels.Creator)
         {
             // Copied first: a transfer changes rooms, and the source walks the descriptor
             // list rather than the room list for exactly that reason.
@@ -224,10 +224,10 @@ public static class ImmortalTravelCommands
 
             foreach (Character candidate in context.World.Characters)
             {
-                if (ReferenceEquals(candidate, ch)
+                if (ReferenceEquals(candidate, actor)
                     || candidate.InRoom is null
-                    || !Visibility.Sees(ch, candidate)
-                    || !Visibility.CanSee(ch, candidate, context.World))
+                    || !Visibility.Sees(actor, candidate)
+                    || !Visibility.CanSee(actor, candidate, context.World))
                 {
                     continue;
                 }
@@ -263,9 +263,9 @@ public static class ImmortalTravelCommands
     /// <param name="argument">Room vnum, or nothing to clear the point.</param>
     public static void GSet(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -274,12 +274,12 @@ public static class ImmortalTravelCommands
 
         if (!int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int vnum))
         {
-            ch.GotoPoint = 0;
+            actor.GotoPoint = 0;
             SendToCharacter.WriteLine(context, GotoClearedLine);
             return;
         }
 
-        ch.GotoPoint = vnum;
+        actor.GotoPoint = vnum;
         SendToCharacter.WriteLine(context, OkLine);
     }
 
@@ -295,12 +295,12 @@ public static class ImmortalTravelCommands
         ReadOnlySpan<char> whom,
         ReadOnlySpan<char> where)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         Room? destination;
 
         if (where.IsEmpty)
         {
-            destination = ch.InRoom;
+            destination = actor.InRoom;
 
             if (destination is null)
             {
@@ -363,15 +363,15 @@ public static class ImmortalTravelCommands
     /// <param name="arrival">Whether this is the arrival line.</param>
     private static void SetPoofLine(in CommandContext context, ReadOnlySpan<char> argument, bool arrival)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         string noun = arrival ? "poofin" : "poofout";
-        string current = arrival ? ch.BamfIn : ch.BamfOut;
+        string current = arrival ? actor.BamfIn : actor.BamfOut;
 
         if (argument.IsEmpty)
         {
@@ -383,7 +383,7 @@ public static class ImmortalTravelCommands
 
         // The line is printed with $t, which expands nothing, so the name has to be in the
         // text itself. That is why the source tests for it here.
-        if (!line.Contains(ch.Name, StringComparison.Ordinal))
+        if (!line.Contains(actor.Name, StringComparison.Ordinal))
         {
             SendToCharacter.WriteLine(context, PoofNeedsNameLine);
             return;
@@ -391,11 +391,11 @@ public static class ImmortalTravelCommands
 
         if (arrival)
         {
-            ch.BamfIn = line;
+            actor.BamfIn = line;
         }
         else
         {
-            ch.BamfOut = line;
+            actor.BamfOut = line;
         }
 
         SendToCharacter.WriteLine(context, "Your " + noun + " is now " + line);
@@ -440,11 +440,11 @@ public static class ImmortalTravelCommands
         return WorldSearch.FindObject(context, word)?.InRoom;
     }
 
-    private static bool IsInWorld(MudWorld world, Character ch)
+    private static bool IsInWorld(MudWorld world, Character actor)
     {
         foreach (Character candidate in world.Characters)
         {
-            if (ReferenceEquals(candidate, ch))
+            if (ReferenceEquals(candidate, actor))
             {
                 return true;
             }

@@ -127,7 +127,7 @@ public static class StaffControlCommands
     /// <param name="argument">Target, then the line to force.</param>
     public static void Force(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> target = ArgumentReader.Word(argument, out ReadOnlySpan<char> line);
 
         if (target.IsEmpty || line.IsEmpty)
@@ -147,7 +147,7 @@ public static class StaffControlCommands
         }
 
         string announcement = string.Concat("$n forces you to '", line.ToString(), "'.");
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
 
         if (target.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
@@ -204,34 +204,34 @@ public static class StaffControlCommands
 
         Character? victim = WorldSearch.FindCharacter(context, target);
 
-        if (victim is null || (victim.Level >= ch.Level && victim.Level == Levels.MaxLevel))
+        if (victim is null || (victim.Level >= actor.Level && victim.Level == Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, TheyArentHereLine);
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, ForceSelfLine);
             return;
         }
 
         if (victim.InRoom is Room room
-            && !ReferenceEquals(room, ch.InRoom)
-            && Visibility.RoomIsPrivate(ch, room)
-            && TrustResolver.Resolve(ch) < Levels.MaxLevel)
+            && !ReferenceEquals(room, actor.InRoom)
+            && Visibility.RoomIsPrivate(actor, room)
+            && TrustResolver.Resolve(actor) < Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, ForcePrivateLine);
             return;
         }
 
-        bool speakerHoldsKey = ((ulong)ch.Act & (ulong)PlayerFlags.Key) != 0;
+        bool speakerHoldsKey = ((ulong)actor.Act & (ulong)PlayerFlags.Key) != 0;
         bool targetHoldsKey = !victim.IsNpc && ((ulong)victim.Act & (ulong)PlayerFlags.Key) != 0;
 
         if ((!speakerHoldsKey
                 && TrustResolver.Resolve(victim) >= trust
                 && victim.Level != Levels.MaxLevel)
-            || (targetHoldsKey && ch.Level != Levels.MaxLevel))
+            || (targetHoldsKey && actor.Level != Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, ForceDoItYourselfLine);
             return;
@@ -253,7 +253,7 @@ public static class StaffControlCommands
     /// <param name="argument">A connection number, or a character name.</param>
     public static void Disconnect(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
@@ -276,7 +276,7 @@ public static class StaffControlCommands
                 System.Globalization.CultureInfo.InvariantCulture,
                 out int sessionId))
         {
-            if (ch.Level < Levels.MaxLevel)
+            if (actor.Level < Levels.MaxLevel)
             {
                 return;
             }
@@ -289,7 +289,7 @@ public static class StaffControlCommands
         }
 
         if (WorldSearch.FindCharacter(context, word) is not Character victim
-            || (victim.Level > ch.Level && victim.Level == Levels.MaxLevel))
+            || (victim.Level > actor.Level && victim.Level == Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, TheyArentHereLine);
             return;
@@ -303,10 +303,10 @@ public static class StaffControlCommands
 
         // PLR_KEY turns the command back on the speaker, which is the source's own trap for a
         // staff member trying to boot somebody the owners protected.
-        if ((victim.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0 && ch.Level < Levels.MaxLevel)
+        if ((victim.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0 && actor.Level < Levels.MaxLevel)
         {
-            context.Sink.SaveCharacter(ch);
-            context.Sink.CloseSession(ch);
+            context.Sink.SaveCharacter(actor);
+            context.Sink.CloseSession(actor);
             return;
         }
 
@@ -320,7 +320,7 @@ public static class StaffControlCommands
     /// <param name="argument">Target name.</param>
     public static void Snoop(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -347,29 +347,29 @@ public static class StaffControlCommands
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, SnoopCancelLine);
 
-            if (TrustResolver.Resolve(ch) < Levels.MaxLevel)
+            if (TrustResolver.Resolve(actor) < Levels.MaxLevel)
             {
                 WiznetBroadcast.Send(
                     context,
                     "$N stops being such a snoop.",
-                    ch,
+                    actor,
                     WiznetFlags.Snoops,
                     WiznetFlags.Secure,
-                    TrustResolver.Resolve(ch));
+                    TrustResolver.Resolve(actor));
             }
 
-            connections.ClearSnoops(ch);
+            connections.ClearSnoops(actor);
             return;
         }
 
         if (victim.InRoom is Room room
-            && !ReferenceEquals(room, ch.InRoom)
-            && Visibility.RoomIsPrivate(ch, room)
-            && TrustResolver.Resolve(ch) < Levels.MaxLevel)
+            && !ReferenceEquals(room, actor.InRoom)
+            && Visibility.RoomIsPrivate(actor, room)
+            && TrustResolver.Resolve(actor) < Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, SnoopPrivateLine);
             return;
@@ -377,14 +377,14 @@ public static class StaffControlCommands
 
         bool snoopProof = (victim.Comm & CommFlags.SnoopProof) != 0;
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch)
-            || (snoopProof && TrustResolver.Resolve(ch) < Levels.MaxLevel))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor)
+            || (snoopProof && TrustResolver.Resolve(actor) < Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, SnoopFailedLine);
             return;
         }
 
-        switch (connections.Snoop(ch, victim))
+        switch (connections.Snoop(actor, victim))
         {
             case SnoopResult.Started:
                 break;
@@ -402,17 +402,17 @@ public static class StaffControlCommands
                 return;
         }
 
-        if (TrustResolver.Resolve(ch) < Levels.MaxLevel)
+        if (TrustResolver.Resolve(actor) < Levels.MaxLevel)
         {
             string described = victim.IsNpc ? victim.ShortDescription : victim.Name;
 
             WiznetBroadcast.Send(
                 context,
                 $"$N starts snooping on {described}",
-                ch,
+                actor,
                 WiznetFlags.Snoops,
                 WiznetFlags.Secure,
-                TrustResolver.Resolve(ch));
+                TrustResolver.Resolve(actor));
         }
 
         SendToCharacter.WriteLine(context, SnoopOkLine);
@@ -423,7 +423,7 @@ public static class StaffControlCommands
     /// <param name="argument">Mobile name.</param>
     public static void Switch(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -432,12 +432,12 @@ public static class StaffControlCommands
             return;
         }
 
-        if (context.Connections is not IConnectionDirectory connections || !connections.HasSession(ch))
+        if (context.Connections is not IConnectionDirectory connections || !connections.HasSession(actor))
         {
             return;
         }
 
-        if (IsPuppeteering(context, ch))
+        if (IsPuppeteering(context, actor))
         {
             SendToCharacter.WriteLine(context, SwitchAlreadyLine);
             return;
@@ -449,7 +449,7 @@ public static class StaffControlCommands
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, SwitchOkLine);
             return;
@@ -461,16 +461,16 @@ public static class StaffControlCommands
             return;
         }
 
-        if (victim.Level > ch.Level)
+        if (victim.Level > actor.Level)
         {
             SendToCharacter.WriteLine(context, SwitchTooPowerfulLine);
             return;
         }
 
         if (victim.InRoom is Room room
-            && !ReferenceEquals(room, ch.InRoom)
-            && Visibility.RoomIsPrivate(ch, room)
-            && TrustResolver.Resolve(ch) < Levels.MaxLevel)
+            && !ReferenceEquals(room, actor.InRoom)
+            && Visibility.RoomIsPrivate(actor, room)
+            && TrustResolver.Resolve(actor) < Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, SwitchPrivateLine);
             return;
@@ -485,15 +485,15 @@ public static class StaffControlCommands
         WiznetBroadcast.Send(
             context,
             $"$N switches into {victim.ShortDescription}",
-            ch,
+            actor,
             WiznetFlags.Switches,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
 
-        victim.Prompt = ch.Prompt;
-        victim.Comm = ch.Comm;
+        victim.Prompt = actor.Prompt;
+        victim.Comm = actor.Comm;
 
-        if (!connections.SwitchInto(ch, victim))
+        if (!connections.SwitchInto(actor, victim))
         {
             SendToCharacter.WriteLine(context, SwitchInUseLine);
             return;
@@ -547,7 +547,7 @@ public static class StaffControlCommands
     /// <param name="argument">Target name, or <c>all</c>.</param>
     public static void Log(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -655,11 +655,11 @@ public static class StaffControlCommands
     /// Whether a character is currently driving somebody else's body, the
     /// <c>ch-&gt;desc-&gt;original != NULL</c> test read from the other end.
     /// </summary>
-    private static bool IsPuppeteering(in CommandContext context, Character ch)
+    private static bool IsPuppeteering(in CommandContext context, Character actor)
     {
         foreach (Character candidate in context.World.Characters)
         {
-            if (ReferenceEquals(candidate.Original, ch))
+            if (ReferenceEquals(candidate.Original, actor))
             {
                 return true;
             }

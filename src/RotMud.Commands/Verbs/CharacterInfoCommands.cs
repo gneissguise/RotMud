@@ -58,19 +58,19 @@ public static class CharacterInfoCommands
     /// <param name="argument">Empty to list nearby players, or a character name.</param>
     public static void Where(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
 
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
         {
-            WherePlayers(context, ch, room);
+            WherePlayers(context, actor, room);
             return;
         }
 
@@ -80,7 +80,7 @@ public static class CharacterInfoCommands
                 || !ReferenceEquals(place.Area, room.Area)
                 || (other.AffectedBy & (AffectedBy.Hide | AffectedBy.Sneak)) != 0
                 || trust < other.GhostLevel
-                || !Visibility.CanSee(ch, other, context.World)
+                || !Visibility.CanSee(actor, other, context.World)
                 || !KeywordResolver.IsName(name, other.Name))
             {
                 continue;
@@ -102,10 +102,10 @@ public static class CharacterInfoCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
-        Currency purse = ch.Currency;
+        Character actor = context.Character;
+        Currency purse = actor.Currency;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             SendToCharacter.WriteLine(
                 context,
@@ -113,13 +113,13 @@ public static class CharacterInfoCommands
             return;
         }
 
-        long needed = Experience.NextLevelThreshold(ch) - ch.Experience;
+        long needed = Experience.NextLevelThreshold(actor) - actor.Experience;
 
         SendToCharacter.Write(context, $"You have {purse.Platinum} platinum, {purse.Gold} gold, ");
         SendToCharacter.Write(context, $"{purse.Silver} silver,\n");
         SendToCharacter.Write(
             context,
-            $"and {ch.Experience} experience ({needed} exp to level).\n");
+            $"and {actor.Experience} experience ({needed} exp to level).\n");
     }
 
     /// <summary>Runs <c>spells</c>.</summary>
@@ -129,9 +129,9 @@ public static class CharacterInfoCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -142,19 +142,19 @@ public static class CharacterInfoCommands
 
         for (int skill = 0; skill < SkillTable.Count; skill++)
         {
-            int level = SkillTable.LevelOf(skill, ch.Class);
+            int level = SkillTable.LevelOf(skill, actor.Class);
 
-            if (level >= Levels.Hero || !SkillTable.IsSpell(skill) || ch.GetLearned(skill) == 0)
+            if (level >= Levels.Hero || !SkillTable.IsSpell(skill) || actor.GetLearned(skill) == 0)
             {
                 continue;
             }
 
             found = true;
 
-            string entry = ch.Level < level
+            string entry = actor.Level < level
                 ? VerbText.Pad(SkillTable.NameOf(skill), SpellNameColumn) + "  n/a      "
                 : VerbText.Pad(SkillTable.NameOf(skill), SpellNameColumn)
-                    + "  " + VerbText.PadNumber(ManaCost(ch, skill, level), 3) + " mana  ";
+                    + "  " + VerbText.PadNumber(ManaCost(actor, skill, level), 3) + " mana  ";
 
             if (lines[level] is null)
             {
@@ -214,24 +214,24 @@ public static class CharacterInfoCommands
 
     /// <summary>Lists the visible players of the character's own area.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character looking.</param>
+    /// <param name="actor">Character looking.</param>
     /// <param name="room">Room the character stands in.</param>
-    private static void WherePlayers(in CommandContext context, Character ch, Room room)
+    private static void WherePlayers(in CommandContext context, Character actor, Room room)
     {
         SendToCharacter.Write(context, "Players near you:\n");
 
         bool found = false;
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
                 || other.InRoom is not Room place
                 || (place.Flags & RoomFlags.Nowhere) != 0
-                || Visibility.RoomIsPrivate(ch, place)
+                || Visibility.RoomIsPrivate(actor, place)
                 || !ReferenceEquals(place.Area, room.Area)
                 || trust < other.GhostLevel
-                || !Visibility.CanSee(ch, other, context.World))
+                || !Visibility.CanSee(actor, other, context.World))
             {
                 continue;
             }
@@ -249,10 +249,10 @@ public static class CharacterInfoCommands
     }
 
     /// <summary>The <c>UMAX(min_mana, 100/(2 + level - lev))</c> mana cost of a spell.</summary>
-    /// <param name="ch">Character casting.</param>
+    /// <param name="actor">Character casting.</param>
     /// <param name="skill">Skill slot, which carries the table's minimum.</param>
     /// <param name="level">Level the class learns the spell at.</param>
     /// <returns>Mana the spell costs at the character's level.</returns>
-    private static int ManaCost(Character ch, int skill, int level) =>
-        Math.Max(SkillTable.MinimumManaOf(skill), 100 / (2 + ch.Level - level));
+    private static int ManaCost(Character actor, int skill, int level) =>
+        Math.Max(SkillTable.MinimumManaOf(skill), 100 / (2 + actor.Level - level));
 }

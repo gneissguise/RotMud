@@ -55,9 +55,9 @@ public static class CastCommand
     /// <param name="argument">Spell name and optional target.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -71,23 +71,23 @@ public static class CastCommand
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             SendToCharacter.WriteLine(context, "You're still a little woozy.");
             return;
         }
 
-        int skill = SkillTable.FindSpell(first, ch);
+        int skill = SkillTable.FindSpell(first, actor);
 
         if (skill < 0
-            || ch.Level < SkillTable.LevelOf(skill, ch.Class)
-            || ch.GetLearned(skill) == 0)
+            || actor.Level < SkillTable.LevelOf(skill, actor.Class)
+            || actor.GetLearned(skill) == 0)
         {
             SendToCharacter.WriteLine(context, "You don't know any spells of that name.");
             return;
         }
 
-        if (ch.Position < SkillTable.MinimumPositionOf(skill))
+        if (actor.Position < SkillTable.MinimumPositionOf(skill))
         {
             SendToCharacter.WriteLine(context, "You can't concentrate enough.");
             return;
@@ -95,8 +95,8 @@ public static class CastCommand
 
         int mana = SpellSave.ManaCost(
             SkillTable.MinimumManaOf(skill),
-            ch.Level,
-            SkillTable.LevelOf(skill, ch.Class));
+            actor.Level,
+            SkillTable.LevelOf(skill, actor.Class));
 
         // do_cast gives one row a flat price whatever the ladder worked out (magic.c:363):
         // restore mana costs a single point, which is what makes an immortal's refill cheap at
@@ -124,17 +124,17 @@ public static class CastCommand
             case SpellTargets.CharOffensive:
                 if (targetName.IsEmpty)
                 {
-                    if (ch.Fighting is null)
+                    if (actor.Fighting is null)
                     {
                         SendToCharacter.WriteLine(context, "Cast the spell on whom?");
                         return;
                     }
 
-                    victim = ch.Fighting;
+                    victim = actor.Fighting;
                 }
                 else
                 {
-                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
+                    victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName, includeSelf: true);
 
                     if (victim is null)
                     {
@@ -143,13 +143,13 @@ public static class CastCommand
                     }
                 }
 
-                if (fight.IsSafe(ch, victim) && !ReferenceEquals(victim, ch))
+                if (fight.IsSafe(actor, victim) && !ReferenceEquals(victim, actor))
                 {
                     SendToCharacter.WriteLine(context, "Not on that target.");
                     return;
                 }
 
-                if ((ch.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(ch.Master, victim))
+                if ((actor.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(actor.Master, victim))
                 {
                     SendToCharacter.WriteLine(context, "You can't do that on your own follower.");
                     return;
@@ -162,11 +162,11 @@ public static class CastCommand
             case SpellTargets.CharDefensive:
                 if (targetName.IsEmpty)
                 {
-                    victim = ch;
+                    victim = actor;
                 }
                 else
                 {
-                    victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
+                    victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName, includeSelf: true);
 
                     if (victim is null)
                     {
@@ -180,13 +180,13 @@ public static class CastCommand
                 break;
 
             case SpellTargets.CharSelf:
-                if (!targetName.IsEmpty && !KeywordResolver.IsName(targetName, ch.Name))
+                if (!targetName.IsEmpty && !KeywordResolver.IsName(targetName, actor.Name))
                 {
                     SendToCharacter.WriteLine(context, "You cannot cast this spell on another.");
                     return;
                 }
 
-                victim = ch;
+                victim = actor;
                 item = null;
                 target = SpellTargetKind.Character;
                 break;
@@ -198,7 +198,7 @@ public static class CastCommand
                     return;
                 }
 
-                item = ObjectSearch.FindCarriedUnworn(ch, targetName);
+                item = ObjectSearch.FindCarriedUnworn(actor, targetName);
 
                 if (item is null)
                 {
@@ -213,14 +213,14 @@ public static class CastCommand
             case SpellTargets.ObjectOrCharDefensive:
                 if (targetName.IsEmpty)
                 {
-                    victim = ch;
+                    victim = actor;
                     item = null;
                     target = SpellTargetKind.Character;
                     break;
                 }
 
-                victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true);
-                item = victim is null ? ObjectSearch.FindCarriedUnworn(ch, targetName) : null;
+                victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName, includeSelf: true);
+                item = victim is null ? ObjectSearch.FindCarriedUnworn(actor, targetName) : null;
 
                 if (victim is null && item is null)
                 {
@@ -237,16 +237,16 @@ public static class CastCommand
 
                 if (targetName.IsEmpty)
                 {
-                    if (ch.Fighting is null)
+                    if (actor.Fighting is null)
                     {
                         SendToCharacter.WriteLine(context, "Cast the spell on whom or what?");
                         return;
                     }
 
-                    victim = ch.Fighting;
+                    victim = actor.Fighting;
                     target = SpellTargetKind.Character;
                 }
-                else if (RoomSearch.FindCharacter(context, ch.InRoom, targetName, includeSelf: true) is Character found)
+                else if (RoomSearch.FindCharacter(context, actor.InRoom, targetName, includeSelf: true) is Character found)
                 {
                     victim = found;
                     target = SpellTargetKind.Character;
@@ -254,13 +254,13 @@ public static class CastCommand
 
                 if (target == SpellTargetKind.Character && victim is not null)
                 {
-                    if (fight.IsSafe(ch, victim) && !ReferenceEquals(victim, ch))
+                    if (fight.IsSafe(actor, victim) && !ReferenceEquals(victim, actor))
                     {
                         SendToCharacter.WriteLine(context, "Not on that target.");
                         return;
                     }
 
-                    if ((ch.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(ch.Master, victim))
+                    if ((actor.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(actor.Master, victim))
                     {
                         SendToCharacter.WriteLine(context, "You can't do that on your own follower.");
                         return;
@@ -270,7 +270,7 @@ public static class CastCommand
                     break;
                 }
 
-                item = ObjectSearch.FindHere(ch, targetName);
+                item = ObjectSearch.FindHere(actor, targetName);
 
                 if (item is null)
                 {
@@ -283,7 +283,7 @@ public static class CastCommand
                 break;
 
             case SpellTargets.ObjectTransport:
-                Transport(context, ch, skill, mana, rest);
+                Transport(context, actor, skill, mana, rest);
                 return;
 
             default:
@@ -292,31 +292,31 @@ public static class CastCommand
                 return;
         }
 
-        if (ch.Vitals.Mana < mana)
+        if (actor.Vitals.Mana < mana)
         {
             SendToCharacter.WriteLine(context, "You don't have enough mana.");
             return;
         }
 
-        SaySpell.Announce(spell, skill, ch);
+        SaySpell.Announce(spell, skill, actor);
 
-        ch.Wait = Math.Max(ch.Wait, SkillTable.BeatsOf(skill));
+        actor.Wait = Math.Max(actor.Wait, SkillTable.BeatsOf(skill));
 
-        if (Roll.Percent(context.Generator) > CombatMath.SkillPercent(ch, skill))
+        if (Roll.Percent(context.Generator) > CombatMath.SkillPercent(actor, skill))
         {
             SendToCharacter.WriteLine(context, "You lost your concentration.");
-            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
-            ch.Vitals.Mana = (short)Math.Max(0, ch.Vitals.Mana - (mana / 2));
+            SkillImprove.Check(context, actor, skill, false, SpellImproveMultiplier);
+            actor.Vitals.Mana = (short)Math.Max(0, actor.Vitals.Mana - (mana / 2));
             return;
         }
 
-        ch.Vitals.Mana = (short)Math.Max(0, ch.Vitals.Mana - mana);
+        actor.Vitals.Mana = (short)Math.Max(0, actor.Vitals.Mana - mana);
 
-        int level = ClassTable.GainsMana(ch.Class) ? ch.Level : 3 * ch.Level / 4;
+        int level = ClassTable.GainsMana(actor.Class) ? actor.Level : 3 * actor.Level / 4;
 
         if (Spells.Find(skill) is SpellRoutine routine)
         {
-            routine(in spell, skill, level, ch, victim, item);
+            routine(in spell, skill, level, actor, victim, item);
         }
         else
         {
@@ -326,13 +326,13 @@ public static class CastCommand
             SendToCharacter.WriteLine(context, "That's not a spell!");
         }
 
-        SkillImprove.Check(context, ch, skill, true, SpellImproveMultiplier);
+        SkillImprove.Check(context, actor, skill, true, SpellImproveMultiplier);
 
         // A spell that moved strength can leave the caster's weapon too heavy, which is the
         // check affect_modify runs after every affect it applies.
-        WeaponCheck.DropIfTooHeavy(context, ch);
+        WeaponCheck.DropIfTooHeavy(context, actor);
 
-        Retaliate(context, fight, skill, ch, victim, target);
+        Retaliate(context, fight, skill, actor, victim, target);
     }
 
     /// <summary>
@@ -340,7 +340,7 @@ public static class CastCommand
     /// carried object to another player anywhere in the world.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Caster.</param>
+    /// <param name="actor">Caster.</param>
     /// <param name="skill">Spell slot, used for the lag, the skill roll, and training.</param>
     /// <param name="mana">Mana the cast costs.</param>
     /// <param name="rest">Everything typed after the spell name.</param>
@@ -354,7 +354,7 @@ public static class CastCommand
     /// </remarks>
     private static void Transport(
         in CommandContext context,
-        Character ch,
+        Character actor,
         int skill,
         int mana,
         ReadOnlySpan<char> rest)
@@ -374,7 +374,7 @@ public static class CastCommand
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, objectWord) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, objectWord) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You are not carrying that.");
             return;
@@ -388,7 +388,7 @@ public static class CastCommand
             return;
         }
 
-        if (ch.Vitals.Mana < mana)
+        if (actor.Vitals.Mana < mana)
         {
             SendToCharacter.WriteLine(context, "You don't have enough mana.");
             return;
@@ -403,7 +403,7 @@ public static class CastCommand
         // PLR_NOTRAN is compared against SQUIRE (MAX_LEVEL - 8), which is this port's
         // Levels.Immortal. The player bits share the character's act field, exactly as the
         // source keeps ACT_* and PLR_* in one word.
-        if ((victim.Act & (ActFlags)PlayerFlags.NoTran) != 0 && ch.Level < Levels.Immortal)
+        if ((victim.Act & (ActFlags)PlayerFlags.NoTran) != 0 && actor.Level < Levels.Immortal)
         {
             SendToCharacter.WriteLine(context, "They don't want it.");
             return;
@@ -426,39 +426,39 @@ public static class CastCommand
             return;
         }
 
-        if (SharesSocket(context, ch, victim))
+        if (SharesSocket(context, actor, victim))
         {
             SendToCharacter.WriteLine(context, "Spell failed.");
             return;
         }
 
-        ch.Wait = Math.Max(ch.Wait, SkillTable.BeatsOf(skill));
+        actor.Wait = Math.Max(actor.Wait, SkillTable.BeatsOf(skill));
 
-        if (!ObjectSearch.CanDrop(ch, item) || (item.ExtraFlags & ExtraFlags.Quest) != 0)
+        if (!ObjectSearch.CanDrop(actor, item) || (item.ExtraFlags & ExtraFlags.Quest) != 0)
         {
             SendToCharacter.WriteLine(context, "It seems happy where it is.");
-            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
-            SpendMana(ch, mana / 3);
+            SkillImprove.Check(context, actor, skill, false, SpellImproveMultiplier);
+            SpendMana(actor, mana / 3);
             return;
         }
 
-        if (item.Prototype.Vnum == ObjectVnums.Voodoo && ch.Level <= Levels.Hero)
+        if (item.Prototype.Vnum == ObjectVnums.Voodoo && actor.Level <= Levels.Hero)
         {
             SendToCharacter.WriteLine(context, "You can't transport voodoo dolls.");
-            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
-            SpendMana(ch, mana / 3);
+            SkillImprove.Check(context, actor, skill, false, SpellImproveMultiplier);
+            SpendMana(actor, mana / 3);
             return;
         }
 
-        if (Roll.Percent(context.Generator) > CombatMath.SkillPercent(ch, skill))
+        if (Roll.Percent(context.Generator) > CombatMath.SkillPercent(actor, skill))
         {
             SendToCharacter.WriteLine(context, "You lost your concentration.");
-            SkillImprove.Check(context, ch, skill, false, SpellImproveMultiplier);
-            SpendMana(ch, mana / 2);
+            SkillImprove.Check(context, actor, skill, false, SpellImproveMultiplier);
+            SpendMana(actor, mana / 2);
             return;
         }
 
-        SpendMana(ch, mana);
+        SpendMana(actor, mana);
 
         victim.AddCarried(item);
 
@@ -476,7 +476,7 @@ public static class CastCommand
             victim,
             item);
 
-        SkillImprove.Check(context, ch, skill, true, SpellImproveMultiplier);
+        SkillImprove.Check(context, actor, skill, true, SpellImproveMultiplier);
 
         // A forced piece dresses the recipient, which is how the source's own shops deliver
         // a purchase.
@@ -491,7 +491,7 @@ public static class CastCommand
     /// comparison that stops one connection from moving items between its own characters.
     /// </summary>
     /// <param name="context">Command context, which may carry a connection directory.</param>
-    /// <param name="ch">Caster.</param>
+    /// <param name="actor">Caster.</param>
     /// <param name="victim">Recipient.</param>
     /// <returns>Whether both share an address.</returns>
     /// <remarks>
@@ -499,10 +499,10 @@ public static class CastCommand
     /// <c>transport</c> sets it false, so the test always applies to the one row that reaches
     /// here. Immortals are exempt, and so is naming oneself.
     /// </remarks>
-    private static bool SharesSocket(in CommandContext context, Character ch, Character victim)
+    private static bool SharesSocket(in CommandContext context, Character actor, Character victim)
     {
-        if (ReferenceEquals(ch, victim)
-            || ch.IsImmortal
+        if (ReferenceEquals(actor, victim)
+            || actor.IsImmortal
             || victim.IsImmortal
             || context.Connections is null)
         {
@@ -514,7 +514,7 @@ public static class CastCommand
 
         foreach (SessionInfo session in context.Connections.Snapshot())
         {
-            if (ReferenceEquals(session.Character, ch))
+            if (ReferenceEquals(session.Character, actor))
             {
                 mine = session.Host;
             }
@@ -529,8 +529,8 @@ public static class CastCommand
             && string.Equals(mine, theirs, StringComparison.Ordinal);
     }
 
-    private static void SpendMana(Character ch, int amount) =>
-        ch.Vitals.Mana = (short)Math.Max(0, ch.Vitals.Mana - amount);
+    private static void SpendMana(Character actor, int amount) =>
+        actor.Vitals.Mana = (short)Math.Max(0, actor.Vitals.Mana - amount);
 
     /// <summary>
     /// The tail of <c>do_cast</c>: an offensive spell that lands starts a fight if the victim
@@ -540,11 +540,11 @@ public static class CastCommand
         in CommandContext context,
         Fight fight,
         int skill,
-        Character ch,
+        Character actor,
         Character? victim,
         int target)
     {
-        if (victim is null || ReferenceEquals(victim, ch) || ReferenceEquals(victim.Master, ch))
+        if (victim is null || ReferenceEquals(victim, actor) || ReferenceEquals(victim.Master, actor))
         {
             return;
         }
@@ -559,6 +559,6 @@ public static class CastCommand
         }
 
         _ = context;
-        fight.MultiHit(victim, ch, AttackTable.TypeUndefined);
+        fight.MultiHit(victim, actor, AttackTable.TypeUndefined);
     }
 }

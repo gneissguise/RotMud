@@ -79,25 +79,25 @@ public static class StaffChannelCommands
     /// <param name="argument">Option word, or one of <c>on</c>, <c>off</c>, <c>status</c>, and <c>show</c>.</param>
     public static void Wiznet(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         if (text.IsEmpty)
         {
-            Toggle(context, ch, WiznetFlags.On, WiznetOffLine, WiznetOnLine);
+            Toggle(context, actor, WiznetFlags.On, WiznetOffLine, WiznetOnLine);
             return;
         }
 
         if (IsPrefixOf(text, "on"))
         {
-            ch.Wiznet |= WiznetFlags.On;
+            actor.Wiznet |= WiznetFlags.On;
             SendToCharacter.WriteLine(context, WiznetOnLine);
             return;
         }
 
         if (IsPrefixOf(text, "off"))
         {
-            ch.Wiznet &= ~WiznetFlags.On;
+            actor.Wiznet &= ~WiznetFlags.On;
             SendToCharacter.WriteLine(context, WiznetOffLine);
             return;
         }
@@ -105,19 +105,19 @@ public static class StaffChannelCommands
         if (IsPrefixOf(text, "status"))
         {
             SendToCharacter.WriteLine(context, WiznetStatusHeader);
-            WriteStatus(context, ch);
+            WriteStatus(context, actor);
             return;
         }
 
         if (IsPrefixOf(text, "show"))
         {
             SendToCharacter.WriteLine(context, WiznetShowHeader);
-            WriteAvailable(context, ch);
+            WriteAvailable(context, actor);
             return;
         }
 
         int index = WiznetTable.Lookup(text);
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
 
         if (index < 0 || trust < WiznetTable.Options[index].MinimumTrust)
         {
@@ -127,14 +127,14 @@ public static class StaffChannelCommands
 
         WiznetOption option = WiznetTable.Options[index];
 
-        if ((ch.Wiznet & option.Flag) != 0)
+        if ((actor.Wiznet & option.Flag) != 0)
         {
-            ch.Wiznet &= ~option.Flag;
+            actor.Wiznet &= ~option.Flag;
             SendToCharacter.WriteLine(context, $"You will no longer see {option.Name} on wiznet.");
             return;
         }
 
-        ch.Wiznet |= option.Flag;
+        actor.Wiznet |= option.Flag;
         SendToCharacter.WriteLine(context, $"You will now see {option.Name} on wiznet.");
     }
 
@@ -177,9 +177,9 @@ public static class StaffChannelCommands
             return;
         }
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom?.Area is not Area area)
+        if (actor.InRoom?.Area is not Area area)
         {
             return;
         }
@@ -227,7 +227,7 @@ public static class StaffChannelCommands
     /// <param name="argument">Target, then the line to send.</param>
     public static void PersonalEcho(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> message);
 
         if (name.IsEmpty || message.IsEmpty)
@@ -243,7 +243,7 @@ public static class StaffChannelCommands
         }
 
         WriteEcho(context, victim, message, "personal> ");
-        WriteEcho(context, ch, message, "personal> ");
+        WriteEcho(context, actor, message, "personal> ");
     }
 
     /// <summary>
@@ -286,18 +286,18 @@ public static class StaffChannelCommands
     }
 
     /// <summary>Writes the bits that are set, in table order, the <c>wiznet status</c> body.</summary>
-    private static void WriteStatus(in CommandContext context, Character ch)
+    private static void WriteStatus(in CommandContext context, Character actor)
     {
         List<string> words = [];
 
-        if ((ch.Wiznet & WiznetFlags.On) == 0)
+        if ((actor.Wiznet & WiznetFlags.On) == 0)
         {
             words.Add("off");
         }
 
         foreach (WiznetOption option in WiznetTable.Options)
         {
-            if ((ch.Wiznet & option.Flag) != 0)
+            if ((actor.Wiznet & option.Flag) != 0)
             {
                 words.Add(option.Name);
             }
@@ -307,9 +307,9 @@ public static class StaffChannelCommands
     }
 
     /// <summary>Writes the options the reader's trust reaches, the <c>wiznet show</c> body.</summary>
-    private static void WriteAvailable(in CommandContext context, Character ch)
+    private static void WriteAvailable(in CommandContext context, Character actor)
     {
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
         List<string> words = [];
 
         foreach (WiznetOption option in WiznetTable.Options)
@@ -326,19 +326,19 @@ public static class StaffChannelCommands
     /// <summary>Toggles one bit and reports which way it went.</summary>
     private static void Toggle(
         in CommandContext context,
-        Character ch,
+        Character actor,
         WiznetFlags flag,
         string offLine,
         string onLine)
     {
-        if ((ch.Wiznet & flag) != 0)
+        if ((actor.Wiznet & flag) != 0)
         {
-            ch.Wiznet &= ~flag;
+            actor.Wiznet &= ~flag;
             SendToCharacter.WriteLine(context, offLine);
             return;
         }
 
-        ch.Wiznet |= flag;
+        actor.Wiznet |= flag;
         SendToCharacter.WriteLine(context, onLine);
     }
 

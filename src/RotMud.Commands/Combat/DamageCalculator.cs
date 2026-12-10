@@ -23,7 +23,7 @@ internal static class DamageCalculator
     /// <c>damage</c> and <c>damage_mock</c>.
     /// </summary>
     /// <param name="dam">Damage after the two compression steps.</param>
-    /// <param name="ch">Attacker, or null for damage with no source.</param>
+    /// <param name="actor">Attacker, or null for damage with no source.</param>
     /// <param name="victim">Character being hurt.</param>
     /// <returns>The modified damage.</returns>
     /// <remarks>
@@ -32,7 +32,7 @@ internal static class DamageCalculator
     /// value that a previous step already zeroed is left alone, which is why the immunity roll
     /// can safely run afterwards.
     /// </remarks>
-    internal static int Modify(int dam, Character? ch, Character victim)
+    internal static int Modify(int dam, Character? actor, Character victim)
     {
         if (dam > 1 && !victim.IsNpc && victim.Conditions[Conditions.Drunk] > 10)
         {
@@ -44,9 +44,9 @@ internal static class DamageCalculator
             dam /= 2;
         }
 
-        if (dam > 1 && ch is not null)
+        if (dam > 1 && actor is not null)
         {
-            AlignmentBand attacker = CombatMath.AlignmentOf(ch);
+            AlignmentBand attacker = CombatMath.AlignmentOf(actor);
 
             if (((victim.ShieldedBy & ShieldFlags.ProtectEvil) != 0 && attacker == AlignmentBand.Evil)
                 || ((victim.ShieldedBy & ShieldFlags.ProtectGood) != 0 && attacker == AlignmentBand.Good))

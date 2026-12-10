@@ -155,9 +155,9 @@ public static class NoteCommands
     /// </remarks>
     public static void Sign(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -173,19 +173,19 @@ public static class NoteCommands
 
         if (verb.SequenceEqual("+"))
         {
-            AppendLine(context, ch, NoteKind.Sign, body);
+            AppendLine(context, actor, NoteKind.Sign, body);
             return;
         }
 
         if (verb.SequenceEqual("-"))
         {
-            DropLine(context, ch, NoteKind.Sign);
+            DropLine(context, actor, NoteKind.Sign);
             return;
         }
 
         if (Starts(verb, "make"))
         {
-            if (EnsureDraft(context, ch, NoteKind.Sign) is not DraftNote draft)
+            if (EnsureDraft(context, actor, NoteKind.Sign) is not DraftNote draft)
             {
                 return;
             }
@@ -200,20 +200,20 @@ public static class NoteCommands
         {
             // parse_sign clears whatever draft is open, board draft included, and the source
             // does it without looking at the type first.
-            ch.DraftNote = null;
+            actor.DraftNote = null;
             SendToCharacter.WriteLine(context, "Ok.");
             return;
         }
 
         if (Starts(verb, "show"))
         {
-            ShowSign(context, ch);
+            ShowSign(context, actor);
             return;
         }
 
         if (Starts(verb, "post") || Starts(verb, "send") || Starts(verb, "save"))
         {
-            PostSign(context, ch);
+            PostSign(context, actor);
             return;
         }
 
@@ -225,10 +225,10 @@ public static class NoteCommands
     /// draft there is no sender, recipient, or subject line to head it with.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Author.</param>
-    private static void ShowSign(in CommandContext context, Character ch)
+    /// <param name="actor">Author.</param>
+    private static void ShowSign(in CommandContext context, Character actor)
     {
-        if (ch.DraftNote is not DraftNote draft)
+        if (actor.DraftNote is not DraftNote draft)
         {
             SendToCharacter.WriteLine(context, SignNoDraftLine);
             return;
@@ -248,10 +248,10 @@ public static class NoteCommands
     /// into the room.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Author.</param>
-    private static void PostSign(in CommandContext context, Character ch)
+    /// <param name="actor">Author.</param>
+    private static void PostSign(in CommandContext context, Character actor)
     {
-        if (ch.DraftNote is not DraftNote draft)
+        if (actor.DraftNote is not DraftNote draft)
         {
             SendToCharacter.WriteLine(context, SignNoDraftLine);
             return;
@@ -264,7 +264,7 @@ public static class NoteCommands
         }
 
         if (context.World.GetObjectPrototype(ObjectVnums.QuestSign) is not ObjectData prototype
-            || ch.InRoom is not Room room)
+            || actor.InRoom is not Room room)
         {
             // The source dereferences the missing prototype and takes the process with it.
             // A staff member in a world whose areas do not define the sign gets a refusal.
@@ -273,7 +273,7 @@ public static class NoteCommands
         }
 
         GameObject sign = GameObject.FromPrototype(prototype);
-        sign.Level = ch.Level;
+        sign.Level = actor.Level;
         sign.ExtraDescriptions.Add(new ExtraDescription
         {
             Keywords = "sign",
@@ -283,7 +283,7 @@ public static class NoteCommands
         context.World.AddGameObject(sign);
         sign.MoveToRoom(room);
 
-        ch.DraftNote = null;
+        actor.DraftNote = null;
         SendToCharacter.WriteLine(context, "A sign now floats before you.");
     }
 
@@ -294,15 +294,15 @@ public static class NoteCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         bool found = false;
-        int weddings = CountUnread(context, ch, NoteKind.Weddings);
+        int weddings = CountUnread(context, actor, NoteKind.Weddings);
 
         if (weddings > 0)
         {
@@ -310,7 +310,7 @@ public static class NoteCommands
             WriteCount(context, "There", weddings, "new wedding announcement", "waiting.");
         }
 
-        int news = CountUnread(context, ch, NoteKind.News);
+        int news = CountUnread(context, actor, NoteKind.News);
 
         if (news > 0)
         {
@@ -318,7 +318,7 @@ public static class NoteCommands
             WriteCount(context, "There", news, "new news article", "waiting.");
         }
 
-        int changes = CountUnread(context, ch, NoteKind.Changes);
+        int changes = CountUnread(context, actor, NoteKind.Changes);
 
         if (changes > 0)
         {
@@ -326,7 +326,7 @@ public static class NoteCommands
             WriteCount(context, "There", changes, "change", "waiting to be read.");
         }
 
-        int notes = CountUnread(context, ch, NoteKind.Note);
+        int notes = CountUnread(context, actor, NoteKind.Note);
 
         if (notes > 0)
         {
@@ -334,7 +334,7 @@ public static class NoteCommands
             WriteCount(context, "You have", notes, "new note", "waiting.");
         }
 
-        int ideas = CountUnread(context, ch, NoteKind.Idea);
+        int ideas = CountUnread(context, actor, NoteKind.Idea);
 
         if (ideas > 0)
         {
@@ -342,9 +342,9 @@ public static class NoteCommands
             WriteCount(context, "You have", ideas, "unread idea", "to peruse.");
         }
 
-        int penalties = CountUnread(context, ch, NoteKind.Penalty);
+        int penalties = CountUnread(context, actor, NoteKind.Penalty);
 
-        if (penalties > 0 && TrustResolver.Resolve(ch) >= Levels.Immortal)
+        if (penalties > 0 && TrustResolver.Resolve(actor) >= Levels.Immortal)
         {
             found = true;
             SendToCharacter.WriteLine(
@@ -367,14 +367,14 @@ public static class NoteCommands
     /// <param name="kind">Board being read or written.</param>
     public static void Parse(in CommandContext context, ReadOnlySpan<char> argument, NoteKind kind)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (ch.InRoom?.Vnum == CornerRoomVnum && TrustResolver.Resolve(ch) < Levels.Immortal)
+        if (actor.InRoom?.Vnum == CornerRoomVnum && TrustResolver.Resolve(actor) < Levels.Immortal)
         {
             SendToCharacter.WriteLine(context, CornerLine);
             return;
@@ -388,35 +388,35 @@ public static class NoteCommands
 
         if (verb.IsEmpty || Starts(verb, "read"))
         {
-            Read(context, ch, board, kind, listName, body);
+            Read(context, actor, board, kind, listName, body);
             return;
         }
 
         if (Starts(verb, "list"))
         {
-            List(context, ch, board, kind);
+            List(context, actor, board, kind);
             return;
         }
 
         if (Starts(verb, "remove"))
         {
-            Remove(context, ch, board, kind, listName, body, delete: false);
+            Remove(context, actor, board, kind, listName, body, delete: false);
             return;
         }
 
-        if (Starts(verb, "delete") && TrustResolver.Resolve(ch) >= DeleteTrust)
+        if (Starts(verb, "delete") && TrustResolver.Resolve(actor) >= DeleteTrust)
         {
-            Remove(context, ch, board, kind, listName, body, delete: true);
+            Remove(context, actor, board, kind, listName, body, delete: true);
             return;
         }
 
         if (Starts(verb, "catchup"))
         {
-            ch.SetNoteReadStamp(kind, Now(context));
+            actor.SetNoteReadStamp(kind, Now(context));
             return;
         }
 
-        if (!MayWrite(ch, kind))
+        if (!MayWrite(actor, kind))
         {
             SendToCharacter.WriteLine(context, "You aren't authorized to write " + listName + ".");
             return;
@@ -424,19 +424,19 @@ public static class NoteCommands
 
         if (verb.SequenceEqual("+"))
         {
-            AppendLine(context, ch, kind, body);
+            AppendLine(context, actor, kind, body);
             return;
         }
 
         if (verb.SequenceEqual("-"))
         {
-            DropLine(context, ch, kind);
+            DropLine(context, actor, kind);
             return;
         }
 
         if (Starts(verb, "subject"))
         {
-            if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+            if (EnsureDraft(context, actor, kind) is not DraftNote draft)
             {
                 return;
             }
@@ -448,7 +448,7 @@ public static class NoteCommands
 
         if (Starts(verb, "to"))
         {
-            if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+            if (EnsureDraft(context, actor, kind) is not DraftNote draft)
             {
                 return;
             }
@@ -460,20 +460,20 @@ public static class NoteCommands
 
         if (Starts(verb, "clear"))
         {
-            ch.DraftNote = null;
+            actor.DraftNote = null;
             SendToCharacter.WriteLine(context, "Ok.");
             return;
         }
 
         if (Starts(verb, "show"))
         {
-            Show(context, ch, kind);
+            Show(context, actor, kind);
             return;
         }
 
         if (Starts(verb, "post") || Starts(verb, "send"))
         {
-            Post(context, ch, kind);
+            Post(context, actor, kind);
             return;
         }
 
@@ -482,7 +482,7 @@ public static class NoteCommands
 
     private static void Read(
         in CommandContext context,
-        Character ch,
+        Character actor,
         NoteBoard board,
         NoteKind kind,
         string listName,
@@ -490,7 +490,7 @@ public static class NoteCommands
     {
         if (EqualsWord(argument, "all") || argument.IsEmpty || Starts(argument, "next"))
         {
-            ReadNext(context, ch, board, kind, listName, all: EqualsWord(argument, "all"));
+            ReadNext(context, actor, board, kind, listName, all: EqualsWord(argument, "all"));
             return;
         }
 
@@ -506,14 +506,14 @@ public static class NoteCommands
         {
             NoteEntry note = board.Notes[position];
 
-            if (!IsNoteTo(ch, note))
+            if (!IsNoteTo(actor, note))
             {
                 continue;
             }
 
             if (visible++ == index)
             {
-                Print(context, ch, kind, position, note);
+                Print(context, actor, kind, position, note);
                 return;
             }
         }
@@ -523,7 +523,7 @@ public static class NoteCommands
 
     private static void ReadNext(
         in CommandContext context,
-        Character ch,
+        Character actor,
         NoteBoard board,
         NoteKind kind,
         string listName,
@@ -535,9 +535,9 @@ public static class NoteCommands
         {
             NoteEntry note = board.Notes[position];
 
-            if (IsHidden(ch, kind, note))
+            if (IsHidden(actor, kind, note))
             {
-                if (IsNoteTo(ch, note))
+                if (IsNoteTo(actor, note))
                 {
                     visible++;
                 }
@@ -545,7 +545,7 @@ public static class NoteCommands
                 continue;
             }
 
-            Print(context, ch, kind, visible, note);
+            Print(context, actor, kind, visible, note);
             return;
         }
 
@@ -556,7 +556,7 @@ public static class NoteCommands
 
     private static void Print(
         in CommandContext context,
-        Character ch,
+        Character actor,
         NoteKind kind,
         int number,
         NoteEntry note)
@@ -569,10 +569,10 @@ public static class NoteCommands
         SendToCharacter.WriteLine(context, "To: " + note.To);
         SendToCharacter.Write(context, note.Text);
 
-        ch.MarkNoteRead(kind, note.Stamp);
+        actor.MarkNoteRead(kind, note.Stamp);
     }
 
-    private static void List(in CommandContext context, Character ch, NoteBoard board, NoteKind kind)
+    private static void List(in CommandContext context, Character actor, NoteBoard board, NoteKind kind)
     {
         int visible = 0;
 
@@ -580,14 +580,14 @@ public static class NoteCommands
         {
             NoteEntry note = board.Notes[position];
 
-            if (!IsNoteTo(ch, note))
+            if (!IsNoteTo(actor, note))
             {
                 continue;
             }
 
             SendToCharacter.WriteLine(
                 context,
-                "[" + VerbText.PadNumber(visible, 3) + (IsHidden(ch, kind, note) ? " " : "N") + "] "
+                "[" + VerbText.PadNumber(visible, 3) + (IsHidden(actor, kind, note) ? " " : "N") + "] "
                 + note.Sender + ": " + note.Subject);
 
             visible++;
@@ -601,7 +601,7 @@ public static class NoteCommands
 
     private static void Remove(
         in CommandContext context,
-        Character ch,
+        Character actor,
         NoteBoard board,
         NoteKind kind,
         string listName,
@@ -620,12 +620,12 @@ public static class NoteCommands
         {
             NoteEntry note = board.Notes[position];
 
-            if (!IsNoteTo(ch, note) || visible++ != index)
+            if (!IsNoteTo(actor, note) || visible++ != index)
             {
                 continue;
             }
 
-            if (!delete && StripRecipient(ch, note) is string trimmed)
+            if (!delete && StripRecipient(actor, note) is string trimmed)
             {
                 board.ReplaceRecipients(position, trimmed);
             }
@@ -647,12 +647,12 @@ public static class NoteCommands
     /// Rebuilds a recipient list without the reader, or answers
     /// <see langword="null"/> when the whole note should go instead.
     /// </summary>
-    /// <param name="ch">Character removing themselves.</param>
+    /// <param name="actor">Character removing themselves.</param>
     /// <param name="note">Note being touched.</param>
     /// <returns>The trimmed list, or null to delete the note.</returns>
-    private static string? StripRecipient(Character ch, NoteEntry note)
+    private static string? StripRecipient(Character actor, NoteEntry note)
     {
-        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(actor.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
@@ -661,7 +661,7 @@ public static class NoteCommands
 
         foreach (string word in note.To.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!string.Equals(ch.Name, word, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(actor.Name, word, StringComparison.OrdinalIgnoreCase))
             {
                 kept.Add(word);
             }
@@ -672,11 +672,11 @@ public static class NoteCommands
 
     private static void AppendLine(
         in CommandContext context,
-        Character ch,
+        Character actor,
         NoteKind kind,
         ReadOnlySpan<char> text)
     {
-        if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+        if (EnsureDraft(context, actor, kind) is not DraftNote draft)
         {
             return;
         }
@@ -691,9 +691,9 @@ public static class NoteCommands
         SendToCharacter.WriteLine(context, "Ok.");
     }
 
-    private static void DropLine(in CommandContext context, Character ch, NoteKind kind)
+    private static void DropLine(in CommandContext context, Character actor, NoteKind kind)
     {
-        if (EnsureDraft(context, ch, kind) is not DraftNote draft)
+        if (EnsureDraft(context, actor, kind) is not DraftNote draft)
         {
             return;
         }
@@ -709,9 +709,9 @@ public static class NoteCommands
         draft.Text = cut < 0 ? "" : draft.Text[..(cut + 1)];
     }
 
-    private static void Show(in CommandContext context, Character ch, NoteKind kind)
+    private static void Show(in CommandContext context, Character actor, NoteKind kind)
     {
-        if (ch.DraftNote is not DraftNote draft)
+        if (actor.DraftNote is not DraftNote draft)
         {
             SendToCharacter.WriteLine(context, NoDraftLine);
             return;
@@ -730,9 +730,9 @@ public static class NoteCommands
         SendToCharacter.Write(context, draft.Text);
     }
 
-    private static void Post(in CommandContext context, Character ch, NoteKind kind)
+    private static void Post(in CommandContext context, Character actor, NoteKind kind)
     {
-        if (ch.DraftNote is not DraftNote draft)
+        if (actor.DraftNote is not DraftNote draft)
         {
             SendToCharacter.WriteLine(context, NoDraftLine);
             return;
@@ -766,13 +766,13 @@ public static class NoteCommands
             draft.Subject,
             draft.Text));
 
-        ch.DraftNote = null;
+        actor.DraftNote = null;
         context.Sink.SaveBoards(context.World.Boards);
     }
 
-    private static DraftNote? EnsureDraft(in CommandContext context, Character ch, NoteKind kind)
+    private static DraftNote? EnsureDraft(in CommandContext context, Character actor, NoteKind kind)
     {
-        if (ch.DraftNote is DraftNote existing)
+        if (actor.DraftNote is DraftNote existing)
         {
             if (existing.Kind != kind)
             {
@@ -783,32 +783,32 @@ public static class NoteCommands
             return existing;
         }
 
-        ch.DraftNote = new DraftNote(kind, ch.Name);
-        return ch.DraftNote;
+        actor.DraftNote = new DraftNote(kind, actor.Name);
+        return actor.DraftNote;
     }
 
-    private static bool MayWrite(Character ch, NoteKind kind)
+    private static bool MayWrite(Character actor, NoteKind kind)
     {
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
 
         return kind switch
         {
             NoteKind.News => trust >= Levels.Knight,
             NoteKind.Changes => trust >= DeleteTrust,
-            NoteKind.Weddings => ch.Wedpost || trust >= Levels.Immortal,
+            NoteKind.Weddings => actor.Wedpost || trust >= Levels.Immortal,
             NoteKind.Penalty => trust >= Levels.Immortal,
             _ => true,
         };
     }
 
-    private static int CountUnread(in CommandContext context, Character ch, NoteKind kind)
+    private static int CountUnread(in CommandContext context, Character actor, NoteKind kind)
     {
         NoteBoard board = context.World.Boards.Board(kind);
         int count = 0;
 
         for (int position = 0; position < board.Count; position++)
         {
-            if (!IsHidden(ch, kind, board.Notes[position]))
+            if (!IsHidden(actor, kind, board.Notes[position]))
             {
                 count++;
             }
@@ -838,12 +838,12 @@ public static class NoteCommands
     /// <summary>
     /// Whether a note is addressed to a character, the <c>is_note_to</c> port.
     /// </summary>
-    /// <param name="ch">Reader.</param>
+    /// <param name="actor">Reader.</param>
     /// <param name="note">Note being tested.</param>
     /// <returns>Whether the note names the reader or a group they belong to.</returns>
-    public static bool IsNoteTo(Character ch, NoteEntry note)
+    public static bool IsNoteTo(Character actor, NoteEntry note)
     {
-        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(actor.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -853,46 +853,46 @@ public static class NoteCommands
             return true;
         }
 
-        if (TrustResolver.Resolve(ch) >= Levels.Immortal && KeywordResolver.IsName("immortal", note.To))
+        if (TrustResolver.Resolve(actor) >= Levels.Immortal && KeywordResolver.IsName("immortal", note.To))
         {
             return true;
         }
 
-        if (ch.Clan != 0
-            && KeywordResolver.IsName(ClanTable.NameOf(ch.Clan), note.To))
+        if (actor.Clan != 0
+            && KeywordResolver.IsName(ClanTable.NameOf(actor.Clan), note.To))
         {
             return true;
         }
 
-        return KeywordResolver.IsExactName(ch.Name, note.To);
+        return KeywordResolver.IsExactName(actor.Name, note.To);
     }
 
     /// <summary>
     /// Whether a note counts as already read, the <c>hide_note</c> port.
     /// </summary>
-    /// <param name="ch">Reader.</param>
+    /// <param name="actor">Reader.</param>
     /// <param name="note">Note being tested.</param>
     /// <returns>Whether the note should be treated as read or invisible.</returns>
-    public static bool IsHidden(Character ch, NoteKind kind, NoteEntry note)
+    public static bool IsHidden(Character actor, NoteKind kind, NoteEntry note)
     {
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return true;
         }
 
-        long lastRead = ch.GetNoteReadStamp(kind);
+        long lastRead = actor.GetNoteReadStamp(kind);
 
         if (note.Stamp <= lastRead)
         {
             return true;
         }
 
-        if (string.Equals(ch.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(actor.Name, note.Sender, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        return !IsNoteTo(ch, note);
+        return !IsNoteTo(actor, note);
     }
 
     private static long Now(in CommandContext context) =>

@@ -41,13 +41,13 @@ public static class Comm
 
     /// <summary>Whether a channel message is refused for quiet mode.</summary>
     /// <param name="context">Command context of the speaker.</param>
-    /// <param name="ch">Speaker.</param>
+    /// <param name="actor">Speaker.</param>
     /// <returns>Whether the verb must stop.</returns>
-    public static bool RefuseQuiet(in CommandContext context, Character ch)
+    public static bool RefuseQuiet(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if ((ch.Comm & CommFlags.Quiet) == 0)
+        if ((actor.Comm & CommFlags.Quiet) == 0)
         {
             return false;
         }
@@ -58,13 +58,13 @@ public static class Comm
 
     /// <summary>Whether the gods have taken the speaker's channels away.</summary>
     /// <param name="context">Command context of the speaker.</param>
-    /// <param name="ch">Speaker.</param>
+    /// <param name="actor">Speaker.</param>
     /// <returns>Whether the verb must stop.</returns>
-    public static bool RefuseRevoked(in CommandContext context, Character ch)
+    public static bool RefuseRevoked(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if ((ch.Comm & CommFlags.NoChannels) == 0)
+        if ((actor.Comm & CommFlags.NoChannels) == 0)
         {
             return false;
         }
@@ -75,13 +75,13 @@ public static class Comm
 
     /// <summary>Whether a mortal is speaking from the corner room.</summary>
     /// <param name="context">Command context of the speaker.</param>
-    /// <param name="ch">Speaker.</param>
+    /// <param name="actor">Speaker.</param>
     /// <returns>Whether the verb must stop.</returns>
-    public static bool RefuseCorner(in CommandContext context, Character ch)
+    public static bool RefuseCorner(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (ch.IsImmortal || ch.InRoom?.Prototype.Vnum != RoomVnums.Corner)
+        if (actor.IsImmortal || actor.InRoom?.Prototype.Vnum != RoomVnums.Corner)
         {
             return false;
         }
@@ -110,17 +110,17 @@ public static class Comm
     public static int ChannelWait(int level) => Math.Max(MinimumWait, 9 - level);
 
     /// <summary>Applies a channel message's lag, never shortening a longer wait.</summary>
-    /// <param name="ch">Speaker.</param>
-    public static void WaitState(Character ch, int pulses)
+    /// <param name="actor">Speaker.</param>
+    public static void WaitState(Character actor, int pulses)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        ch.Wait = Math.Max(ch.Wait, pulses);
+        actor.Wait = Math.Max(actor.Wait, pulses);
     }
 
     /// <summary>Finds a character anywhere in the world, the <c>get_char_world</c> port.</summary>
     /// <param name="context">Command context of the searcher.</param>
-    /// <param name="ch">Searcher.</param>
+    /// <param name="actor">Searcher.</param>
     /// <param name="argument">Keyword list, optionally led by a number.</param>
     /// <returns>The character, or null when nothing matches.</returns>
     /// <remarks>
@@ -129,11 +129,11 @@ public static class Comm
     /// so reaches the newest character first, which is why a tell to a name two players share
     /// reaches the newer one here as it does there. Milestone 11.18 in <c>ROADMAP.md</c>.
     /// </remarks>
-    public static Character? FindWorld(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
+    public static Character? FindWorld(in CommandContext context, Character actor, ReadOnlySpan<char> argument)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (RoomSearch.FindCharacter(context, ch.InRoom, argument) is Character near)
+        if (RoomSearch.FindCharacter(context, actor.InRoom, argument) is Character near)
         {
             return near;
         }
@@ -146,7 +146,7 @@ public static class Comm
             Character other = context.World.Characters[index];
 
             if (other.InRoom is null
-                || !Visibility.CanSee(ch, other, context.World)
+                || !Visibility.CanSee(actor, other, context.World)
                 || !KeywordResolver.IsName(name, other.Name))
             {
                 continue;

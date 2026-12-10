@@ -65,6 +65,10 @@ public static class AreaLoader
         return Rom24Normalizer.Normalize(context.Build());
     }
 
+    /// <summary>
+    /// Accumulates every record of one file while the section readers run, then links the
+    /// pending resets, doors, and MobProgs in <see cref="Build"/>.
+    /// </summary>
     internal sealed class LoadContext
     {
         private static readonly SearchValues<char> Separators = SearchValues.Create(" \t\n\r\f\v");
@@ -131,11 +135,16 @@ public static class AreaLoader
         internal AreaHeader? _header;
         internal AreaFlavor _flavor = AreaFlavor.Rot14;
 
+        /// <summary>Creates a context for one file.</summary>
+        /// <param name="sourceName">File name used in diagnostics.</param>
         public LoadContext(string sourceName)
         {
             _sourceName = sourceName;
         }
 
+        /// <summary>Reads sections until the end marker, dispatching each to its reader.</summary>
+        /// <param name="lexer">Cursor over the file; advanced to the terminating <c>$</c>.</param>
+        /// <exception cref="AreaFormatException">A section marker or name is malformed.</exception>
         public void Parse(ref AreaSpanLexer lexer)
         {
             while (true)
@@ -166,6 +175,8 @@ public static class AreaLoader
             }
         }
 
+        /// <summary>Resolves the cross-record links and produces the assembled file.</summary>
+        /// <returns>The file with resets, doors, and MobProgs attached to their owners.</returns>
         public AreaFile Build()
         {
             ResetReader.AttachResets(this);

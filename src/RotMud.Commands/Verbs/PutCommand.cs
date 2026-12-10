@@ -48,7 +48,7 @@ public static class PutCommand
     /// <param name="argument">Object, an optional <c>in</c> or <c>on</c>, then the container.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> objName = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> containerName = ArgumentReader.Word(rest, out ReadOnlySpan<char> afterContainer);
@@ -71,7 +71,7 @@ public static class PutCommand
             return;
         }
 
-        if (ObjectSearch.FindHere(ch, containerName) is not GameObject container)
+        if (ObjectSearch.FindHere(actor, containerName) is not GameObject container)
         {
             Act.Write(context, "I see no $T here.", ActTarget.ToChar, text: containerName);
             return;
@@ -91,25 +91,25 @@ public static class PutCommand
 
         if (!ObjectSearch.IsAll(objName, out ReadOnlySpan<char> keyword))
         {
-            PutOne(context, ch, objName, container);
+            PutOne(context, actor, objName, container);
             return;
         }
 
-        PutAll(context, ch, keyword, container);
+        PutAll(context, actor, keyword, container);
     }
 
     /// <summary>Moves one named object into the container, the <c>put obj container</c> half.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="name">Object name.</param>
     /// <param name="container">Container or pit receiving it.</param>
     private static void PutOne(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> name,
         GameObject container)
     {
-        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, "You do not have that item.");
             return;
@@ -121,7 +121,7 @@ public static class PutCommand
             return;
         }
 
-        if (!ObjectSearch.CanDrop(ch, item))
+        if (!ObjectSearch.CanDrop(actor, item))
         {
             SendToCharacter.WriteLine(context, "You can't let go of it.");
             return;
@@ -155,42 +155,42 @@ public static class PutCommand
 
         if ((container.Value[1] & ContainerFlags.PutOn) != 0)
         {
-            Act.Write(context, "$n puts $p on $P.", ActTarget.ToRoom, obj: item, victimObject: container);
-            Act.Write(context, "You put $p on $P.", ActTarget.ToChar, obj: item, victimObject: container);
+            Act.Write(context, "$n puts $p on $P.", ActTarget.ToRoom, item: item, targetItem: container);
+            Act.Write(context, "You put $p on $P.", ActTarget.ToChar, item: item, targetItem: container);
             return;
         }
 
-        Act.Write(context, "$n puts $p in $P.", ActTarget.ToRoom, obj: item, victimObject: container);
-        Act.Write(context, "You put $p in $P.", ActTarget.ToChar, obj: item, victimObject: container);
+        Act.Write(context, "$n puts $p in $P.", ActTarget.ToRoom, item: item, targetItem: container);
+        Act.Write(context, "You put $p in $P.", ActTarget.ToChar, item: item, targetItem: container);
     }
 
     /// <summary>Moves every matching object into the container, the <c>put all container</c> half.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="keyword">Keyword after <c>all.</c>, or empty for plain <c>all</c>.</param>
     /// <param name="container">Container or pit receiving them.</param>
     private static void PutAll(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> keyword,
         GameObject container)
     {
         if (container.Prototype.Vnum == ObjectVnums.GemPouch)
         {
-            PutGems(context, ch, keyword, container);
+            PutGems(context, actor, keyword, container);
             return;
         }
 
         if (container.Prototype.Vnum == ObjectVnums.CubicPouch)
         {
-            PutCubic(context, ch, keyword, container);
+            PutCubic(context, actor, keyword, container);
             return;
         }
 
         StringBuilder lines = new();
         int count = 0;
 
-        GameObject? cursor = ch.Carrying;
+        GameObject? cursor = actor.Carrying;
 
         while (cursor is not null)
         {
@@ -198,7 +198,7 @@ public static class PutCommand
             GameObject? next = cursor.NextContent;
 
             if (ObjectSearch.MatchesAll(cursor, keyword)
-                && AcceptsForAll(ch, cursor, container, allowGems: false))
+                && AcceptsForAll(actor, cursor, container, allowGems: false))
             {
                 StampPitTimer(context, cursor, container);
                 cursor.MoveInto(container);
@@ -228,7 +228,7 @@ public static class PutCommand
                 ? "$n puts some things on $P."
                 : "$n puts some things in $P.",
             ActTarget.ToRoom,
-            victimObject: container);
+            targetItem: container);
 
         foreach (string line in lines.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -238,24 +238,24 @@ public static class PutCommand
 
     /// <summary>The leather pouch loop: gems only, counted and reported as one line.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="keyword">Keyword after <c>all.</c>.</param>
     /// <param name="container">The leather pouch.</param>
     private static void PutGems(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> keyword,
         GameObject container)
     {
         int count = 0;
-        GameObject? cursor = ch.Carrying;
+        GameObject? cursor = actor.Carrying;
 
         while (cursor is not null)
         {
             GameObject? next = cursor.NextContent;
 
             if (ObjectSearch.MatchesAll(cursor, keyword)
-                && AcceptsForAll(ch, cursor, container, allowGems: true)
+                && AcceptsForAll(actor, cursor, container, allowGems: true)
                 && cursor.ItemType == ItemTypes.Gem
                 && cursor.Prototype.Vnum != ObjectVnums.Cubic)
             {
@@ -281,24 +281,24 @@ public static class PutCommand
 
     /// <summary>The silk pouch loop: cubic zirconium only, counted and reported as one line.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="keyword">Keyword after <c>all.</c>.</param>
     /// <param name="container">The silk pouch.</param>
     private static void PutCubic(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> keyword,
         GameObject container)
     {
         int count = 0;
-        GameObject? cursor = ch.Carrying;
+        GameObject? cursor = actor.Carrying;
 
         while (cursor is not null)
         {
             GameObject? next = cursor.NextContent;
 
             if (ObjectSearch.MatchesAll(cursor, keyword)
-                && AcceptsForAll(ch, cursor, container, allowGems: true)
+                && AcceptsForAll(actor, cursor, container, allowGems: true)
                 && cursor.Prototype.Vnum == ObjectVnums.Cubic)
             {
                 cursor.MoveInto(container);
@@ -326,7 +326,7 @@ public static class PutCommand
     /// <summary>
     /// Whether the general <c>all</c> loop may take an object, the source's long condition.
     /// </summary>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="item">Candidate object.</param>
     /// <param name="container">Container receiving it.</param>
     /// <param name="allowGems">
@@ -334,17 +334,17 @@ public static class PutCommand
     /// </param>
     /// <returns>Whether the object moves.</returns>
     private static bool AcceptsForAll(
-        Character ch,
+        Character actor,
         GameObject item,
         GameObject container,
         bool allowGems)
     {
         if ((item.ExtraFlags & ExtraFlags.Quest) != 0
-            || !Visibility.CanSeeObject(ch, item)
+            || !Visibility.CanSeeObject(actor, item)
             || WeightMultiplier(item) != 100
             || item.WearLoc != WearSlots.None
             || ReferenceEquals(item, container)
-            || !ObjectSearch.CanDrop(ch, item))
+            || !ObjectSearch.CanDrop(actor, item))
         {
             return false;
         }

@@ -40,9 +40,9 @@ public static class EnterCommand
     /// <param name="argument">Name of the portal to step through.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Fighting is not null)
+        if (actor.Fighting is not null)
         {
             return;
         }
@@ -56,18 +56,18 @@ public static class EnterCommand
             return;
         }
 
-        if (ch.InRoom is not Room oldRoom)
+        if (actor.InRoom is not Room oldRoom)
         {
             return;
         }
 
-        if (ObjectSearch.FindHere(ch, argument) is not GameObject portal)
+        if (ObjectSearch.FindHere(actor, argument) is not GameObject portal)
         {
             SendToCharacter.WriteLine(context, "You don't see that here.");
             return;
         }
 
-        int trust = TrustResolver.Resolve(ch);
+        int trust = TrustResolver.Resolve(actor);
         bool knight = trust >= Levels.Knight;
         GateFlags gate = (GateFlags)portal.Value[2];
 
@@ -80,7 +80,7 @@ public static class EnterCommand
 
         if (!knight
             && (gate & GateFlags.NoCurse) == 0
-            && ((ch.AffectedBy & AffectedBy.Curse) != 0 || (oldRoom.Flags & RoomFlags.NoRecall) != 0))
+            && ((actor.AffectedBy & AffectedBy.Curse) != 0 || (oldRoom.Flags & RoomFlags.NoRecall) != 0))
         {
             SendToCharacter.WriteLine(context, "Something prevents you from leaving...");
             return;
@@ -90,7 +90,7 @@ public static class EnterCommand
 
         if ((gate & GateFlags.Random) != 0 || portal.Value[3] == -1)
         {
-            location = RandomRooms.Draw(context.World, ch, context.Generator);
+            location = RandomRooms.Draw(context.World, actor, context.Generator);
 
             if (location is not null)
             {
@@ -99,7 +99,7 @@ public static class EnterCommand
         }
         else if ((gate & GateFlags.Buggy) != 0 && Roll.Percent(context.Generator) < BuggyChance)
         {
-            location = RandomRooms.Draw(context.World, ch, context.Generator);
+            location = RandomRooms.Draw(context.World, actor, context.Generator);
         }
         else
         {
@@ -108,14 +108,14 @@ public static class EnterCommand
 
         if (location is null
             || ReferenceEquals(location, oldRoom)
-            || !Visibility.CanSeeRoom(ch, location)
-            || (Visibility.RoomIsPrivate(ch, location) && trust < Levels.Implementor))
+            || !Visibility.CanSeeRoom(actor, location)
+            || (Visibility.RoomIsPrivate(actor, location) && trust < Levels.Implementor))
         {
             Act.Write(context, "$p doesn't seem to go anywhere.", ActTarget.ToChar, null, portal);
             return;
         }
 
-        if (ch.IsNpc && (ch.Act & ActFlags.Aggressive) != 0 && (location.Flags & RoomFlags.Law) != 0)
+        if (actor.IsNpc && (actor.Act & ActFlags.Aggressive) != 0 && (location.Flags & RoomFlags.Law) != 0)
         {
             SendToCharacter.WriteLine(context, "Something prevents you from leaving...");
             return;
@@ -130,8 +130,8 @@ public static class EnterCommand
             null,
             portal);
 
-        ch.LeaveRoom();
-        location.AddCharacter(ch);
+        actor.LeaveRoom();
+        location.AddCharacter(actor);
 
         if ((gate & GateFlags.GoWith) != 0)
         {
@@ -160,21 +160,21 @@ public static class EnterCommand
 
         if (!ReferenceEquals(oldRoom, location))
         {
-            Followers(context, ch, oldRoom, argument, portal);
+            Followers(context, actor, oldRoom, argument, portal);
         }
 
         if (portal.Value[0] != -1)
         {
-            Triggers.Arrival(context, ch);
+            Triggers.Arrival(context, actor);
             return;
         }
 
         Act.Write(context, "$p fades out of existence.", ActTarget.ToChar, null, portal);
 
-        if (ReferenceEquals(ch.InRoom, oldRoom))
+        if (ReferenceEquals(actor.InRoom, oldRoom))
         {
             Act.Write(context, "$p fades out of existence.", ActTarget.ToRoom, null, portal);
-            Triggers.Arrival(context, ch);
+            Triggers.Arrival(context, actor);
             return;
         }
 
@@ -184,7 +184,7 @@ public static class EnterCommand
             Act.Write(context.For(witness), "$p fades out of existence.", ActTarget.ToRoom, null, portal);
         }
 
-        Triggers.Arrival(context, ch);
+        Triggers.Arrival(context, actor);
     }
 
     /// <summary>

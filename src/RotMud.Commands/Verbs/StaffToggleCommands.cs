@@ -82,21 +82,21 @@ public static class StaffToggleCommands
     /// <param name="argument">Empty to toggle, or a level to hide at.</param>
     public static void Ghost(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
         {
-            if (ch.GhostLevel != 0)
+            if (actor.GhostLevel != 0)
             {
-                ch.GhostLevel = 0;
+                actor.GhostLevel = 0;
                 Act.Write(context, "$n steps out from the mist.", ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You step out from the mist.");
             }
             else
             {
-                ch.GhostLevel = TrustResolver.Resolve(ch);
-                ch.IncogLevel = 0;
+                actor.GhostLevel = TrustResolver.Resolve(actor);
+                actor.IncogLevel = 0;
                 Act.Write(context, "$n vanishes into a mist.", ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You vanish into a mist.");
             }
@@ -109,9 +109,9 @@ public static class StaffToggleCommands
             return;
         }
 
-        ch.Reply = null;
-        ch.GhostLevel = level;
-        ch.IncogLevel = 0;
+        actor.Reply = null;
+        actor.GhostLevel = level;
+        actor.IncogLevel = 0;
         Act.Write(context, "$n vanishes into a mist.", ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You vanish into a mist.");
     }
@@ -121,21 +121,21 @@ public static class StaffToggleCommands
     /// <param name="argument">Empty to toggle, or a level to hide at.</param>
     public static void Incognito(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
         {
-            if (ch.IncogLevel != 0)
+            if (actor.IncogLevel != 0)
             {
-                ch.IncogLevel = 0;
+                actor.IncogLevel = 0;
                 Act.Write(context, "$n is no longer cloaked.", ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You are no longer cloaked.");
             }
             else
             {
-                ch.IncogLevel = TrustResolver.Resolve(ch);
-                ch.GhostLevel = 0;
+                actor.IncogLevel = TrustResolver.Resolve(actor);
+                actor.GhostLevel = 0;
                 Act.Write(context, "$n cloaks $s presence.", ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You cloak your presence.");
             }
@@ -148,9 +148,9 @@ public static class StaffToggleCommands
             return;
         }
 
-        ch.Reply = null;
-        ch.IncogLevel = level;
-        ch.GhostLevel = 0;
+        actor.Reply = null;
+        actor.IncogLevel = level;
+        actor.GhostLevel = 0;
         Act.Write(context, "$n cloaks $s presence.", ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You cloak your presence.");
     }
@@ -160,22 +160,22 @@ public static class StaffToggleCommands
     /// <param name="argument">Empty to toggle, or a level to hide at.</param>
     public static void Invis(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
         {
-            if (ch.InvisLevel != 0)
+            if (actor.InvisLevel != 0)
             {
-                ch.InvisLevel = 0;
-                Act.Write(context, AppearLine(ch), ActTarget.ToRoom);
+                actor.InvisLevel = 0;
+                Act.Write(context, AppearLine(actor), ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You slowly fade back into existence.");
             }
             else
             {
-                Act.Write(context, VanishLine(ch), ActTarget.ToRoom);
+                Act.Write(context, VanishLine(actor), ActTarget.ToRoom);
                 SendToCharacter.WriteLine(context, "You slowly vanish into thin air.");
-                ch.InvisLevel = TrustResolver.Resolve(ch);
+                actor.InvisLevel = TrustResolver.Resolve(actor);
             }
 
             return;
@@ -186,10 +186,10 @@ public static class StaffToggleCommands
             return;
         }
 
-        Act.Write(context, VanishLine(ch), ActTarget.ToRoom);
+        Act.Write(context, VanishLine(actor), ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You slowly vanish into thin air.");
-        ch.Reply = null;
-        ch.InvisLevel = level;
+        actor.Reply = null;
+        actor.InvisLevel = level;
     }
 
     /// <summary>Runs <c>holylight</c>: see every room as though it were lit.</summary>
@@ -199,21 +199,21 @@ public static class StaffToggleCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if ((ch.Act & (ActFlags)(ulong)PlayerFlags.HolyLight) != 0)
+        if ((actor.Act & (ActFlags)(ulong)PlayerFlags.HolyLight) != 0)
         {
-            ch.Act &= ~(ActFlags)(ulong)PlayerFlags.HolyLight;
+            actor.Act &= ~(ActFlags)(ulong)PlayerFlags.HolyLight;
             SendToCharacter.WriteLine(context, "Holy light mode off.");
         }
         else
         {
-            ch.Act |= (ActFlags)(ulong)PlayerFlags.HolyLight;
+            actor.Act |= (ActFlags)(ulong)PlayerFlags.HolyLight;
             SendToCharacter.WriteLine(context, "Holy light mode on.");
         }
     }
@@ -267,14 +267,14 @@ public static class StaffToggleCommands
     /// </remarks>
     public static void NoChannels(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindTarget(context, argument, NoChannelWhomLine) is not Character victim)
         {
             return;
         }
 
-        if (victim.Level >= ch.Level)
+        if (victim.Level >= actor.Level)
         {
             SendToCharacter.WriteLine(context, FailedLine);
             return;
@@ -442,14 +442,14 @@ public static class StaffToggleCommands
     }
 
     /// <summary>The line the room sees when an implementor stops being invisible.</summary>
-    private static ReadOnlySpan<char> AppearLine(Character ch) =>
-        TrustResolver.Resolve(ch) < Levels.Implementor
+    private static ReadOnlySpan<char> AppearLine(Character actor) =>
+        TrustResolver.Resolve(actor) < Levels.Implementor
             ? "$n slowly fades into existence."
             : "$n appears in a blinding {z{Wflash{x!";
 
     /// <summary>The line the room sees when an implementor becomes invisible.</summary>
-    private static ReadOnlySpan<char> VanishLine(Character ch) =>
-        TrustResolver.Resolve(ch) < Levels.Implementor
+    private static ReadOnlySpan<char> VanishLine(Character actor) =>
+        TrustResolver.Resolve(actor) < Levels.Implementor
             ? "$n slowly fades into thin air."
             : "A {Wblinding white light{x envelops $n, then {z{Dvanishes{x.";
 

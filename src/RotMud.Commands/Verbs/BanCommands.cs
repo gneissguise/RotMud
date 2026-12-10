@@ -85,7 +85,7 @@ public static class BanCommands
     /// <param name="argument">Name of the player to deny.</param>
     public static void Deny(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -94,7 +94,7 @@ public static class BanCommands
             return;
         }
 
-        Character? victim = Comm.Comm.FindWorld(context, ch, name);
+        Character? victim = Comm.Comm.FindWorld(context, actor, name);
 
         if (victim is null)
         {
@@ -108,7 +108,7 @@ public static class BanCommands
             return;
         }
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, "You failed.");
             return;
@@ -119,7 +119,7 @@ public static class BanCommands
         WiznetBroadcast.Send(
             context,
             "$N denies access to " + victim.Name,
-            ch,
+            actor,
             WiznetFlags.Penalties,
             WiznetFlags.Secure,
             0);

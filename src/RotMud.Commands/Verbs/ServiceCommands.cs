@@ -108,7 +108,7 @@ public static class ServiceCommands
     /// <param name="argument">Service word, or empty for the price list.</param>
     public static void Heal(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindShopkeeper(context, ActFlags.IsHealer) is not Character healer)
         {
@@ -194,7 +194,7 @@ public static class ServiceCommands
             return;
         }
 
-        Buy(context, ch, healer, chosen, countsPlatinum: true);
+        Buy(context, actor, healer, chosen, countsPlatinum: true);
     }
 
     /// <summary>Runs <c>repent</c>, the good-aligned priest's services.</summary>
@@ -216,7 +216,7 @@ public static class ServiceCommands
         string[] prices,
         bool good)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindShopkeeper(context, shopkeeperFlag) is not Character priest)
         {
@@ -272,7 +272,7 @@ public static class ServiceCommands
         // exempt, which is the source's `spell != NULL` test.
         if (service.Outcome == ServiceOutcome.Spell)
         {
-            bool refused = good ? ch.Alignment < 0 : ch.Alignment >= 0;
+            bool refused = good ? actor.Alignment < 0 : actor.Alignment >= 0;
 
             if (refused)
             {
@@ -283,51 +283,51 @@ public static class ServiceCommands
 
         if (service.Outcome == ServiceOutcome.Voodoo)
         {
-            BuyVoodoo(context, ch, priest, service, countsPlatinum: good);
+            BuyVoodoo(context, actor, priest, service, countsPlatinum: good);
             return;
         }
 
-        Buy(context, ch, priest, service, countsPlatinum: good);
+        Buy(context, actor, priest, service, countsPlatinum: good);
     }
 
     private static void Buy(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character shopkeeper,
         Service service,
         bool countsPlatinum)
     {
-        if (Spendable(ch, countsPlatinum) < service.Cost)
+        if (Spendable(actor, countsPlatinum) < service.Cost)
         {
             Act.Write(context, NotEnoughGoldLine, ActTarget.ToChar, shopkeeper);
             return;
         }
 
-        CommState.WaitState(ch, PulseConstants.PulseViolence);
+        CommState.WaitState(actor, PulseConstants.PulseViolence);
 
-        ch.Currency = ch.Currency.Subtract(Currency.FromSilver(service.Cost));
+        actor.Currency = actor.Currency.Subtract(Currency.FromSilver(service.Cost));
 
         Act.Write(context.For(shopkeeper), UtterLine, ActTarget.ToRoom, text: service.Words);
 
         switch (service.Outcome)
         {
             case ServiceOutcome.Mana:
-                ch.Vitals.Mana = (short)Math.Min(
-                    ch.Vitals.MaxMana,
-                    ch.Vitals.Mana + Roll.Range(context.Generator, 2, 8) + shopkeeper.Level / 3);
+                actor.Vitals.Mana = (short)Math.Min(
+                    actor.Vitals.MaxMana,
+                    actor.Vitals.Mana + Roll.Range(context.Generator, 2, 8) + shopkeeper.Level / 3);
                 SendToCharacter.WriteLine(context, "A warm {Yglow{x passes through you.");
                 return;
 
             case ServiceOutcome.Good:
             case ServiceOutcome.Evil:
                 bool good = service.Outcome == ServiceOutcome.Good;
-                int moved = ch.Alignment + (good ? AlignmentStep : -AlignmentStep);
+                int moved = actor.Alignment + (good ? AlignmentStep : -AlignmentStep);
 
-                ch.Alignment = good ? Math.Min(1000, moved) : Math.Max(-1000, moved);
+                actor.Alignment = good ? Math.Min(1000, moved) : Math.Max(-1000, moved);
 
-                if (ch.Pet is Character pet)
+                if (actor.Pet is Character pet)
                 {
-                    pet.Alignment = ch.Alignment;
+                    pet.Alignment = actor.Alignment;
                 }
 
                 SendToCharacter.WriteLine(
@@ -347,29 +347,29 @@ public static class ServiceCommands
             context.Generator,
             new Fight(context.World, context.Sink, context.Generator));
 
-        service.Cast!(spellContext, service.Skill, shopkeeper.Level, shopkeeper, ch, null);
+        service.Cast!(spellContext, service.Skill, shopkeeper.Level, shopkeeper, actor, null);
     }
 
     private static void BuyVoodoo(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character priest,
         Service service,
         bool countsPlatinum)
     {
         // The purse test uses the full price even when the priest ends up charging a fifth,
         // which is the source's order: the check sits above the branch that discounts.
-        if (Spendable(ch, countsPlatinum) < service.Cost)
+        if (Spendable(actor, countsPlatinum) < service.Cost)
         {
             Act.Write(context, NotEnoughGoldLine, ActTarget.ToChar, priest);
             return;
         }
 
-        CommState.WaitState(ch, PulseConstants.PulseViolence);
+        CommState.WaitState(actor, PulseConstants.PulseViolence);
 
-        bool found = VoodooCommands.RemoveDolls(context.World, ch);
+        bool found = VoodooCommands.RemoveDolls(context.World, actor);
 
-        ch.Currency = ch.Currency.Subtract(
+        actor.Currency = actor.Currency.Subtract(
             Currency.FromSilver(found ? service.Cost : service.Cost / 5));
 
         // The priest is the speaker here, not the buyer: the line names the priest and the
@@ -379,7 +379,7 @@ public static class ServiceCommands
             context.For(priest),
             found ? DollsFoundLine : NoDollsLine,
             ActTarget.ToVictim,
-            ch);
+            actor);
     }
 
     /// <summary>
@@ -387,13 +387,13 @@ public static class ServiceCommands
     /// whole purse; the source's curse checks gold and silver only, so platinum
     /// buys nothing from Belan.
     /// </summary>
-    /// <param name="ch">Character paying.</param>
+    /// <param name="actor">Character paying.</param>
     /// <param name="countsPlatinum">Whether platinum counts.</param>
     /// <returns>The spendable total in silver.</returns>
-    private static long Spendable(Character ch, bool countsPlatinum) =>
+    private static long Spendable(Character actor, bool countsPlatinum) =>
         countsPlatinum
-            ? ch.Currency.TotalSilver
-            : (ch.Currency.Gold * 100) + ch.Currency.Silver;
+            ? actor.Currency.TotalSilver
+            : (actor.Currency.Gold * 100) + actor.Currency.Silver;
 
     private static Service Spell(
         string skillName,
@@ -404,9 +404,9 @@ public static class ServiceCommands
 
     private static Character? FindShopkeeper(in CommandContext context, ActFlags flag)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return null;
         }
@@ -415,7 +415,7 @@ public static class ServiceCommands
         {
             if (person.IsNpc
                 && (person.Act & flag) != 0
-                && Visibility.CanSee(ch, person, context.World))
+                && Visibility.CanSee(actor, person, context.World))
             {
                 return person;
             }

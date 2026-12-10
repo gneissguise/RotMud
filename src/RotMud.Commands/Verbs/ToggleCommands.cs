@@ -50,9 +50,9 @@ public static class ToggleCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -60,49 +60,49 @@ public static class ToggleCommands
         SendToCharacter.WriteLine(context, ListHeader);
         SendToCharacter.WriteLine(context, ListRule);
 
-        Line(context, ch, "autoassist", PlayerFlags.AutoAssist);
-        Line(context, ch, "autoexit", PlayerFlags.AutoExit);
-        Line(context, ch, "autogold", PlayerFlags.AutoGold);
-        Line(context, ch, "autoloot", PlayerFlags.AutoLoot);
-        Line(context, ch, "autosac", PlayerFlags.AutoSac);
-        Line(context, ch, "autosplit", PlayerFlags.AutoSplit);
-        Line(context, ch, "autopeek", PlayerFlags.AutoPeek);
+        Line(context, actor, "autoassist", PlayerFlags.AutoAssist);
+        Line(context, actor, "autoexit", PlayerFlags.AutoExit);
+        Line(context, actor, "autogold", PlayerFlags.AutoGold);
+        Line(context, actor, "autoloot", PlayerFlags.AutoLoot);
+        Line(context, actor, "autosac", PlayerFlags.AutoSac);
+        Line(context, actor, "autosplit", PlayerFlags.AutoSplit);
+        Line(context, actor, "autopeek", PlayerFlags.AutoPeek);
 
         SendToCharacter.WriteLine(
             context,
-            Pad("autostore") + ((ch.Comm & CommFlags.Store) != 0 ? "ON" : "OFF"));
+            Pad("autostore") + ((actor.Comm & CommFlags.Store) != 0 ? "ON" : "OFF"));
 
         SendToCharacter.WriteLine(
             context,
-            Pad("compact mode") + ((ch.Comm & CommFlags.Compact) != 0 ? "ON" : "OFF"));
+            Pad("compact mode") + ((actor.Comm & CommFlags.Compact) != 0 ? "ON" : "OFF"));
 
         SendToCharacter.WriteLine(
             context,
-            Pad("prompt") + ((ch.Comm & CommFlags.Prompt) != 0 ? "ON" : "OFF"));
+            Pad("prompt") + ((actor.Comm & CommFlags.Prompt) != 0 ? "ON" : "OFF"));
 
         SendToCharacter.WriteLine(
             context,
-            Pad("combine items") + ((ch.Comm & CommFlags.Combine) != 0 ? "ON" : "OFF"));
+            Pad("combine items") + ((actor.Comm & CommFlags.Combine) != 0 ? "ON" : "OFF"));
 
         SendToCharacter.WriteLine(
             context,
-            Pad("long flags") + ((ch.Comm & CommFlags.Long) != 0 ? "ON" : "OFF"));
+            Pad("long flags") + ((actor.Comm & CommFlags.Long) != 0 ? "ON" : "OFF"));
 
         SendToCharacter.WriteLine(
             context,
-            ((ulong)ch.Act & (ulong)PlayerFlags.CanLoot) == 0
+            ((ulong)actor.Act & (ulong)PlayerFlags.CanLoot) == 0
                 ? "Your corpse is safe from thieves."
                 : "Your corpse may be looted.");
 
         SendToCharacter.WriteLine(
             context,
-            ((ulong)ch.Act & (ulong)PlayerFlags.NoSummon) == 0
+            ((ulong)actor.Act & (ulong)PlayerFlags.NoSummon) == 0
                 ? "You can be summoned."
                 : "You cannot be summoned.");
 
         SendToCharacter.WriteLine(
             context,
-            ((ulong)ch.Act & (ulong)PlayerFlags.NoFollow) == 0
+            ((ulong)actor.Act & (ulong)PlayerFlags.NoFollow) == 0
                 ? "You accept followers."
                 : "You do not welcome followers.");
     }
@@ -303,7 +303,7 @@ public static class ToggleCommands
     /// </remarks>
     public static void Prompt(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.TrimStart();
 
         if (text.IsEmpty)
@@ -338,8 +338,8 @@ public static class ToggleCommands
             }
         }
 
-        ch.Prompt = prompt;
-        SendToCharacter.WriteLine(context, "Prompt set to " + ch.Prompt);
+        actor.Prompt = prompt;
+        SendToCharacter.WriteLine(context, "Prompt set to " + actor.Prompt);
     }
 
     /// <summary>Runs <c>noloot</c>, the <c>do_noloot</c> port from <c>act_info.c:1133</c>.</summary>
@@ -367,22 +367,22 @@ public static class ToggleCommands
         string cleared,
         string set)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (((ulong)ch.Act & (ulong)flag) != 0)
+        if (((ulong)actor.Act & (ulong)flag) != 0)
         {
             SendToCharacter.WriteLine(context, cleared);
-            ch.Act &= ~(ActFlags)flag;
+            actor.Act &= ~(ActFlags)flag;
             return;
         }
 
         SendToCharacter.WriteLine(context, set);
-        ch.Act |= (ActFlags)flag;
+        actor.Act |= (ActFlags)flag;
     }
 
     /// <summary>Flips one communication flag and says what the new state means.</summary>
@@ -396,32 +396,32 @@ public static class ToggleCommands
         string cleared,
         string set)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & flag) != 0)
+        if ((actor.Comm & flag) != 0)
         {
             SendToCharacter.WriteLine(context, cleared);
-            ch.Comm &= ~flag;
+            actor.Comm &= ~flag;
             return;
         }
 
         SendToCharacter.WriteLine(context, set);
-        ch.Comm |= flag;
+        actor.Comm |= flag;
     }
 
     /// <summary>One <c>autolist</c> row for a player flag.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character being reported on.</param>
+    /// <param name="actor">Character being reported on.</param>
     /// <param name="name">Toggle name.</param>
     /// <param name="flag">Flag the toggle owns.</param>
     private static void Line(
         in CommandContext context,
-        Character ch,
+        Character actor,
         string name,
         PlayerFlags flag) =>
         SendToCharacter.WriteLine(
             context,
-            Pad(name) + (((ulong)ch.Act & (ulong)flag) != 0 ? "ON" : "OFF"));
+            Pad(name) + (((ulong)actor.Act & (ulong)flag) != 0 ? "ON" : "OFF"));
 
     /// <summary>Pads a toggle name to the listing's column width.</summary>
     /// <param name="name">Toggle name.</param>

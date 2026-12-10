@@ -46,16 +46,16 @@ public static class EmoteCommands
     /// <param name="argument">The emote text.</param>
     public static void Pmote(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (RefuseNoEmote(context, ch) || RefuseEmpty(context, argument))
+        if (RefuseNoEmote(context, actor) || RefuseEmpty(context, argument))
         {
             return;
         }
 
         Act.Write(context, "{c$n $t{x", ActTarget.ToChar, text: argument);
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -64,14 +64,14 @@ public static class EmoteCommands
         {
             // The source skips a mobile because it has no descriptor, so the rewrite is a player
             // courtesy only: a mobile observer gets the text as typed.
-            if (other.IsNpc || ReferenceEquals(other, ch))
+            if (other.IsNpc || ReferenceEquals(other, actor))
             {
                 continue;
             }
 
             ReadOnlySpan<char> text = RewriteName(argument, other.Name);
 
-            Act.Write(context.For(other), "{c$N $t{x", ActTarget.ToChar, victim: ch, text: text);
+            Act.Write(context.For(other), "{c$N $t{x", ActTarget.ToChar, victim: actor, text: text);
         }
     }
 
@@ -80,14 +80,14 @@ public static class EmoteCommands
     /// <param name="argument">The emote text, which must contain the speaker's own name.</param>
     public static void Smote(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (RefuseNoEmote(context, ch) || RefuseEmpty(context, argument))
+        if (RefuseNoEmote(context, actor) || RefuseEmpty(context, argument))
         {
             return;
         }
 
-        if (argument.IndexOf(ch.Name, StringComparison.Ordinal) < 0)
+        if (argument.IndexOf(actor.Name, StringComparison.Ordinal) < 0)
         {
             SendToCharacter.WriteLine(context, SmoteNeedsNameLine);
             return;
@@ -96,14 +96,14 @@ public static class EmoteCommands
         SendToCharacter.Write(context, argument);
         SendToCharacter.WriteBreak(context);
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (other.IsNpc || ReferenceEquals(other, ch))
+            if (other.IsNpc || ReferenceEquals(other, actor))
             {
                 continue;
             }
@@ -122,17 +122,17 @@ public static class EmoteCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        int band = Roll.Range(context.Generator, 0, Math.Min(ch.Level, PoseTable.BandCount - 1));
+        int band = Roll.Range(context.Generator, 0, Math.Min(actor.Level, PoseTable.BandCount - 1));
 
-        Act.Write(context, PoseTable.Message(band, ch.Class, toRoom: false), ActTarget.ToChar);
-        Act.Write(context, PoseTable.Message(band, ch.Class, toRoom: true), ActTarget.ToRoom);
+        Act.Write(context, PoseTable.Message(band, actor.Class, toRoom: false), ActTarget.ToChar);
+        Act.Write(context, PoseTable.Message(band, actor.Class, toRoom: true), ActTarget.ToRoom);
     }
 
     /// <summary>
@@ -224,9 +224,9 @@ public static class EmoteCommands
         return builder.ToString();
     }
 
-    private static bool RefuseNoEmote(in CommandContext context, Character ch)
+    private static bool RefuseNoEmote(in CommandContext context, Character actor)
     {
-        if (ch.IsNpc || (ch.Comm & CommFlags.NoEmote) == 0)
+        if (actor.IsNpc || (actor.Comm & CommFlags.NoEmote) == 0)
         {
             return false;
         }

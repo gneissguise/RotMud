@@ -183,7 +183,8 @@ public class LicensingComplianceTests
     }
 
     [Fact]
-    public void ShippedCommandTextDoesNotNameTheUpstreamGame()    {
+    public void ShippedCommandTextDoesNotNameTheUpstreamGame()
+    {
         // The arrival lines used to say "has entered RoD." and shipped it to every player and to
         // wiznet. ROM attribution belongs on the login banner and in the help corpus, not in
         // player-facing command text, so the command constants must stay clear of the old names.

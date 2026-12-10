@@ -44,7 +44,7 @@ public static class GiveCommand
     /// <param name="argument">What to give, and to whom.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> first = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> second = ArgumentReader.Word(rest, out ReadOnlySpan<char> remainder);
@@ -57,16 +57,16 @@ public static class GiveCommand
 
         if (int.TryParse(first, out int amount))
         {
-            GiveCoins(context, ch, amount, second, remainder);
+            GiveCoins(context, actor, amount, second, remainder);
             return;
         }
 
-        GiveObject(context, ch, first, second);
+        GiveObject(context, actor, first, second);
     }
 
     private static void GiveCoins(
         in CommandContext context,
-        Character ch,
+        Character actor,
         int amount,
         ReadOnlySpan<char> kind,
         ReadOnlySpan<char> rest)
@@ -91,7 +91,7 @@ public static class GiveCommand
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName);
 
         if (victim is null)
         {
@@ -105,7 +105,7 @@ public static class GiveCommand
                 ? new Currency(0, amount, 0)
                 : new Currency(0, 0, amount);
 
-        if (ch.Currency.TotalSilver < gift.TotalSilver)
+        if (actor.Currency.TotalSilver < gift.TotalSilver)
         {
             SendToCharacter.WriteLine(context, "You haven't got that much.");
             return;
@@ -117,7 +117,7 @@ public static class GiveCommand
             return;
         }
 
-        ch.Currency -= gift;
+        actor.Currency -= gift;
         victim.Currency += gift;
 
         Act.Write(context, "$n gives $N some money.", ActTarget.ToNotVictim, victim);
@@ -141,12 +141,12 @@ public static class GiveCommand
         // as the source converts it.
         if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Bribe))
         {
-            Triggers.Bribe(context, victim, ch, isSilver ? amount : amount * 100);
+            Triggers.Bribe(context, victim, actor, isSilver ? amount : amount * 100);
         }
 
         // ROT 1.4 disabled the changer: the reachable branch refuses and hands the coins
         // back, which is why the refund is here rather than an exchange rate.
-        if (victim.IsNpc && (victim.Act & ActFlags.IsChanger) != 0 && !ch.IsNpc)
+        if (victim.IsNpc && (victim.Act & ActFlags.IsChanger) != 0 && !actor.IsNpc)
         {
             CommandContext keeperContext = new(victim, context.World, context.Sink, context.Generator);
 
@@ -154,34 +154,34 @@ public static class GiveCommand
                 keeperContext,
                 "$n tells you '{aI'm sorry, I no longer provide this service.{x'.",
                 ActTarget.ToVictim,
-                ch);
+                actor);
 
-            ch.Reply = victim;
+            actor.Reply = victim;
 
             victim.Currency -= gift;
-            ch.Currency += gift;
+            actor.Currency += gift;
 
             phrase.Clear();
             phrase.Append("$n gives you ");
             phrase.Append(amount);
             phrase.Append(isPlatinum ? " platinum." : isGold ? " gold." : " silver.");
-            Act.Write(keeperContext, phrase.Text, ActTarget.ToVictim, ch);
+            Act.Write(keeperContext, phrase.Text, ActTarget.ToVictim, actor);
 
             phrase.Clear();
             phrase.Append("You give $N ");
             phrase.Append(amount);
             phrase.Append(isPlatinum ? " platinum." : isGold ? " gold." : " silver.");
-            Act.Write(keeperContext, phrase.Text, ActTarget.ToChar, ch);
+            Act.Write(keeperContext, phrase.Text, ActTarget.ToChar, actor);
         }
     }
 
     private static void GiveObject(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> name,
         ReadOnlySpan<char> targetName)
     {
-        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(actor, name);
 
         if (item is null)
         {
@@ -195,7 +195,7 @@ public static class GiveCommand
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, targetName);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, targetName);
 
         if (victim is null)
         {
@@ -214,11 +214,11 @@ public static class GiveCommand
                 ActTarget.ToChar,
                 victim);
 
-            ch.Reply = victim;
+            actor.Reply = victim;
             return;
         }
 
-        if (!ObjectSearch.CanDrop(ch, item))
+        if (!ObjectSearch.CanDrop(actor, item))
         {
             SendToCharacter.WriteLine(context, "You can't let go of it.");
             return;
@@ -226,14 +226,14 @@ public static class GiveCommand
 
         // The two object families a mortal may not hand over, because either one would let a
         // player pass a quest marker or a doll to somebody else and take it back clean.
-        if (ch.Level <= Levels.Hero
+        if (actor.Level <= Levels.Hero
             && (item.ExtraFlags & ExtraFlags.Quest) != 0)
         {
             SendToCharacter.WriteLine(context, "You can't give quest items.");
             return;
         }
 
-        if (ch.Level <= Levels.Hero && item.Vnum == ObjectVnums.Voodoo)
+        if (actor.Level <= Levels.Hero && item.Vnum == ObjectVnums.Voodoo)
         {
             SendToCharacter.WriteLine(context, "You can't give voodoo dolls.");
             return;
@@ -264,7 +264,7 @@ public static class GiveCommand
 
         if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Give))
         {
-            Triggers.Give(context, victim, ch, item);
+            Triggers.Give(context, victim, actor, item);
         }
     }
 }

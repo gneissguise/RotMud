@@ -188,9 +188,9 @@ public static class StaffRecordCommands
     /// </remarks>
     public static void Dupe(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -216,7 +216,7 @@ public static class StaffRecordCommands
             return;
         }
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, FailedLine);
             return;
@@ -304,13 +304,13 @@ public static class StaffRecordCommands
     /// </remarks>
     public static void WizList(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> verb = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> levelText = ArgumentReader.Word(rest, out ReadOnlySpan<char> remaining);
         ReadOnlySpan<char> name = ArgumentReader.Word(remaining, out _);
 
-        if (!verb.IsEmpty && ch.Level == Levels.MaxLevel)
+        if (!verb.IsEmpty && actor.Level == Levels.MaxLevel)
         {
             if (Starts(verb, "add"))
             {
@@ -448,9 +448,9 @@ public static class StaffRecordCommands
         string syntaxLine,
         string sword)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Act & (ActFlags)PlayerFlags.Key) == 0)
+        if ((actor.Act & (ActFlags)PlayerFlags.Key) == 0)
         {
             SendToCharacter.WriteLine(context, KeyRequiredLine);
             return;
@@ -522,14 +522,14 @@ public static class StaffRecordCommands
     /// <returns>The matching occupant, or null.</returns>
     private static Character? FindInRoom(in CommandContext context, ReadOnlySpan<char> name)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (KeywordResolver.IsName(name, ch.Name))
+        if (KeywordResolver.IsName(name, actor.Name))
         {
-            return ch;
+            return actor;
         }
 
-        return RoomSearch.FindCharacter(context, ch.InRoom, name);
+        return RoomSearch.FindCharacter(context, actor.InRoom, name);
     }
 
     /// <summary>The <c>ctime</c> format <c>finger</c> prints.</summary>

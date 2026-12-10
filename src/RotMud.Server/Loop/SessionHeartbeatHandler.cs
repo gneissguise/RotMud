@@ -68,9 +68,7 @@ public sealed class SessionHeartbeatHandler : IPulseHandler
 
             if (sendPing)
             {
-                _writer.WriteControl(
-                    session,
-                    staging => ControlMessageWriter.WritePing(staging, nonce));
+                ControlMessageWriter.SendPing(session, nonce);
             }
         }
     }

@@ -60,15 +60,15 @@ public static class ShopCommands
     /// <param name="argument">Optional keyword filter.</param>
     public static void List(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.InRoom?.Flags & RoomFlags.PetShop) != 0)
+        if ((actor.InRoom?.Flags & RoomFlags.PetShop) != 0)
         {
-            ListPets(context, ch);
+            ListPets(context, actor);
             return;
         }
 
-        if (Shop.FindKeeper(context, ch) is not Character keeper
+        if (Shop.FindKeeper(context, actor) is not Character keeper
             || context.World.GetShop(keeper.Prototype!.Vnum) is not ShopData shop)
         {
             return;
@@ -80,7 +80,7 @@ public static class ShopCommands
         for (GameObject? item = keeper.Carrying; item is not null; item = item.NextContent)
         {
             if (item.WearLoc != WearSlots.None
-                || !Visibility.CanSeeObject(ch, item)
+                || !Visibility.CanSeeObject(actor, item)
                 || (!name.IsEmpty && !KeywordResolver.IsName(name, item.Keywords)))
             {
                 continue;
@@ -129,7 +129,7 @@ public static class ShopCommands
     /// <param name="argument">Item keyword list, optionally led by a count.</param>
     public static void Buy(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         if (text.IsEmpty)
@@ -138,34 +138,34 @@ public static class ShopCommands
             return;
         }
 
-        if ((ch.InRoom?.Flags & RoomFlags.PetShop) != 0)
+        if ((actor.InRoom?.Flags & RoomFlags.PetShop) != 0)
         {
-            BuyPet(context, ch, text);
+            BuyPet(context, actor, text);
             return;
         }
 
-        if (Shop.FindKeeper(context, ch) is not Character keeper
+        if (Shop.FindKeeper(context, actor) is not Character keeper
             || context.World.GetShop(keeper.Prototype!.Vnum) is not ShopData shop)
         {
             return;
         }
 
         int number = ArgumentReader.MultArgument(text, out ReadOnlySpan<char> name);
-        GameObject? item = Shop.FindStock(keeper, ch, name);
+        GameObject? item = Shop.FindStock(keeper, actor, name);
         int cost = item is null ? 0 : ShopPricing.BuyCost(shop, item);
 
-        if (item is null || cost <= 0 || !Visibility.CanSeeObject(ch, item))
+        if (item is null || cost <= 0 || !Visibility.CanSeeObject(actor, item))
         {
-            Refuse(context, keeper, ch, "$n tells you '{aI don't sell that -- try '{Mlist{a'{x'.");
+            Refuse(context, keeper, actor, "$n tells you '{aI don't sell that -- try '{Mlist{a'{x'.");
             return;
         }
 
         if (number < 0 || number > MaximumPurchaseCount)
         {
-            Refuse(context, keeper, ch, "$n tells you '{aNice try, jackass!{x'.");
+            Refuse(context, keeper, actor, "$n tells you '{aNice try, jackass!{x'.");
 
             Fight fight = new(context.World, context.Sink, context.Generator);
-            fight.MultiHit(keeper, ch, AttackTable.TypeUndefined);
+            fight.MultiHit(keeper, actor, AttackTable.TypeUndefined);
             return;
         }
 
@@ -176,39 +176,39 @@ public static class ShopCommands
 
         if ((item.ExtraFlags & ExtraFlags.Inventory) == 0 && CountStock(item) < number)
         {
-            Refuse(context, keeper, ch, "$n tells you '{aI don't have that many in stock{x'.");
+            Refuse(context, keeper, actor, "$n tells you '{aI don't have that many in stock{x'.");
             return;
         }
 
         long asking = (long)cost * number;
 
-        if (!ch.Currency.CanAfford(asking))
+        if (!actor.Currency.CanAfford(asking))
         {
             if (number > 1)
             {
-                Refuse(context, keeper, ch, "$n tells you '{aYou can't afford to buy that many{x'.");
+                Refuse(context, keeper, actor, "$n tells you '{aYou can't afford to buy that many{x'.");
             }
             else
             {
-                Shop.KeeperSays(context, keeper, ch, "$n tells you '{aYou can't afford to buy $p{x'.", item);
-                ch.Reply = keeper;
+                Shop.KeeperSays(context, keeper, actor, "$n tells you '{aYou can't afford to buy $p{x'.", item);
+                actor.Reply = keeper;
             }
 
             return;
         }
 
-        bool tooHighLevel = ch.Class < Levels.TierClassMinimum
-            ? item.Level > ch.Level && item.Level > 19
-            : item.Level > ch.Level && item.Level > 27;
+        bool tooHighLevel = actor.Class < Levels.TierClassMinimum
+            ? item.Level > actor.Level && item.Level > 19
+            : item.Level > actor.Level && item.Level > 27;
 
         if (tooHighLevel)
         {
-            Shop.KeeperSays(context, keeper, ch, "$n tells you '{aYou can't use $p {ayet{x'.", item);
-            ch.Reply = keeper;
+            Shop.KeeperSays(context, keeper, actor, "$n tells you '{aYou can't use $p {ayet{x'.", item);
+            actor.Reply = keeper;
             return;
         }
 
-        switch (ch.CheckCarry(item, number))
+        switch (actor.CheckCarry(item, number))
         {
             case CarryLimit.Count:
                 SendToCharacter.WriteLine(context, "You can't carry that many items.");
@@ -222,37 +222,37 @@ public static class ShopCommands
         int roll = Roll.Percent(context.Generator);
 
         if ((item.ExtraFlags & ExtraFlags.SellExtract) == 0
-            && roll < CombatMath.SkillPercent(ch, ShopSkills.Haggle))
+            && roll < CombatMath.SkillPercent(actor, ShopSkills.Haggle))
         {
             cost -= item.Cost / 2 * roll / 100;
             asking = (long)cost * number;
             Act.Write(context, "You haggle with $N.", ActTarget.ToChar, keeper);
-            SkillImprove.Check(context, ch, ShopSkills.Haggle, true, HaggleMultiplier);
+            SkillImprove.Check(context, actor, ShopSkills.Haggle, true, HaggleMultiplier);
         }
 
         string countText = number.ToString(CultureInfo.InvariantCulture);
 
         if (number > 1)
         {
-            Act.Write(context, "$n buys $p[$t].", ActTarget.ToRoom, obj: item, text: countText);
+            Act.Write(context, "$n buys $p[$t].", ActTarget.ToRoom, item: item, text: countText);
             Act.Write(
                 context,
                 string.Concat("You buy $p[$t] for {g", asking.ToString(CultureInfo.InvariantCulture), "{x silver."),
                 ActTarget.ToChar,
-                obj: item,
+                item: item,
                 text: countText);
         }
         else
         {
-            Act.Write(context, "$n buys $p.", ActTarget.ToRoom, obj: item);
+            Act.Write(context, "$n buys $p.", ActTarget.ToRoom, item: item);
             Act.Write(
                 context,
                 string.Concat("You buy $p for {g", ((long)cost).ToString(CultureInfo.InvariantCulture), "{x silver."),
                 ActTarget.ToChar,
-                obj: item);
+                item: item);
         }
 
-        Shop.Pay(ch, keeper, asking);
+        Shop.Pay(actor, keeper, asking);
 
         for (int bought = 0; bought < number && item is not null; bought++)
         {
@@ -276,7 +276,7 @@ public static class ShopCommands
             }
 
             sale.ExtraFlags &= ~ExtraFlags.HadTimer;
-            sale.MoveToCharacter(ch);
+            sale.MoveToCharacter(actor);
 
             if (cost < sale.Cost)
             {
@@ -290,7 +290,7 @@ public static class ShopCommands
     /// <param name="argument">Item keyword list.</param>
     public static void Sell(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -299,17 +299,17 @@ public static class ShopCommands
             return;
         }
 
-        if (Shop.FindKeeper(context, ch) is not Character keeper
+        if (Shop.FindKeeper(context, actor) is not Character keeper
             || context.World.GetShop(keeper.Prototype!.Vnum) is not ShopData shop)
         {
             return;
         }
 
-        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(actor, name);
 
         if (item is null)
         {
-            Refuse(context, keeper, ch, "$n tells you '{aYou don't have that item{x'.");
+            Refuse(context, keeper, actor, "$n tells you '{aYou don't have that item{x'.");
             return;
         }
 
@@ -321,7 +321,7 @@ public static class ShopCommands
 
         if (!Visibility.CanSeeObject(keeper, item))
         {
-            Shop.KeeperSays(context, keeper, ch, "$n doesn't see what you are offering.");
+            Shop.KeeperSays(context, keeper, actor, "$n doesn't see what you are offering.");
             return;
         }
 
@@ -329,7 +329,7 @@ public static class ShopCommands
 
         if (cost <= 0)
         {
-            Shop.KeeperSays(context, keeper, ch, "$n looks uninterested in $p.", item);
+            Shop.KeeperSays(context, keeper, actor, "$n looks uninterested in $p.", item);
             return;
         }
 
@@ -338,25 +338,25 @@ public static class ShopCommands
             Shop.KeeperSays(
                 context,
                 keeper,
-                ch,
+                actor,
                 "$n tells you '{aI'm afraid I don't have enough wealth to buy $p{x'.",
                 item);
 
             return;
         }
 
-        Act.Write(context, "$n sells $p.", ActTarget.ToRoom, obj: item);
+        Act.Write(context, "$n sells $p.", ActTarget.ToRoom, item: item);
 
         int roll = Roll.Percent(context.Generator);
 
         if ((item.ExtraFlags & ExtraFlags.SellExtract) == 0
-            && roll < CombatMath.SkillPercent(ch, ShopSkills.Haggle))
+            && roll < CombatMath.SkillPercent(actor, ShopSkills.Haggle))
         {
             SendToCharacter.WriteLine(context, "You haggle with the shopkeeper.");
             cost += item.Cost / 2 * roll / 100;
             cost = Math.Min(cost, 95 * ShopPricing.BuyCost(shop, item) / 100);
             cost = (int)Math.Min(cost, keeper.Currency.TotalSilver);
-            SkillImprove.Check(context, ch, ShopSkills.Haggle, true, HaggleMultiplier);
+            SkillImprove.Check(context, actor, ShopSkills.Haggle, true, HaggleMultiplier);
         }
 
         Act.Write(
@@ -366,9 +366,9 @@ public static class ShopCommands
                 cost.ToString(CultureInfo.InvariantCulture),
                 cost == 1 ? "{x silver piece." : "{x silver pieces."),
             ActTarget.ToChar,
-            obj: item);
+            item: item);
 
-        Shop.Pay(keeper, ch, cost);
+        Shop.Pay(keeper, actor, cost);
 
         if (item.ItemType == ItemTypes.Trash
             || (item.ExtraFlags & ExtraFlags.SellExtract) != 0)
@@ -397,7 +397,7 @@ public static class ShopCommands
     /// <param name="argument">Item keyword list.</param>
     public static void Value(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -406,23 +406,23 @@ public static class ShopCommands
             return;
         }
 
-        if (Shop.FindKeeper(context, ch) is not Character keeper
+        if (Shop.FindKeeper(context, actor) is not Character keeper
             || context.World.GetShop(keeper.Prototype!.Vnum) is not ShopData shop)
         {
             return;
         }
 
-        GameObject? item = ObjectSearch.FindCarriedUnworn(ch, name);
+        GameObject? item = ObjectSearch.FindCarriedUnworn(actor, name);
 
         if (item is null)
         {
-            Refuse(context, keeper, ch, "$n tells you '{aYou don't have that item{x'.");
+            Refuse(context, keeper, actor, "$n tells you '{aYou don't have that item{x'.");
             return;
         }
 
         if (!Visibility.CanSeeObject(keeper, item))
         {
-            Shop.KeeperSays(context, keeper, ch, "$n doesn't see what you are offering.");
+            Shop.KeeperSays(context, keeper, actor, "$n doesn't see what you are offering.");
             return;
         }
 
@@ -436,7 +436,7 @@ public static class ShopCommands
 
         if (cost <= 0)
         {
-            Shop.KeeperSays(context, keeper, ch, "$n looks uninterested in $p.", item);
+            Shop.KeeperSays(context, keeper, actor, "$n looks uninterested in $p.", item);
             return;
         }
 
@@ -449,26 +449,26 @@ public static class ShopCommands
             keeperContext,
             "$n tells you '{aI'll give you {g$t{a for $p{x'.",
             ActTarget.ToVictim,
-            ch,
-            obj: item,
+            actor,
+            item: item,
             text: offer);
 
-        ch.Reply = keeper;
+        actor.Reply = keeper;
     }
 
     /// <summary>Writes a keeper's refusal and points the customer's reply at them.</summary>
     /// <param name="context">Command context.</param>
     /// <param name="keeper">Shopkeeper speaking.</param>
-    /// <param name="ch">Customer.</param>
+    /// <param name="actor">Customer.</param>
     /// <param name="format">Sentence with <c>$n</c>.</param>
     private static void Refuse(
         in CommandContext context,
         Character keeper,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> format)
     {
-        Shop.KeeperSays(context, keeper, ch, format);
-        ch.Reply = keeper;
+        Shop.KeeperSays(context, keeper, actor, format);
+        actor.Reply = keeper;
     }
 
     /// <summary>How many of an item the shop has, counting its identical run.</summary>
@@ -525,14 +525,14 @@ public static class ShopCommands
     /// (<c>act_obj.c:3642</c>).
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Customer.</param>
+    /// <param name="actor">Customer.</param>
     /// <remarks>
     /// The stock is not on a shelf: it is a room full of charmed mobiles one vnum up, and the
     /// customer is shown that room's occupants. The price is the same formula the sale uses.
     /// </remarks>
-    private static void ListPets(in CommandContext context, Character ch)
+    private static void ListPets(in CommandContext context, Character actor)
     {
-        if (PetShopStock(context, ch) is not Room stock)
+        if (PetShopStock(context, actor) is not Room stock)
         {
             SendToCharacter.WriteLine(context, "You can't do that here.");
             return;
@@ -577,18 +577,18 @@ public static class ShopCommands
     /// (<c>act_obj.c:3372</c>).
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Buyer.</param>
+    /// <param name="actor">Buyer.</param>
     /// <param name="argument">Pet keyword list, then an optional name for the pet.</param>
-    private static void BuyPet(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
+    private static void BuyPet(in CommandContext context, Character actor, ReadOnlySpan<char> argument)
     {
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         ReadOnlySpan<char> keyword = ArgumentReader.Word(argument, out ReadOnlySpan<char> second);
 
-        if (PetShopStock(context, ch) is not Room stock)
+        if (PetShopStock(context, actor) is not Room stock)
         {
             SendToCharacter.WriteLine(context, "Sorry, you can't buy that here.");
             return;
@@ -612,7 +612,7 @@ public static class ShopCommands
             return;
         }
 
-        if (ch.Pet is not null)
+        if (actor.Pet is not null)
         {
             SendToCharacter.WriteLine(context, "You already own a pet.");
             return;
@@ -620,13 +620,13 @@ public static class ShopCommands
 
         int cost = PetPrice(pet);
 
-        if (!ch.Currency.CanAfford(cost))
+        if (!actor.Currency.CanAfford(cost))
         {
             SendToCharacter.WriteLine(context, "You can't afford it.");
             return;
         }
 
-        if (ch.Level < pet.Level)
+        if (actor.Level < pet.Level)
         {
             SendToCharacter.WriteLine(context, "You're not powerful enough to master this pet.");
             return;
@@ -634,7 +634,7 @@ public static class ShopCommands
 
         int roll = Roll.Percent(context.Generator);
 
-        if (roll < CombatMath.SkillPercent(ch, ShopSkills.Haggle))
+        if (roll < CombatMath.SkillPercent(actor, ShopSkills.Haggle))
         {
             cost -= cost / 2 * roll / 100;
             SendToCharacter.WriteLine(
@@ -644,10 +644,10 @@ public static class ShopCommands
                     cost.ToString(CultureInfo.InvariantCulture),
                     "{x coins."));
 
-            SkillImprove.Check(context, ch, ShopSkills.Haggle, true, HaggleMultiplier);
+            SkillImprove.Check(context, actor, ShopSkills.Haggle, true, HaggleMultiplier);
         }
 
-        ch.Currency = ch.Currency.Subtract(Currency.FromSilver(cost)).Normalize();
+        actor.Currency = actor.Currency.Subtract(Currency.FromSilver(cost)).Normalize();
 
         Character bought = Character.FromPrototype(
             pet.Prototype!,
@@ -667,19 +667,19 @@ public static class ShopCommands
         bought.Description = string.Concat(
             bought.Description,
             "A neck tag says '{cI belong to ",
-            ch.Name,
+            actor.Name,
             "{x'.\n\r");
 
-        if (ch.InRoom is Room here)
+        if (actor.InRoom is Room here)
         {
             context.World.AddCharacter(bought);
             here.AddCharacter(bought);
         }
 
-        Followers.Add(context.For(bought), bought, ch);
-        bought.Leader = ch;
-        ch.Pet = bought;
-        bought.Alignment = ch.Alignment;
+        Followers.Add(context.For(bought), bought, actor);
+        bought.Leader = actor;
+        actor.Pet = bought;
+        bought.Alignment = actor.Alignment;
 
         SendToCharacter.WriteLine(context, "Enjoy your pet.");
         Act.Write(context, "$n bought $N as a pet.", ActTarget.ToRoom, bought);
@@ -687,15 +687,15 @@ public static class ShopCommands
 
     /// <summary>The room whose occupants are the pet shop's stock.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Customer.</param>
+    /// <param name="actor">Customer.</param>
     /// <returns>The stock room, or null when the shop is misconfigured.</returns>
     /// <remarks>
     /// The room one vnum up, except at New Thalos, where <c>act_obj.c:3386</c> hardcodes the
     /// jump from 9621 to 9706.
     /// </remarks>
-    private static Room? PetShopStock(in CommandContext context, Character ch)
+    private static Room? PetShopStock(in CommandContext context, Character actor)
     {
-        if (ch.InRoom is not Room here)
+        if (actor.InRoom is not Room here)
         {
             return null;
         }

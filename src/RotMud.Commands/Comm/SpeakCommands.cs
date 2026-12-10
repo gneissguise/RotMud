@@ -29,10 +29,10 @@ public static class SpeakCommands
     /// <param name="argument">The action.</param>
     public static void Emote(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
-        if (!ch.IsNpc && (ch.Comm & CommFlags.NoEmote) != 0)
+        if (!actor.IsNpc && (actor.Comm & CommFlags.NoEmote) != 0)
         {
             SendToCharacter.WriteLine(context, "You can't show your emotions.");
             return;
@@ -53,9 +53,9 @@ public static class SpeakCommands
     /// <param name="argument">The message.</param>
     public static void Yell(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & CommFlags.NoShout) != 0)
+        if ((actor.Comm & CommFlags.NoShout) != 0)
         {
             SendToCharacter.WriteLine(context, "You can't yell.");
             return;
@@ -69,7 +69,7 @@ public static class SpeakCommands
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
@@ -79,9 +79,9 @@ public static class SpeakCommands
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || other.InRoom is null
-                || !ReferenceEquals(other.InRoom.Area, ch.InRoom?.Area)
+                || !ReferenceEquals(other.InRoom.Area, actor.InRoom?.Area)
                 || (other.Comm & CommFlags.Quiet) != 0)
             {
                 continue;
@@ -96,46 +96,46 @@ public static class SpeakCommands
     /// <param name="argument">The message, or empty to toggle hearing them.</param>
     public static void Shout(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         if (text.IsEmpty)
         {
-            if ((ch.Comm & CommFlags.ShoutsOff) != 0)
+            if ((actor.Comm & CommFlags.ShoutsOff) != 0)
             {
                 SendToCharacter.WriteLine(context, "You can hear shouts again.");
-                ch.Comm &= ~CommFlags.ShoutsOff;
+                actor.Comm &= ~CommFlags.ShoutsOff;
             }
             else
             {
                 SendToCharacter.WriteLine(context, "You will no longer hear shouts.");
-                ch.Comm |= CommFlags.ShoutsOff;
+                actor.Comm |= CommFlags.ShoutsOff;
             }
 
             return;
         }
 
-        if ((ch.Comm & CommFlags.NoShout) != 0)
+        if ((actor.Comm & CommFlags.NoShout) != 0)
         {
             SendToCharacter.WriteLine(context, "You can't shout.");
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
 
-        ch.Comm &= ~CommFlags.ShoutsOff;
+        actor.Comm &= ~CommFlags.ShoutsOff;
 
-        Comm.WaitState(ch, PulseConstants.PulseViolence);
+        Comm.WaitState(actor, PulseConstants.PulseViolence);
 
         Act.Write(context, "You shout '{T$t{x'", ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || (other.Comm & (CommFlags.ShoutsOff | CommFlags.Quiet)) != 0)
             {
                 continue;

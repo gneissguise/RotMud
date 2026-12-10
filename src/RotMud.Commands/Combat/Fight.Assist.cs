@@ -127,7 +127,7 @@ public sealed partial class Fight
     /// The tail of a combat round, <c>check_assist</c> (<c>fight.c:137</c>): an awake
     /// bystander who is not fighting joins in.
     /// </summary>
-    /// <param name="ch">Combatant whose round just resolved.</param>
+    /// <param name="actor">Combatant whose round just resolved.</param>
     /// <param name="victim">The opponent it swung at.</param>
     /// <remarks>
     /// Three ladders in the source's order. A mobile carrying <c>ASSIST_PLAYERS</c> screams
@@ -137,9 +137,9 @@ public sealed partial class Fight
     /// group, <c>ASSIST_RACE</c>, <c>ASSIST_ALIGN</c>, or <c>ASSIST_VNUM</c>, and then
     /// samples a member of its ally's group to swing at.
     /// </remarks>
-    internal void CheckAssist(Character ch, Character victim)
+    internal void CheckAssist(Character actor, Character victim)
     {
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -148,12 +148,12 @@ public sealed partial class Fight
 
         foreach (Character rch in occupants.Span)
         {
-            if (!rch.IsAwake || rch.Fighting is not null || ReferenceEquals(rch, ch))
+            if (!rch.IsAwake || rch.Fighting is not null || ReferenceEquals(rch, actor))
             {
                 continue;
             }
 
-            if (!ch.IsNpc
+            if (!actor.IsNpc
                 && rch.IsNpc
                 && (rch.Offense & OffenseFlags.AssistPlayers) != 0
                 && rch.Level + 6 > victim.Level)
@@ -163,13 +163,13 @@ public sealed partial class Fight
                 continue;
             }
 
-            if (!ch.IsNpc || (ch.AffectedBy & AffectedBy.Charm) != 0)
+            if (!actor.IsNpc || (actor.AffectedBy & AffectedBy.Charm) != 0)
             {
                 bool autoAssist = !rch.IsNpc && ((ulong)rch.Act & (ulong)PlayerFlags.AutoAssist) != 0;
                 bool charmed = (rch.AffectedBy & AffectedBy.Charm) != 0;
 
                 if ((autoAssist || charmed)
-                    && CombatMath.IsSameGroup(ch, rch)
+                    && CombatMath.IsSameGroup(actor, rch)
                     && !IsSafe(rch, victim))
                 {
                     MultiHit(rch, victim, AttackTable.TypeUndefined);
@@ -184,11 +184,11 @@ public sealed partial class Fight
             }
 
             bool assists = (rch.Offense & OffenseFlags.AssistAll) != 0
-                || (rch.Group != 0 && rch.Group == ch.Group)
-                || (rch.Race == ch.Race && (rch.Offense & OffenseFlags.AssistRace) != 0)
+                || (rch.Group != 0 && rch.Group == actor.Group)
+                || (rch.Race == actor.Race && (rch.Offense & OffenseFlags.AssistRace) != 0)
                 || ((rch.Offense & OffenseFlags.AssistAlign) != 0
-                    && CombatMath.AlignmentOf(rch) == CombatMath.AlignmentOf(ch))
-                || (ReferenceEquals(rch.Prototype, ch.Prototype)
+                    && CombatMath.AlignmentOf(rch) == CombatMath.AlignmentOf(actor))
+                || (ReferenceEquals(rch.Prototype, actor.Prototype)
                     && (rch.Offense & OffenseFlags.AssistVnum) != 0);
 
             if (!assists || Roll.Bits(_random, 1) == 0)
@@ -201,7 +201,7 @@ public sealed partial class Fight
 
             foreach (Character vch in occupants.Span)
             {
-                if (!ReferenceEquals(vch, ch)
+                if (!ReferenceEquals(vch, actor)
                     && Visibility.CanSee(rch, vch, _world)
                     && CombatMath.IsSameGroup(vch, victim)
                     && Roll.Range(_random, 0, count) == 0)

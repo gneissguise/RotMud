@@ -181,12 +181,12 @@ public static class ObjUpdate
             {
                 CommandContext context = new(carrier, world, sink, random);
 
-                Act.Write(context, message, ActTarget.ToChar, obj: item);
+                Act.Write(context, message, ActTarget.ToChar, item: item);
 
                 // A floating object is visible to the room, a worn one is not.
                 if (item.WearLoc == WearSlots.Float)
                 {
-                    Act.Write(context, message, ActTarget.ToRoom, obj: item);
+                    Act.Write(context, message, ActTarget.ToRoom, item: item);
                 }
             }
         }
@@ -196,8 +196,8 @@ public static class ObjUpdate
             // container, so a pit's contents have neither anchor and stay silent anyway.
             CommandContext context = new(anchor, world, sink, random);
 
-            Act.Write(context, message, ActTarget.ToRoom, obj: item);
-            Act.Write(context, message, ActTarget.ToChar, obj: item);
+            Act.Write(context, message, ActTarget.ToRoom, item: item);
+            Act.Write(context, message, ActTarget.ToChar, item: item);
         }
 
         Spill(world, item, destroyed);
@@ -321,11 +321,11 @@ public static class ObjUpdate
         {
             CommandContext context = new(carrier, world, sink, random);
 
-            Act.Write(context, message, ActTarget.ToChar, obj: item);
+            Act.Write(context, message, ActTarget.ToChar, item: item);
 
             if (item.WearLoc == WearSlots.Float)
             {
-                Act.Write(context, message, ActTarget.ToRoom, obj: item);
+                Act.Write(context, message, ActTarget.ToRoom, item: item);
             }
 
             return;
@@ -335,8 +335,8 @@ public static class ObjUpdate
         {
             CommandContext context = new(anchor, world, sink, random);
 
-            Act.Write(context, message, ActTarget.ToRoom, obj: item);
-            Act.Write(context, message, ActTarget.ToChar, obj: item);
+            Act.Write(context, message, ActTarget.ToRoom, item: item);
+            Act.Write(context, message, ActTarget.ToChar, item: item);
         }
     }
 

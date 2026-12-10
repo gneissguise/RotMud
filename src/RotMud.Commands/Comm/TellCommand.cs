@@ -38,22 +38,22 @@ public static class TellCommand
     /// <param name="argument">Target and message.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         // The source tests NOTELL and DEAF together, so its separate deaf refusal below
         // can never be reached; the port keeps the reachable one only.
-        if ((ch.Comm & (CommFlags.NoTell | CommFlags.Deaf)) != 0)
+        if ((actor.Comm & (CommFlags.NoTell | CommFlags.Deaf)) != 0)
         {
             SendToCharacter.WriteLine(context, "Your message didn't get through.");
             return;
         }
 
-        if (Comm.RefuseQuiet(context, ch))
+        if (Comm.RefuseQuiet(context, actor))
         {
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
@@ -66,10 +66,10 @@ public static class TellCommand
             return;
         }
 
-        Character? victim = Comm.FindWorld(context, ch, name);
+        Character? victim = Comm.FindWorld(context, actor, name);
 
         // A player may be told from anywhere, a mobile only face to face.
-        if (victim is null || (victim.IsNpc && !ReferenceEquals(victim.InRoom, ch.InRoom)))
+        if (victim is null || (victim.IsNpc && !ReferenceEquals(victim.InRoom, actor.InRoom)))
         {
             SendToCharacter.WriteLine(context, "They aren't here.");
             return;
@@ -77,7 +77,7 @@ public static class TellCommand
 
         Deliver(
             context,
-            ch,
+            actor,
             victim,
             text,
             "You tell $N '{W$t{x'",
@@ -89,20 +89,20 @@ public static class TellCommand
     /// <param name="argument">Message.</param>
     public static void Reply(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if ((ch.Comm & CommFlags.NoTell) != 0)
+        if ((actor.Comm & CommFlags.NoTell) != 0)
         {
             SendToCharacter.WriteLine(context, "Your message didn't get through.");
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
 
-        if (ch.Reply is not Character victim)
+        if (actor.Reply is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't here.");
             return;
@@ -112,7 +112,7 @@ public static class TellCommand
 
         Deliver(
             context,
-            ch,
+            actor,
             victim,
             text,
             "You reply to $N '{W$t{x'",
@@ -123,14 +123,14 @@ public static class TellCommand
     /// Hands one tell to its recipient or holds it, the tail both verbs share.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Speaker.</param>
+    /// <param name="actor">Speaker.</param>
     /// <param name="victim">Recipient.</param>
     /// <param name="text">What was said.</param>
     /// <param name="selfFormat">Line for the speaker.</param>
     /// <param name="otherFormat">Line for the recipient, using <c>$n</c> and <c>$t</c>.</param>
     private static void Deliver(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Character victim,
         ReadOnlySpan<char> text,
         string selfFormat,
@@ -148,18 +148,18 @@ public static class TellCommand
                 ActTarget.ToChar,
                 victim);
 
-            Comm.BufferTell(ch, victim, text);
+            Comm.BufferTell(actor, victim, text);
             return;
         }
 
         // A player who has forgotten the speaker hears nothing, and the speaker is told why.
-        if (!victim.IsNpc && victim.IsForgotten(ch.Name))
+        if (!victim.IsNpc && victim.IsForgotten(actor.Name))
         {
             Act.Write(context, "$N doesn't seem to be listening to you.", ActTarget.ToChar, victim);
             return;
         }
 
-        if ((victim.Comm & (CommFlags.Quiet | CommFlags.Deaf)) != 0 && !ch.IsImmortal)
+        if ((victim.Comm & (CommFlags.Quiet | CommFlags.Deaf)) != 0 && !actor.IsImmortal)
         {
             Act.Write(context, "$E is not receiving tells.", ActTarget.ToChar, victim);
             return;
@@ -179,7 +179,7 @@ public static class TellCommand
                 ActTarget.ToChar,
                 victim);
 
-            Comm.BufferTell(ch, victim, text);
+            Comm.BufferTell(actor, victim, text);
             return;
         }
 
@@ -202,22 +202,22 @@ public static class TellCommand
                 ActTarget.ToChar,
                 victim);
 
-            Comm.BufferTell(ch, victim, text);
+            Comm.BufferTell(actor, victim, text);
             return;
         }
 
         Act.Write(context, selfFormat, ActTarget.ToChar, victim, text: text);
         Act.Write(context, otherFormat, ActTarget.ToVictim, victim, text: text);
 
-        victim.Reply = ch;
+        victim.Reply = actor;
 
         // A tell to a mobile reaches it as speech, which is the one way a program can be
         // listening to something a player said to it alone.
-        if (!ch.IsNpc && victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Speech))
+        if (!actor.IsNpc && victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Speech))
         {
-            Triggers.ActLine(context, victim, ch, null, null, null, text, MobProgTrigger.Speech);
+            Triggers.ActLine(context, victim, actor, null, null, null, text, MobProgTrigger.Speech);
         }
 
-        Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
+        Comm.WaitState(actor, Comm.ChannelWait(actor.Level));
     }
 }

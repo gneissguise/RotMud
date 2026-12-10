@@ -31,7 +31,7 @@ public static class GroupTellCommand
     /// <param name="argument">The message.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         if (text.IsEmpty)
@@ -40,25 +40,25 @@ public static class GroupTellCommand
             return;
         }
 
-        if ((ch.Comm & CommFlags.NoTell) != 0)
+        if ((actor.Comm & CommFlags.NoTell) != 0)
         {
             SendToCharacter.WriteLine(context, "Your message didn't get through!");
             return;
         }
 
-        if (Comm.RefuseCorner(context, ch))
+        if (Comm.RefuseCorner(context, actor))
         {
             return;
         }
 
         foreach (Character member in context.World.Characters)
         {
-            if (!CombatMath.IsSameGroup(member, ch))
+            if (!CombatMath.IsSameGroup(member, actor))
             {
                 continue;
             }
 
-            SendToCharacter.Write(context, member, ch.Name);
+            SendToCharacter.Write(context, member, actor.Name);
             SendToCharacter.Write(context, member, " tells the group '{K");
             SendToCharacter.Write(context, member, text);
             SendToCharacter.WriteLine(context, member, "{x'");
@@ -74,33 +74,33 @@ public static class ImmTalkCommand
     /// <param name="argument">The message, or empty to toggle.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
         if (text.IsEmpty)
         {
-            if ((ch.Comm & CommFlags.NoWiz) != 0)
+            if ((actor.Comm & CommFlags.NoWiz) != 0)
             {
                 SendToCharacter.WriteLine(context, "Immortal channel is now ON");
-                ch.Comm &= ~CommFlags.NoWiz;
+                actor.Comm &= ~CommFlags.NoWiz;
             }
             else
             {
                 SendToCharacter.WriteLine(context, "Immortal channel is now OFF");
-                ch.Comm |= CommFlags.NoWiz;
+                actor.Comm |= CommFlags.NoWiz;
             }
 
             return;
         }
 
-        ch.Comm &= ~CommFlags.NoWiz;
+        actor.Comm &= ~CommFlags.NoWiz;
 
         Act.Write(context, "{M[ {r$n {M] {C$t{x", ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (!other.IsImmortal
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || (other.Comm & CommFlags.NoWiz) != 0)
             {
                 continue;

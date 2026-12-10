@@ -49,15 +49,15 @@ public static class PositionCommands
     /// <param name="argument">Optional furniture to rest at, on, or in.</param>
     public static void Rest(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Position == Positions.Fighting)
+        if (actor.Position == Positions.Fighting)
         {
             SendToCharacter.WriteLine(context, "You are already fighting!");
             return;
         }
 
-        GameObject? furniture = FindFurniture(context, ch, argument, useCurrent: true);
+        GameObject? furniture = FindFurniture(context, actor, argument, useCurrent: true);
 
         if (!argument.IsEmpty && furniture is null)
         {
@@ -75,16 +75,16 @@ public static class PositionCommands
                 return;
             }
 
-            if (!ReferenceEquals(ch.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
+            if (!ReferenceEquals(actor.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
             {
-                Act.Write(context, "There's no more room on $p.", ActTarget.ToChar, obj: furniture);
+                Act.Write(context, "There's no more room on $p.", ActTarget.ToChar, item: furniture);
                 return;
             }
 
-            ch.On = furniture;
+            actor.On = furniture;
         }
 
-        switch (ch.Position)
+        switch (actor.Position)
         {
             case Positions.Sleeping:
                 if (furniture is null)
@@ -105,7 +105,7 @@ public static class PositionCommands
                     Say(context, "You wake up and rest in $p.", "$n wakes up and rests in $p.", furniture);
                 }
 
-                ch.Position = Positions.Resting;
+                actor.Position = Positions.Resting;
                 break;
 
             case Positions.Resting:
@@ -131,7 +131,7 @@ public static class PositionCommands
                     Say(context, "You rest in $p.", "$n rests in $p.", furniture);
                 }
 
-                ch.Position = Positions.Resting;
+                actor.Position = Positions.Resting;
                 break;
 
             case Positions.Sitting:
@@ -153,7 +153,7 @@ public static class PositionCommands
                     Say(context, "You rest in $p.", "$n rests in $p.", furniture);
                 }
 
-                ch.Position = Positions.Resting;
+                actor.Position = Positions.Resting;
                 break;
 
             default:
@@ -166,15 +166,15 @@ public static class PositionCommands
     /// <param name="argument">Optional furniture to sit at, on, or in.</param>
     public static void Sit(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Position == Positions.Fighting)
+        if (actor.Position == Positions.Fighting)
         {
             SendToCharacter.WriteLine(context, "Maybe you should finish this fight first?");
             return;
         }
 
-        GameObject? furniture = FindFurniture(context, ch, argument, useCurrent: true);
+        GameObject? furniture = FindFurniture(context, actor, argument, useCurrent: true);
 
         if (!argument.IsEmpty && furniture is null)
         {
@@ -192,16 +192,16 @@ public static class PositionCommands
                 return;
             }
 
-            if (!ReferenceEquals(ch.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
+            if (!ReferenceEquals(actor.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
             {
-                Act.Write(context, "There's no more room on $p.", ActTarget.ToChar, obj: furniture);
+                Act.Write(context, "There's no more room on $p.", ActTarget.ToChar, item: furniture);
                 return;
             }
 
-            ch.On = furniture;
+            actor.On = furniture;
         }
 
-        switch (ch.Position)
+        switch (actor.Position)
         {
             case Positions.Sleeping:
                 if (furniture is null)
@@ -223,7 +223,7 @@ public static class PositionCommands
                     Say(context, "You wake and sit in $p.", "$n wakes and sits in $p.", furniture);
                 }
 
-                ch.Position = Positions.Sitting;
+                actor.Position = Positions.Sitting;
                 break;
 
             case Positions.Resting:
@@ -241,7 +241,7 @@ public static class PositionCommands
                 }
 
                 // The source has no "sit in" branch here, so standing up from a bed is silent.
-                ch.Position = Positions.Sitting;
+                actor.Position = Positions.Sitting;
                 break;
 
             case Positions.Sitting:
@@ -267,7 +267,7 @@ public static class PositionCommands
                     Say(context, "You sit down in $p.", "$n sits down in $p.", furniture);
                 }
 
-                ch.Position = Positions.Sitting;
+                actor.Position = Positions.Sitting;
                 break;
 
             default:
@@ -280,9 +280,9 @@ public static class PositionCommands
     /// <param name="argument">Optional furniture to sleep at, on, or in.</param>
     public static void Sleep(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        switch (ch.Position)
+        switch (actor.Position)
         {
             case Positions.Sleeping:
                 SendToCharacter.WriteLine(context, "You are already sleeping.");
@@ -291,15 +291,15 @@ public static class PositionCommands
             case Positions.Resting:
             case Positions.Sitting:
             case Positions.Standing:
-                if (argument.IsEmpty && ch.On is null)
+                if (argument.IsEmpty && actor.On is null)
                 {
                     SendToCharacter.WriteLine(context, "You go to sleep.");
                     Act.Write(context, "$n goes to sleep.", ActTarget.ToRoom);
-                    ch.Position = Positions.Sleeping;
+                    actor.Position = Positions.Sleeping;
                     break;
                 }
 
-                GameObject? furniture = FindFurniture(context, ch, argument, useCurrent: true);
+                GameObject? furniture = FindFurniture(context, actor, argument, useCurrent: true);
 
                 if (furniture is null)
                 {
@@ -315,13 +315,13 @@ public static class PositionCommands
                     return;
                 }
 
-                if (!ReferenceEquals(ch.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
+                if (!ReferenceEquals(actor.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
                 {
-                    Act.Write(context, "There is no room on $p for you.", ActTarget.ToChar, obj: furniture);
+                    Act.Write(context, "There is no room on $p for you.", ActTarget.ToChar, item: furniture);
                     return;
                 }
 
-                ch.On = furniture;
+                actor.On = furniture;
 
                 if ((furniture.Value[2] & FurnitureFlags.SleepAt) != 0)
                 {
@@ -336,7 +336,7 @@ public static class PositionCommands
                     Say(context, "You go to sleep in $p.", "$n goes to sleep in $p.", furniture);
                 }
 
-                ch.Position = Positions.Sleeping;
+                actor.Position = Positions.Sleeping;
                 break;
 
             case Positions.Fighting:
@@ -353,22 +353,22 @@ public static class PositionCommands
     /// <param name="argument">Optional character to wake.</param>
     public static void Wake(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
         {
-            StandUp(context, ch, default);
+            StandUp(context, actor, default);
             return;
         }
 
-        if (!ch.IsAwake)
+        if (!actor.IsAwake)
         {
             SendToCharacter.WriteLine(context, "You are asleep yourself!");
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -396,21 +396,21 @@ public static class PositionCommands
     /// The <c>do_stand</c> body, shared with <c>do_wake</c>, which stands the sleeper up.
     /// </summary>
     /// <param name="context">Context of the character standing.</param>
-    /// <param name="ch">Character standing.</param>
+    /// <param name="actor">Character standing.</param>
     /// <param name="argument">Optional furniture to stand at, on, or in.</param>
-    private static void StandUp(in CommandContext context, Character ch, ReadOnlySpan<char> argument)
+    private static void StandUp(in CommandContext context, Character actor, ReadOnlySpan<char> argument)
     {
         GameObject? furniture = null;
 
         if (!argument.IsEmpty)
         {
-            if (ch.Position == Positions.Fighting)
+            if (actor.Position == Positions.Fighting)
             {
                 SendToCharacter.WriteLine(context, "Maybe you should finish fighting first?");
                 return;
             }
 
-            furniture = FindFurniture(context, ch, argument, useCurrent: false);
+            furniture = FindFurniture(context, actor, argument, useCurrent: false);
 
             if (furniture is null)
             {
@@ -426,19 +426,19 @@ public static class PositionCommands
                 return;
             }
 
-            if (!ReferenceEquals(ch.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
+            if (!ReferenceEquals(actor.On, furniture) && furniture.CountUsers() >= furniture.Value[0])
             {
-                Act.Write(context, "There's no room to stand on $p.", ActTarget.ToChar, obj: furniture);
+                Act.Write(context, "There's no room to stand on $p.", ActTarget.ToChar, item: furniture);
                 return;
             }
 
-            ch.On = furniture;
+            actor.On = furniture;
         }
 
-        switch (ch.Position)
+        switch (actor.Position)
         {
             case Positions.Sleeping:
-                if ((ch.AffectedBy & AffectedBy.Sleep) != 0)
+                if ((actor.AffectedBy & AffectedBy.Sleep) != 0)
                 {
                     SendToCharacter.WriteLine(context, "You can't wake up!");
                     return;
@@ -448,7 +448,7 @@ public static class PositionCommands
                 {
                     SendToCharacter.WriteLine(context, "You wake and stand up.");
                     Act.Write(context, "$n wakes and stands up.", ActTarget.ToRoom);
-                    ch.On = null;
+                    actor.On = null;
                 }
                 else if ((furniture.Value[2] & FurnitureFlags.StandAt) != 0)
                 {
@@ -463,7 +463,7 @@ public static class PositionCommands
                     Say(context, "You wake and stand in $p.", "$n wakes and stands in $p.", furniture);
                 }
 
-                ch.Position = Positions.Standing;
+                actor.Position = Positions.Standing;
                 LookCommand.Execute(context, "auto");
                 break;
 
@@ -473,7 +473,7 @@ public static class PositionCommands
                 {
                     SendToCharacter.WriteLine(context, "You stand up.");
                     Act.Write(context, "$n stands up.", ActTarget.ToRoom);
-                    ch.On = null;
+                    actor.On = null;
                 }
                 else if ((furniture.Value[2] & FurnitureFlags.StandAt) != 0)
                 {
@@ -489,7 +489,7 @@ public static class PositionCommands
                     Say(context, "You stand in $p.", "$n stands on $p.", furniture);
                 }
 
-                ch.Position = Positions.Standing;
+                actor.Position = Positions.Standing;
                 break;
 
             case Positions.Standing:
@@ -509,7 +509,7 @@ public static class PositionCommands
     /// Resolves the furniture argument, the <c>get_obj_list</c> call each of these verbs makes.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character acting.</param>
+    /// <param name="actor">Character acting.</param>
     /// <param name="argument">Word the player typed, or empty.</param>
     /// <param name="useCurrent">
     /// Whether an empty argument falls back to the piece already occupied, which
@@ -524,16 +524,16 @@ public static class PositionCommands
     /// </remarks>
     private static GameObject? FindFurniture(
         in CommandContext context,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> argument,
         bool useCurrent)
     {
         if (!argument.IsEmpty)
         {
-            return ObjectSearch.FindInList(ch, ch.InRoom?.Contents, argument);
+            return ObjectSearch.FindInList(actor, actor.InRoom?.Contents, argument);
         }
 
-        return useCurrent ? ch.On : null;
+        return useCurrent ? actor.On : null;
     }
 
     /// <summary>Writes the actor's line and the room's line for one furniture branch.</summary>
@@ -547,7 +547,7 @@ public static class PositionCommands
         ReadOnlySpan<char> toRoom,
         GameObject furniture)
     {
-        Act.Write(context, toChar, ActTarget.ToChar, obj: furniture);
-        Act.Write(context, toRoom, ActTarget.ToRoom, obj: furniture);
+        Act.Write(context, toChar, ActTarget.ToChar, item: furniture);
+        Act.Write(context, toRoom, ActTarget.ToRoom, item: furniture);
     }
 }

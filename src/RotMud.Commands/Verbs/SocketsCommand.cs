@@ -38,7 +38,7 @@ public static class SocketsCommand
     /// <param name="argument">Optional name to filter on.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (context.Connections is not IConnectionDirectory directory)
         {
@@ -53,8 +53,8 @@ public static class SocketsCommand
         {
             if (connection.Character is not Character owner
                 || owner.IsNpc
-                || owner.Level > ch.Level
-                || !Visibility.CanSee(ch, owner, context.World))
+                || owner.Level > actor.Level
+                || !Visibility.CanSee(actor, owner, context.World))
             {
                 continue;
             }

@@ -37,7 +37,7 @@ public static class MockCommand
     /// <param name="argument">Who to swing at.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -46,9 +46,9 @@ public static class MockCommand
             return;
         }
 
-        Character? victim = KeywordResolver.IsName(name, ch.Name)
-            ? ch
-            : RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = KeywordResolver.IsName(name, actor.Name)
+            ? actor
+            : RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -58,7 +58,7 @@ public static class MockCommand
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (fight.IsSafeMock(ch, victim))
+        if (fight.IsSafeMock(actor, victim))
         {
             return;
         }
@@ -69,13 +69,13 @@ public static class MockCommand
             return;
         }
 
-        if (ch.Position == Positions.Fighting)
+        if (actor.Position == Positions.Fighting)
         {
             SendToCharacter.WriteLine(context, "{gYou've already got your hands full!{x");
             return;
         }
 
-        fight.OneHitMock(ch, victim, AttackTable.TypeUndefined, secondary: false);
+        fight.OneHitMock(actor, victim, AttackTable.TypeUndefined, secondary: false);
     }
 }
 
@@ -110,7 +110,7 @@ public sealed partial class Fight
     /// <summary>
     /// Whether a mock swing is forbidden, the <c>is_safe_mock</c> port from <c>fight.c:2022</c>.
     /// </summary>
-    /// <param name="ch">Character swinging.</param>
+    /// <param name="actor">Character swinging.</param>
     /// <param name="victim">Character being measured.</param>
     /// <returns><see langword="true"/> when the swing must not happen.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
@@ -119,22 +119,22 @@ public sealed partial class Fight
     /// anybody. It is the only safety gate the verb asks, so a mock ignores clans, tiers, the
     /// level spread, and the safe-room rule among mobiles.
     /// </remarks>
-    public bool IsSafeMock(Character ch, Character victim)
+    public bool IsSafeMock(Character actor, Character victim)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (victim.InRoom is null || ch.InRoom is null)
+        if (victim.InRoom is null || actor.InRoom is null)
         {
             return true;
         }
 
-        if (!ch.IsNpc && ch.IsImmortal)
+        if (!actor.IsNpc && actor.IsImmortal)
         {
             return false;
         }
 
-        CommandContext context = ContextFor(ch);
+        CommandContext context = ContextFor(actor);
 
         if ((victim.InRoom.Flags & RoomFlags.Safe) != 0)
         {
@@ -154,28 +154,28 @@ public sealed partial class Fight
     /// <summary>
     /// Rolls one swing and reports it, the <c>one_hit_mock</c> port from <c>fight.c:875</c>.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, or <c>TYPE_UNDEFINED</c> for an ordinary blow.</param>
     /// <param name="secondary">Whether the blow uses the secondary weapon.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public void OneHitMock(Character ch, Character victim, int damageType, bool secondary)
+    public void OneHitMock(Character actor, Character victim, int damageType, bool secondary)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (_round.ResolveSwing(ch, victim, damageType, secondary) is not CombatRound.Swing swing)
+        if (_round.ResolveSwing(actor, victim, damageType, secondary) is not CombatRound.Swing swing)
         {
             return;
         }
 
-        DamageMock(ch, victim, swing.Landed ? swing.Damage : 0, swing.DamageType, swing.DamageClass);
+        DamageMock(actor, victim, swing.Landed ? swing.Damage : 0, swing.DamageType, swing.DamageClass);
     }
 
     /// <summary>
     /// Reports what a blow would have done, the <c>damage_mock</c> port from <c>fight.c:1446</c>.
     /// </summary>
-    /// <param name="ch">Attacker, or null when nobody is named.</param>
+    /// <param name="actor">Attacker, or null when nobody is named.</param>
     /// <param name="victim">Target, which is only read.</param>
     /// <param name="dam">Raw damage before the modifiers.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset, for the noun.</param>
@@ -189,7 +189,7 @@ public sealed partial class Fight
     /// number large enough to be worth reading to somebody who cannot be hurt.
     /// </remarks>
     public bool DamageMock(
-        Character? ch,
+        Character? actor,
         Character victim,
         int dam,
         int damageType,
@@ -212,63 +212,81 @@ public sealed partial class Fight
             dam = ((dam - 80) / 2) + 80;
         }
 
-        if (ch is not null && IsSafeMock(ch, victim))
+        if (actor is not null && IsSafeMock(actor, victim))
         {
             return false;
         }
 
-        if (ch is null)
+        if (actor is null)
         {
             return false;
         }
 
-        dam = DamageCalculator.Modify(dam, ch, victim);
+        dam = DamageCalculator.Modify(dam, actor, victim);
         dam = DamageCalculator.ApplyImmunity(dam, victim, damageClass).Damage;
 
-        Report(ch, victim, dam, damageType);
+        Report(actor, victim, dam, damageType);
         return true;
     }
 
+    /// <summary>Longest mock sentence the engine builds, in characters.</summary>
+    private const int MockLineLength = 256;
+
     /// <summary>Writes the three lines a mock reports its number with.</summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="dam">Damage after the modifiers.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset, for the noun.</param>
-    private void Report(Character ch, Character victim, int dam, int damageType)
+    private void Report(Character actor, Character victim, int dam, int damageType)
     {
-        string attack = AttackNoun(damageType).ToString();
-        string amount = VerbText.Number(ch.Level == Levels.MaxLevel ? dam * MockImmortalScale : dam);
-        CommandContext context = ContextFor(ch);
+        ReadOnlySpan<char> attack = AttackNoun(damageType);
+        int amount = actor.Level == Levels.MaxLevel ? dam * MockImmortalScale : dam;
+        CommandContext context = ContextFor(actor);
 
-        if (ReferenceEquals(ch, victim))
+        // The sentence is built on the stack and handed to Act.Write, which expands the $ slots
+        // per recipient, so a mock costs no allocation per line.
+        Span<char> buffer = stackalloc char[MockLineLength];
+        PhraseBuilder phrase = new(buffer);
+
+        if (ReferenceEquals(actor, victim))
         {
-            Act.Write(context, MockLine("{y$n's {gmock {B", attack, amount, "$mself"), ActTarget.ToRoom);
-            Act.Write(context, MockLine("{yYour {gmock {B", attack, amount, "yourself"), ActTarget.ToChar);
+            WriteLine(ref phrase, "{y$n's {gmock {B", attack, amount, "$mself");
+            Act.Write(context, phrase.Text, ActTarget.ToRoom);
+            phrase.Clear();
+            WriteLine(ref phrase, "{yYour {gmock {B", attack, amount, "yourself");
+            Act.Write(context, phrase.Text, ActTarget.ToChar);
             return;
         }
 
-        Act.Write(context, MockLine("{y$n's {gmock {B", attack, amount, "$N"), ActTarget.ToNotVictim, victim);
-        Act.Write(context, MockLine("{yYour {gmock {B", attack, amount, "$N"), ActTarget.ToChar, victim);
-        Act.Write(context, MockLine("{y$n's {gmock {B", attack, amount, "you"), ActTarget.ToVictim, victim);
+        WriteLine(ref phrase, "{y$n's {gmock {B", attack, amount, "$N");
+        Act.Write(context, phrase.Text, ActTarget.ToNotVictim, victim);
+        phrase.Clear();
+        WriteLine(ref phrase, "{yYour {gmock {B", attack, amount, "$N");
+        Act.Write(context, phrase.Text, ActTarget.ToChar, victim);
+        phrase.Clear();
+        WriteLine(ref phrase, "{y$n's {gmock {B", attack, amount, "you");
+        Act.Write(context, phrase.Text, ActTarget.ToVictim, victim);
     }
 
     /// <summary>Builds one mock sentence around the attack noun and the amount.</summary>
+    /// <param name="phrase">Stack builder reused for each recipient.</param>
     /// <param name="subject">The opening clause, which names the reader's point of view.</param>
     /// <param name="attack">Attack noun from the skill or attack table.</param>
-    /// <param name="amount">Damage figure, already formatted.</param>
+    /// <param name="amount">Damage figure.</param>
     /// <param name="target">Who the blow is against, from the reader's point of view.</param>
-    /// <returns>The sentence, brace tokens and all.</returns>
-    private static string MockLine(
+    private static void WriteLine(
+        ref PhraseBuilder phrase,
         ReadOnlySpan<char> subject,
         ReadOnlySpan<char> attack,
-        ReadOnlySpan<char> amount,
-        ReadOnlySpan<char> target) =>
-        string.Concat(
-            subject.ToString(),
-            attack.ToString(),
-            "{g would have done {R",
-            amount.ToString(),
-            " hp{g damage to {y",
-            target.ToString(),
-            "{g.{x");
+        int amount,
+        ReadOnlySpan<char> target)
+    {
+        phrase.Append(subject);
+        phrase.Append(attack);
+        phrase.Append("{g would have done {R");
+        phrase.Append(amount);
+        phrase.Append(" hp{g damage to {y");
+        phrase.Append(target);
+        phrase.Append("{g.{x");
+    }
 }

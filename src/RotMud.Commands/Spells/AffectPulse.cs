@@ -39,16 +39,16 @@ public static class AffectPulse
 {
     /// <summary>Counts every affect down and removes the ones that ran out.</summary>
     /// <param name="context">Command context of the affected character.</param>
-    /// <param name="ch">Character whose affects tick.</param>
+    /// <param name="actor">Character whose affects tick.</param>
     /// <param name="random">Gameplay generator.</param>
-    public static void ExpireAffects(in CommandContext context, Character ch, Random random)
+    public static void ExpireAffects(in CommandContext context, Character actor, Random random)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(random);
 
-        for (int index = ch.Affects.Count - 1; index >= 0; index--)
+        for (int index = actor.Affects.Count - 1; index >= 0; index--)
         {
-            Affect affect = ch.Affects[index];
+            Affect affect = actor.Affects[index];
 
             if (affect.Duration > 0)
             {
@@ -69,7 +69,7 @@ public static class AffectPulse
             }
 
             // Only the last affect of its kind announces itself running out.
-            Affect? next = index > 0 ? ch.Affects[index - 1] : null;
+            Affect? next = index > 0 ? actor.Affects[index - 1] : null;
             bool announce = next is null || next.Type != affect.Type || next.Duration > 0;
 
             if (announce && affect.Type > 0)
@@ -84,26 +84,26 @@ public static class AffectPulse
 
             // The loop walks downward and already holds the index, so the affect is removed by
             // position rather than by a reference scan of the whole list.
-            AffectEngine.RemoveAt(ch, index);
+            AffectEngine.RemoveAt(actor, index);
         }
     }
 
     /// <summary>Applies one poison tick, the <c>AFF_POISON</c> branch of <c>char_update</c>.</summary>
     /// <param name="context">Command context of the victim.</param>
     /// <param name="fight">Fight engine, for the damage.</param>
-    /// <param name="ch">Character to poison.</param>
+    /// <param name="actor">Character to poison.</param>
     /// <returns>Whether the character was poisoned, which ends the tick's damage chain.</returns>
-    public static bool ApplyPoison(in CommandContext context, Fight fight, Character ch)
+    public static bool ApplyPoison(in CommandContext context, Fight fight, Character actor)
     {
         ArgumentNullException.ThrowIfNull(fight);
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if ((ch.AffectedBy & AffectedBy.Poison) == 0 || (ch.AffectedBy & AffectedBy.Slow) != 0)
+        if ((actor.AffectedBy & AffectedBy.Poison) == 0 || (actor.AffectedBy & AffectedBy.Slow) != 0)
         {
             return false;
         }
 
-        Affect? poison = AffectEngine.Find(ch, SpellSlots.Poison);
+        Affect? poison = AffectEngine.Find(actor, SpellSlots.Poison);
 
         if (poison is null)
         {
@@ -113,7 +113,7 @@ public static class AffectPulse
         Act.Write(context, "$n shivers and suffers.", ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You shiver and suffer.");
 
-        fight.DamageOld(ch, ch, (poison.Level / 10) + 1, SpellSlots.Poison, DamageClass.Poison, false);
+        fight.DamageOld(actor, actor, (poison.Level / 10) + 1, SpellSlots.Poison, DamageClass.Poison, false);
 
         return true;
     }
@@ -123,7 +123,7 @@ public static class AffectPulse
     /// </summary>
     /// <param name="context">Command context of the victim.</param>
     /// <param name="fight">Fight engine, for the damage.</param>
-    /// <param name="ch">Character carrying the plague.</param>
+    /// <param name="actor">Character carrying the plague.</param>
     /// <param name="random">Gameplay generator, for the spread rolls and the new duration.</param>
     /// <returns>Whether the character has the plague, which ends the tick's damage chain.</returns>
     /// <remarks>
@@ -132,18 +132,18 @@ public static class AffectPulse
     /// a plague burns itself out. The damage costs one mana and one movement per hit point, capped
     /// at the victim's level.
     /// </remarks>
-    public static bool ApplyPlague(in CommandContext context, Fight fight, Character ch, Random random)
+    public static bool ApplyPlague(in CommandContext context, Fight fight, Character actor, Random random)
     {
         ArgumentNullException.ThrowIfNull(fight);
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(random);
 
-        if (!AffectEngine.IsAffected(ch, SpellSlots.Plague))
+        if (!AffectEngine.IsAffected(actor, SpellSlots.Plague))
         {
             return false;
         }
 
-        if (ch.InRoom is null)
+        if (actor.InRoom is null)
         {
             return true;
         }
@@ -151,11 +151,11 @@ public static class AffectPulse
         Act.Write(context, "$n writhes in agony as plague sores erupt from $s skin.", ActTarget.ToRoom);
         SendToCharacter.WriteLine(context, "You writhe in agony from the plague.");
 
-        Affect? plague = AffectEngine.Find(ch, SpellSlots.Plague);
+        Affect? plague = AffectEngine.Find(actor, SpellSlots.Plague);
 
         if (plague is null)
         {
-            ch.AffectedBy &= ~AffectedBy.Plague;
+            actor.AffectedBy &= ~AffectedBy.Plague;
             return true;
         }
 
@@ -166,7 +166,7 @@ public static class AffectPulse
 
         int strain = plague.Level - 1;
 
-        for (Character? vch = ch.InRoom.People; vch is not null; vch = vch.NextInRoom)
+        for (Character? vch = actor.InRoom.People; vch is not null; vch = vch.NextInRoom)
         {
             if (SpellSave.SavesSpell(strain - 2, vch, DamageClass.Disease, random)
                 || vch.IsImmortal
@@ -193,12 +193,12 @@ public static class AffectPulse
             });
         }
 
-        int damage = Math.Min(ch.Level, (plague.Level / 5) + 1);
+        int damage = Math.Min(actor.Level, (plague.Level / 5) + 1);
 
-        ch.Vitals.Mana = (short)Math.Max(0, ch.Vitals.Mana - damage);
-        ch.Vitals.Move = (short)Math.Max(0, ch.Vitals.Move - damage);
+        actor.Vitals.Mana = (short)Math.Max(0, actor.Vitals.Mana - damage);
+        actor.Vitals.Move = (short)Math.Max(0, actor.Vitals.Move - damage);
 
-        fight.DamageOld(ch, ch, damage, SpellSlots.Plague, DamageClass.Disease, false);
+        fight.DamageOld(actor, actor, damage, SpellSlots.Plague, DamageClass.Disease, false);
 
         return true;
     }
@@ -208,23 +208,23 @@ public static class AffectPulse
     /// </summary>
     /// <param name="context">Command context of the victim.</param>
     /// <param name="fight">Fight engine, for the damage.</param>
-    /// <param name="ch">Character to wound.</param>
+    /// <param name="actor">Character to wound.</param>
     /// <param name="random">Gameplay generator, for the coin flip on an incapacitated character.</param>
-    public static void ApplyWounds(in CommandContext context, Fight fight, Character ch, Random random)
+    public static void ApplyWounds(in CommandContext context, Fight fight, Character actor, Random random)
     {
         ArgumentNullException.ThrowIfNull(fight);
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(random);
 
         _ = context;
 
-        if (ch.Position == Positions.Incap && Roll.Range(random, 0, 1) == 0)
+        if (actor.Position == Positions.Incap && Roll.Range(random, 0, 1) == 0)
         {
-            fight.Damage(ch, ch, 1, AttackTable.TypeUndefined, DamageClass.None, false);
+            fight.Damage(actor, actor, 1, AttackTable.TypeUndefined, DamageClass.None, false);
         }
-        else if (ch.Position == Positions.Mortal)
+        else if (actor.Position == Positions.Mortal)
         {
-            fight.Damage(ch, ch, 1, AttackTable.TypeUndefined, DamageClass.None, false);
+            fight.Damage(actor, actor, 1, AttackTable.TypeUndefined, DamageClass.None, false);
         }
     }
 }

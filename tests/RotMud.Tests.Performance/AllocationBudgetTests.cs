@@ -1,7 +1,9 @@
 using System.Buffers;
 using RotMud.Commands.Combat;
 using RotMud.Commands.Interp;
+using RotMud.Commands.Lookup;
 using RotMud.Commands.World;
+using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
 using RotMud.IO.Ansi;
@@ -28,6 +30,8 @@ public class AllocationBudgetTests
 
     private const string AnsiSource =
         "{WYou are {Rburning{W!{x A plain sentence with no tokens at all.";
+
+    private const string FrameSource = "look guard\nnorth\nsay hello\r\nkill goblin\n";
 
     private readonly ITestOutputHelper _output;
 
@@ -73,6 +77,52 @@ public class AllocationBudgetTests
         Assert.True(
             allocated <= Budget.Canonicalize,
             $"Canonicalize allocated {allocated} bytes/line");
+    }
+
+    [Fact]
+    public void FrameSplittingStaysWithinItsBudget()
+    {
+        CommandInput input = new();
+        char[] scratch = new char[CommandInput.MaxInputLength];
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = CanonicalizeFrame(input, FrameSource, scratch);
+        }
+
+        long allocated = Measure(
+            () => _ = CanonicalizeFrame(input, FrameSource, scratch),
+            iterations: 50);
+
+        _output.WriteLine($"frame split + canonicalise: {allocated} bytes/frame");
+
+        Assert.True(
+            allocated <= Budget.FrameSplit,
+            $"frame splitting allocated {allocated} bytes/frame");
+    }
+
+    [Fact]
+    public void KeywordResolutionStaysWithinItsBudget()
+    {
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = KeywordResolver.IsName("gua", "guard city");
+            _ = KeywordResolver.IsExactName("guard", "guard city");
+        }
+
+        long allocated = Measure(
+            () =>
+            {
+                _ = KeywordResolver.IsName("gua", "guard city");
+                _ = KeywordResolver.IsExactName("guard", "guard city");
+            },
+            iterations: 100);
+
+        _output.WriteLine($"keyword resolution: {allocated} bytes/pair");
+
+        Assert.True(
+            allocated <= Budget.KeywordResolution,
+            $"keyword resolution allocated {allocated} bytes/pair");
     }
 
     [Fact]
@@ -155,6 +205,58 @@ public class AllocationBudgetTests
         Assert.True(
             allocated <= Budget.ViolenceUpdate,
             $"ViolenceUpdate allocated {allocated} bytes/pulse for 1000 characters");
+    }
+
+    [Fact]
+    public void ControlFrameBuildStaysWithinItsBudget()
+    {
+        using PooledBufferWriter frame = new();
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            frame.Reset();
+            ControlMessageWriter.WritePing(frame, 42);
+        }
+
+        long allocated = Measure(
+            () =>
+            {
+                frame.Reset();
+                ControlMessageWriter.WritePing(frame, 42);
+            },
+            iterations: 50);
+
+        _output.WriteLine($"control frame build: {allocated} bytes/frame");
+
+        Assert.True(
+            allocated <= Budget.ControlFrame,
+            $"control frame build allocated {allocated} bytes/frame");
+    }
+
+    [Fact]
+    public void MockReportStaysWithinItsBudget()
+    {
+        MudWorld world = CommandFixtures.CreateWorld(CommandFixtures.CreateRoomData(3001));
+        Room room = world.GetRoom(3001)!;
+        Character actor = CommandFixtures.CreatePlayer(world, "Mocker", room);
+        Character victim = CommandFixtures.CreatePlayer(world, "Victim", room);
+        actor.Level = Levels.MaxLevel;
+        Fight fight = new(world, new NullSink(), new Random(1));
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            _ = fight.DamageMock(actor, victim, 50, AttackTable.TypeUndefined, 0);
+        }
+
+        long allocated = Measure(
+            () => _ = fight.DamageMock(actor, victim, 50, AttackTable.TypeUndefined, 0),
+            iterations: 50);
+
+        _output.WriteLine($"mock report: {allocated} bytes/report");
+
+        Assert.True(
+            allocated <= Budget.MockReport,
+            $"mock report allocated {allocated} bytes/report");
     }
 
     [Fact]
@@ -502,6 +604,20 @@ public class AllocationBudgetTests
         return (GC.GetAllocatedBytesForCurrentThread() - before) / iterations;
     }
 
+    private static int CanonicalizeFrame(CommandInput input, ReadOnlySpan<char> frame, char[] scratch)
+    {
+        TextFrameLineReader reader = new(frame);
+        int lines = 0;
+
+        while (reader.TryReadLine(out ReadOnlySpan<char> line))
+        {
+            _ = input.Canonicalize(line, scratch, out _);
+            lines++;
+        }
+
+        return lines;
+    }
+
     private static int Scan()
     {
         AreaSpanLexer lexer = new(LexerSource);
@@ -565,6 +681,10 @@ public class AllocationBudgetTests
         public const long Prompt = 0;
         public const long Ansi = 0;
         public const long Canonicalize = 0;
+        public const long FrameSplit = 0;
+        public const long KeywordResolution = 0;
+        public const long MockReport = 0;
+        public const long ControlFrame = 0;
         public const long ViolenceUpdate = 0;
         public const long AggressionUpdate = 0;
         public const long ObjectUpdate = 0;

@@ -182,11 +182,11 @@ public sealed class MobProgRuntime : IProgRuntime
         int comparison,
         int value)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
 
         // cmd_eval adopts the triggering character as the program's remembered target before it
         // evaluates anything, which is what lets a program use $q without remember.
-        mob.ProgTarget ??= context.Victim;
+        mobile.ProgTarget ??= context.Victim;
 
         ProgCheck kind = (ProgCheck)check;
         ProgCheckShape shape = ShapeOf(kind);
@@ -348,7 +348,7 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <summary>The value shape: <c>rand 30</c>, <c>mobhere fido</c>.</summary>
     private bool EvaluateValue(in ProgContext context, ProgCheck check, string operand, int value)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
 
         switch (check)
         {
@@ -358,13 +358,13 @@ public sealed class MobProgRuntime : IProgRuntime
 
             case ProgCheck.MobHere:
                 return IsNumber(operand)
-                    ? MobVnumInRoom(mob, (int)ParseNumber(operand))
-                    : RoomSearch.FindCharacter(ContextFor(context), mob.InRoom, operand) is not null;
+                    ? MobVnumInRoom(mobile, (int)ParseNumber(operand))
+                    : RoomSearch.FindCharacter(ContextFor(context), mobile.InRoom, operand) is not null;
 
             case ProgCheck.ObjHere:
                 return IsNumber(operand)
-                    ? ObjectVnumInRoom(mob, (int)ParseNumber(operand))
-                    : ObjectSearch.FindHere(mob, operand) is not null;
+                    ? ObjectVnumInRoom(mobile, (int)ParseNumber(operand))
+                    : ObjectSearch.FindHere(mobile, operand) is not null;
 
             case ProgCheck.MobExists:
                 return WorldSearch.FindCharacter(ContextFor(context), operand) is not null;
@@ -377,16 +377,16 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <summary>The comparison shape: the left side is a count rather than an actor.</summary>
     private int LeftValue(in ProgContext context, ProgCheck check)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
         MudWorld world = _template.World;
 
         return check switch
         {
-            ProgCheck.People => CountPeopleRoom(ContextFor(context), mob, 0),
-            ProgCheck.Players => CountPeopleRoom(ContextFor(context), mob, 1),
-            ProgCheck.Mobs => CountPeopleRoom(ContextFor(context), mob, 2),
-            ProgCheck.Clones => CountPeopleRoom(ContextFor(context), mob, 3),
-            ProgCheck.Order => GetOrder(mob),
+            ProgCheck.People => CountPeopleRoom(ContextFor(context), mobile, 0),
+            ProgCheck.Players => CountPeopleRoom(ContextFor(context), mobile, 1),
+            ProgCheck.Mobs => CountPeopleRoom(ContextFor(context), mobile, 2),
+            ProgCheck.Clones => CountPeopleRoom(ContextFor(context), mobile, 3),
+            ProgCheck.Order => GetOrder(mobile),
             _ => world.Time.Hour,
         };
     }
@@ -399,7 +399,7 @@ public sealed class MobProgRuntime : IProgRuntime
         Character? subject,
         GameObject? item)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
 
         switch (check)
         {
@@ -436,15 +436,15 @@ public sealed class MobProgRuntime : IProgRuntime
 
             case ProgCheck.IsVisible:
                 return actor is ProgActor.Object or ProgActor.OtherObject
-                    ? item is not null && Visibility.CanSeeObject(mob, item, _template.World)
-                    : subject is not null && Visibility.CanSee(mob, subject, _template.World);
+                    ? item is not null && Visibility.CanSeeObject(mobile, item, _template.World)
+                    : subject is not null && Visibility.CanSee(mobile, subject, _template.World);
 
             case ProgCheck.HasTarget:
                 return subject?.ProgTarget is Character target
                     && ReferenceEquals(subject.InRoom, target.InRoom);
 
             default:
-                return subject is not null && ReferenceEquals(mob.ProgTarget, subject);
+                return subject is not null && ReferenceEquals(mobile.ProgTarget, subject);
         }
     }
 
@@ -707,7 +707,7 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <returns>The count.</returns>
     internal static int CountPeopleRoom(in CommandContext context, Character subject, int flag)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
         int count = 0;
 
         for (Character? occupant = subject.InRoom?.People; occupant is not null; occupant = occupant.NextInRoom)
@@ -725,7 +725,7 @@ public sealed class MobProgRuntime : IProgRuntime
 
             if (!ReferenceEquals(subject, occupant)
                 && matches
-                && Visibility.CanSee(mob, occupant, context.World))
+                && Visibility.CanSee(mobile, occupant, context.World))
             {
                 count++;
             }
@@ -793,15 +793,15 @@ public sealed class MobProgRuntime : IProgRuntime
     /// <summary>The source's <c>get_random_char</c>: a visible player in the room, by roll.</summary>
     private Character? RandomCharacter(in ProgContext context)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
         Character? picked = null;
         int highest = 0;
 
-        for (Character? occupant = mob.InRoom?.People; occupant is not null; occupant = occupant.NextInRoom)
+        for (Character? occupant = mobile.InRoom?.People; occupant is not null; occupant = occupant.NextInRoom)
         {
-            if (ReferenceEquals(occupant, mob)
+            if (ReferenceEquals(occupant, mobile)
                 || occupant.IsNpc
-                || !Visibility.CanSee(mob, occupant, _template.World))
+                || !Visibility.CanSee(mobile, occupant, _template.World))
             {
                 continue;
             }

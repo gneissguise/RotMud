@@ -68,42 +68,42 @@ public static class SkillImprove
     /// One chance to improve a skill, the whole of <c>check_improve</c>.
     /// </summary>
     /// <param name="context">Command context, for the world, the sink, and the generator.</param>
-    /// <param name="ch">Character who used the skill.</param>
+    /// <param name="actor">Character who used the skill.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="success">Whether the use worked.</param>
     /// <param name="multiplier">How hard this particular use is to learn from.</param>
     /// <returns>Whether the learned percentage moved.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="ch"/> is null.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="actor"/> is null.</exception>
     /// <remarks>
-    /// The output is anchored on <paramref name="ch"/> rather than on the context's own
+    /// The output is anchored on <paramref name="actor"/> rather than on the context's own
     /// character, because a successful parry improves the defender while the context belongs to
     /// the attacker.
     /// </remarks>
     public static bool Check(
         in CommandContext context,
-        Character ch,
+        Character actor,
         int skill,
         bool success,
         int multiplier)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        if (ch.IsNpc || (uint)skill >= (uint)SkillTable.Count || multiplier <= 0)
+        if (actor.IsNpc || (uint)skill >= (uint)SkillTable.Count || multiplier <= 0)
         {
             return false;
         }
 
-        int rating = SkillTable.RatingOf(skill, ch.Class);
-        int learned = ch.GetLearned(skill);
+        int rating = SkillTable.RatingOf(skill, actor.Class);
+        int learned = actor.GetLearned(skill);
 
-        if (ch.Level < SkillTable.LevelOf(skill, ch.Class) || rating == 0 || learned == 0 || learned >= Mastery)
+        if (actor.Level < SkillTable.LevelOf(skill, actor.Class) || rating == 0 || learned == 0 || learned >= Mastery)
         {
             return false;
         }
 
-        int chance = RateMultiplier * AttributeTables.LearnRate(ch.GetCurrentStat(Stats.Intelligence));
+        int chance = RateMultiplier * AttributeTables.LearnRate(actor.GetCurrentStat(Stats.Intelligence));
         chance /= multiplier * rating * RollDivisor;
-        chance += ch.Level;
+        chance += actor.Level;
 
         Random random = context.Generator;
 
@@ -112,7 +112,7 @@ public static class SkillImprove
             return false;
         }
 
-        CommandContext speaker = new(ch, context.World, context.Sink, random);
+        CommandContext speaker = new(actor, context.World, context.Sink, random);
         ReadOnlySpan<char> name = SkillTable.NameOf(skill);
 
         if (success)
@@ -125,7 +125,7 @@ public static class SkillImprove
             }
 
             SendToCharacter.WriteLine(speaker, string.Concat("You have become better at ", name.ToString(), "!"));
-            ch.SetLearned(skill, learned + 1);
+            actor.SetLearned(skill, learned + 1);
         }
         else
         {
@@ -141,11 +141,11 @@ public static class SkillImprove
                 string.Concat("You learn from your mistakes, and your ", name.ToString(), " skill improves."));
 
             int gain = Roll.Range(random, 1, FailureGainMax);
-            ch.SetLearned(skill, Math.Min(learned + gain, Mastery));
+            actor.SetLearned(skill, Math.Min(learned + gain, Mastery));
         }
 
-        ExperienceGrant grant = Experience.Grant(ch, ExperiencePerRating * rating, random, speaker.World.NowSeconds);
-        LevelUps.Announce(speaker, ch, grant);
+        ExperienceGrant grant = Experience.Grant(actor, ExperiencePerRating * rating, random, speaker.World.NowSeconds);
+        LevelUps.Announce(speaker, actor, grant);
 
         return true;
     }

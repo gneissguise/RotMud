@@ -254,8 +254,8 @@ public static class MovementCommands
                 "$n says '{a$T{x'",
                 ActTarget.ToRoom,
                 victim: null,
-                obj: null,
-                victimObject: null,
+                item: null,
+                targetItem: null,
                 text: prototype.SayDescription);
         }
     }

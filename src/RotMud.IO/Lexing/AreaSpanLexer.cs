@@ -52,6 +52,11 @@ public ref struct AreaSpanLexer
     private bool _hasPushback;
     private char _pushed;
 
+    /// <summary>Creates a cursor at the first character of <paramref name="source"/>.</summary>
+    /// <param name="source">Whole area file text; the cursor never copies it.</param>
+    /// <param name="sourceName">
+    /// File name reported in diagnostics and exceptions, or null when the caller has none.
+    /// </param>
     public AreaSpanLexer(ReadOnlySpan<char> source, string? sourceName = null)
     {
         _source = source;

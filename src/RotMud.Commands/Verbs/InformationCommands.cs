@@ -133,8 +133,8 @@ public static class InformationCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
-        int trust = TrustResolver.Resolve(ch);
+        Character actor = context.Character;
+        int trust = TrustResolver.Resolve(actor);
         int col = 0;
 
         foreach (CommandDef entry in CommandTable.Entries)
@@ -144,7 +144,7 @@ public static class InformationCommands
                 continue;
             }
 
-            if (entry.Tier != 1 && ch.Class < Levels.TierClassMinimum && ch.Level < Levels.Hero)
+            if (entry.Tier != 1 && actor.Class < Levels.TierClassMinimum && actor.Level < Levels.Hero)
             {
                 continue;
             }
@@ -175,10 +175,10 @@ public static class InformationCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
-        int trust = TrustResolver.Resolve(ch);
+        Character actor = context.Character;
+        int trust = TrustResolver.Resolve(actor);
 
-        if (ch.Class < Levels.TierClassMinimum && trust < Levels.Hero)
+        if (actor.Class < Levels.TierClassMinimum && trust < Levels.Hero)
         {
             return;
         }
@@ -225,7 +225,7 @@ public static class InformationCommands
     /// </remarks>
     public static void WhoIs(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -241,13 +241,13 @@ public static class InformationCommands
             if (candidate.IsNpc
                 || candidate.InRoom is null
                 || !candidate.Name.AsSpan().StartsWith(name, StringComparison.OrdinalIgnoreCase)
-                || !Visibility.CanSee(ch, candidate, context.World))
+                || !Visibility.CanSee(actor, candidate, context.World))
             {
                 continue;
             }
 
             found = true;
-            SendToCharacter.WriteLine(context, WhoIsLine(ch, candidate));
+            SendToCharacter.WriteLine(context, WhoIsLine(actor, candidate));
         }
 
         if (!found)
@@ -269,7 +269,7 @@ public static class InformationCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         RollOverAtNoon(context);
 
@@ -279,7 +279,7 @@ public static class InformationCommands
         {
             if (candidate.IsNpc
                 || candidate.InRoom is null
-                || !Visibility.CanSee(ch, candidate, context.World))
+                || !Visibility.CanSee(actor, candidate, context.World))
             {
                 continue;
             }

@@ -105,22 +105,6 @@ public sealed class PromptWriter
         WriteNormalized(text, session.Staging, ColorStateFor(session));
     }
 
-    /// <summary>Appends a caller-built control frame as a binary message.</summary>
-    /// <param name="session">Connection receiving the frame.</param>
-    /// <param name="build">Callback that writes the JSON into the staging buffer.</param>
-    public void WriteControl(DescriptorData session, Action<PooledBufferWriter> build)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(build);
-
-        // The frame is built in a buffer of its own rather than in the session's staging buffer,
-        // which still holds this pulse's game text. Committing that text here would send it as one
-        // frame and the prompt as a second, either side of the control message.
-        using PooledBufferWriter frame = new();
-        build(frame);
-        session.Output.TryCommitBinary(frame.WrittenSpan);
-    }
-
     /// <summary>Appends the prompt, commits the pulse's output, and enforces the backlog cap.</summary>
     /// <param name="session">Connection to flush.</param>
     /// <remarks>

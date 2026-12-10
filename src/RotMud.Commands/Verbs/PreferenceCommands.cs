@@ -89,9 +89,9 @@ public static class PreferenceCommands
     /// <param name="argument">Name and, when given, the substitution.</param>
     public static void Alias(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -100,7 +100,7 @@ public static class PreferenceCommands
 
         if (name.IsEmpty)
         {
-            if (ch.Aliases.Count == 0)
+            if (actor.Aliases.Count == 0)
             {
                 SendToCharacter.WriteLine(context, NoAliasesLine);
                 return;
@@ -108,7 +108,7 @@ public static class PreferenceCommands
 
             SendToCharacter.WriteLine(context, AliasesHeader);
 
-            foreach (CommandAlias alias in ch.Aliases)
+            foreach (CommandAlias alias in actor.Aliases)
             {
                 SendToCharacter.Write(context, "    ");
                 SendToCharacter.Write(context, alias.Name);
@@ -127,7 +127,7 @@ public static class PreferenceCommands
 
         if (rest.IsEmpty)
         {
-            foreach (CommandAlias alias in ch.Aliases)
+            foreach (CommandAlias alias in actor.Aliases)
             {
                 if (alias.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
                 {
@@ -149,29 +149,29 @@ public static class PreferenceCommands
             return;
         }
 
-        for (int index = 0; index < ch.Aliases.Count; index++)
+        for (int index = 0; index < actor.Aliases.Count; index++)
         {
-            if (!ch.Aliases[index].Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            if (!actor.Aliases[index].Name.Equals(name, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            ch.Aliases[index] = new CommandAlias(ch.Aliases[index].Name, new string(rest));
+            actor.Aliases[index] = new CommandAlias(actor.Aliases[index].Name, new string(rest));
 
-            SendToCharacter.Write(context, ch.Aliases[index].Name);
+            SendToCharacter.Write(context, actor.Aliases[index].Name);
             SendToCharacter.Write(context, " is now realiased to '");
             SendToCharacter.Write(context, rest);
             SendToCharacter.WriteLine(context, "'.");
             return;
         }
 
-        if (ch.Aliases.Count >= PlayerLimits.MaxAliases)
+        if (actor.Aliases.Count >= PlayerLimits.MaxAliases)
         {
             SendToCharacter.WriteLine(context, AliasLimitLine);
             return;
         }
 
-        ch.Aliases.Add(new CommandAlias(Lower(name), new string(rest)));
+        actor.Aliases.Add(new CommandAlias(Lower(name), new string(rest)));
 
         SendToCharacter.Write(context, name);
         SendToCharacter.Write(context, " is now aliased to '");
@@ -200,9 +200,9 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Unalias(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -213,9 +213,9 @@ public static class PreferenceCommands
         // slot, which is what removing from the list does for us.
         int index = -1;
 
-        for (int candidate = 0; candidate < ch.Aliases.Count; candidate++)
+        for (int candidate = 0; candidate < actor.Aliases.Count; candidate++)
         {
-            if (ch.Aliases[candidate].Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            if (actor.Aliases[candidate].Name.Equals(name, StringComparison.OrdinalIgnoreCase))
             {
                 index = candidate;
                 break;
@@ -229,7 +229,7 @@ public static class PreferenceCommands
         }
 
         SendToCharacter.WriteLine(context, "Alias removed.");
-        ch.Aliases.RemoveAt(index);
+        actor.Aliases.RemoveAt(index);
     }
 
     /// <summary>Runs <c>prefi</c>, the abbreviation the source refuses.</summary>
@@ -247,24 +247,24 @@ public static class PreferenceCommands
     /// <param name="argument">New prefix, or empty to clear.</param>
     public static void Prefix(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (argument.IsEmpty)
         {
-            if (ch.Prefix.Length == 0)
+            if (actor.Prefix.Length == 0)
             {
                 SendToCharacter.WriteLine(context, "You have no prefix to clear.");
                 return;
             }
 
             SendToCharacter.WriteLine(context, "Prefix removed.");
-            ch.Prefix = "";
+            actor.Prefix = "";
             return;
         }
 
-        bool changed = ch.Prefix.Length > 0;
+        bool changed = actor.Prefix.Length > 0;
 
-        ch.Prefix = new string(argument);
+        actor.Prefix = new string(argument);
 
         SendToCharacter.Write(context, changed ? "Prefix changed to " : "Prefix set to ");
         SendToCharacter.Write(context, argument);
@@ -282,14 +282,14 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Title(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc || (ch.Act & (ActFlags)PlayerFlags.NoTitle) != 0)
+        if (actor.IsNpc || (actor.Act & (ActFlags)PlayerFlags.NoTitle) != 0)
         {
             return;
         }
 
-        if (ch.InRoom?.Prototype.Vnum == RoomVnums.Corner && !ch.IsImmortal)
+        if (actor.InRoom?.Prototype.Vnum == RoomVnums.Corner && !actor.IsImmortal)
         {
             SendToCharacter.WriteLine(context, TitleCornerLine);
             return;
@@ -307,7 +307,7 @@ public static class PreferenceCommands
 
         string title = string.Concat(text, "{x");
 
-        ch.Title = NeedsNoSpace(title[0]) ? title : " " + title;
+        actor.Title = NeedsNoSpace(title[0]) ? title : " " + title;
 
         SendToCharacter.WriteLine(context, "Ok.");
     }
@@ -324,17 +324,17 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Description(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (!argument.IsEmpty)
         {
             if (argument[0] == '-')
             {
-                RemoveLastDescriptionLine(context, ch);
+                RemoveLastDescriptionLine(context, actor);
                 return;
             }
 
-            string existing = ch.Description;
+            string existing = actor.Description;
 
             if (argument[0] == '+')
             {
@@ -351,14 +351,14 @@ public static class PreferenceCommands
                 return;
             }
 
-            ch.Description = string.Concat(existing, argument, "\n\r");
+            actor.Description = string.Concat(existing, argument, "\n\r");
         }
 
         SendToCharacter.WriteLine(context, "Your description is:");
 
-        if (ch.Description.Length > 0)
+        if (actor.Description.Length > 0)
         {
-            SendToCharacter.Write(context, ch.Description);
+            SendToCharacter.Write(context, actor.Description);
         }
         else
         {
@@ -377,13 +377,13 @@ public static class PreferenceCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
-            bool immune = (ch.Immunity & ImmunityFlags.Summon) != 0;
+            bool immune = (actor.Immunity & ImmunityFlags.Summon) != 0;
 
-            ch.Immunity = immune ? ch.Immunity & ~ImmunityFlags.Summon : ch.Immunity | ImmunityFlags.Summon;
+            actor.Immunity = immune ? actor.Immunity & ~ImmunityFlags.Summon : actor.Immunity | ImmunityFlags.Summon;
 
             SendToCharacter.WriteLine(
                 context,
@@ -393,7 +393,7 @@ public static class PreferenceCommands
 
         TogglePlayerFlag(
             context,
-            ch,
+            actor,
             PlayerFlags.NoSummon,
             "You are no longer immune to summon.",
             "You are now immune to summoning.");
@@ -406,16 +406,16 @@ public static class PreferenceCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         TogglePlayerFlag(
             context,
-            ch,
+            actor,
             PlayerFlags.NoTran,
             "You are no longer immune to transport.",
             "You are now immune to transport.");
@@ -431,9 +431,9 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Forget(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -442,11 +442,11 @@ public static class PreferenceCommands
 
         if (name.IsEmpty)
         {
-            WriteForgottenList(context, ch);
+            WriteForgottenList(context, actor);
             return;
         }
 
-        if (ch.IsForgotten(name))
+        if (actor.IsForgotten(name))
         {
             SendToCharacter.WriteLine(context, AlreadyForgottenLine);
             return;
@@ -457,7 +457,7 @@ public static class PreferenceCommands
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || !Visibility.CanSee(ch, other, context.World)
+                || !Visibility.CanSee(actor, other, context.World)
                 || !name.Equals(other.Name, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -465,7 +465,7 @@ public static class PreferenceCommands
 
             found = true;
 
-            if (ReferenceEquals(other, ch))
+            if (ReferenceEquals(other, actor))
             {
                 SendToCharacter.WriteLine(context, ForgotSelfLine);
                 return;
@@ -484,13 +484,13 @@ public static class PreferenceCommands
             return;
         }
 
-        if (ch.Forgotten.Count >= PlayerLimits.MaxForget)
+        if (actor.Forgotten.Count >= PlayerLimits.MaxForget)
         {
             SendToCharacter.WriteLine(context, ForgetLimitLine);
             return;
         }
 
-        ch.Forgotten.Add(Lower(name));
+        actor.Forgotten.Add(Lower(name));
 
         SendToCharacter.Write(context, "You are now deaf to ");
         SendToCharacter.Write(context, name);
@@ -512,9 +512,9 @@ public static class PreferenceCommands
     /// <param name="argument">Player name to hear again, or empty to list.</param>
     public static void Remember(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -523,19 +523,19 @@ public static class PreferenceCommands
 
         if (name.IsEmpty)
         {
-            WriteForgottenList(context, ch);
+            WriteForgottenList(context, actor);
             return;
         }
 
-        for (int index = 0; index < ch.Forgotten.Count; index++)
+        for (int index = 0; index < actor.Forgotten.Count; index++)
         {
-            if (!ch.Forgotten[index].Equals(name, StringComparison.OrdinalIgnoreCase))
+            if (!actor.Forgotten[index].Equals(name, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
             SendToCharacter.WriteLine(context, "Forget removed.");
-            ch.Forgotten.RemoveAt(index);
+            actor.Forgotten.RemoveAt(index);
             return;
         }
 
@@ -552,9 +552,9 @@ public static class PreferenceCommands
         SendToCharacter.WriteLine(context, "I'm sorry, remember must be entered in full.");
     }
 
-    private static void WriteForgottenList(in CommandContext context, Character ch)
+    private static void WriteForgottenList(in CommandContext context, Character actor)
     {
-        if (ch.Forgotten.Count == 0)
+        if (actor.Forgotten.Count == 0)
         {
             SendToCharacter.WriteLine(context, NotForgettingLine);
             return;
@@ -562,7 +562,7 @@ public static class PreferenceCommands
 
         SendToCharacter.WriteLine(context, ForgettingHeader);
 
-        foreach (string entry in ch.Forgotten)
+        foreach (string entry in actor.Forgotten)
         {
             SendToCharacter.Write(context, "    ");
             SendToCharacter.WriteLine(context, entry);
@@ -571,14 +571,14 @@ public static class PreferenceCommands
 
     private static void TogglePlayerFlag(
         in CommandContext context,
-        Character ch,
+        Character actor,
         PlayerFlags flag,
         string onLine,
         string offLine)
     {
-        bool set = (ch.Act & (ActFlags)flag) != 0;
+        bool set = (actor.Act & (ActFlags)flag) != 0;
 
-        ch.Act = set ? ch.Act & ~(ActFlags)flag : ch.Act | (ActFlags)flag;
+        actor.Act = set ? actor.Act & ~(ActFlags)flag : actor.Act | (ActFlags)flag;
 
         SendToCharacter.WriteLine(context, set ? onLine : offLine);
     }
@@ -602,9 +602,9 @@ public static class PreferenceCommands
     private static bool NeedsNoSpace(char first) =>
         first is '.' or ',' or '!' or '?';
 
-    private static void RemoveLastDescriptionLine(in CommandContext context, Character ch)
+    private static void RemoveLastDescriptionLine(in CommandContext context, Character actor)
     {
-        string description = ch.Description;
+        string description = actor.Description;
 
         if (description.Length == 0)
         {
@@ -624,16 +624,16 @@ public static class PreferenceCommands
 
         int previous = description.LastIndexOf('\r', Math.Max(0, end - 1));
 
-        ch.Description = previous < 0 ? "" : description[..(previous + 1)];
+        actor.Description = previous < 0 ? "" : description[..(previous + 1)];
 
-        if (ch.Description.Length == 0)
+        if (actor.Description.Length == 0)
         {
             SendToCharacter.WriteLine(context, "Description cleared.");
             return;
         }
 
         SendToCharacter.WriteLine(context, "Your description is:");
-        SendToCharacter.Write(context, ch.Description);
+        SendToCharacter.Write(context, actor.Description);
     }
 
     /// <summary>Runs <c>scroll</c>, the page length setting.</summary>
@@ -646,12 +646,12 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Scroll(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
         if (word.IsEmpty)
         {
-            if (ch.Lines == 0)
+            if (actor.Lines == 0)
             {
                 SendToCharacter.WriteLine(context, "You do not page long messages.");
                 return;
@@ -661,7 +661,7 @@ public static class PreferenceCommands
                 context,
                 string.Concat(
                     "You currently display ",
-                    VerbText.Number(ch.Lines + PageLengths.Overhead),
+                    VerbText.Number(actor.Lines + PageLengths.Overhead),
                     " lines per page."));
 
             return;
@@ -678,7 +678,7 @@ public static class PreferenceCommands
         if (lines == 0)
         {
             SendToCharacter.WriteLine(context, "Paging disabled.");
-            ch.Lines = 0;
+            actor.Lines = 0;
             return;
         }
 
@@ -688,7 +688,7 @@ public static class PreferenceCommands
             return;
         }
 
-        ch.Lines = lines - PageLengths.Overhead;
+        actor.Lines = lines - PageLengths.Overhead;
 
         SendToCharacter.WriteLine(
             context,
@@ -707,16 +707,16 @@ public static class PreferenceCommands
     /// </remarks>
     public static void Password(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         _ = argument;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (context.Sink.BeginPasswordChange(ch))
+        if (context.Sink.BeginPasswordChange(actor))
         {
             return;
         }

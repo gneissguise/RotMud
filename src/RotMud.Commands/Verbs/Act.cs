@@ -79,8 +79,8 @@ public static class Act
     /// Second party: the character for <c>$N</c>, and the object for <c>$P</c> when the
     /// source passed a container or the thing being touched.
     /// </param>
-    /// <param name="obj">Primary object, used for <c>$p</c>.</param>
-    /// <param name="victimObject">Second object, used for <c>$P</c>.</param>
+    /// <param name="item">Primary object, used for <c>$p</c>.</param>
+    /// <param name="targetItem">Second object, used for <c>$P</c>.</param>
     /// <param name="text">
     /// The spoken line, used for <c>$t</c> and <c>$T</c>. The source keeps it in the same
     /// slot as a character and the token decides how it is read; the port names it so a
@@ -91,8 +91,8 @@ public static class Act
         ReadOnlySpan<char> format,
         ActTarget target,
         Character? victim = null,
-        GameObject? obj = null,
-        GameObject? victimObject = null,
+        GameObject? item = null,
+        GameObject? targetItem = null,
         ReadOnlySpan<char> text = default)
     {
         Character actor = context.Character;
@@ -100,13 +100,13 @@ public static class Act
         switch (target)
         {
             case ActTarget.ToChar:
-                WriteFormatted(context, actor, format, actor, victim, obj, victimObject, text);
+                WriteFormatted(context, actor, format, actor, victim, item, targetItem, text);
                 return;
 
             case ActTarget.ToVictim:
                 if (victim is not null && !ReferenceEquals(victim, actor))
                 {
-                    WriteFormatted(context, victim, format, actor, victim, obj, victimObject, text);
+                    WriteFormatted(context, victim, format, actor, victim, item, targetItem, text);
                 }
 
                 return;
@@ -114,11 +114,11 @@ public static class Act
             case ActTarget.ToAll:
                 // The room walk always skips the actor, so TO_ALL writes to them first and
                 // then lets the walk reach everybody else, victim included.
-                WriteFormatted(context, actor, format, actor, victim, obj, victimObject, text);
+                WriteFormatted(context, actor, format, actor, victim, item, targetItem, text);
 
                 if (actor.InRoom is Room own)
                 {
-                    WriteToRoom(context, own, format, ActTarget.ToAll, victim, obj, victimObject, text);
+                    WriteToRoom(context, own, format, ActTarget.ToAll, victim, item, targetItem, text);
                 }
 
                 return;
@@ -132,7 +132,7 @@ public static class Act
             return;
         }
 
-        WriteToRoom(context, room, format, target, victim, obj, victimObject, text);
+        WriteToRoom(context, room, format, target, victim, item, targetItem, text);
     }
 
     /// <summary>
@@ -145,8 +145,8 @@ public static class Act
     /// <param name="format">Format with ROT brace colour tokens and <c>$</c> substitutions.</param>
     /// <param name="target">Who in the room receives it.</param>
     /// <param name="victim">Second party, as for <see cref="Write"/>.</param>
-    /// <param name="obj">Primary object, as for <see cref="Write"/>.</param>
-    /// <param name="victimObject">Second object, as for <see cref="Write"/>.</param>
+    /// <param name="item">Primary object, as for <see cref="Write"/>.</param>
+    /// <param name="targetItem">Second object, as for <see cref="Write"/>.</param>
     /// <param name="text">Spoken line, as for <see cref="Write"/>.</param>
     public static void WriteToRoom(
         in CommandContext context,
@@ -154,8 +154,8 @@ public static class Act
         ReadOnlySpan<char> format,
         ActTarget target,
         Character? victim = null,
-        GameObject? obj = null,
-        GameObject? victimObject = null,
+        GameObject? item = null,
+        GameObject? targetItem = null,
         ReadOnlySpan<char> text = default)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -179,7 +179,7 @@ public static class Act
                 continue;
             }
 
-            WriteFormatted(context, other, format, actor, victim, obj, victimObject, text);
+            WriteFormatted(context, other, format, actor, victim, item, targetItem, text);
         }
     }
 
@@ -189,8 +189,8 @@ public static class Act
         ReadOnlySpan<char> format,
         Character actor,
         Character? victim,
-        GameObject? obj,
-        GameObject? victimObject,
+        GameObject? item,
+        GameObject? targetItem,
         ReadOnlySpan<char> text)
     {
         // An empty format is the port's stand-in for a NULL message: the source
@@ -271,7 +271,7 @@ public static class Act
                     break;
 
                 case 'p':
-                    length = Append(context, recipient, ref capitalized, ObjectDescription(obj, recipient, actor), buffer, length);
+                    length = Append(context, recipient, ref capitalized, ObjectDescription(item, recipient, actor), buffer, length);
                     break;
 
                 case 'P':
@@ -279,7 +279,7 @@ public static class Act
                         context,
                         recipient,
                         ref capitalized,
-                        ObjectDescription(victimObject, recipient, actor),
+                        ObjectDescription(targetItem, recipient, actor),
                         buffer,
                         length);
                     break;
@@ -311,7 +311,7 @@ public static class Act
             // the line goes to the act trigger instead, unless something has cleared the switch.
             if (recipient.IsNpc && MobTriggerGuard.Enabled(context.World))
             {
-                Triggers.ActLine(context, recipient, actor, victim, obj, victimObject, buffer[..length]);
+                Triggers.ActLine(context, recipient, actor, victim, item, targetItem, buffer[..length]);
             }
 
             context.Sink.Send(recipient, buffer[..length]);
@@ -367,24 +367,24 @@ public static class Act
     /// <c>act_new</c>: the short description, or "something" when the recipient cannot see
     /// it.
     /// </summary>
-    /// <param name="obj">Object to describe.</param>
+    /// <param name="item">Object to describe.</param>
     /// <param name="recipient">Character about to read the sentence.</param>
     /// <param name="actor">Character acting, who is always considered able to see it.</param>
     /// <returns>The description.</returns>
-    private static ReadOnlySpan<char> ObjectDescription(GameObject? obj, Character recipient, Character actor)
+    private static ReadOnlySpan<char> ObjectDescription(GameObject? item, Character recipient, Character actor)
     {
-        if (obj is null)
+        if (item is null)
         {
             return "";
         }
 
         // The actor is always treated as able to see what they are holding or touching.
-        if (!ReferenceEquals(recipient, actor) && !Visibility.CanSeeObject(recipient, obj))
+        if (!ReferenceEquals(recipient, actor) && !Visibility.CanSeeObject(recipient, item))
         {
             return "something";
         }
 
-        return obj.ShortDescription;
+        return item.ShortDescription;
     }
 
     private static ReadOnlySpan<char> Pronoun(string[] table, int sex) =>

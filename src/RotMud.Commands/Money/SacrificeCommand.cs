@@ -36,17 +36,17 @@ public static class SacrificeCommand
     /// <param name="argument">Object to burn.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
-        if (name.IsEmpty || KeywordResolver.IsName(name, ch.Name))
+        if (name.IsEmpty || KeywordResolver.IsName(name, actor.Name))
         {
             Act.Write(context, "$n offers $mself to $G, who graciously declines.", ActTarget.ToRoom);
             Act.Write(context, "$G appreciates your offer and may accept it later.", ActTarget.ToChar);
             return;
         }
 
-        GameObject? item = ch.InRoom is Room room ? ObjectSearch.FindInList(ch, room.Contents, name) : null;
+        GameObject? item = actor.InRoom is Room room ? ObjectSearch.FindInList(actor, room.Contents, name) : null;
 
         if (item is null)
         {
@@ -87,16 +87,16 @@ public static class SacrificeCommand
             Act.Write(context, phrase.Text, ActTarget.ToChar);
         }
 
-        ch.Currency += new RotMud.Core.Money.Currency(0, 0, silver);
+        actor.Currency += new RotMud.Core.Money.Currency(0, 0, silver);
 
         // The source hands the coins straight back to do_split before it announces the offering,
         // so a group sees the purse divided instead of the offerer keeping the lot. Its own
         // tally counts a charmed member and the split it calls then does not, which is the
         // source's inconsistency and is kept.
-        if (((ulong)ch.Act & (ulong)PlayerFlags.AutoSplit) != 0
-            && ch.InRoom is Room burnt
+        if (((ulong)actor.Act & (ulong)PlayerFlags.AutoSplit) != 0
+            && actor.InRoom is Room burnt
             && silver > 1
-            && CountGroup(burnt, ch) > 1)
+            && CountGroup(burnt, actor) > 1)
         {
             SplitCommand.Split(context, silver, 0, 0);
         }
@@ -106,7 +106,7 @@ public static class SacrificeCommand
         WiznetBroadcast.Send(
             context,
             "$N sends up $p as a burnt offering.",
-            ch,
+            actor,
             WiznetFlags.Saccing,
             WiznetFlags.None,
             0,

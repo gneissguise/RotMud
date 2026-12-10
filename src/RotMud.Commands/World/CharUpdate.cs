@@ -355,13 +355,13 @@ public static class CharUpdate
         if (light.Value[2] == 0 && character.InRoom is not null)
         {
             character.InRoom.Light--;
-            Act.Write(context, "$p goes out.", ActTarget.ToRoom, obj: light);
-            Act.Write(context, "$p flickers and goes out.", ActTarget.ToChar, obj: light);
+            Act.Write(context, "$p goes out.", ActTarget.ToRoom, item: light);
+            Act.Write(context, "$p flickers and goes out.", ActTarget.ToChar, item: light);
             Extract(world, character, light);
         }
         else if (light.Value[2] <= 5 && character.InRoom is not null)
         {
-            Act.Write(context, "$p flickers.", ActTarget.ToChar, obj: light);
+            Act.Write(context, "$p flickers.", ActTarget.ToChar, item: light);
         }
     }
 

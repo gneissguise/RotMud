@@ -32,22 +32,22 @@ public static class Shop
     /// Finds the shopkeeper in the room, the <c>find_keeper</c> port from <c>act_obj.c:3177</c>.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Customer.</param>
+    /// <param name="actor">Customer.</param>
     /// <returns>The keeper, or null after telling the customer why not.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="ch"/> is null.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="actor"/> is null.</exception>
     /// <remarks>
     /// The checks run in the source's order: is there a shop at all, is the customer a twit, are
     /// the shutters up, and can the keeper see them. Opening hours are the game clock's, so a
     /// keeper is shut before the opening hour and after the closing one, inclusive at both ends.
     /// </remarks>
-    public static Character? FindKeeper(in CommandContext context, Character ch)
+    public static Character? FindKeeper(in CommandContext context, Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
         Character? keeper = null;
         ShopData? shop = null;
 
-        for (Character? other = ch.InRoom?.People; other is not null; other = other.NextInRoom)
+        for (Character? other = actor.InRoom?.People; other is not null; other = other.NextInRoom)
         {
             if (other.IsNpc
                 && other.Prototype is MobileData prototype
@@ -65,9 +65,9 @@ public static class Shop
             return null;
         }
 
-        if (!ch.IsNpc && ((ulong)ch.Act & (ulong)PlayerFlags.Twit) != 0)
+        if (!actor.IsNpc && ((ulong)actor.Act & (ulong)PlayerFlags.Twit) != 0)
         {
-            KeeperSays(context, keeper, ch, "{aTwits are not welcome!{x");
+            KeeperSays(context, keeper, actor, "{aTwits are not welcome!{x");
             return null;
         }
 
@@ -75,19 +75,19 @@ public static class Shop
 
         if (hour < shop.OpenHour)
         {
-            KeeperSays(context, keeper, ch, "{aSorry, I am closed. Come back later.{x");
+            KeeperSays(context, keeper, actor, "{aSorry, I am closed. Come back later.{x");
             return null;
         }
 
         if (hour > shop.CloseHour)
         {
-            KeeperSays(context, keeper, ch, "{aSorry, I am closed. Come back tomorrow.{x");
+            KeeperSays(context, keeper, actor, "{aSorry, I am closed. Come back tomorrow.{x");
             return null;
         }
 
-        if (!Visibility.CanSee(keeper, ch, context.World))
+        if (!Visibility.CanSee(keeper, actor, context.World))
         {
-            KeeperSays(context, keeper, ch, "{aI don't trade with folks I can't see.{x");
+            KeeperSays(context, keeper, actor, "{aI don't trade with folks I can't see.{x");
             return null;
         }
 
@@ -98,14 +98,14 @@ public static class Shop
     /// Finds one of the keeper's wares, the <c>get_obj_keeper</c> port.
     /// </summary>
     /// <param name="keeper">Shopkeeper.</param>
-    /// <param name="ch">Customer, for the second sight check.</param>
+    /// <param name="actor">Customer, for the second sight check.</param>
     /// <param name="argument">Keyword list, optionally led by a number.</param>
     /// <returns>The item, or null when the shop has nothing matching.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public static GameObject? FindStock(Character keeper, Character ch, ReadOnlySpan<char> argument)
+    public static GameObject? FindStock(Character keeper, Character actor, ReadOnlySpan<char> argument)
     {
         ArgumentNullException.ThrowIfNull(keeper);
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
         int number = ArgumentReader.NumberArgument(argument, out ReadOnlySpan<char> name);
         int count = 0;
@@ -114,7 +114,7 @@ public static class Shop
         {
             if (item.WearLoc != WearSlots.None
                 || !Visibility.CanSeeObject(keeper, item)
-                || !Visibility.CanSeeObject(ch, item)
+                || !Visibility.CanSeeObject(actor, item)
                 || !KeywordResolver.IsName(name, item.Keywords))
             {
                 continue;
@@ -185,7 +185,7 @@ public static class Shop
     /// </summary>
     /// <param name="context">Command context of the customer.</param>
     /// <param name="keeper">Shopkeeper speaking.</param>
-    /// <param name="ch">Customer listening.</param>
+    /// <param name="actor">Customer listening.</param>
     /// <param name="format">Sentence using <c>$n</c> for the keeper.</param>
     /// <param name="item">Object being named, if the sentence names one.</param>
     /// <remarks>
@@ -196,16 +196,16 @@ public static class Shop
     public static void KeeperSays(
         in CommandContext context,
         Character keeper,
-        Character ch,
+        Character actor,
         ReadOnlySpan<char> format,
         GameObject? item = null)
     {
         ArgumentNullException.ThrowIfNull(keeper);
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
         CommandContext keeperContext = new(keeper, context.World, context.Sink, context.Generator);
 
-        Act.Write(keeperContext, format, ActTarget.ToVictim, ch, obj: item);
+        Act.Write(keeperContext, format, ActTarget.ToVictim, actor, item: item);
     }
 
     /// <summary>

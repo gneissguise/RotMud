@@ -46,7 +46,7 @@ public static class CompareCommand
     /// <param name="argument">One keyword, or two.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> first = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> second = ArgumentReader.Word(rest, out _);
 
@@ -56,7 +56,7 @@ public static class CompareCommand
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, first) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, first) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;
@@ -74,7 +74,7 @@ public static class CompareCommand
                 return;
             }
         }
-        else if (ObjectSearch.FindCarriedUnworn(ch, second) is not GameObject named)
+        else if (ObjectSearch.FindCarriedUnworn(actor, second) is not GameObject named)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;
@@ -96,8 +96,8 @@ public static class CompareCommand
         }
         else
         {
-            int value1 = Score(ch, item);
-            int value2 = Score(ch, other);
+            int value1 = Score(actor, item);
+            int value2 = Score(actor, other);
 
             message = value1 == value2
                 ? "$p and $P look about the same."
@@ -111,17 +111,17 @@ public static class CompareCommand
             }
         }
 
-        Act.Write(context, message, ActTarget.ToChar, obj: item, victimObject: other);
+        Act.Write(context, message, ActTarget.ToChar, item: item, targetItem: other);
     }
 
     /// <summary>
     /// Scores one object against the type's own metric, or returns -1 for a type
     /// the source does not compare.
     /// </summary>
-    /// <param name="ch">Character doing the comparing, for the clan level term.</param>
+    /// <param name="actor">Character doing the comparing, for the clan level term.</param>
     /// <param name="item">Object to score.</param>
     /// <returns>The score, or -1 when the type has no comparison.</returns>
-    private static int Score(Character ch, GameObject item)
+    private static int Score(Character actor, GameObject item)
     {
         switch (item.ItemType)
         {
@@ -131,7 +131,7 @@ public static class CompareCommand
             case ItemTypes.Weapon:
                 if (item.Clan != 0)
                 {
-                    return 4 * (ch.Level / 3);
+                    return 4 * (actor.Level / 3);
                 }
 
                 return item.Prototype.NewFormat
@@ -152,12 +152,12 @@ public static class CompareCommand
     /// <returns>The worn object, or <see langword="null"/> when none matches.</returns>
     private static GameObject? FindWornComparable(in CommandContext context, GameObject item)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        for (GameObject? worn = ch.Carrying; worn is not null; worn = worn.NextContent)
+        for (GameObject? worn = actor.Carrying; worn is not null; worn = worn.NextContent)
         {
             if (worn.WearLoc == WearSlots.None
-                || !Visibility.CanSeeObject(ch, worn)
+                || !Visibility.CanSeeObject(actor, worn)
                 || worn.ItemType != item.ItemType)
             {
                 continue;

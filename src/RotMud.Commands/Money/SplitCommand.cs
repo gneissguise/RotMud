@@ -70,7 +70,7 @@ public static class SplitCommand
     /// </remarks>
     public static void Split(in CommandContext context, int silver, int gold, int platinum)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (platinum < 0 || gold < 0 || silver < 0)
         {
@@ -86,13 +86,13 @@ public static class SplitCommand
 
         Currency total = new(platinum, gold, silver);
 
-        if (ch.Currency.TotalSilver < total.TotalSilver)
+        if (actor.Currency.TotalSilver < total.TotalSilver)
         {
             SendToCharacter.WriteLine(context, "You don't have that much to split.");
             return;
         }
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
@@ -101,7 +101,7 @@ public static class SplitCommand
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (CombatMath.IsSameGroup(other, ch) && (other.AffectedBy & AffectedBy.Charm) == 0)
+            if (CombatMath.IsSameGroup(other, actor) && (other.AffectedBy & AffectedBy.Charm) == 0)
             {
                 members++;
             }
@@ -130,8 +130,8 @@ public static class SplitCommand
             return;
         }
 
-        ch.Currency -= new Currency(platinum - extraPlatinum, gold - extraGold, silver);
-        ch.Currency += new Currency(sharePlatinum, shareGold, shareSilver + extraSilver);
+        actor.Currency -= new Currency(platinum - extraPlatinum, gold - extraGold, silver);
+        actor.Currency += new Currency(sharePlatinum, shareGold, shareSilver + extraSilver);
 
         Span<char> buffer = stackalloc char[160];
         PhraseBuilder phrase = new(buffer);
@@ -169,13 +169,13 @@ public static class SplitCommand
             SendToCharacter.WriteLine(context, phrase.Text);
         }
 
-        PayGroup(context, room, ch, platinum - extraPlatinum, gold - extraGold, silver, sharePlatinum, shareGold, shareSilver);
+        PayGroup(context, room, actor, platinum - extraPlatinum, gold - extraGold, silver, sharePlatinum, shareGold, shareSilver);
     }
 
     private static void PayGroup(
         in CommandContext context,
         Room room,
-        Character ch,
+        Character actor,
         int platinum,
         int gold,
         int silver,
@@ -188,8 +188,8 @@ public static class SplitCommand
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, ch)
-                || !CombatMath.IsSameGroup(other, ch)
+            if (ReferenceEquals(other, actor)
+                || !CombatMath.IsSameGroup(other, actor)
                 || (other.AffectedBy & AffectedBy.Charm) != 0)
             {
                 continue;

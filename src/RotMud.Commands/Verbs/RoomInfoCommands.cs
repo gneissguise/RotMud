@@ -50,9 +50,9 @@ public static class RoomInfoCommands
     /// <param name="argument"><c>auto</c> for the prompt form, anything else for the listing.</param>
     public static void Exits(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room || !LookCommand.CheckBlind(context))
+        if (actor.InRoom is not Room room || !LookCommand.CheckBlind(context))
         {
             return;
         }
@@ -64,7 +64,7 @@ public static class RoomInfoCommands
         {
             text.Append("[Exits:");
         }
-        else if (Visibility.IsImmortal(ch))
+        else if (Visibility.IsImmortal(actor))
         {
             text.Append("Obvious exits from room ").Append(VerbText.Number(room.Vnum)).Append(':');
             text.Append('\n');
@@ -79,9 +79,9 @@ public static class RoomInfoCommands
 
         for (int door = 0; door < ExitScan.DirectionCount; door++)
         {
-            int outlet = ExitScan.OutletOf(ch, room, door);
+            int outlet = ExitScan.OutletOf(actor, room, door);
 
-            if (ExitScan.IsVisibleExit(ch, room, outlet))
+            if (ExitScan.IsVisibleExit(actor, room, outlet))
             {
                 found = true;
                 AppendEast(context, text, auto, outlet, room.Exits[outlet]!.ToRoom!);
@@ -125,14 +125,14 @@ public static class RoomInfoCommands
     /// <param name="argument">Empty to look around, or a direction to peer down.</param>
     public static void Scan(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Blind) != 0)
+        if ((actor.AffectedBy & AffectedBy.Blind) != 0)
         {
             SendToCharacter.WriteLine(context, "Maybe it would help if you could see?");
             return;
@@ -149,7 +149,7 @@ public static class RoomInfoCommands
 
             for (int door = 0; door < ExitScan.DirectionCount; door++)
             {
-                int outlet = ExitScan.OutletOf(ch, room, door);
+                int outlet = ExitScan.OutletOf(actor, room, door);
 
                 if (room.Exits[outlet]?.ToRoom is Room ahead)
                 {
@@ -178,7 +178,7 @@ public static class RoomInfoCommands
 
         for (int depth = 1; depth < 4; depth++)
         {
-            int outlet = ExitScan.OutletOf(ch, cursor, direction);
+            int outlet = ExitScan.OutletOf(actor, cursor, direction);
 
             if (cursor.Exits[outlet]?.ToRoom is not Room ahead)
             {
@@ -197,17 +197,17 @@ public static class RoomInfoCommands
     /// <param name="door">Direction the scan travelled, or -1 for the room itself.</param>
     private static void ScanList(in CommandContext context, Room room, int depth, int door)
     {
-        Character ch = context.Character;
-        int trust = TrustResolver.Resolve(ch);
+        Character actor = context.Character;
+        int trust = TrustResolver.Resolve(actor);
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, ch) || other.InvisLevel > trust || other.GhostLevel > trust)
+            if (ReferenceEquals(other, actor) || other.InvisLevel > trust || other.GhostLevel > trust)
             {
                 continue;
             }
 
-            if (Visibility.CanSee(ch, other, context.World))
+            if (Visibility.CanSee(actor, other, context.World))
             {
                 ScanCharacter(context, other, depth, door);
             }
@@ -221,10 +221,10 @@ public static class RoomInfoCommands
     /// <param name="door">Direction the scan travelled.</param>
     private static void ScanCharacter(in CommandContext context, Character victim, int depth, int door)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         StringBuilder text = new();
 
-        if ((ch.AffectedBy & AffectedBy.FarSight) != 0 || depth == 0)
+        if ((actor.AffectedBy & AffectedBy.FarSight) != 0 || depth == 0)
         {
             text.Append(SendToCharacter.Pers(victim)).Append(", ");
         }
@@ -282,7 +282,7 @@ public static class RoomInfoCommands
         int door,
         Room? destination)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         string name = Capitalise(Directions.Name(door));
 
         text.Append(VerbText.Pad(name, DirectionColumn)).Append(" - ");
@@ -298,7 +298,7 @@ public static class RoomInfoCommands
             text.Append(Visibility.RoomIsDark(destination, context.World) ? TooDark : destination.Name);
         }
 
-        if (Visibility.IsImmortal(ch))
+        if (Visibility.IsImmortal(actor))
         {
             text.Append(" (room ").Append(VerbText.Number(destination?.Vnum ?? 0)).Append(')');
         }

@@ -41,24 +41,24 @@ public sealed partial class Fight
     /// <summary>
     /// Runs every weapon proc the wielder's weapon carries, the block at <c>fight.c:770</c>.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Character struck.</param>
     /// <param name="wield">Weapon that landed the blow.</param>
-    internal void ApplyWeaponProcs(Character ch, Character victim, GameObject wield)
+    internal void ApplyWeaponProcs(Character actor, Character victim, GameObject wield)
     {
         WeaponFlags stats = wield.Value.Length > 4 ? (WeaponFlags)wield.Value[4] : WeaponFlags.None;
 
-        if (ReferenceEquals(ch.Fighting, victim) && (stats & WeaponFlags.Poison) != 0)
+        if (ReferenceEquals(actor.Fighting, victim) && (stats & WeaponFlags.Poison) != 0)
         {
-            PoisonProc(ch, victim, wield);
+            PoisonProc(actor, victim, wield);
         }
 
-        if (ReferenceEquals(ch.Fighting, victim) && (stats & WeaponFlags.Vampiric) != 0)
+        if (ReferenceEquals(actor.Fighting, victim) && (stats & WeaponFlags.Vampiric) != 0)
         {
-            VampiricProc(ch, victim, wield);
+            VampiricProc(actor, victim, wield);
         }
 
-        if (ReferenceEquals(ch.Fighting, victim) && (stats & WeaponFlags.Flaming) != 0)
+        if (ReferenceEquals(actor.Fighting, victim) && (stats & WeaponFlags.Flaming) != 0)
         {
             int damage = Roll.Range(_random, 1, (wield.Level / 4) + 1);
 
@@ -66,10 +66,10 @@ public sealed partial class Fight
             Act.Write(ContextFor(victim), "{i$p {rsears{i your flesh.{x", ActTarget.ToChar, null, wield);
 
             Effects.FireOnCharacter(ContextFor(victim), wield.Level / 2, damage);
-            Damage(ch, victim, damage, 0, DamageClass.Fire, false);
+            Damage(actor, victim, damage, 0, DamageClass.Fire, false);
         }
 
-        if (ReferenceEquals(ch.Fighting, victim) && (stats & WeaponFlags.Frost) != 0)
+        if (ReferenceEquals(actor.Fighting, victim) && (stats & WeaponFlags.Frost) != 0)
         {
             int damage = Roll.Range(_random, 1, (wield.Level / 6) + 2);
 
@@ -82,10 +82,10 @@ public sealed partial class Fight
                 wield);
 
             Effects.ColdOnCharacter(ContextFor(victim), wield.Level / 2, damage);
-            Damage(ch, victim, damage, 0, DamageClass.Cold, false);
+            Damage(actor, victim, damage, 0, DamageClass.Cold, false);
         }
 
-        if (ReferenceEquals(ch.Fighting, victim) && (stats & WeaponFlags.Shocking) != 0)
+        if (ReferenceEquals(actor.Fighting, victim) && (stats & WeaponFlags.Shocking) != 0)
         {
             int damage = Roll.Range(_random, 1, (wield.Level / 5) + 2);
 
@@ -93,14 +93,14 @@ public sealed partial class Fight
             Act.Write(ContextFor(victim), "{iYou are {Yshocked{i by $p.{x", ActTarget.ToChar, null, wield);
 
             Effects.ShockOnCharacter(ContextFor(victim), wield.Level / 2, damage);
-            Damage(ch, victim, damage, 0, DamageClass.Lightning, false);
+            Damage(actor, victim, damage, 0, DamageClass.Lightning, false);
         }
     }
 
     /// <summary>
     /// The envenomed blade, <c>fight.c:773</c>.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Character struck.</param>
     /// <param name="wield">Weapon carrying the venom.</param>
     /// <remarks>
@@ -109,7 +109,7 @@ public sealed partial class Fight
     /// flagged without an affect uses its own level and never wears off, which is the source's
     /// split between an envenomed blade and an intrinsically poisonous one.
     /// </remarks>
-    private void PoisonProc(Character ch, Character victim, GameObject wield)
+    private void PoisonProc(Character actor, Character victim, GameObject wield)
     {
         Affect? poison = AffectEngine.FindOnObject(wield, SpellSlots.Poison);
         int level = poison?.Level ?? wield.Level;
@@ -144,14 +144,14 @@ public sealed partial class Fight
 
         if (poison.Level == 0 || poison.Duration == 0)
         {
-            Act.Write(ContextFor(ch), "The {ypoison{x on $p has worn off.", ActTarget.ToChar, null, wield);
+            Act.Write(ContextFor(actor), "The {ypoison{x on $p has worn off.", ActTarget.ToChar, null, wield);
         }
     }
 
     /// <summary>
     /// The life-drinking blade, <c>fight.c:806</c>.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Character struck.</param>
     /// <param name="wield">Weapon that drained.</param>
     /// <remarks>
@@ -159,22 +159,22 @@ public sealed partial class Fight
     /// it back as hit points with no ceiling, as the source does. The alignment cost is what
     /// keeps the weapon from being free.
     /// </remarks>
-    private void VampiricProc(Character ch, Character victim, GameObject wield)
+    private void VampiricProc(Character actor, Character victim, GameObject wield)
     {
         int damage = Roll.Range(_random, 1, (wield.Level / 5) + 1);
 
         Act.Write(ContextFor(victim), "{k$p draws life from $n.{x", ActTarget.ToRoom, null, wield);
         Act.Write(ContextFor(victim), "{iYou feel $p drawing your life away.{x", ActTarget.ToChar, null, wield);
 
-        DamageOld(ch, victim, damage, 0, DamageClass.Negative, false);
+        DamageOld(actor, victim, damage, 0, DamageClass.Negative, false);
 
-        ch.Alignment = Math.Max(-1000, ch.Alignment - 1);
+        actor.Alignment = Math.Max(-1000, actor.Alignment - 1);
 
-        if (ch.Pet is Character pet)
+        if (actor.Pet is Character pet)
         {
-            pet.Alignment = ch.Alignment;
+            pet.Alignment = actor.Alignment;
         }
 
-        ch.Vitals.Hit = (short)Math.Clamp(ch.Vitals.Hit + (damage / 2), Vitals.MinValue, Vitals.MaxValue);
+        actor.Vitals.Hit = (short)Math.Clamp(actor.Vitals.Hit + (damage / 2), Vitals.MinValue, Vitals.MaxValue);
     }
 }

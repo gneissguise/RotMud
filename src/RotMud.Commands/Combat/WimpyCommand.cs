@@ -24,9 +24,9 @@ public static class WimpyCommand
     /// <param name="argument">Optional hit point threshold.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
-        int wimpy = word.IsEmpty ? ch.Vitals.MaxHit / 5 : Parse(word);
+        int wimpy = word.IsEmpty ? actor.Vitals.MaxHit / 5 : Parse(word);
 
         if (wimpy < 0)
         {
@@ -34,13 +34,13 @@ public static class WimpyCommand
             return;
         }
 
-        if (wimpy > ch.Vitals.MaxHit / 2)
+        if (wimpy > actor.Vitals.MaxHit / 2)
         {
             SendToCharacter.WriteLine(context, "Such cowardice ill becomes you.");
             return;
         }
 
-        ch.Wimpy = wimpy;
+        actor.Wimpy = wimpy;
 
         Span<char> buffer = stackalloc char[64];
         PhraseBuilder phrase = new(buffer);

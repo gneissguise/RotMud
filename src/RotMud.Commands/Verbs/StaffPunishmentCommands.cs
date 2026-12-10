@@ -125,7 +125,7 @@ public static class StaffPunishmentCommands
     /// <param name="argument">Target name.</param>
     public static void Freeze(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindTarget(context, argument, FreezeWhomLine) is not Character victim)
         {
@@ -138,7 +138,7 @@ public static class StaffPunishmentCommands
             return;
         }
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, FailedLine);
             return;
@@ -173,7 +173,7 @@ public static class StaffPunishmentCommands
     /// </remarks>
     public static void Twit(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -194,11 +194,11 @@ public static class StaffPunishmentCommands
             return;
         }
 
-        if (victim.Level >= ch.Level && !ReferenceEquals(victim, ch))
+        if (victim.Level >= actor.Level && !ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, "Your command backfires!");
             SendToCharacter.WriteLine(context, "You are now considered a TWIT.");
-            ch.Act |= (ActFlags)(ulong)PlayerFlags.Twit;
+            actor.Act |= (ActFlags)(ulong)PlayerFlags.Twit;
             return;
         }
 
@@ -269,7 +269,7 @@ public static class StaffPunishmentCommands
     /// </remarks>
     public static void Slay(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -284,13 +284,13 @@ public static class StaffPunishmentCommands
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, SlaySelfLine);
             return;
         }
 
-        if (!victim.IsNpc && victim.Level >= TrustResolver.Resolve(ch))
+        if (!victim.IsNpc && victim.Level >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, "{hYou failed.{c");
             return;
@@ -298,12 +298,12 @@ public static class StaffPunishmentCommands
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (victim.IsNpc || TrustResolver.Resolve(ch) >= Levels.Creator)
+        if (victim.IsNpc || TrustResolver.Resolve(actor) >= Levels.Creator)
         {
             Act.Write(context, "{hYou slay $M in cold blood!{x", ActTarget.ToChar, victim);
             Act.Write(context, "{i$n slays you in cold blood!{x", ActTarget.ToVictim, victim);
             Act.Write(context, "{k$n slays $N in cold blood!{x", ActTarget.ToNotVictim, victim);
-            fight.RawKill(victim, ch);
+            fight.RawKill(victim, actor);
             return;
         }
 
@@ -328,7 +328,7 @@ public static class StaffPunishmentCommands
         Act.Write(context, "A sword called '{z{RGodSlayer{x' vanishes.", ActTarget.ToVictim, victim);
         Act.Write(context, "A sword called '{z{RGodSlayer{x' vanishes.", ActTarget.ToNotVictim, victim);
 
-        fight.RawKill(ch, victim);
+        fight.RawKill(actor, victim);
     }
 
     /// <summary>Runs <c>wizslap</c>: punt a player to a random room and weaken them.</summary>
@@ -336,7 +336,7 @@ public static class StaffPunishmentCommands
     /// <param name="argument">Target name.</param>
     public static void WizSlap(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindTarget(context, argument, WizSlapWhomLine) is not Character victim)
         {
@@ -349,7 +349,7 @@ public static class StaffPunishmentCommands
             return;
         }
 
-        if (victim.Level >= ch.Level)
+        if (victim.Level >= actor.Level)
         {
             SendToCharacter.WriteLine(context, FailedLine);
             return;
@@ -402,14 +402,14 @@ public static class StaffPunishmentCommands
     /// <param name="argument">Target name.</param>
     public static void ImmKiss(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindTarget(context, argument, ImmKissWhomLine) is not Character victim)
         {
             return;
         }
 
-        if (!ReferenceEquals(ch.InRoom, victim.InRoom))
+        if (!ReferenceEquals(actor.InRoom, victim.InRoom))
         {
             SendToCharacter.WriteLine(context, ImmKissReachLine);
             return;
@@ -440,10 +440,10 @@ public static class StaffPunishmentCommands
         WiznetBroadcast.Send(
             context,
             $"$N immkissed {described}",
-            ch,
+            actor,
             WiznetFlags.Restore,
             WiznetFlags.Secure,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
     }
 
     /// <summary>Runs <c>recover</c>: pull a stuck player back to their recall point.</summary>
@@ -456,26 +456,26 @@ public static class StaffPunishmentCommands
     /// </remarks>
     public static void Recover(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (FindTarget(context, argument, RecoverWhomLine) is not Character victim)
         {
             return;
         }
 
-        if (victim.IsNpc && (ch.Act & ActFlags.Pet) == 0)
+        if (victim.IsNpc && (actor.Act & ActFlags.Pet) == 0)
         {
             SendToCharacter.WriteLine(context, RecoverNpcLine);
             return;
         }
 
-        bool keyed = (ch.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0;
+        bool keyed = (actor.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0;
         bool victimKeyed = (victim.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0;
 
-        if ((TrustResolver.Resolve(victim) > TrustResolver.Resolve(ch)
+        if ((TrustResolver.Resolve(victim) > TrustResolver.Resolve(actor)
                 && !keyed
                 && victim.Level != Levels.MaxLevel)
-            || (victimKeyed && ch.Level != Levels.MaxLevel))
+            || (victimKeyed && actor.Level != Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, FailedBangLine);
             return;
@@ -526,7 +526,7 @@ public static class StaffPunishmentCommands
 
         Act.Write(context.For(victim), "$n arrives from a flash of light.", ActTarget.ToRoom);
 
-        if (!ReferenceEquals(ch, victim))
+        if (!ReferenceEquals(actor, victim))
         {
             Act.Write(context, "$n has recovered you.", ActTarget.ToVictim, victim);
         }
@@ -540,7 +540,7 @@ public static class StaffPunishmentCommands
     /// <param name="argument">Location word.</param>
     public static void Violate(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (argument.IsEmpty)
         {
@@ -554,23 +554,23 @@ public static class StaffPunishmentCommands
             return;
         }
 
-        if (!Visibility.RoomIsPrivate(ch, destination))
+        if (!Visibility.RoomIsPrivate(actor, destination))
         {
             SendToCharacter.WriteLine(context, NotPrivateLine);
             return;
         }
 
-        if (ch.Fighting is not null)
+        if (actor.Fighting is not null)
         {
-            new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
+            new Fight(context.World, context.Sink, context.Generator).StopFighting(actor, true);
         }
 
-        AnnounceDeparture(context, ch);
+        AnnounceDeparture(context, actor);
 
-        ch.LeaveRoom();
-        destination.AddCharacter(ch);
+        actor.LeaveRoom();
+        destination.AddCharacter(actor);
 
-        AnnounceArrival(context, ch);
+        AnnounceArrival(context, actor);
 
         LookCommand.Execute(context, "auto");
     }
@@ -610,9 +610,9 @@ public static class StaffPunishmentCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.InRoom is Room room)
+        if (actor.InRoom is Room room)
         {
             Pacify(context, room);
         }
@@ -630,14 +630,14 @@ public static class StaffPunishmentCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         foreach (Character other in context.World.Characters)
         {
-            if (ReferenceEquals(other, ch)
+            if (ReferenceEquals(other, actor)
                 || other.InRoom is not Room room
-                || ch.Level < other.GhostLevel
-                || !Visibility.CanSee(ch, other, context.World))
+                || actor.Level < other.GhostLevel
+                || !Visibility.CanSee(actor, other, context.World))
             {
                 continue;
             }
@@ -658,7 +658,7 @@ public static class StaffPunishmentCommands
     /// </remarks>
     public static void Transfer(in CommandContext context, Character victim, Room destination)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         if (RefusesEntry(context, destination))
         {
@@ -667,8 +667,8 @@ public static class StaffPunishmentCommands
         }
 
         // This ladder compares raw levels; the recover ladder above compares trust.
-        if (victim.Level > ch.Level
-            && (ch.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0
+        if (victim.Level > actor.Level
+            && (actor.Act & (ActFlags)(ulong)PlayerFlags.Key) == 0
             && victim.Level != Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, FailedBangLine);
@@ -676,7 +676,7 @@ public static class StaffPunishmentCommands
         }
 
         if ((victim.Act & (ActFlags)(ulong)PlayerFlags.Key) != 0
-            && ch.Level != Levels.MaxLevel)
+            && actor.Level != Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, FailedBangLine);
             return;
@@ -700,7 +700,7 @@ public static class StaffPunishmentCommands
 
         Act.Write(context.For(victim), TransferArriveLine, ActTarget.ToRoom);
 
-        if (!ReferenceEquals(ch, victim))
+        if (!ReferenceEquals(actor, victim))
         {
             Act.Write(context, TransferMovedLine, ActTarget.ToVictim, victim);
         }
@@ -718,7 +718,7 @@ public static class StaffPunishmentCommands
     /// <summary>Stops every fight in a room and calms its mobiles.</summary>
     private static void Pacify(in CommandContext context, Room room)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         Fight fight = new(context.World, context.Sink, context.Generator);
 
         for (Character? other = room.People; other is not null; other = other.NextInRoom)
@@ -741,11 +741,11 @@ public static class StaffPunishmentCommands
     }
 
     /// <summary>Writes the departure mist to the occupants a ghost would still be seen by.</summary>
-    private static void AnnounceDeparture(in CommandContext context, Character ch)
+    private static void AnnounceDeparture(in CommandContext context, Character actor)
     {
-        for (Character? other = ch.InRoom?.People; other is not null; other = other.NextInRoom)
+        for (Character? other = actor.InRoom?.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, ch) || !Sees(context, ch, other))
+            if (ReferenceEquals(other, actor) || !Sees(context, actor, other))
             {
                 continue;
             }
@@ -755,11 +755,11 @@ public static class StaffPunishmentCommands
     }
 
     /// <summary>Writes the arrival mist the same way.</summary>
-    private static void AnnounceArrival(in CommandContext context, Character ch)
+    private static void AnnounceArrival(in CommandContext context, Character actor)
     {
-        for (Character? other = ch.InRoom?.People; other is not null; other = other.NextInRoom)
+        for (Character? other = actor.InRoom?.People; other is not null; other = other.NextInRoom)
         {
-            if (ReferenceEquals(other, ch) || !Sees(context, ch, other))
+            if (ReferenceEquals(other, actor) || !Sees(context, actor, other))
             {
                 continue;
             }
@@ -777,10 +777,10 @@ public static class StaffPunishmentCommands
     }
 
     /// <summary>Whether the character owns the room, the <c>is_room_owner</c> test.</summary>
-    internal static bool IsRoomOwner(Character ch, Room room) =>
+    internal static bool IsRoomOwner(Character actor, Room room) =>
         !string.IsNullOrEmpty(room.Prototype.Owner)
-        && !ch.IsNpc
-        && string.Equals(ch.Name, room.Prototype.Owner, StringComparison.OrdinalIgnoreCase);
+        && !actor.IsNpc
+        && string.Equals(actor.Name, room.Prototype.Owner, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The private-room gate <c>do_transfer</c> applies to every destination before it looks
@@ -791,11 +791,11 @@ public static class StaffPunishmentCommands
     /// <returns><see langword="true"/> when the move is refused.</returns>
     public static bool RefusesEntry(in CommandContext context, Room destination)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        return !IsRoomOwner(ch, destination)
-            && Visibility.RoomIsPrivate(ch, destination)
-            && ch.Level < Levels.MaxLevel;
+        return !IsRoomOwner(actor, destination)
+            && Visibility.RoomIsPrivate(actor, destination)
+            && actor.Level < Levels.MaxLevel;
     }
 
     /// <summary>Reads the first word and resolves it against the world.</summary>
@@ -824,16 +824,16 @@ public static class StaffPunishmentCommands
     /// <summary>Resolves the first word against the room, including the speaker herself.</summary>
     private static Character? FindInRoom(in CommandContext context, ReadOnlySpan<char> name)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         // get_char_room returns the actor, which the room search skips, and slay needs that case
         // so its suicide refusal can fire.
-        if (KeywordResolver.IsName(name, ch.Name))
+        if (KeywordResolver.IsName(name, actor.Name))
         {
-            return ch;
+            return actor;
         }
 
-        return RoomSearch.FindCharacter(context, ch.InRoom, name);
+        return RoomSearch.FindCharacter(context, actor.InRoom, name);
     }
 
     /// <summary>Broadcasts a penalty line to the staff who asked for it.</summary>

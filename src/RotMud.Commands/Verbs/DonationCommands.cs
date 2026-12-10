@@ -81,8 +81,8 @@ public static class DonationCommands
     /// <param name="argument">Keyword of a carried object.</param>
     public static void ClanDonate(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
-        int clanPit = ClanTable.At(ch.Clan).Pit;
+        Character actor = context.Character;
+        int clanPit = ClanTable.At(actor.Clan).Pit;
 
         if (clanPit > 0 && FindPit(context.World, clanPit) is not null)
         {
@@ -99,7 +99,7 @@ public static class DonationCommands
         string whatLine,
         int pitVnum)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
@@ -121,13 +121,13 @@ public static class DonationCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, name) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, name) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, NotCarriedLine);
             return;
         }
 
-        if (!ObjectSearch.CanDrop(ch, item))
+        if (!ObjectSearch.CanDrop(actor, item))
         {
             SendToCharacter.WriteLine(context, CannotLetGoLine);
             return;
@@ -182,9 +182,9 @@ public static class DonationCommands
             context,
             "$p glows {Mpurple{x, then disappears from $n's inventory.",
             ActTarget.ToRoom,
-            obj: item,
-            victimObject: pit);
-        Act.Write(context, "$p glows {Mpurple{x, then disappears..", ActTarget.ToChar, obj: item);
+            item: item,
+            targetItem: pit);
+        Act.Write(context, "$p glows {Mpurple{x, then disappears..", ActTarget.ToChar, item: item);
     }
 
     private static GameObject? FindPit(MudWorld world, int vnum)

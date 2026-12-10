@@ -104,7 +104,7 @@ public sealed class PasswordFlow : IPasswordGate
 
         if (session.TrySetMasking(true))
         {
-            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, true));
+            ControlMessageWriter.SendEcho(session, true);
         }
 
         _writer.WriteText(session, OldPasswordPrompt);
@@ -284,7 +284,7 @@ public sealed class PasswordFlow : IPasswordGate
 
         if (session.TrySetMasking(false))
         {
-            _writer.WriteControl(session, static staging => ControlMessageWriter.WriteEcho(staging, false));
+            ControlMessageWriter.SendEcho(session, false);
         }
 
         if (session.IsClosed)

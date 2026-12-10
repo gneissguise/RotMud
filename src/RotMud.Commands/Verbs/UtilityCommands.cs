@@ -77,31 +77,31 @@ public static class UtilityCommands
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Fighting is not Character mob)
+        if (actor.Fighting is not Character mobile)
         {
             SendToCharacter.WriteLine(context, NotFightingLine);
             return;
         }
 
-        Act.Write(context, "You surrender to $N!", ActTarget.ToChar, mob);
-        Act.Write(context, "$n surrenders to you!", ActTarget.ToVictim, mob);
-        Act.Write(context, "$n tries to surrender to $N!", ActTarget.ToNotVictim, mob);
+        Act.Write(context, "You surrender to $N!", ActTarget.ToChar, mobile);
+        Act.Write(context, "$n surrenders to you!", ActTarget.ToVictim, mobile);
+        Act.Write(context, "$n tries to surrender to $N!", ActTarget.ToNotVictim, mobile);
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        fight.StopFighting(ch, true);
+        fight.StopFighting(actor, true);
 
-        if (!ch.IsNpc && mob.IsNpc)
+        if (!actor.IsNpc && mobile.IsNpc)
         {
             // A mobile that has a surrender program decides for itself; one that does not, or
             // whose program did not fire, takes a free swing at the coward.
-            if (!Triggers.Has(mob, MobProgTrigger.Surr)
-                || !Triggers.Percent(context, mob, ch, null, null, MobProgTrigger.Surr))
+            if (!Triggers.Has(mobile, MobProgTrigger.Surr)
+                || !Triggers.Percent(context, mobile, actor, null, null, MobProgTrigger.Surr))
             {
-                Act.Write(context, IgnoredLine, ActTarget.ToChar, mob);
-                fight.MultiHit(mob, ch, AttackTable.TypeUndefined);
+                Act.Write(context, IgnoredLine, ActTarget.ToChar, mobile);
+                fight.MultiHit(mobile, actor, AttackTable.TypeUndefined);
             }
         }
     }
@@ -111,13 +111,13 @@ public static class UtilityCommands
     /// <param name="argument">Nothing, or <c>on</c> and <c>off</c> for an immortal.</param>
     public static void Quest(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
-        if (word.IsEmpty || !ch.IsImmortal)
+        if (word.IsEmpty || !actor.IsImmortal)
         {
-            Join(context, ch);
+            Join(context, actor);
             return;
         }
 
@@ -153,10 +153,10 @@ public static class UtilityCommands
             return;
         }
 
-        Join(context, ch);
+        Join(context, actor);
     }
 
-    private static void Join(in CommandContext context, Character ch)
+    private static void Join(in CommandContext context, Character actor)
     {
         if (!context.World.GlobalQuest)
         {
@@ -164,13 +164,13 @@ public static class UtilityCommands
             return;
         }
 
-        if (ch.OnQuest)
+        if (actor.OnQuest)
         {
             SendToCharacter.WriteLine(context, "You'll have to wait till the quest is over.");
             return;
         }
 
-        ch.OnQuest = true;
+        actor.OnQuest = true;
         SendToCharacter.WriteLine(context, "Your quest flag is now on.");
     }
 }

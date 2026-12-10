@@ -84,8 +84,8 @@ public static class MobProgramText
         ReadOnlySpan<char> format,
         Span<char> destination)
     {
-        Character mob = context.Character;
-        Character? ch = context.Victim;
+        Character mobile = context.Character;
+        Character? actor = context.Victim;
         Character? rch = null;
         int point = 0;
 
@@ -106,8 +106,8 @@ public static class MobProgramText
                 format[index],
                 context,
                 world,
-                mob,
-                ch,
+                mobile,
+                actor,
                 ref rch);
 
             for (int source = 0; source < word.Length && point < destination.Length; source++)
@@ -123,15 +123,15 @@ public static class MobProgramText
     /// <param name="code">Token letter after the <c>$</c>.</param>
     /// <param name="context">The invocation the program is running under.</param>
     /// <param name="world">Live world, for the visibility test.</param>
-    /// <param name="mob">Mobile the program belongs to.</param>
-    /// <param name="ch">Character the program acts on, <c>expand_arg</c>'s <c>ch</c>.</param>
+    /// <param name="mobile">Mobile the program belongs to.</param>
+    /// <param name="actor">Character the program acts on, <c>expand_arg</c>'s <c>ch</c>.</param>
     /// <param name="rch">The random character, computed once per call.</param>
     private static ReadOnlySpan<char> Token(
         char code,
         in ProgContext context,
         MudWorld world,
-        Character mob,
-        Character? ch,
+        Character mobile,
+        Character? actor,
         ref Character? rch)
     {
         // expand_arg takes two character arguments and they are not interchangeable: `ch` is what
@@ -142,119 +142,119 @@ public static class MobProgramText
         switch (code)
         {
             case 'i':
-                return FirstWord(mob.Name);
+                return FirstWord(mobile.Name);
 
             case 'I':
-                return mob.ShortDescription;
+                return mobile.ShortDescription;
 
             case 'n':
-                return ch is not null && Visibility.CanSee(mob, ch, world)
-                    ? Capitalised(FirstWord(ch.Name))
+                return actor is not null && Visibility.CanSee(mobile, actor, world)
+                    ? Capitalised(FirstWord(actor.Name))
                     : Someone;
 
             case 'N':
-                return ch is not null && Visibility.CanSee(mob, ch, world) ? LongNameOf(ch) : Someone;
+                return actor is not null && Visibility.CanSee(mobile, actor, world) ? LongNameOf(actor) : Someone;
 
             case 't':
-                return vch is not null && Visibility.CanSee(mob, vch, world)
+                return vch is not null && Visibility.CanSee(mobile, vch, world)
                     ? Capitalised(FirstWord(vch.Name))
                     : Someone;
 
             case 'T':
-                return vch is not null && Visibility.CanSee(mob, vch, world) ? LongNameOf(vch) : Someone;
+                return vch is not null && Visibility.CanSee(mobile, vch, world) ? LongNameOf(vch) : Someone;
 
             case 'r':
                 rch ??= RandomCharacter(context, world);
-                return rch is not null && Visibility.CanSee(mob, rch, world)
+                return rch is not null && Visibility.CanSee(mobile, rch, world)
                     ? Capitalised(FirstWord(rch.Name))
                     : Someone;
 
             case 'R':
                 rch ??= RandomCharacter(context, world);
                 // The source reads ch here rather than rch, which is a bug it has always had.
-                return rch is not null && Visibility.CanSee(mob, rch, world) && ch is not null
-                    ? LongNameOf(ch)
+                return rch is not null && Visibility.CanSee(mobile, rch, world) && actor is not null
+                    ? LongNameOf(actor)
                     : Someone;
 
             case 'q':
-                return mob.ProgTarget is not null && Visibility.CanSee(mob, mob.ProgTarget, world)
-                    ? Capitalised(FirstWord(mob.ProgTarget.Name))
+                return mobile.ProgTarget is not null && Visibility.CanSee(mobile, mobile.ProgTarget, world)
+                    ? Capitalised(FirstWord(mobile.ProgTarget.Name))
                     : Someone;
 
             case 'Q':
-                return mob.ProgTarget is not null && Visibility.CanSee(mob, mob.ProgTarget, world)
-                    ? LongNameOf(mob.ProgTarget)
+                return mobile.ProgTarget is not null && Visibility.CanSee(mobile, mobile.ProgTarget, world)
+                    ? LongNameOf(mobile.ProgTarget)
                     : Someone;
 
             case 'j':
-                return HeShe[Clamp(mob.Sex)];
+                return HeShe[Clamp(mobile.Sex)];
 
             case 'e':
-                return Pronoun(ch, world, mob, HeShe, Someone);
+                return Pronoun(actor, world, mobile, HeShe, Someone);
 
             case 'E':
-                return Pronoun(vch, world, mob, HeShe, Someone);
+                return Pronoun(vch, world, mobile, HeShe, Someone);
 
             case 'J':
                 rch ??= RandomCharacter(context, world);
-                return Pronoun(rch, world, mob, HeShe, Someone);
+                return Pronoun(rch, world, mobile, HeShe, Someone);
 
             case 'X':
-                return Pronoun(mob.ProgTarget, world, mob, HeShe, Someone);
+                return Pronoun(mobile.ProgTarget, world, mobile, HeShe, Someone);
 
             case 'k':
-                return HimHer[Clamp(mob.Sex)];
+                return HimHer[Clamp(mobile.Sex)];
 
             case 'm':
-                return Pronoun(ch, world, mob, HimHer, Someone);
+                return Pronoun(actor, world, mobile, HimHer, Someone);
 
             case 'M':
-                return Pronoun(vch, world, mob, HimHer, Someone);
+                return Pronoun(vch, world, mobile, HimHer, Someone);
 
             case 'K':
                 rch ??= RandomCharacter(context, world);
-                return Pronoun(rch, world, mob, HimHer, Someone);
+                return Pronoun(rch, world, mobile, HimHer, Someone);
 
             case 'Y':
-                return Pronoun(mob.ProgTarget, world, mob, HimHer, Someone);
+                return Pronoun(mobile.ProgTarget, world, mobile, HimHer, Someone);
 
             case 'l':
-                return HisHer[Clamp(mob.Sex)];
+                return HisHer[Clamp(mobile.Sex)];
 
             case 's':
-                return Pronoun(ch, world, mob, HisHer, Someones);
+                return Pronoun(actor, world, mobile, HisHer, Someones);
 
             case 'S':
-                return Pronoun(vch, world, mob, HisHer, Someones);
+                return Pronoun(vch, world, mobile, HisHer, Someones);
 
             case 'L':
                 rch ??= RandomCharacter(context, world);
-                return Pronoun(rch, world, mob, HisHer, Someones);
+                return Pronoun(rch, world, mobile, HisHer, Someones);
 
             case 'Z':
-                return Pronoun(mob.ProgTarget, world, mob, HisHer, Someones);
+                return Pronoun(mobile.ProgTarget, world, mobile, HisHer, Someones);
 
             case 'o':
                 return context.PrimaryObject is GameObject primary
-                    && Visibility.CanSeeObject(mob, primary, world)
+                    && Visibility.CanSeeObject(mobile, primary, world)
                         ? FirstWord(primary.Keywords)
                         : Something;
 
             case 'O':
                 return context.PrimaryObject is GameObject primaryObject
-                    && Visibility.CanSeeObject(mob, primaryObject, world)
+                    && Visibility.CanSeeObject(mobile, primaryObject, world)
                         ? primaryObject.ShortDescription
                         : Something;
 
             case 'p':
                 return context.SecondaryObject is GameObject secondary
-                    && Visibility.CanSeeObject(mob, secondary, world)
+                    && Visibility.CanSeeObject(mobile, secondary, world)
                         ? FirstWord(secondary.Keywords)
                         : Something;
 
             case 'P':
                 return context.SecondaryObject is GameObject secondaryObject
-                    && Visibility.CanSeeObject(mob, secondaryObject, world)
+                    && Visibility.CanSeeObject(mobile, secondaryObject, world)
                         ? secondaryObject.ShortDescription
                         : Something;
 
@@ -269,10 +269,10 @@ public static class MobProgramText
     private static ReadOnlySpan<char> Pronoun(
         Character? target,
         MudWorld world,
-        Character mob,
+        Character mobile,
         string[] table,
         string fallback) =>
-        target is not null && Visibility.CanSee(mob, target, world) ? table[Clamp(target.Sex)] : fallback;
+        target is not null && Visibility.CanSee(mobile, target, world) ? table[Clamp(target.Sex)] : fallback;
 
     /// <summary>
     /// The source's <c>get_random_char</c>: a visible player in the mobile's room, chosen by the
@@ -283,15 +283,15 @@ public static class MobProgramText
     /// <returns>The chosen character, or null.</returns>
     private static Character? RandomCharacter(in ProgContext context, MudWorld world)
     {
-        Character mob = context.Character;
+        Character mobile = context.Character;
         Character? picked = null;
         int highest = 0;
 
-        for (Character? occupant = mob.InRoom?.People; occupant is not null; occupant = occupant.NextInRoom)
+        for (Character? occupant = mobile.InRoom?.People; occupant is not null; occupant = occupant.NextInRoom)
         {
-            if (ReferenceEquals(occupant, mob)
+            if (ReferenceEquals(occupant, mobile)
                 || occupant.IsNpc
-                || !Visibility.CanSee(mob, occupant, world))
+                || !Visibility.CanSee(mobile, occupant, world))
             {
                 continue;
             }

@@ -56,7 +56,7 @@ public static class WiznetBroadcast
     /// <param name="flag">Bit a reader must hold, or <see cref="WiznetFlags.None"/> for any.</param>
     /// <param name="skip">Bit that keeps a reader out, or <see cref="WiznetFlags.None"/>.</param>
     /// <param name="minimumTrust">Lowest trust that receives the line.</param>
-    /// <param name="obj">Object for <c>$p</c>, when the line names one.</param>
+    /// <param name="item">Object for <c>$p</c>, when the line names one.</param>
     public static void Send(
         in CommandContext context,
         ReadOnlySpan<char> format,
@@ -64,8 +64,8 @@ public static class WiznetBroadcast
         WiznetFlags flag,
         WiznetFlags skip,
         int minimumTrust,
-        GameObject? obj = null) =>
-        Send(context.World, context.Sink, format, source, flag, skip, minimumTrust, obj);
+        GameObject? item = null) =>
+        Send(context.World, context.Sink, format, source, flag, skip, minimumTrust, item);
 
     /// <summary>
     /// Sends one line to the staff who asked for it, without a command context behind it.
@@ -77,7 +77,7 @@ public static class WiznetBroadcast
     /// <param name="flag">Bit a reader must hold, or <see cref="WiznetFlags.None"/> for any.</param>
     /// <param name="skip">Bit that keeps a reader out, or <see cref="WiznetFlags.None"/>.</param>
     /// <param name="minimumTrust">Lowest trust that receives the line.</param>
-    /// <param name="obj">Object for <c>$p</c>, when the line names one.</param>
+    /// <param name="item">Object for <c>$p</c>, when the line names one.</param>
     /// <remarks>
     /// The pulse handlers have no character to build a context around, so this is the entry point
     /// the tick uses for <c>TICK!</c> and the reset pass uses in 2.83. A null source is the
@@ -93,7 +93,7 @@ public static class WiznetBroadcast
         WiznetFlags flag,
         WiznetFlags skip,
         int minimumTrust,
-        GameObject? obj = null)
+        GameObject? item = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(sink);
@@ -118,7 +118,7 @@ public static class WiznetBroadcast
                     SendToCharacter.Write(readerContext, Prefix);
                 }
 
-                Act.Write(readerContext, coloured, ActTarget.ToChar, victim: source, obj: obj);
+                Act.Write(readerContext, coloured, ActTarget.ToChar, victim: source, item: item);
             }
         }
         finally

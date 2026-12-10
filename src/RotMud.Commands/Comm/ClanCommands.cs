@@ -67,7 +67,7 @@ public static class ClanCommands
     /// </remarks>
     public static void ClanTalk(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.TrimStart();
 
         if (text.StartsWith("list", StringComparison.OrdinalIgnoreCase))
@@ -77,7 +77,7 @@ public static class ClanCommands
             return;
         }
 
-        if (!ClanTable.IsClan(ch) || ClanTable.At(ch.Clan).Independent)
+        if (!ClanTable.IsClan(actor) || ClanTable.At(actor.Clan).Independent)
         {
             SendToCharacter.WriteLine(context, "You aren't in a clan.");
             return;
@@ -85,34 +85,34 @@ public static class ClanCommands
 
         if (text.IsEmpty)
         {
-            if ((ch.Comm & CommFlags.NoClan) != 0)
+            if ((actor.Comm & CommFlags.NoClan) != 0)
             {
                 SendToCharacter.WriteLine(context, "Clan channel is now ON.");
-                ch.Comm &= ~CommFlags.NoClan;
+                actor.Comm &= ~CommFlags.NoClan;
             }
             else
             {
                 SendToCharacter.WriteLine(context, "Clan channel is now OFF.");
-                ch.Comm |= CommFlags.NoClan;
+                actor.Comm |= CommFlags.NoClan;
             }
 
             return;
         }
 
-        if (Comm.RefuseRevoked(context, ch))
+        if (Comm.RefuseRevoked(context, actor))
         {
             return;
         }
 
-        ch.Comm &= ~CommFlags.NoClan;
+        actor.Comm &= ~CommFlags.NoClan;
 
         Act.Write(context, "You clan '{F$t{x'", ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
-                || !ClanTable.IsSameClan(ch, other)
+                || ReferenceEquals(other, actor)
+                || !ClanTable.IsSameClan(actor, other)
                 || (other.Comm & (CommFlags.NoClan | CommFlags.Quiet)) != 0)
             {
                 continue;
@@ -131,10 +131,10 @@ public static class ClanCommands
     /// </remarks>
     public static void ClanGossip(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> text = argument.Trim();
 
-        if (!ClanTable.IsClan(ch) && !ch.IsImmortal)
+        if (!ClanTable.IsClan(actor) && !actor.IsImmortal)
         {
             SendToCharacter.WriteLine(context, "You are not in a clan!");
             return;
@@ -142,40 +142,40 @@ public static class ClanCommands
 
         if (text.IsEmpty)
         {
-            if ((ch.Comm & CommFlags.NoCGossip) != 0)
+            if ((actor.Comm & CommFlags.NoCGossip) != 0)
             {
                 SendToCharacter.WriteLine(context, "Clan gossip channel is now ON.");
-                ch.Comm &= ~CommFlags.NoCGossip;
+                actor.Comm &= ~CommFlags.NoCGossip;
             }
             else
             {
                 SendToCharacter.WriteLine(context, "Clan gossip channel is now OFF.");
-                ch.Comm |= CommFlags.NoCGossip;
+                actor.Comm |= CommFlags.NoCGossip;
             }
 
-            Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
+            Comm.WaitState(actor, Comm.ChannelWait(actor.Level));
             return;
         }
 
-        if (Comm.RefuseQuiet(context, ch) || Comm.RefuseRevoked(context, ch))
+        if (Comm.RefuseQuiet(context, actor) || Comm.RefuseRevoked(context, actor))
         {
             return;
         }
 
-        if (!ch.IsImmortal && Comm.IsProfane(text))
+        if (!actor.IsImmortal && Comm.IsProfane(text))
         {
             SendToCharacter.WriteLine(context, ProfanityRefusal);
             return;
         }
 
-        ch.Comm &= ~CommFlags.NoCGossip;
+        actor.Comm &= ~CommFlags.NoCGossip;
 
         Act.Write(context, "You cgossip '{E$t{x'", ActTarget.ToChar, text: text);
 
         foreach (Character other in context.World.Characters)
         {
             if (other.IsNpc
-                || ReferenceEquals(other, ch)
+                || ReferenceEquals(other, actor)
                 || (!ClanTable.IsClan(other) && !other.IsImmortal)
                 || (other.Comm & (CommFlags.NoCGossip | CommFlags.Quiet)) != 0)
             {
@@ -185,7 +185,7 @@ public static class ClanCommands
             Act.Write(context, "$n cgossips '{E$t{x'", ActTarget.ToVictim, other, text: text);
         }
 
-        Comm.WaitState(ch, Comm.ChannelWait(ch.Level));
+        Comm.WaitState(actor, Comm.ChannelWait(actor.Level));
     }
 
     /// <summary>Runs <c>clan list</c>, the <c>do_clanlist</c> port from <c>clans.c:565</c>.</summary>
@@ -209,7 +209,7 @@ public static class ClanCommands
     /// <param name="argument">Name of the character to promote or demote.</param>
     public static void ClanLead(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -218,7 +218,7 @@ public static class ClanCommands
             return;
         }
 
-        if (Comm.FindWorld(context, ch, name) is not Character victim)
+        if (Comm.FindWorld(context, actor, name) is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't playing.");
             return;
@@ -258,7 +258,7 @@ public static class ClanCommands
     /// <param name="argument">Name of the character, then a clan name or <c>none</c>.</param>
     public static void Guild(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
         ReadOnlySpan<char> clanName = ArgumentReader.Word(rest, out _);
 
@@ -268,8 +268,8 @@ public static class ClanCommands
             return;
         }
 
-        if (Comm.FindWorld(context, ch, name) is not Character victim
-            || (victim.Level > ch.Level && victim.Level == Levels.MaxLevel))
+        if (Comm.FindWorld(context, actor, name) is not Character victim
+            || (victim.Level > actor.Level && victim.Level == Levels.MaxLevel))
         {
             SendToCharacter.WriteLine(context, "They aren't playing.");
             return;
@@ -329,17 +329,17 @@ public static class ClanCommands
     /// </remarks>
     public static void Member(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> first = ArgumentReader.Word(argument, out _);
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
-        if (ch.Clead == 0)
+        if (actor.Clead == 0)
         {
-            Answer(context, ch, first);
+            Answer(context, actor, first);
             return;
         }
 
@@ -349,7 +349,7 @@ public static class ClanCommands
             return;
         }
 
-        if (Comm.FindWorld(context, ch, first) is not Character victim)
+        if (Comm.FindWorld(context, actor, first) is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't playing.");
             return;
@@ -361,7 +361,7 @@ public static class ClanCommands
             return;
         }
 
-        ClanData own = ClanTable.At(ch.Clan);
+        ClanData own = ClanTable.At(actor.Clan);
 
         if ((victim.Act & (ActFlags)PlayerFlags.NoClan) != 0 && own.PlayerKill)
         {
@@ -369,13 +369,13 @@ public static class ClanCommands
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, "You're stuck...only a god can help you now!");
             return;
         }
 
-        if (ClanTable.IsClan(victim) && !ClanTable.IsSameClan(ch, victim))
+        if (ClanTable.IsClan(victim) && !ClanTable.IsSameClan(actor, victim))
         {
             SendToCharacter.WriteLine(context, "They are in another clan already.");
             return;
@@ -429,7 +429,7 @@ public static class ClanCommands
         SendToCharacter.WriteLine(context.For(victim), Invitation(own));
         SendToCharacter.WriteLine(context.For(victim), "{YUse {Gmember accept{Y to join this clan,{x");
         SendToCharacter.WriteLine(context.For(victim), "{Yor {Gmember deny{Y to turn down the invitation.{x");
-        victim.Invited = ch.Clan;
+        victim.Invited = actor.Clan;
     }
 
     /// <summary>Runs <c>noclan</c>, the <c>do_noclan</c> port from <c>clans.c:645</c>.</summary>
@@ -437,7 +437,7 @@ public static class ClanCommands
     /// <param name="argument">Name of the character to ban or unban.</param>
     public static void NoClan(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -446,7 +446,7 @@ public static class ClanCommands
             return;
         }
 
-        if (Comm.FindWorld(context, ch, name) is not Character victim)
+        if (Comm.FindWorld(context, actor, name) is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't here.");
             return;
@@ -458,7 +458,7 @@ public static class ClanCommands
             return;
         }
 
-        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(ch))
+        if (TrustResolver.Resolve(victim) >= TrustResolver.Resolve(actor))
         {
             SendToCharacter.WriteLine(context, "You failed.");
             return;
@@ -471,7 +471,7 @@ public static class ClanCommands
             WiznetBroadcast.Send(
                 context,
                 "$N allows " + victim.Name + " to join pkill clans.",
-                ch,
+                actor,
                 WiznetFlags.Penalties,
                 WiznetFlags.Secure,
                 0);
@@ -485,7 +485,7 @@ public static class ClanCommands
             WiznetBroadcast.Send(
                 context,
                 "$N forbids " + victim.Name + " to join pkill clans.",
-                ch,
+                actor,
                 WiznetFlags.Penalties,
                 WiznetFlags.Secure,
                 0);
@@ -496,36 +496,36 @@ public static class ClanCommands
 
     /// <summary>The invited character's answer, the second half of <c>do_member</c>.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character answering.</param>
+    /// <param name="actor">Character answering.</param>
     /// <param name="first">The word they typed.</param>
-    private static void Answer(in CommandContext context, Character ch, ReadOnlySpan<char> first)
+    private static void Answer(in CommandContext context, Character actor, ReadOnlySpan<char> first)
     {
-        if (ClanTable.IsClan(ch))
+        if (ClanTable.IsClan(actor))
         {
             SendToCharacter.WriteLine(context, "You are not a clan leader.");
             return;
         }
 
-        if (ch.Invited == 0)
+        if (actor.Invited == 0)
         {
             SendToCharacter.WriteLine(context, "You have not been invited to join a clan.");
             return;
         }
 
-        ClanData row = ClanTable.At(ch.Invited);
+        ClanData row = ClanTable.At(actor.Invited);
 
         if (first.Equals("accept", StringComparison.OrdinalIgnoreCase))
         {
             SendToCharacter.WriteLine(context, "{RYou are now a member of clan {x[" + Badge(row) + "{x]");
-            ch.Clan = ch.Invited;
-            ch.Invited = 0;
+            actor.Clan = actor.Invited;
+            actor.Invited = 0;
             return;
         }
 
         if (first.Equals("deny", StringComparison.OrdinalIgnoreCase))
         {
             SendToCharacter.WriteLine(context, "You turn down the invitation.");
-            ch.Invited = 0;
+            actor.Invited = 0;
             return;
         }
 

@@ -32,7 +32,7 @@ public static class ConsiderCommand
     /// <param name="argument">Target keyword list.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -41,7 +41,7 @@ public static class ConsiderCommand
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -51,20 +51,20 @@ public static class ConsiderCommand
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (fight.IsSafe(ch, victim))
+        if (fight.IsSafe(actor, victim))
         {
             SendToCharacter.WriteLine(context, "Don't even think about it.");
             return;
         }
 
-        int difference = (victim.Vitals.Hit / HitPointPerStep) - (ch.Vitals.Hit / HitPointPerStep);
+        int difference = (victim.Vitals.Hit / HitPointPerStep) - (actor.Vitals.Hit / HitPointPerStep);
         int victimArmor = -CombatMath.ArmorTotal(victim);
-        int ownArmor = -CombatMath.ArmorTotal(ch);
+        int ownArmor = -CombatMath.ArmorTotal(actor);
 
         difference += victimArmor - ownArmor;
-        difference += CombatMath.DamRoll(victim) - CombatMath.DamRoll(ch);
-        difference += CombatMath.HitRoll(victim) - CombatMath.HitRoll(ch);
-        difference += victim.GetCurrentStat(Stats.Strength) - ch.GetCurrentStat(Stats.Strength);
+        difference += CombatMath.DamRoll(victim) - CombatMath.DamRoll(actor);
+        difference += CombatMath.HitRoll(victim) - CombatMath.HitRoll(actor);
+        difference += victim.GetCurrentStat(Stats.Strength) - actor.GetCurrentStat(Stats.Strength);
 
         Verbs.Act.Write(context, Verdict(difference), Verbs.ActTarget.ToChar, victim);
     }

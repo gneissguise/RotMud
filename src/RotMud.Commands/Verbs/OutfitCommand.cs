@@ -61,38 +61,38 @@ public static class OutfitCommand
     {
         _ = argument;
 
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.Level > MaximumLevel || ch.IsNpc)
+        if (actor.Level > MaximumLevel || actor.IsNpc)
         {
             SendToCharacter.WriteLine(context, FindItYourselfLine);
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.Light) is null)
+        if (actor.GetEquipment(WearSlots.Light) is null)
         {
-            Give(context, ch, ObjectVnums.SchoolBanner, WearSlots.Light, "$G gives you a light.");
+            Give(context, actor, ObjectVnums.SchoolBanner, WearSlots.Light, "$G gives you a light.");
         }
 
-        if (ch.GetEquipment(WearSlots.Body) is null)
+        if (actor.GetEquipment(WearSlots.Body) is null)
         {
-            Give(context, ch, ObjectVnums.SchoolVest, WearSlots.Body, "$G gives you a vest.");
+            Give(context, actor, ObjectVnums.SchoolVest, WearSlots.Body, "$G gives you a vest.");
         }
 
-        if (ch.GetEquipment(WearSlots.Wield) is null)
+        if (actor.GetEquipment(WearSlots.Wield) is null)
         {
-            Give(context, ch, BestWeaponVnum(ch), WearSlots.Wield, "$G gives you a weapon.");
+            Give(context, actor, BestWeaponVnum(actor), WearSlots.Wield, "$G gives you a weapon.");
         }
 
-        GameObject? wielded = ch.GetEquipment(WearSlots.Wield);
+        GameObject? wielded = actor.GetEquipment(WearSlots.Wield);
 
         bool twoHanded = wielded is not null
             && wielded.ItemType == ItemTypes.Weapon
             && ((WeaponFlags)wielded.Value[4] & WeaponFlags.TwoHands) != 0;
 
-        if (!twoHanded && ch.GetEquipment(WearSlots.Shield) is null)
+        if (!twoHanded && actor.GetEquipment(WearSlots.Shield) is null)
         {
-            Give(context, ch, ObjectVnums.SchoolShield, WearSlots.Shield, "$G gives you a shield.");
+            Give(context, actor, ObjectVnums.SchoolShield, WearSlots.Shield, "$G gives you a shield.");
         }
     }
 
@@ -100,18 +100,18 @@ public static class OutfitCommand
     /// The school weapon for the weapon skill this character has practised most, the
     /// <c>weapon_table</c> scan.
     /// </summary>
-    /// <param name="ch">Character being equipped.</param>
+    /// <param name="actor">Character being equipped.</param>
     /// <returns>A vnum, defaulting to the school sword.</returns>
-    public static int BestWeaponVnum(Character ch)
+    public static int BestWeaponVnum(Character actor)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
         int bestSkill = -1;
         int vnum = ObjectVnums.SchoolSword;
 
         foreach ((int candidateVnum, int skill) in SchoolWeapons)
         {
-            if (bestSkill < 0 || ch.GetLearned(bestSkill) < ch.GetLearned(skill))
+            if (bestSkill < 0 || actor.GetLearned(bestSkill) < actor.GetLearned(skill))
             {
                 bestSkill = skill;
                 vnum = candidateVnum;
@@ -123,12 +123,12 @@ public static class OutfitCommand
 
     private static void Give(
         in CommandContext context,
-        Character ch,
+        Character actor,
         int vnum,
         int slot,
         string message)
     {
-        if (ch.CarryNumber + 1 > ch.CarryCapacityNumber)
+        if (actor.CarryNumber + 1 > actor.CarryCapacityNumber)
         {
             SendToCharacter.WriteLine(context, HandsFullLine);
             return;
@@ -143,8 +143,8 @@ public static class OutfitCommand
 
         item.Cost = 0;
         context.World.AddGameObject(item);
-        ch.AddCarried(item);
-        ch.Wear(item, slot);
+        actor.AddCarried(item);
+        actor.Wear(item, slot);
 
         Act.Write(context, message, ActTarget.ToChar);
     }

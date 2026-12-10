@@ -100,19 +100,19 @@ public sealed partial class Fight
     public void ViolenceUpdate() => _round.ViolenceUpdate();
 
     /// <summary>Runs one character's attacks for a round.</summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, <c>TYPE_HIT</c> offset, or <see cref="AttackTable.TypeUndefined"/>.</param>
-    public void MultiHit(Character ch, Character victim, int damageType) =>
-        _round.MultiHit(ch, victim, damageType);
+    public void MultiHit(Character actor, Character victim, int damageType) =>
+        _round.MultiHit(actor, victim, damageType);
 
     /// <summary>One blow, the <c>one_hit</c> port.</summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, <c>TYPE_HIT</c> offset, or <see cref="AttackTable.TypeUndefined"/>.</param>
     /// <param name="secondary">Whether the blow uses the secondary weapon.</param>
-    public void OneHit(Character ch, Character victim, int damageType, bool secondary) =>
-        _round.OneHit(ch, victim, damageType, secondary);
+    public void OneHit(Character actor, Character victim, int damageType, bool secondary) =>
+        _round.OneHit(actor, victim, damageType, secondary);
 
     /// <summary>Ends a life, the <c>raw_kill</c> port.</summary>
     /// <param name="victim">Character that died.</param>
@@ -129,11 +129,11 @@ public sealed partial class Fight
     public void DeathCry(Character victim) => _death.DeathCry(victim);
 
     /// <summary>Runs away, the <c>do_flee</c> body.</summary>
-    /// <param name="ch">Character fleeing.</param>
-    public void Flee(Character ch) => _flee.Flee(ch);
+    /// <param name="actor">Character fleeing.</param>
+    public void Flee(Character actor) => _flee.Flee(actor);
 
     /// <summary>Whether a blow would be refused, the <c>is_safe</c> port from <c>fight.c:1862</c>.</summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Intended victim.</param>
     /// <returns><see langword="true"/> when the attack is not allowed.</returns>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
@@ -143,27 +143,27 @@ public sealed partial class Fight
     /// monsters are protected from everyone but their owner. A player is protected by the
     /// clan and tier rules, which is why the clan table exists before the clan commands do.
     /// </remarks>
-    public bool IsSafe(Character ch, Character victim)
+    public bool IsSafe(Character actor, Character victim)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (victim.InRoom is null || ch.InRoom is null)
+        if (victim.InRoom is null || actor.InRoom is null)
         {
             return true;
         }
 
-        if (ReferenceEquals(victim.Fighting, ch) || ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim.Fighting, actor) || ReferenceEquals(victim, actor))
         {
             return false;
         }
 
-        if (!ch.IsNpc && ch.IsImmortal)
+        if (!actor.IsNpc && actor.IsImmortal)
         {
             return false;
         }
 
-        CommandContext context = ContextFor(ch);
+        CommandContext context = ContextFor(actor);
 
         if (victim.IsNpc)
         {
@@ -173,7 +173,7 @@ public sealed partial class Fight
                 return true;
             }
 
-            if (!ReferenceEquals(victim, ch)
+            if (!ReferenceEquals(victim, actor)
                 && victim.Prototype is MobileData keeperPrototype
                 && _world.GetShop(keeperPrototype.Vnum) is not null)
             {
@@ -191,7 +191,7 @@ public sealed partial class Fight
                 return true;
             }
 
-            if (ch.IsNpc)
+            if (actor.IsNpc)
             {
                 return false;
             }
@@ -202,7 +202,7 @@ public sealed partial class Fight
                 return true;
             }
 
-            if ((victim.AffectedBy & AffectedBy.Charm) != 0 && !ReferenceEquals(ch, victim.Master))
+            if ((victim.AffectedBy & AffectedBy.Charm) != 0 && !ReferenceEquals(actor, victim.Master))
             {
                 SendToCharacter.WriteLine(context, "You don't own that monster.");
                 return true;
@@ -211,7 +211,7 @@ public sealed partial class Fight
             return false;
         }
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             if ((victim.InRoom.Flags & RoomFlags.Safe) != 0)
             {
@@ -219,9 +219,9 @@ public sealed partial class Fight
                 return true;
             }
 
-            if ((ch.AffectedBy & AffectedBy.Charm) != 0
-                && ch.Master is not null
-                && !ReferenceEquals(ch.Master.Fighting, victim))
+            if ((actor.AffectedBy & AffectedBy.Charm) != 0
+                && actor.Master is not null
+                && !ReferenceEquals(actor.Master.Fighting, victim))
             {
                 SendToCharacter.WriteLine(context, "Players are your friends!");
                 return true;
@@ -239,7 +239,7 @@ public sealed partial class Fight
         // whatever the clans would otherwise say. This is the one hole in the player fight
         // rules, and it is the whole point of the voodoo subsystem.
         if ((victim.Level > 19 || (victim.Class >= Levels.TierClassMinimum && victim.Level > 14))
-            && VoodooCommands.IsVoodood(ch, victim))
+            && VoodooCommands.IsVoodood(actor, victim))
         {
             return false;
         }
@@ -250,7 +250,7 @@ public sealed partial class Fight
             return true;
         }
 
-        if (ch.OnQuest)
+        if (actor.OnQuest)
         {
             SendToCharacter.WriteLine(context, "Not while you are on a quest.");
             return true;
@@ -262,13 +262,13 @@ public sealed partial class Fight
             return true;
         }
 
-        if (!ClanTable.IsClan(ch))
+        if (!ClanTable.IsClan(actor))
         {
             SendToCharacter.WriteLine(context, "Join a clan if you want to fight players.");
             return true;
         }
 
-        if (!ClanTable.IsPlayerKill(ch))
+        if (!ClanTable.IsPlayerKill(actor))
         {
             SendToCharacter.WriteLine(context, "Your clan does not allow player fighting.");
             return true;
@@ -286,13 +286,13 @@ public sealed partial class Fight
             return true;
         }
 
-        if (ClanTable.IsSameClan(ch, victim))
+        if (ClanTable.IsSameClan(actor, victim))
         {
             SendToCharacter.WriteLine(context, "You can't fight your own clan members.");
             return true;
         }
 
-        bool sameTier = (ch.Class < Levels.TierClassMinimum) == (victim.Class < Levels.TierClassMinimum);
+        bool sameTier = (actor.Class < Levels.TierClassMinimum) == (victim.Class < Levels.TierClassMinimum);
 
         if (!sameTier)
         {
@@ -300,7 +300,7 @@ public sealed partial class Fight
             return true;
         }
 
-        if (ch.Level > victim.Level + 10 || ch.Level < victim.Level - 10)
+        if (actor.Level > victim.Level + 10 || actor.Level < victim.Level - 10)
         {
             SendToCharacter.WriteLine(context, "Pick on someone your own size.");
             return true;
@@ -313,7 +313,7 @@ public sealed partial class Fight
     /// Whether a spell may not affect a character, the <c>is_safe_spell</c> port from
     /// <c>fight.c:2066</c>.
     /// </summary>
-    /// <param name="ch">Character casting.</param>
+    /// <param name="actor">Character casting.</param>
     /// <param name="victim">Character the spell would hit.</param>
     /// <param name="area">Whether the spell reaches the whole room.</param>
     /// <returns><see langword="true"/> when the spell must skip that character.</returns>
@@ -324,27 +324,27 @@ public sealed partial class Fight
     /// the caster outright and keeps an area spell off a charmed monster even when the caster
     /// owns it, so a room-wide spell cannot be used to shield a pet.
     /// </remarks>
-    public bool IsSafeSpell(Character ch, Character victim, bool area)
+    public bool IsSafeSpell(Character actor, Character victim, bool area)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (victim.InRoom is null || ch.InRoom is null)
+        if (victim.InRoom is null || actor.InRoom is null)
         {
             return true;
         }
 
-        if (ReferenceEquals(victim, ch) && area)
+        if (ReferenceEquals(victim, actor) && area)
         {
             return true;
         }
 
-        if (ReferenceEquals(victim.Fighting, ch) || ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim.Fighting, actor) || ReferenceEquals(victim, actor))
         {
             return false;
         }
 
-        if (!ch.IsNpc && ch.IsImmortal)
+        if (!actor.IsNpc && actor.IsImmortal)
         {
             return false;
         }
@@ -371,10 +371,10 @@ public sealed partial class Fight
                 return true;
             }
 
-            if (ch.IsNpc)
+            if (actor.IsNpc)
             {
                 // An area spell does not reach other mobiles unless they share the fight.
-                return area && !CombatMath.IsSameGroup(victim, ch.Fighting);
+                return area && !CombatMath.IsSameGroup(victim, actor.Fighting);
             }
 
             if ((victim.Act & ActFlags.Pet) != 0)
@@ -383,12 +383,12 @@ public sealed partial class Fight
             }
 
             if ((victim.AffectedBy & AffectedBy.Charm) != 0
-                && (area || !ReferenceEquals(ch, victim.Master)))
+                && (area || !ReferenceEquals(actor, victim.Master)))
             {
                 return true;
             }
 
-            return victim.Fighting is not null && !CombatMath.IsSameGroup(ch, victim.Fighting);
+            return victim.Fighting is not null && !CombatMath.IsSameGroup(actor, victim.Fighting);
         }
 
         if (area && victim.IsImmortal && victim.Level > Levels.Immortal)
@@ -396,11 +396,11 @@ public sealed partial class Fight
             return true;
         }
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
-            if ((ch.AffectedBy & AffectedBy.Charm) != 0
-                && ch.Master is not null
-                && !ReferenceEquals(ch.Master.Fighting, victim))
+            if ((actor.AffectedBy & AffectedBy.Charm) != 0
+                && actor.Master is not null
+                && !ReferenceEquals(actor.Master.Fighting, victim))
             {
                 return true;
             }
@@ -410,7 +410,7 @@ public sealed partial class Fight
                 return true;
             }
 
-            return ch.Fighting is not null && !CombatMath.IsSameGroup(ch.Fighting, victim);
+            return actor.Fighting is not null && !CombatMath.IsSameGroup(actor.Fighting, victim);
         }
 
         if (((ulong)victim.Act & (ulong)PlayerFlags.Twit) != 0)
@@ -419,60 +419,60 @@ public sealed partial class Fight
         }
 
         if ((victim.Level > 19 || (victim.Class >= Levels.TierClassMinimum && victim.Level > 14))
-            && VoodooCommands.IsVoodood(ch, victim))
+            && VoodooCommands.IsVoodood(actor, victim))
         {
             return false;
         }
 
-        if (!ClanTable.IsClan(ch)
-            || !ClanTable.IsPlayerKill(ch)
+        if (!ClanTable.IsClan(actor)
+            || !ClanTable.IsPlayerKill(actor)
             || (victim.InRoom.Flags & RoomFlags.Safe) != 0
-            || ch.OnQuest
+            || actor.OnQuest
             || victim.OnQuest
             || !ClanTable.IsClan(victim)
             || !ClanTable.IsPlayerKill(victim)
-            || ClanTable.IsSameClan(ch, victim))
+            || ClanTable.IsSameClan(actor, victim))
         {
             return true;
         }
 
-        bool sameTier = (ch.Class < Levels.TierClassMinimum) == (victim.Class < Levels.TierClassMinimum);
+        bool sameTier = (actor.Class < Levels.TierClassMinimum) == (victim.Class < Levels.TierClassMinimum);
 
         if (!sameTier)
         {
             return true;
         }
 
-        return ch.Level > victim.Level + 10 || ch.Level < victim.Level - 10;
+        return actor.Level > victim.Level + 10 || actor.Level < victim.Level - 10;
     }
 
     /// <summary>Starts a fight, the <c>set_fighting</c> port.</summary>
-    /// <param name="ch">Character entering the fight.</param>
+    /// <param name="actor">Character entering the fight.</param>
     /// <param name="victim">Opponent.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
-    public void SetFighting(Character ch, Character victim)
+    public void SetFighting(Character actor, Character victim)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (ch.Fighting is not null)
+        if (actor.Fighting is not null)
         {
             return;
         }
 
-        ch.StartFighting(victim);
+        actor.StartFighting(victim);
     }
 
     /// <summary>Ends a fight, the <c>stop_fighting</c> port.</summary>
-    /// <param name="ch">Character to release.</param>
+    /// <param name="actor">Character to release.</param>
     /// <param name="both">Whether to release the other side as well.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="ch"/> is null.</exception>
-    public void StopFighting(Character ch, bool both)
+    /// <exception cref="ArgumentNullException"><paramref name="actor"/> is null.</exception>
+    public void StopFighting(Character actor, bool both)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
 
-        ch.StopFighting();
-        UpdatePosition(ch);
+        actor.StopFighting();
+        UpdatePosition(actor);
 
         if (!both)
         {
@@ -481,7 +481,7 @@ public sealed partial class Fight
 
         foreach (Character other in _world.Characters)
         {
-            if (ReferenceEquals(other.Fighting, ch))
+            if (ReferenceEquals(other.Fighting, actor))
             {
                 other.StopFighting();
                 UpdatePosition(other);
@@ -493,7 +493,7 @@ public sealed partial class Fight
     /// Applies damage and every consequence of it, the <c>damage</c> port from
     /// <c>fight.c:1105</c>.
     /// </summary>
-    /// <param name="ch">Attacker, or null for damage with no source.</param>
+    /// <param name="actor">Attacker, or null for damage with no source.</param>
     /// <param name="victim">Character being hurt.</param>
     /// <param name="dam">Raw damage before the modifiers.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset, for the message.</param>
@@ -502,19 +502,19 @@ public sealed partial class Fight
     /// <returns><see langword="true"/> when the blow landed and did something.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="victim"/> is null.</exception>
     public bool Damage(
-        Character? ch,
+        Character? actor,
         Character victim,
         int dam,
         int damageType,
         int damageClass,
         bool show) =>
-        DamageCore(ch, victim, dam, damageType, damageClass, show, legacy: false);
+        DamageCore(actor, victim, dam, damageType, damageClass, show, legacy: false);
 
     /// <summary>
     /// The <c>damage_old</c> port from <c>fight.c:1544</c>, which is what every offensive spell
     /// calls.
     /// </summary>
-    /// <param name="ch">Attacker, or null for damage with no source.</param>
+    /// <param name="actor">Attacker, or null for damage with no source.</param>
     /// <param name="victim">Character being hurt.</param>
     /// <param name="dam">Raw damage before the modifiers.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset, for the message.</param>
@@ -529,16 +529,16 @@ public sealed partial class Fight
     /// incapacitated line does not blink.
     /// </remarks>
     public bool DamageOld(
-        Character? ch,
+        Character? actor,
         Character victim,
         int dam,
         int damageType,
         int damageClass,
         bool show) =>
-        DamageCore(ch, victim, dam, damageType, damageClass, show, legacy: true);
+        DamageCore(actor, victim, dam, damageType, damageClass, show, legacy: true);
 
     private bool DamageCore(
-        Character? ch,
+        Character? actor,
         Character victim,
         int dam,
         int damageType,
@@ -553,15 +553,15 @@ public sealed partial class Fight
             return false;
         }
 
-        if (dam > CheatDamageCap && damageType >= AttackTable.TypeHit && !(ch?.IsImmortal ?? false))
+        if (dam > CheatDamageCap && damageType >= AttackTable.TypeHit && !(actor?.IsImmortal ?? false))
         {
             dam = CheatDamageCap;
 
-            if (ch is not null)
+            if (actor is not null)
             {
-                SendToCharacter.WriteLine(ContextFor(ch), "{cYou {z{Breally{x{c shouldn't cheat.{x");
+                SendToCharacter.WriteLine(ContextFor(actor), "{cYou {z{Breally{x{c shouldn't cheat.{x");
 
-                if (ch.GetEquipment(WearSlots.Wield) is GameObject weapon)
+                if (actor.GetEquipment(WearSlots.Wield) is GameObject weapon)
                 {
                     weapon.Detach();
                     _world.RemoveGameObject(weapon);
@@ -580,9 +580,9 @@ public sealed partial class Fight
             dam = ((dam - 80) / 2) + 80;
         }
 
-        if (ch is not null && !ReferenceEquals(victim, ch))
+        if (actor is not null && !ReferenceEquals(victim, actor))
         {
-            if (IsSafe(ch, victim))
+            if (IsSafe(actor, victim))
             {
                 return false;
             }
@@ -591,13 +591,13 @@ public sealed partial class Fight
             {
                 if (victim.Fighting is null)
                 {
-                    SetFighting(victim, ch);
+                    SetFighting(victim, actor);
 
                     // A mobile that has just been engaged gets its kill trigger, which is how
                     // a program reacts to being attacked rather than to attacking.
                     if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Kill))
                     {
-                        Triggers.Percent(ContextFor(victim), victim, ch, null, null, MobProgTrigger.Kill);
+                        Triggers.Percent(ContextFor(victim), victim, actor, null, null, MobProgTrigger.Kill);
                     }
                 }
 
@@ -607,25 +607,25 @@ public sealed partial class Fight
                 }
             }
 
-            if (victim.Position > Positions.Stunned && ch.Fighting is null)
+            if (victim.Position > Positions.Stunned && actor.Fighting is null)
             {
-                SetFighting(ch, victim);
+                SetFighting(actor, victim);
 
                 if (legacy
-                    && ch.IsNpc
+                    && actor.IsNpc
                     && victim.IsNpc
                     && (victim.AffectedBy & AffectedBy.Charm) != 0
                     && victim.Master is Character master
-                    && ReferenceEquals(master.InRoom, ch.InRoom)
+                    && ReferenceEquals(master.InRoom, actor.InRoom)
                     && Roll.Bits(_random, 3) == 0)
                 {
-                    StopFighting(ch, false);
-                    _round.MultiHit(ch, master, AttackTable.TypeUndefined);
+                    StopFighting(actor, false);
+                    _round.MultiHit(actor, master, AttackTable.TypeUndefined);
                     return false;
                 }
             }
 
-            if (ReferenceEquals(victim.Master, ch))
+            if (ReferenceEquals(victim.Master, actor))
             {
                 victim.Master = null;
                 victim.Leader = null;
@@ -633,17 +633,17 @@ public sealed partial class Fight
             }
         }
 
-        if (ch is not null && (ch.ShieldedBy & ShieldFlags.Invisible) != 0)
+        if (actor is not null && (actor.ShieldedBy & ShieldFlags.Invisible) != 0)
         {
-            ch.ShieldedBy &= ~ShieldFlags.Invisible;
-            Act.Write(ContextFor(ch), "$n fades into existence.", ActTarget.ToRoom);
+            actor.ShieldedBy &= ~ShieldFlags.Invisible;
+            Act.Write(ContextFor(actor), "$n fades into existence.", ActTarget.ToRoom);
         }
 
-        dam = DamageCalculator.Modify(dam, ch, victim);
+        dam = DamageCalculator.Modify(dam, actor, victim);
 
-        if (damageType >= AttackTable.TypeHit && ch is not null && !ReferenceEquals(ch, victim))
+        if (damageType >= AttackTable.TypeHit && actor is not null && !ReferenceEquals(actor, victim))
         {
-            if (CheckParry(ch, victim) || CheckDodge(ch, victim) || CheckShieldBlock(ch, victim))
+            if (CheckParry(actor, victim) || CheckDodge(actor, victim) || CheckShieldBlock(actor, victim))
             {
                 return false;
             }
@@ -655,7 +655,7 @@ public sealed partial class Fight
 
         if (show)
         {
-            DamageMessage(ch, victim, dam, damageType, immune);
+            DamageMessage(actor, victim, dam, damageType, immune);
         }
 
         if (dam == 0)
@@ -680,9 +680,9 @@ public sealed partial class Fight
 
         if (victim.Position == Positions.Dead)
         {
-            if (ch is not null)
+            if (actor is not null)
             {
-                GroupGain(ch, victim);
+                GroupGain(actor, victim);
             }
 
             // The death trigger runs before the body is torn down, and the source stands the
@@ -690,7 +690,7 @@ public sealed partial class Fight
             if (victim.IsNpc && Triggers.Has(victim, MobProgTrigger.Death))
             {
                 victim.Position = Positions.Standing;
-                Triggers.Percent(ContextFor(victim), victim, ch, null, null, MobProgTrigger.Death);
+                Triggers.Percent(ContextFor(victim), victim, actor, null, null, MobProgTrigger.Death);
             }
 
             if (!victim.IsNpc)
@@ -709,27 +709,27 @@ public sealed partial class Fight
                 }
             }
 
-            WiznetLines.Toasted(_world, _sink, victim, ch);
+            WiznetLines.Toasted(_world, _sink, victim, actor);
 
-            _death.RawKill(victim, ch);
+            _death.RawKill(victim, actor);
 
-            if (ch is not null
-                && !ReferenceEquals(ch, victim)
-                && !ch.IsNpc
-                && (!ClanTable.IsSameClan(ch, victim) || ClanTable.At(victim.Clan).Independent))
+            if (actor is not null
+                && !ReferenceEquals(actor, victim)
+                && !actor.IsNpc
+                && (!ClanTable.IsSameClan(actor, victim) || ClanTable.At(victim.Clan).Independent))
             {
                 victim.Act &= ~(ActFlags)PlayerFlags.Twit;
             }
 
-            if (ch is not null && !ch.IsNpc)
+            if (actor is not null && !actor.IsNpc)
             {
-                _death.AutoLoot(ch, victim);
+                _death.AutoLoot(actor, victim);
             }
 
             return true;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             return true;
         }
@@ -743,16 +743,16 @@ public sealed partial class Fight
     /// The <c>dam_message</c> port from <c>fight.c:3140</c>, which picks the verb from the
     /// damage and the noun from the attack.
     /// </summary>
-    /// <param name="ch">Attacker, or null to say nothing.</param>
+    /// <param name="actor">Attacker, or null to say nothing.</param>
     /// <param name="victim">Character being described.</param>
     /// <param name="dam">Damage after the modifiers.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset.</param>
     /// <param name="immune">Whether the victim ignored the blow outright.</param>
-    public void DamageMessage(Character? ch, Character victim, int dam, int damageType, bool immune)
+    public void DamageMessage(Character? actor, Character victim, int dam, int damageType, bool immune)
     {
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (ch is null)
+        if (actor is null)
         {
             return;
         }
@@ -765,37 +765,37 @@ public sealed partial class Fight
 
         if (damageType == AttackTable.TypeHit)
         {
-            if (ReferenceEquals(ch, victim))
+            if (ReferenceEquals(actor, victim))
             {
                 phrase.Append("{k$n ", plural, " $melf");
                 phrase.Append(punct);
                 phrase.Append("{x");
-                Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToRoom);
+                Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToRoom);
 
                 phrase.Clear();
                 phrase.Append("{hYou ", singular, " yourself");
                 phrase.Append(punct);
                 phrase.Append("{x");
-                Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar);
+                Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar);
                 return;
             }
 
             phrase.Append("{k$n ", plural, " $N");
             phrase.Append(punct);
             phrase.Append("{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToNotVictim, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToNotVictim, victim);
 
             phrase.Clear();
             phrase.Append("{hYou ", singular, " $N");
             phrase.Append(punct);
             phrase.Append("{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar, victim);
 
             phrase.Clear();
             phrase.Append("{i$n ", plural, " you");
             phrase.Append(punct);
             phrase.Append("{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToVictim, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToVictim, victim);
             return;
         }
 
@@ -803,69 +803,69 @@ public sealed partial class Fight
 
         if (immune)
         {
-            if (ReferenceEquals(ch, victim))
+            if (ReferenceEquals(actor, victim))
             {
                 phrase.Append("{k$n is unaffected by $s own ");
                 phrase.Append(attack);
                 phrase.Append(".{x");
-                Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToRoom);
+                Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToRoom);
 
                 phrase.Clear();
                 phrase.Append("{hLuckily, you are immune to that.{x");
-                Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar);
+                Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar);
                 return;
             }
 
             phrase.Append("{k$N is unaffected by $n's ");
             phrase.Append(attack);
             phrase.Append("!{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToNotVictim, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToNotVictim, victim);
 
             phrase.Clear();
             phrase.Append("{h$N is unaffected by your ");
             phrase.Append(attack);
             phrase.Append("!{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar, victim);
 
             phrase.Clear();
             phrase.Append("{i$n's ");
             phrase.Append(attack);
             phrase.Append(" is powerless against you.{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToVictim, victim);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToVictim, victim);
             return;
         }
 
-        if (ReferenceEquals(ch, victim))
+        if (ReferenceEquals(actor, victim))
         {
             phrase.Append("{k$n's ", attack, " ", plural, " $m");
             phrase.Append(punct);
             phrase.Append("{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToRoom);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToRoom);
 
             phrase.Clear();
             phrase.Append("{hYour ", attack, " ", plural, " you");
             phrase.Append(punct);
             phrase.Append("{x");
-            Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar);
+            Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar);
             return;
         }
 
         phrase.Append("{k$n's ", attack, " ", plural, " $N");
         phrase.Append(punct);
         phrase.Append("{x");
-        Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToNotVictim, victim);
+        Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToNotVictim, victim);
 
         phrase.Clear();
         phrase.Append("{hYour ", attack, " ", plural, " $N");
         phrase.Append(punct);
         phrase.Append("{x");
-        Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToChar, victim);
+        Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToChar, victim);
 
         phrase.Clear();
         phrase.Append("{i$n's ", attack, " ", plural, " you");
         phrase.Append(punct);
         phrase.Append("{x");
-        Act.Write(ContextFor(ch), phrase.Text, ActTarget.ToVictim, victim);
+        Act.Write(ContextFor(actor), phrase.Text, ActTarget.ToVictim, victim);
     }
 
     /// <summary>The verb pair for a damage total, the tier table in <c>dam_message</c>.</summary>
@@ -963,9 +963,9 @@ public sealed partial class Fight
 
     internal CommandContext ContextFor(Character character) => new(character, _world, _sink, _random);
 
-    private void GroupGain(Character ch, Character victim)
+    private void GroupGain(Character actor, Character victim)
     {
-        if (ReferenceEquals(victim, ch) || ch.InRoom is not Room room)
+        if (ReferenceEquals(victim, actor) || actor.InRoom is not Room room)
         {
             return;
         }
@@ -975,7 +975,7 @@ public sealed partial class Fight
 
         for (Character? gch = room.People; gch is not null; gch = gch.NextInRoom)
         {
-            if (CombatMath.IsSameGroup(gch, ch))
+            if (CombatMath.IsSameGroup(gch, actor))
             {
                 members++;
                 groupLevels += gch.IsNpc ? gch.Level / 2 : gch.Level;
@@ -985,7 +985,7 @@ public sealed partial class Fight
         if (members == 0)
         {
             members = 1;
-            groupLevels = ch.Level;
+            groupLevels = actor.Level;
         }
 
         _ = members;
@@ -994,7 +994,7 @@ public sealed partial class Fight
 
         for (Character? gch = room.People; gch is not null; gch = gch.NextInRoom)
         {
-            if (!CombatMath.IsSameGroup(gch, ch) || gch.IsNpc)
+            if (!CombatMath.IsSameGroup(gch, actor) || gch.IsNpc)
             {
                 continue;
             }
@@ -1010,14 +1010,14 @@ public sealed partial class Fight
             ExperienceGrant grant = Experience.Grant(gch, experience, _random, ContextFor(gch).World.NowSeconds);
             LevelUps.Announce(ContextFor(gch), gch, grant);
 
-            ZapMisalignedObjects(ch);
+            ZapMisalignedObjects(actor);
         }
     }
 
-    private void ZapMisalignedObjects(Character ch)
+    private void ZapMisalignedObjects(Character actor)
     {
-        AlignmentBand alignment = CombatMath.AlignmentOf(ch);
-        GameObject? item = ch.Carrying;
+        AlignmentBand alignment = CombatMath.AlignmentOf(actor);
+        GameObject? item = actor.Carrying;
 
         while (item is not null)
         {
@@ -1031,10 +1031,10 @@ public sealed partial class Fight
                     || ((flags & ExtraFlags.AntiGood) != 0 && alignment == AlignmentBand.Good)
                     || ((flags & ExtraFlags.AntiNeutral) != 0 && alignment == AlignmentBand.Neutral);
 
-                if (misaligned && ch.InRoom is Room room)
+                if (misaligned && actor.InRoom is Room room)
                 {
-                    Act.Write(ContextFor(ch), "{cYou are {Wzapped{c by $p.{x", ActTarget.ToChar, null, item);
-                    Act.Write(ContextFor(ch), "$n is {Wzapped{x by $p.", ActTarget.ToRoom, null, item);
+                    Act.Write(ContextFor(actor), "{cYou are {Wzapped{c by $p.{x", ActTarget.ToChar, null, item);
+                    Act.Write(ContextFor(actor), "$n is {Wzapped{x by $p.", ActTarget.ToRoom, null, item);
                     item.MoveToRoom(room);
                 }
             }
@@ -1132,7 +1132,7 @@ public sealed partial class Fight
         }
     }
 
-    private bool CheckParry(Character ch, Character victim)
+    private bool CheckParry(Character actor, Character victim)
     {
         if (!victim.IsAwake)
         {
@@ -1156,23 +1156,23 @@ public sealed partial class Fight
             return false;
         }
 
-        if (!Visibility.CanSee(ch, victim, _world))
+        if (!Visibility.CanSee(actor, victim, _world))
         {
             chance /= 2;
         }
 
-        if (Roll.Percent(_random) >= chance + victim.Level - ch.Level)
+        if (Roll.Percent(_random) >= chance + victim.Level - actor.Level)
         {
             return false;
         }
 
-        Act.Write(ContextFor(ch), "{iYou parry $n's attack.{x", ActTarget.ToVictim, victim);
-        Act.Write(ContextFor(ch), "{h$N parries your attack.{x", ActTarget.ToChar, victim);
+        Act.Write(ContextFor(actor), "{iYou parry $n's attack.{x", ActTarget.ToVictim, victim);
+        Act.Write(ContextFor(actor), "{h$N parries your attack.{x", ActTarget.ToChar, victim);
         SkillImprove.Check(ContextFor(victim), victim, CombatSkills.Parry, true, DefenceMultiplier);
         return true;
     }
 
-    private bool CheckShieldBlock(Character ch, Character victim)
+    private bool CheckShieldBlock(Character actor, Character victim)
     {
         if (!victim.IsAwake)
         {
@@ -1186,7 +1186,7 @@ public sealed partial class Fight
             return false;
         }
 
-        if (Roll.Percent(_random) >= chance + victim.Level - ch.Level)
+        if (Roll.Percent(_random) >= chance + victim.Level - actor.Level)
         {
             return false;
         }
@@ -1197,12 +1197,12 @@ public sealed partial class Fight
         }
 
         Act.Write(
-            ContextFor(ch),
+            ContextFor(actor),
             "{iYou block $n's attack with your shield.{x",
             ActTarget.ToVictim,
             victim);
         Act.Write(
-            ContextFor(ch),
+            ContextFor(actor),
             "{h$N blocks your attack with a shield.{x",
             ActTarget.ToChar,
             victim);
@@ -1210,7 +1210,7 @@ public sealed partial class Fight
         return true;
     }
 
-    private bool CheckDodge(Character ch, Character victim)
+    private bool CheckDodge(Character actor, Character victim)
     {
         if (!victim.IsAwake)
         {
@@ -1219,12 +1219,12 @@ public sealed partial class Fight
 
         int chance = CombatMath.SkillPercent(victim, CombatSkills.Dodge) / 2;
 
-        if (!Visibility.CanSee(victim, ch, _world))
+        if (!Visibility.CanSee(victim, actor, _world))
         {
             chance /= 2;
         }
 
-        if (Roll.Percent(_random) >= chance + victim.Level - ch.Level)
+        if (Roll.Percent(_random) >= chance + victim.Level - actor.Level)
         {
             return false;
         }
@@ -1234,8 +1234,8 @@ public sealed partial class Fight
             return false;
         }
 
-        Act.Write(ContextFor(ch), "{iYou dodge $n's attack.{x", ActTarget.ToVictim, victim);
-        Act.Write(ContextFor(ch), "{h$N dodges your attack.{x", ActTarget.ToChar, victim);
+        Act.Write(ContextFor(actor), "{iYou dodge $n's attack.{x", ActTarget.ToVictim, victim);
+        Act.Write(ContextFor(actor), "{h$N dodges your attack.{x", ActTarget.ToChar, victim);
         SkillImprove.Check(ContextFor(victim), victim, CombatSkills.Dodge, true, DefenceMultiplier);
         return true;
     }

@@ -126,28 +126,28 @@ public static class RecordCommands
     /// <param name="argument">Anything at all withdraws the staged confirmation.</param>
     public static void Delete(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
-        if (ch.ConfirmDelete)
+        if (actor.ConfirmDelete)
         {
             if (!word.IsEmpty)
             {
                 SendToCharacter.WriteLine(context, DeleteWithdrawnLine);
-                ch.ConfirmDelete = false;
+                actor.ConfirmDelete = false;
                 return;
             }
 
-            Commit(context, ch, LineNoiseLine);
-            DropFromRoster(context, ch);
+            Commit(context, actor, LineNoiseLine);
+            DropFromRoster(context, actor);
             QuitCommand.Execute(context, default);
-            context.Sink.DeleteCharacter(ch);
+            context.Sink.DeleteCharacter(actor);
             return;
         }
 
@@ -160,15 +160,15 @@ public static class RecordCommands
         SendToCharacter.WriteLine(context, DeleteConfirmLine);
         SendToCharacter.WriteLine(context, DeleteWarningLine);
         SendToCharacter.WriteLine(context, DeleteHowToUndoLine);
-        ch.ConfirmDelete = true;
+        actor.ConfirmDelete = true;
 
         WiznetBroadcast.Send(
             context,
             DeletePendingLine,
-            ch,
+            actor,
             WiznetFlags.None,
             WiznetFlags.None,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
     }
 
     /// <summary>Runs <c>reroll</c>: stage a confirmation, then mark the record and quit.</summary>
@@ -176,15 +176,15 @@ public static class RecordCommands
     /// <param name="argument">Anything at all withdraws the staged confirmation.</param>
     public static void Reroll(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         // Only a second-tier class or a hero has anything to reroll into.
-        if (ch.Class < Levels.TierClassMinimum && ch.Level < Levels.Hero)
+        if (actor.Class < Levels.TierClassMinimum && actor.Level < Levels.Hero)
         {
             SendToCharacter.WriteLine(context, RerollTierLine);
             return;
@@ -192,19 +192,19 @@ public static class RecordCommands
 
         ReadOnlySpan<char> word = ArgumentReader.Word(argument, out _);
 
-        if (ch.ConfirmReroll)
+        if (actor.ConfirmReroll)
         {
             if (!word.IsEmpty)
             {
                 SendToCharacter.WriteLine(context, RerollWithdrawnLine);
-                ch.ConfirmReroll = false;
+                actor.ConfirmReroll = false;
                 return;
             }
 
-            Commit(context, ch, LineNoiseLine);
-            ch.Act |= (ActFlags)PlayerFlags.Reroll;
-            ch.Tier = Character.RerollTier;
-            DropFromRoster(context, ch);
+            Commit(context, actor, LineNoiseLine);
+            actor.Act |= (ActFlags)PlayerFlags.Reroll;
+            actor.Tier = Character.RerollTier;
+            DropFromRoster(context, actor);
             QuitCommand.Execute(context, default);
             return;
         }
@@ -218,15 +218,15 @@ public static class RecordCommands
         SendToCharacter.WriteLine(context, RerollConfirmLine);
         SendToCharacter.WriteLine(context, RerollWarningLine);
         SendToCharacter.WriteLine(context, RerollHowToUndoLine);
-        ch.ConfirmReroll = true;
+        actor.ConfirmReroll = true;
 
         WiznetBroadcast.Send(
             context,
             RerollPendingLine,
-            ch,
+            actor,
             WiznetFlags.None,
             WiznetFlags.None,
-            TrustResolver.Resolve(ch));
+            TrustResolver.Resolve(actor));
     }
 
     /// <summary>Runs <c>restring</c>: the trainer renames one carried object's short line.</summary>
@@ -234,18 +234,18 @@ public static class RecordCommands
     /// <param name="argument">Object keyword, then the new short description.</param>
     public static void Restring(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
 
         ReadOnlySpan<char> keyword = ArgumentReader.Word(argument, out ReadOnlySpan<char> rest);
 
-        Character? trainer = RoomSearch.FindMobileWithAct(ch.InRoom, ActFlags.Gain);
+        Character? trainer = RoomSearch.FindMobileWithAct(actor.InRoom, ActFlags.Gain);
 
-        if (trainer is null || !Visibility.CanSee(ch, trainer, context.World))
+        if (trainer is null || !Visibility.CanSee(actor, trainer, context.World))
         {
             SendToCharacter.WriteLine(context, RestringNoTrainerLine);
             return;
@@ -257,7 +257,7 @@ public static class RecordCommands
             return;
         }
 
-        if (ObjectSearch.FindCarriedUnworn(ch, keyword) is not GameObject item)
+        if (ObjectSearch.FindCarriedUnworn(actor, keyword) is not GameObject item)
         {
             SendToCharacter.WriteLine(context, RestringNotCarriedLine);
             return;
@@ -269,7 +269,7 @@ public static class RecordCommands
             return;
         }
 
-        if (ch.QuestPoints < RestringCost)
+        if (actor.QuestPoints < RestringCost)
         {
             SendToCharacter.WriteLine(context, RestringCostLine);
             return;
@@ -277,49 +277,49 @@ public static class RecordCommands
 
         string renamed = SmashTilde(rest.Trim()) + "{x";
 
-        Act.Write(context, "You give $p to $N.", ActTarget.ToChar, victim: trainer, obj: item);
-        Act.Write(context, "$n gives $p to $N.", ActTarget.ToNotVictim, victim: trainer, obj: item);
+        Act.Write(context, "You give $p to $N.", ActTarget.ToChar, victim: trainer, item: item);
+        Act.Write(context, "$n gives $p to $N.", ActTarget.ToNotVictim, victim: trainer, item: item);
 
         item.ShortDescription = renamed;
-        ch.QuestPoints -= RestringCost;
+        actor.QuestPoints -= RestringCost;
 
-        Act.Write(context, "$N gives $p to you.", ActTarget.ToChar, victim: trainer, obj: item);
-        Act.Write(context, "$N gives $p to $n.", ActTarget.ToNotVictim, victim: trainer, obj: item);
+        Act.Write(context, "$N gives $p to you.", ActTarget.ToChar, victim: trainer, item: item);
+        Act.Write(context, "$N gives $p to $n.", ActTarget.ToNotVictim, victim: trainer, item: item);
     }
 
     /// <summary>
     /// The first half of both confirmation tails: the <c>wiznet</c> line and the fight release.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character leaving the world.</param>
+    /// <param name="actor">Character leaving the world.</param>
     /// <param name="format">Wiznet format to announce.</param>
-    private static void Commit(in CommandContext context, Character ch, ReadOnlySpan<char> format)
+    private static void Commit(in CommandContext context, Character actor, ReadOnlySpan<char> format)
     {
         WiznetBroadcast.Send(
             context,
             format,
-            ch,
+            actor,
             WiznetFlags.None,
             WiznetFlags.None,
             0);
 
-        if (ch.Fighting is not null)
+        if (actor.Fighting is not null)
         {
-            new Fight(context.World, context.Sink, context.Generator).StopFighting(ch, true);
+            new Fight(context.World, context.Sink, context.Generator).StopFighting(actor, true);
         }
     }
 
     /// <summary>The second half: <c>update_wizlist(ch, 1)</c>, which only ever removes.</summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character leaving the world.</param>
+    /// <param name="actor">Character leaving the world.</param>
     /// <remarks>
     /// The two clan list rewrites the source runs first are dropped with the roster itself:
     /// every row of <c>clan_table</c> is marked unused, so <c>update_clanlist</c> finds nothing
     /// to write.
     /// </remarks>
-    private static void DropFromRoster(in CommandContext context, Character ch)
+    private static void DropFromRoster(in CommandContext context, Character actor)
     {
-        if (ch.Level > Levels.Hero && context.World.Wizards.Remove(ch.Name))
+        if (actor.Level > Levels.Hero && context.World.Wizards.Remove(actor.Name))
         {
             context.Sink.SaveWizards(context.World.Wizards);
         }

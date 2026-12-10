@@ -97,39 +97,39 @@ internal sealed class CombatRound
     {
         using EntitySnapshot<Character> characters = new(_world.Characters);
 
-        foreach (Character ch in characters.Span)
+        foreach (Character actor in characters.Span)
         {
-            if (ch.Fighting is not Character victim || ch.InRoom is null)
+            if (actor.Fighting is not Character victim || actor.InRoom is null)
             {
                 continue;
             }
 
-            if (ch.IsAwake && ReferenceEquals(ch.InRoom, victim.InRoom))
+            if (actor.IsAwake && ReferenceEquals(actor.InRoom, victim.InRoom))
             {
-                MultiHit(ch, victim, AttackTable.TypeUndefined);
+                MultiHit(actor, victim, AttackTable.TypeUndefined);
             }
             else
             {
-                _fight.StopFighting(ch, false);
+                _fight.StopFighting(actor, false);
             }
 
-            if (ch.Fighting is not Character opponent)
+            if (actor.Fighting is not Character opponent)
             {
                 continue;
             }
 
-            _fight.CheckAssist(ch, opponent);
+            _fight.CheckAssist(actor, opponent);
 
-            if (ch.IsNpc)
+            if (actor.IsNpc)
             {
-                if (Triggers.Has(ch, MobProgTrigger.Fight))
+                if (Triggers.Has(actor, MobProgTrigger.Fight))
                 {
-                    Triggers.Percent(_fight.ContextFor(ch), ch, opponent, null, null, MobProgTrigger.Fight);
+                    Triggers.Percent(_fight.ContextFor(actor), actor, opponent, null, null, MobProgTrigger.Fight);
                 }
 
-                if (Triggers.Has(ch, MobProgTrigger.Hpcnt))
+                if (Triggers.Has(actor, MobProgTrigger.Hpcnt))
                 {
-                    Triggers.HitPercent(_fight.ContextFor(ch), ch, opponent);
+                    Triggers.HitPercent(_fight.ContextFor(actor), actor, opponent);
                 }
             }
         }
@@ -137,7 +137,7 @@ internal sealed class CombatRound
 
 
     /// <summary>Runs one character's attacks for a round, the <c>multi_hit</c> port.</summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, <c>TYPE_HIT</c> offset, or <see cref="AttackTable.TypeUndefined"/>.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
@@ -147,94 +147,94 @@ internal sealed class CombatRound
     /// is set but never read; decrementing for everyone is the only way the counters can
     /// settle, and a settled counter is what the wimp-out and mobile skill checks expect.
     /// </remarks>
-    public void MultiHit(Character ch, Character victim, int damageType)
+    public void MultiHit(Character actor, Character victim, int damageType)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        ch.Wait = Math.Max(0, ch.Wait - Fight.PulseViolence);
-        ch.Daze = Math.Max(0, ch.Daze - Fight.PulseViolence);
+        actor.Wait = Math.Max(0, actor.Wait - Fight.PulseViolence);
+        actor.Daze = Math.Max(0, actor.Daze - Fight.PulseViolence);
 
-        if (ch.Position < Positions.Resting)
+        if (actor.Position < Positions.Resting)
         {
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
-            if (ch.Vitals.DecrementStun())
+            if (actor.Vitals.DecrementStun())
             {
-                SendToCharacter.WriteLine(_fight.ContextFor(ch), "You regain your equilibrium.");
-                Act.Write(_fight.ContextFor(ch), "$n regains $m equilibrium.", ActTarget.ToRoom);
+                SendToCharacter.WriteLine(_fight.ContextFor(actor), "You regain your equilibrium.");
+                Act.Write(_fight.ContextFor(actor), "$n regains $m equilibrium.", ActTarget.ToRoom);
             }
 
             return;
         }
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
-            MobHit(ch, victim, damageType);
+            MobHit(actor, victim, damageType);
             return;
         }
 
-        OneHit(ch, victim, damageType, false);
+        OneHit(actor, victim, damageType, false);
 
-        if (ch.GetEquipment(WearSlots.WieldSecondary) is not null)
+        if (actor.GetEquipment(WearSlots.WieldSecondary) is not null)
         {
-            int chance = CombatMath.SkillPercent(ch, CombatSkills.DualWield) / 3 * 2 + 33;
+            int chance = CombatMath.SkillPercent(actor, CombatSkills.DualWield) / 3 * 2 + 33;
 
             if (Roll.Percent(_random) < chance)
             {
-                OneHit(ch, victim, damageType, true);
-                SkillImprove.Check(_fight.ContextFor(ch), ch, CombatSkills.DualWield, true, DualWieldMultiplier);
+                OneHit(actor, victim, damageType, true);
+                SkillImprove.Check(_fight.ContextFor(actor), actor, CombatSkills.DualWield, true, DualWieldMultiplier);
             }
 
-            if (!ReferenceEquals(ch.Fighting, victim))
+            if (!ReferenceEquals(actor.Fighting, victim))
             {
                 return;
             }
         }
 
-        if (!ReferenceEquals(ch.Fighting, victim))
+        if (!ReferenceEquals(actor.Fighting, victim))
         {
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Haste) != 0)
+        if ((actor.AffectedBy & AffectedBy.Haste) != 0)
         {
-            OneHit(ch, victim, damageType, false);
+            OneHit(actor, victim, damageType, false);
         }
 
-        if (!ReferenceEquals(ch.Fighting, victim)
+        if (!ReferenceEquals(actor.Fighting, victim)
             || damageType == CombatSkills.Backstab
             || damageType == CombatSkills.Circle)
         {
             return;
         }
 
-        if (!RollAttack(ch, CombatSkills.SecondAttack, victim, damageType, SecondAttackMultiplier))
+        if (!RollAttack(actor, CombatSkills.SecondAttack, victim, damageType, SecondAttackMultiplier))
         {
             return;
         }
 
-        if (!RollAttack(ch, CombatSkills.ThirdAttack, victim, damageType, LaterAttackMultiplier))
+        if (!RollAttack(actor, CombatSkills.ThirdAttack, victim, damageType, LaterAttackMultiplier))
         {
             return;
         }
 
-        if (!RollAttack(ch, CombatSkills.FourthAttack, victim, damageType, LaterAttackMultiplier))
+        if (!RollAttack(actor, CombatSkills.FourthAttack, victim, damageType, LaterAttackMultiplier))
         {
             return;
         }
 
-        RollAttack(ch, CombatSkills.FifthAttack, victim, damageType, LaterAttackMultiplier);
+        RollAttack(actor, CombatSkills.FifthAttack, victim, damageType, LaterAttackMultiplier);
     }
 
 
     /// <summary>
     /// One blow, the <c>one_hit</c> port from <c>fight.c:526</c>.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, <c>TYPE_HIT</c> offset, or <see cref="AttackTable.TypeUndefined"/>.</param>
     /// <param name="secondary">Whether the blow uses the secondary weapon.</param>
@@ -245,38 +245,38 @@ internal sealed class CombatRound
     /// decides the blow, and only then is damage rolled, scaled by the victim's state, and
     /// handed to <see cref="Damage"/>.
     /// </remarks>
-    public void OneHit(Character ch, Character victim, int damageType, bool secondary)
+    public void OneHit(Character actor, Character victim, int damageType, bool secondary)
     {
-        ArgumentNullException.ThrowIfNull(ch);
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(victim);
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             return;
         }
 
-        if (ResolveSwing(ch, victim, damageType, secondary) is not Swing swing)
+        if (ResolveSwing(actor, victim, damageType, secondary) is not Swing swing)
         {
             return;
         }
 
         if (!swing.Landed)
         {
-            _fight.Damage(ch, victim, 0, swing.DamageType, swing.DamageClass, true);
+            _fight.Damage(actor, victim, 0, swing.DamageType, swing.DamageClass, true);
             return;
         }
 
-        if (!_fight.Damage(ch, victim, swing.Damage, swing.DamageType, swing.DamageClass, true))
+        if (!_fight.Damage(actor, victim, swing.Damage, swing.DamageType, swing.DamageClass, true))
         {
             return;
         }
 
         if (swing.Wield is GameObject wield)
         {
-            _fight.ApplyWeaponProcs(ch, victim, wield);
+            _fight.ApplyWeaponProcs(actor, victim, wield);
         }
 
-        ReflectShields(ch, victim);
+        ReflectShields(actor, victim);
     }
 
 
@@ -297,7 +297,7 @@ internal sealed class CombatRound
     /// Rolls one swing and reports its numbers without applying anything, which is what both
     /// <c>one_hit</c> and <c>one_hit_mock</c> share.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, or <c>TYPE_UNDEFINED</c> for an ordinary blow.</param>
     /// <param name="secondary">Whether the blow uses the secondary weapon.</param>
@@ -308,44 +308,44 @@ internal sealed class CombatRound
     /// keeps one copy, so <c>mock</c> cannot report a number the real blow would not roll. Skill
     /// training stays here rather than in the callers because the mock swing trains too.
     /// </remarks>
-    internal Swing? ResolveSwing(Character ch, Character victim, int damageType, bool secondary)
+    internal Swing? ResolveSwing(Character actor, Character victim, int damageType, bool secondary)
     {
         if (victim.Position == Positions.Dead)
         {
             return null;
         }
 
-        if (!ReferenceEquals(ch.InRoom, victim.InRoom))
+        if (!ReferenceEquals(actor.InRoom, victim.InRoom))
         {
             return null;
         }
 
-        GameObject? wield = ch.GetEquipment(secondary ? WearSlots.WieldSecondary : WearSlots.Wield);
+        GameObject? wield = actor.GetEquipment(secondary ? WearSlots.WieldSecondary : WearSlots.Wield);
         bool wieldIsWeapon = wield is not null && wield.ItemType == ItemTypes.Weapon;
 
         int resolved = damageType == AttackTable.TypeUndefined
-            ? AttackTable.TypeHit + (wieldIsWeapon ? wield!.Value[3] : ch.DamageType)
+            ? AttackTable.TypeHit + (wieldIsWeapon ? wield!.Value[3] : actor.DamageType)
             : damageType;
 
         int damageClass = resolved < AttackTable.TypeHit
-            ? AttackTable.ClassOf(wieldIsWeapon ? wield!.Value[3] : ch.DamageType)
+            ? AttackTable.ClassOf(wieldIsWeapon ? wield!.Value[3] : actor.DamageType)
             : AttackTable.ClassOf(resolved - AttackTable.TypeHit);
 
-        int skill = 20 + CombatMath.WeaponSkillPercent(ch);
-        int weaponSkill = CombatMath.WeaponSkillSlot(ch);
+        int skill = 20 + CombatMath.WeaponSkillPercent(actor);
+        int weaponSkill = CombatMath.WeaponSkillSlot(actor);
 
-        int thac0 = CombatMath.Thac0(ch);
-        thac0 -= CombatMath.HitRoll(ch) * skill / 100;
+        int thac0 = CombatMath.Thac0(actor);
+        thac0 -= CombatMath.HitRoll(actor) * skill / 100;
         thac0 += 5 * (100 - skill) / 100;
 
         if (damageType == CombatSkills.Backstab)
         {
-            thac0 -= 10 * (100 - CombatMath.SkillPercent(ch, CombatSkills.Backstab));
+            thac0 -= 10 * (100 - CombatMath.SkillPercent(actor, CombatSkills.Backstab));
         }
 
         if (damageType == CombatSkills.Circle)
         {
-            thac0 -= 10 * (100 - CombatMath.SkillPercent(ch, CombatSkills.Circle));
+            thac0 -= 10 * (100 - CombatMath.SkillPercent(actor, CombatSkills.Circle));
         }
 
         int victimArmor = CombatMath.ArmorRating(victim, CombatMath.ArmorSlotFor(damageClass)) / 10;
@@ -355,7 +355,7 @@ internal sealed class CombatRound
             victimArmor = ((victimArmor + 15) / 5) - 15;
         }
 
-        if (!Visibility.CanSee(ch, victim, _world))
+        if (!Visibility.CanSee(actor, victim, _world))
         {
             victimArmor -= 4;
         }
@@ -383,15 +383,15 @@ internal sealed class CombatRound
         }
 
         int damage;
-        bool newFormatMobile = ch.Prototype?.NewFormat ?? false;
+        bool newFormatMobile = actor.Prototype?.NewFormat ?? false;
 
         // The source's outer test reads the prototype format, not the weapon's, and counts any
         // wielded object rather than only a weapon.
-        if (ch.IsNpc && (!newFormatMobile || wield is null))
+        if (actor.IsNpc && (!newFormatMobile || wield is null))
         {
             if (!newFormatMobile)
             {
-                damage = Roll.Range(_random, ch.Level / 2, ch.Level * 3 / 2);
+                damage = Roll.Range(_random, actor.Level / 2, actor.Level * 3 / 2);
 
                 if (wield is not null)
                 {
@@ -400,19 +400,19 @@ internal sealed class CombatRound
             }
             else
             {
-                damage = ch.Damage.Roll(_random);
+                damage = actor.Damage.Roll(_random);
             }
         }
         else
         {
             // A landed blow is a chance to learn the weapon, before the damage is rolled.
-            SkillImprove.Check(_fight.ContextFor(ch), ch, weaponSkill, true, WeaponHitMultiplier);
+            SkillImprove.Check(_fight.ContextFor(actor), actor, weaponSkill, true, WeaponHitMultiplier);
 
             if (wield is not null)
             {
                 if (wield!.Clan != 0)
                 {
-                    damage = new DiceRoll(ch.Level / 3, 3).Roll(_random) * skill / 100;
+                    damage = new DiceRoll(actor.Level / 3, 3).Roll(_random) * skill / 100;
                 }
                 else if (wield.Prototype.NewFormat)
                 {
@@ -426,7 +426,7 @@ internal sealed class CombatRound
                         wield.Value[2] * skill / 100);
                 }
 
-                if (ch.GetEquipment(WearSlots.Shield) is null)
+                if (actor.GetEquipment(WearSlots.Shield) is null)
                 {
                     damage = damage * 11 / 10;
                 }
@@ -446,11 +446,11 @@ internal sealed class CombatRound
                 damage = Roll.Range(
                     _random,
                     1 + (4 * skill / 100),
-                    2 * ch.Level / 3 * skill / 100);
+                    2 * actor.Level / 3 * skill / 100);
             }
         }
 
-        int enhanced = CombatMath.SkillPercent(ch, CombatSkills.EnhancedDamage);
+        int enhanced = CombatMath.SkillPercent(actor, CombatSkills.EnhancedDamage);
 
         if (enhanced > 0)
         {
@@ -458,7 +458,7 @@ internal sealed class CombatRound
 
             if (percent <= enhanced)
             {
-                SkillImprove.Check(_fight.ContextFor(ch), ch, CombatSkills.EnhancedDamage, true, EnhancedDamageMultiplier);
+                SkillImprove.Check(_fight.ContextFor(actor), actor, CombatSkills.EnhancedDamage, true, EnhancedDamageMultiplier);
                 damage += 2 * (damage * percent / 300);
             }
         }
@@ -475,18 +475,18 @@ internal sealed class CombatRound
         if (damageType == CombatSkills.Backstab && wield is not null)
         {
             damage *= wield.Value[0] != 2
-                ? 2 + (ch.Level / 10)
-                : 2 + (ch.Level / 8);
+                ? 2 + (actor.Level / 10)
+                : 2 + (actor.Level / 8);
         }
 
         if (damageType == CombatSkills.Circle && wield is not null)
         {
             damage *= wield.Value[0] != 2
-                ? 2 + (ch.Level / 15)
-                : 2 + (ch.Level / 12);
+                ? 2 + (actor.Level / 15)
+                : 2 + (actor.Level / 12);
         }
 
-        damage += CombatMath.DamRoll(ch) * Math.Min(100, skill) / 100;
+        damage += CombatMath.DamRoll(actor) * Math.Min(100, skill) / 100;
 
         if (damage <= 0)
         {
@@ -552,75 +552,75 @@ internal sealed class CombatRound
     /// The attacker's side of a fight, the <c>mob_hit</c> body: one blow, then the extra
     /// attacks a mobile's flags and skills allow.
     /// </summary>
-    private void MobHit(Character ch, Character victim, int damageType)
+    private void MobHit(Character actor, Character victim, int damageType)
     {
-        OneHit(ch, victim, damageType, false);
+        OneHit(actor, victim, damageType, false);
 
-        if (!ReferenceEquals(ch.Fighting, victim))
+        if (!ReferenceEquals(actor.Fighting, victim))
         {
             return;
         }
 
-        if (ch.Vitals.Stun > 0)
+        if (actor.Vitals.Stun > 0)
         {
             return;
         }
 
-        if ((ch.Offense & OffenseFlags.AreaAttack) != 0 && ch.InRoom is Room room)
+        if ((actor.Offense & OffenseFlags.AreaAttack) != 0 && actor.InRoom is Room room)
         {
             using EntitySnapshot<Character> occupants = EntitySnapshot<Character>.FromRoom(room);
 
             foreach (Character other in occupants.Span)
             {
-                if (!ReferenceEquals(other, victim) && ReferenceEquals(other.Fighting, ch))
+                if (!ReferenceEquals(other, victim) && ReferenceEquals(other.Fighting, actor))
                 {
-                    OneHit(ch, other, damageType, false);
+                    OneHit(actor, other, damageType, false);
                 }
             }
         }
 
-        if (!ReferenceEquals(ch.Fighting, victim))
+        if (!ReferenceEquals(actor.Fighting, victim))
         {
             return;
         }
 
-        if (ch.GetEquipment(WearSlots.WieldSecondary) is not null)
+        if (actor.GetEquipment(WearSlots.WieldSecondary) is not null)
         {
-            int chance = CombatMath.SkillPercent(ch, CombatSkills.DualWield) / 3 * 2 + 33;
+            int chance = CombatMath.SkillPercent(actor, CombatSkills.DualWield) / 3 * 2 + 33;
 
             if (Roll.Percent(_random) < chance)
             {
-                OneHit(ch, victim, damageType, true);
+                OneHit(actor, victim, damageType, true);
             }
 
-            if (!ReferenceEquals(ch.Fighting, victim))
+            if (!ReferenceEquals(actor.Fighting, victim))
             {
                 return;
             }
         }
 
-        bool fast = (ch.Offense & OffenseFlags.Fast) != 0;
-        bool slow = (ch.AffectedBy & AffectedBy.Slow) != 0;
+        bool fast = (actor.Offense & OffenseFlags.Fast) != 0;
+        bool slow = (actor.AffectedBy & AffectedBy.Slow) != 0;
 
-        if ((ch.AffectedBy & AffectedBy.Haste) != 0 || (fast && !slow))
+        if ((actor.AffectedBy & AffectedBy.Haste) != 0 || (fast && !slow))
         {
-            OneHit(ch, victim, damageType, false);
+            OneHit(actor, victim, damageType, false);
         }
 
-        if (!ReferenceEquals(ch.Fighting, victim)
+        if (!ReferenceEquals(actor.Fighting, victim)
             || damageType == CombatSkills.Backstab
             || damageType == CombatSkills.Circle)
         {
             return;
         }
 
-        if (!MobileAttackLadder(ch, victim, damageType, fast, MobileAttackRungs))
+        if (!MobileAttackLadder(actor, victim, damageType, fast, MobileAttackRungs))
         {
             return;
         }
 
         // A mobile that is still recovering from its own skill does nothing more this round.
-        if (ch.Wait > 0)
+        if (actor.Wait > 0)
         {
             return;
         }
@@ -634,44 +634,44 @@ internal sealed class CombatRound
         switch (Roll.Range(_random, 0, 8))
         {
             case 0:
-                if ((ch.Offense & OffenseFlags.Bash) != 0)
+                if ((actor.Offense & OffenseFlags.Bash) != 0)
                 {
-                    _fight.Bash(ch, default);
+                    _fight.Bash(actor, default);
                 }
 
                 break;
 
             case 1:
-                if ((ch.Offense & OffenseFlags.Berserk) != 0
-                    && (ch.AffectedBy & AffectedBy.Berserk) == 0)
+                if ((actor.Offense & OffenseFlags.Berserk) != 0
+                    && (actor.AffectedBy & AffectedBy.Berserk) == 0)
                 {
-                    _fight.Berserk(ch, default);
+                    _fight.Berserk(actor, default);
                 }
 
                 break;
 
             case 2:
-                if ((ch.Offense & OffenseFlags.Disarm) != 0
-                    || (CombatMath.WeaponSkillSlot(ch) != CombatSkills.HandToHand
-                        && (ch.Act & (ActFlags.Warrior | ActFlags.Vampire | ActFlags.Thief)) != 0))
+                if ((actor.Offense & OffenseFlags.Disarm) != 0
+                    || (CombatMath.WeaponSkillSlot(actor) != CombatSkills.HandToHand
+                        && (actor.Act & (ActFlags.Warrior | ActFlags.Vampire | ActFlags.Thief)) != 0))
                 {
-                    _fight.Disarm(ch, default);
+                    _fight.Disarm(actor, default);
                 }
 
                 break;
 
             case 3:
-                if ((ch.Offense & OffenseFlags.Kick) != 0)
+                if ((actor.Offense & OffenseFlags.Kick) != 0)
                 {
-                    _fight.Kick(ch, default);
+                    _fight.Kick(actor, default);
                 }
 
                 break;
 
             case 4:
-                if ((ch.Offense & OffenseFlags.KickDirt) != 0)
+                if ((actor.Offense & OffenseFlags.KickDirt) != 0)
                 {
-                    _fight.Dirt(ch, default);
+                    _fight.Dirt(actor, default);
                 }
 
                 break;
@@ -681,9 +681,9 @@ internal sealed class CombatRound
                 break;
 
             case 6:
-                if ((ch.Offense & OffenseFlags.Trip) != 0)
+                if ((actor.Offense & OffenseFlags.Trip) != 0)
                 {
-                    _fight.Trip(ch, default);
+                    _fight.Trip(actor, default);
                 }
 
                 break;
@@ -693,20 +693,20 @@ internal sealed class CombatRound
                 break;
 
             default:
-                if ((ch.Offense & OffenseFlags.Backstab) != 0)
+                if ((actor.Offense & OffenseFlags.Backstab) != 0)
                 {
-                    _fight.Backstab(ch, default);
+                    _fight.Backstab(actor, default);
                 }
 
                 break;
         }
     }
 
-    private bool RollAttack(Character ch, int skill, Character victim, int damageType, int multiplier)
+    private bool RollAttack(Character actor, int skill, Character victim, int damageType, int multiplier)
     {
-        int chance = CombatMath.SkillPercent(ch, skill) / 2;
+        int chance = CombatMath.SkillPercent(actor, skill) / 2;
 
-        if ((ch.AffectedBy & AffectedBy.Slow) != 0)
+        if ((actor.AffectedBy & AffectedBy.Slow) != 0)
         {
             if (skill == CombatSkills.FifthAttack)
             {
@@ -727,17 +727,17 @@ internal sealed class CombatRound
             return false;
         }
 
-        OneHit(ch, victim, damageType, false);
-        SkillImprove.Check(_fight.ContextFor(ch), ch, skill, true, multiplier);
+        OneHit(actor, victim, damageType, false);
+        SkillImprove.Check(_fight.ContextFor(actor), actor, skill, true, multiplier);
 
-        return ReferenceEquals(ch.Fighting, victim);
+        return ReferenceEquals(actor.Fighting, victim);
     }
 
-    private bool RollMobileAttack(Character ch, int skill, Character victim, int damageType, bool fast)
+    private bool RollMobileAttack(Character actor, int skill, Character victim, int damageType, bool fast)
     {
-        int chance = CombatMath.SkillPercent(ch, skill) / 2;
+        int chance = CombatMath.SkillPercent(actor, skill) / 2;
 
-        if ((ch.AffectedBy & AffectedBy.Slow) != 0 && !fast)
+        if ((actor.AffectedBy & AffectedBy.Slow) != 0 && !fast)
         {
             chance = skill == CombatSkills.FifthAttack ? 0 : chance / 2;
         }
@@ -747,7 +747,7 @@ internal sealed class CombatRound
             return false;
         }
 
-        OneHit(ch, victim, damageType, false);
+        OneHit(actor, victim, damageType, false);
 
         return true;
     }
@@ -756,7 +756,7 @@ internal sealed class CombatRound
     /// The second to fifth attack ladder of <c>mob_hit</c>, which the source writes as four
     /// nested blocks.
     /// </summary>
-    /// <param name="ch">Attacker.</param>
+    /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot or <c>TYPE_HIT</c> offset.</param>
     /// <param name="fast">Whether the mobile carries the fast flag.</param>
@@ -768,22 +768,22 @@ internal sealed class CombatRound
     /// kicks.
     /// </remarks>
     private bool MobileAttackLadder(
-        Character ch,
+        Character actor,
         Character victim,
         int damageType,
         bool fast,
         ReadOnlySpan<int> ladder)
     {
-        if (ladder.IsEmpty || !RollMobileAttack(ch, ladder[0], victim, damageType, fast))
+        if (ladder.IsEmpty || !RollMobileAttack(actor, ladder[0], victim, damageType, fast))
         {
             return true;
         }
 
-        if (!ReferenceEquals(ch.Fighting, victim))
+        if (!ReferenceEquals(actor.Fighting, victim))
         {
             return false;
         }
 
-        return MobileAttackLadder(ch, victim, damageType, fast, ladder[1..]);
+        return MobileAttackLadder(actor, victim, damageType, fast, ladder[1..]);
     }
 }

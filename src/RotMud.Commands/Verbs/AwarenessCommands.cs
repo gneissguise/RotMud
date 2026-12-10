@@ -49,9 +49,9 @@ public static class AwarenessCommands
     /// <param name="argument">Name of somebody in the room.</param>
     public static void Peek(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        if (ch.IsNpc)
+        if (actor.IsNpc)
         {
             return;
         }
@@ -64,26 +64,26 @@ public static class AwarenessCommands
             return;
         }
 
-        if (RoomSearch.FindCharacter(context, ch.InRoom, name) is not Character victim)
+        if (RoomSearch.FindCharacter(context, actor.InRoom, name) is not Character victim)
         {
             SendToCharacter.WriteLine(context, "They aren't here.");
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             InventoryCommand.Execute(context, []);
             return;
         }
 
-        if (Visibility.CanSee(victim, ch, context.World)
-            && TrustResolver.Resolve(victim) >= ch.GhostLevel)
+        if (Visibility.CanSee(victim, actor, context.World)
+            && TrustResolver.Resolve(victim) >= actor.GhostLevel)
         {
             Act.Write(context, "$n peers intently at you.", ActTarget.ToVictim, victim);
             Act.Write(context, "$n peers intently at $N.", ActTarget.ToNotVictim, victim);
         }
 
-        if (Roll.Percent(context.Generator) < CombatMath.SkillPercent(ch, GsnPeek))
+        if (Roll.Percent(context.Generator) < CombatMath.SkillPercent(actor, GsnPeek))
         {
             SendToCharacter.WriteLine(context, "");
             SendToCharacter.WriteLine(context, "{GYou peek at the inventory:{x");
@@ -92,7 +92,7 @@ public static class AwarenessCommands
 
             for (GameObject? item = victim.Carrying; item is not null; item = item.NextContent)
             {
-                if (!Visibility.CanSeeObject(ch, item))
+                if (!Visibility.CanSeeObject(actor, item))
                 {
                     continue;
                 }
@@ -106,12 +106,12 @@ public static class AwarenessCommands
                 SendToCharacter.WriteLine(context, "Nothing.");
             }
 
-            SkillImprove.Check(context, ch, GsnPeek, true, ImprovementMultiplier);
+            SkillImprove.Check(context, actor, GsnPeek, true, ImprovementMultiplier);
             return;
         }
 
         SendToCharacter.WriteLine(context, "{RYou fail to see anything.{x");
-        SkillImprove.Check(context, ch, GsnPeek, false, 2);
+        SkillImprove.Check(context, actor, GsnPeek, false, 2);
     }
 
     /// <summary>Runs <c>track</c>.</summary>
@@ -119,9 +119,9 @@ public static class AwarenessCommands
     /// <param name="argument">Name of the character to follow.</param>
     public static void Track(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
 
-        int chance = CombatMath.SkillPercent(ch, GsnTrack);
+        int chance = CombatMath.SkillPercent(actor, GsnTrack);
 
         if (chance == 0)
         {
@@ -137,14 +137,14 @@ public static class AwarenessCommands
             return;
         }
 
-        if (ch.InRoom is not Room room)
+        if (actor.InRoom is not Room room)
         {
             return;
         }
 
         int step = MovementCost(room);
 
-        if (ch.Vitals.Move < step)
+        if (actor.Vitals.Move < step)
         {
             SendToCharacter.WriteLine(context, "You are too exhausted.");
             return;
@@ -153,8 +153,8 @@ public static class AwarenessCommands
         if (Roll.Percent(context.Generator) < 100 - chance)
         {
             WriteNoTracks(context, name);
-            SkillImprove.Check(context, ch, GsnTrack, false, TrackMultiplier);
-            ChargeForFailure(ch, step);
+            SkillImprove.Check(context, actor, GsnTrack, false, TrackMultiplier);
+            ChargeForFailure(actor, step);
             return;
         }
 
@@ -165,13 +165,13 @@ public static class AwarenessCommands
         {
             if (victim.IsNpc
                 || victim.InRoom is null
-                || !Visibility.CanSee(ch, victim, context.World)
+                || !Visibility.CanSee(actor, victim, context.World)
                 || !KeywordResolver.IsName(name, victim.Name))
             {
                 continue;
             }
 
-            Follow(context, ch, room, victim, step);
+            Follow(context, actor, room, victim, step);
             return;
         }
 
@@ -180,32 +180,32 @@ public static class AwarenessCommands
             if (!victim.IsNpc
                 || victim.InRoom is null
                 || !ReferenceEquals(victim.InRoom.Area, room.Area)
-                || !Visibility.CanSee(ch, victim, context.World)
+                || !Visibility.CanSee(actor, victim, context.World)
                 || !KeywordResolver.IsName(name, victim.Name))
             {
                 continue;
             }
 
-            Follow(context, ch, room, victim, step);
+            Follow(context, actor, room, victim, step);
             return;
         }
 
         WriteNoTracks(context, name);
-        SkillImprove.Check(context, ch, GsnTrack, false, TrackMultiplier);
-        ChargeForFailure(ch, step);
+        SkillImprove.Check(context, actor, GsnTrack, false, TrackMultiplier);
+        ChargeForFailure(actor, step);
     }
 
     /// <summary>
     /// Reports where one tracked character went, the shared tail of both passes.
     /// </summary>
     /// <param name="context">Command context.</param>
-    /// <param name="ch">Character tracking.</param>
+    /// <param name="actor">Character tracking.</param>
     /// <param name="room">Room the tracker stands in.</param>
     /// <param name="victim">Character being followed.</param>
     /// <param name="step">Movement a full trail costs.</param>
     private static void Follow(
         in CommandContext context,
-        Character ch,
+        Character actor,
         Room room,
         Character victim,
         int step)
@@ -236,21 +236,21 @@ public static class AwarenessCommands
                     SendToCharacter.Write(context, Directions.Name(exit.Direction));
                     SendToCharacter.WriteLine(context, ".");
 
-                    SkillImprove.Check(context, ch, GsnTrack, true, TrackMultiplier);
-                    ch.Vitals.Move = (short)Math.Max(0, ch.Vitals.Move - step);
+                    SkillImprove.Check(context, actor, GsnTrack, true, TrackMultiplier);
+                    actor.Vitals.Move = (short)Math.Max(0, actor.Vitals.Move - step);
                     return;
                 }
             }
 
             Act.Write(context, "$N seems to have vanished here.", ActTarget.ToChar, victim);
-            SkillImprove.Check(context, ch, GsnTrack, true, TrackMultiplier);
-            ch.Vitals.Move = (short)Math.Max(0, ch.Vitals.Move - step);
+            SkillImprove.Check(context, actor, GsnTrack, true, TrackMultiplier);
+            actor.Vitals.Move = (short)Math.Max(0, actor.Vitals.Move - step);
             return;
         }
 
         Act.Write(context, "You can find no recent tracks for $N.", ActTarget.ToChar, victim);
-        SkillImprove.Check(context, ch, GsnTrack, false, TrackMultiplier);
-        ChargeForFailure(ch, step);
+        SkillImprove.Check(context, actor, GsnTrack, false, TrackMultiplier);
+        ChargeForFailure(actor, step);
     }
 
     private static void WriteNoTracks(in CommandContext context, ReadOnlySpan<char> name)
@@ -260,8 +260,8 @@ public static class AwarenessCommands
         SendToCharacter.WriteLine(context, ".");
     }
 
-    private static void ChargeForFailure(Character ch, int step) =>
-        ch.Vitals.Move = (short)Math.Max(0, ch.Vitals.Move - (step / 2));
+    private static void ChargeForFailure(Character actor, int step) =>
+        actor.Vitals.Move = (short)Math.Max(0, actor.Vitals.Move - (step / 2));
 
     /// <summary>
     /// What one step costs to track, the <c>movement_loss</c> table read by terrain.

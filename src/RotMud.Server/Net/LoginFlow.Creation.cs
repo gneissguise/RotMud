@@ -505,9 +505,7 @@ public sealed partial class LoginFlow
     {
         if (session.TrySetMasking(masking))
         {
-            _writer.WriteControl(
-                session,
-                staging => ControlMessageWriter.WriteEcho(staging, masking));
+            ControlMessageWriter.SendEcho(session, masking);
         }
     }
 

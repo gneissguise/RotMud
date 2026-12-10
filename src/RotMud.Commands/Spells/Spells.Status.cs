@@ -546,7 +546,7 @@ public static partial class Spells
         {
             if ((target.ExtraFlags & ExtraFlags.Invis) != 0)
             {
-                Act.Write(context.For(caster), "$p is already invisible.", ActTarget.ToChar, obj: target);
+                Act.Write(context.For(caster), "$p is already invisible.", ActTarget.ToChar, item: target);
                 return;
             }
 
@@ -560,7 +560,7 @@ public static partial class Spells
                 BitVector = (ulong)ExtraFlags.Invis,
             });
 
-            Act.Write(context.For(caster), "$p fades out of sight.", ActTarget.ToChar, obj: target);
+            Act.Write(context.For(caster), "$p fades out of sight.", ActTarget.ToChar, item: target);
             return;
         }
 
@@ -1005,7 +1005,7 @@ public static partial class Spells
 
             if (protectedByBless)
             {
-                Act.Write(context.For(caster), "Your spell fails to corrupt $p.", ActTarget.ToChar, obj: target);
+                Act.Write(context.For(caster), "Your spell fails to corrupt $p.", ActTarget.ToChar, item: target);
                 return;
             }
 
@@ -1014,7 +1014,7 @@ public static partial class Spells
                 target.Value[3] = 1;
             }
 
-            Act.Write(context.For(caster), "$p is infused with poisonous vapors.", ActTarget.ToChar, obj: target);
+            Act.Write(context.For(caster), "$p is infused with poisonous vapors.", ActTarget.ToChar, item: target);
             return;
         }
 
@@ -1031,13 +1031,13 @@ public static partial class Spells
             if ((state & Blocked) != 0
                 || (target.ExtraFlags & (ExtraFlags.Bless | ExtraFlags.BurnProof)) != 0)
             {
-                Act.Write(context.For(caster), "You can't seem to envenom $p.", ActTarget.ToChar, obj: target);
+                Act.Write(context.For(caster), "You can't seem to envenom $p.", ActTarget.ToChar, item: target);
                 return;
             }
 
             if ((state & WeaponFlags.Poison) != 0)
             {
-                Act.Write(context.For(caster), "$p is already envenomed.", ActTarget.ToChar, obj: target);
+                Act.Write(context.For(caster), "$p is already envenomed.", ActTarget.ToChar, item: target);
                 return;
             }
 
@@ -1051,10 +1051,10 @@ public static partial class Spells
                 BitVector = (ulong)WeaponFlags.Poison,
             });
 
-            Act.Write(context.For(caster), "$p is coated with deadly venom.", ActTarget.ToChar, obj: target);
+            Act.Write(context.For(caster), "$p is coated with deadly venom.", ActTarget.ToChar, item: target);
             return;
         }
 
-        Act.Write(context.For(caster), "You can't poison $p.", ActTarget.ToChar, obj: target);
+        Act.Write(context.For(caster), "You can't poison $p.", ActTarget.ToChar, item: target);
     }
 }

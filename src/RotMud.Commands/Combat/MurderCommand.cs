@@ -40,7 +40,7 @@ public static class MurderCommand
     /// <param name="argument">Target keyword list.</param>
     public static void Execute(in CommandContext context, ReadOnlySpan<char> argument)
     {
-        Character ch = context.Character;
+        Character actor = context.Character;
         ReadOnlySpan<char> name = ArgumentReader.Word(argument, out _);
 
         if (name.IsEmpty)
@@ -49,12 +49,12 @@ public static class MurderCommand
             return;
         }
 
-        if (ch.IsNpc || (ch.AffectedBy & AffectedBy.Charm) != 0)
+        if (actor.IsNpc || (actor.AffectedBy & AffectedBy.Charm) != 0)
         {
             return;
         }
 
-        Character? victim = RoomSearch.FindCharacter(context, ch.InRoom, name);
+        Character? victim = RoomSearch.FindCharacter(context, actor.InRoom, name);
 
         if (victim is null)
         {
@@ -62,7 +62,7 @@ public static class MurderCommand
             return;
         }
 
-        if (ReferenceEquals(victim, ch))
+        if (ReferenceEquals(victim, actor))
         {
             SendToCharacter.WriteLine(context, "Suicide is a mortal sin.");
             return;
@@ -70,48 +70,48 @@ public static class MurderCommand
 
         Fight fight = new(context.World, context.Sink, context.Generator);
 
-        if (fight.IsSafe(ch, victim))
+        if (fight.IsSafe(actor, victim))
         {
             return;
         }
 
         if (victim.IsNpc
             && victim.Fighting is not null
-            && !CombatMath.IsSameGroup(ch, victim.Fighting))
+            && !CombatMath.IsSameGroup(actor, victim.Fighting))
         {
             SendToCharacter.WriteLine(context, "Kill stealing is not permitted.");
             return;
         }
 
-        if ((ch.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(ch.Master, victim))
+        if ((actor.AffectedBy & AffectedBy.Charm) != 0 && ReferenceEquals(actor.Master, victim))
         {
             Act.Write(context, "$N is your beloved master.", ActTarget.ToChar, victim);
             return;
         }
 
-        if (ch.Position == Positions.Fighting)
+        if (actor.Position == Positions.Fighting)
         {
             SendToCharacter.WriteLine(context, "You do the best you can!");
             return;
         }
 
-        if (ch.Fighting is null && !ch.IsNpc && !victim.IsNpc)
+        if (actor.Fighting is null && !actor.IsNpc && !victim.IsNpc)
         {
-            ch.Attacker = true;
+            actor.Attacker = true;
             victim.Attacker = false;
         }
 
-        ch.Wait = Math.Max(ch.Wait, Fight.PulseViolence);
+        actor.Wait = Math.Max(actor.Wait, Fight.PulseViolence);
 
         // do_yell is run as the victim, so the area hears the call for help and the victim's
         // own line goes nowhere when the victim is a mobile.
-        ReadOnlySpan<char> cry = ch.IsNpc
-            ? $"Help! I am being attacked by {ch.ShortDescription}!"
-            : $"Help!  I am being attacked by {ch.Name}!";
+        ReadOnlySpan<char> cry = actor.IsNpc
+            ? $"Help! I am being attacked by {actor.ShortDescription}!"
+            : $"Help!  I am being attacked by {actor.Name}!";
 
         SpeakCommands.Yell(context.For(victim), cry);
 
-        fight.MultiHit(ch, victim, AttackTable.TypeUndefined);
+        fight.MultiHit(actor, victim, AttackTable.TypeUndefined);
     }
 
     /// <summary>Runs <c>murde</c>, which only refuses.</summary>

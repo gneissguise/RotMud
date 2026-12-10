@@ -82,6 +82,6 @@ public static class QuestItemCommands
 
         item.ExtraFlags = set ? item.ExtraFlags & ~flag : item.ExtraFlags | flag;
 
-        Act.Write(context, set ? clearLine : setLine, ActTarget.ToChar, obj: item);
+        Act.Write(context, set ? clearLine : setLine, ActTarget.ToChar, item: item);
     }
 }
