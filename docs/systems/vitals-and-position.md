@@ -5,9 +5,8 @@ character between positions, and the stun counter. Values come from
 `rot14-src/src/merc.h`, `fight.c`, and `update.c`, and were checked against the
 port on 2026-11-04.
 
-This page covers the body and what a character can do with it outside combat.
-The fight itself is in [combat](combat.md), and the tick that regenerates these
-pools is still in [engine mechanics](engine-mechanics.md) until it splits out.
+This page covers the body and what a character can do with it outside combat. The fight itself is in
+[combat](combat.md), and the tick that refills these pools is in [regeneration](regeneration.md).
 
 ## 1. Vitals
 
@@ -180,5 +179,5 @@ rounds.
 ## Related
 
 - [Combat](combat.md): the round, the damage ladder, and the skills.
-- [Engine mechanics](engine-mechanics.md): affects, regeneration, equipment, and the rest that
-  has not split out yet.
+- [Regeneration](regeneration.md): the tick that refills these pools.
+- [Engine mechanics](engine-mechanics.md): the hub for every other rule page.

@@ -3,7 +3,7 @@
 Grafana k6 scripts that drive the real WebSocket endpoint of a throwaway server.
 `tools/k6.sh` owns the boot, the health wait, the memory sample, and the
 teardown; these files own only the scenario. The rules and the reasoning are in
-[testing](../../docs/development/testing.md#10-k6-performance-load-stress-and-smoke);
+[k6](../../docs/development/k6.md);
 this page is the index.
 
 | Scenario | File | Shape | Ceiling |

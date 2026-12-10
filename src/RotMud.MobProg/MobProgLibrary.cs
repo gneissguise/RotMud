@@ -42,6 +42,10 @@ public sealed class MobProgLibrary : IDisposable
     public IReadOnlyList<string> Failures { get; private set; } = [];
 
     /// <summary>Parses every <c>#MOBPROGS</c> record the world loaded, one area at a time.</summary>
+    /// <remarks>
+    /// The name is the one the C port used when it emitted a delegate; nothing is compiled now. A
+    /// record that fails to parse lands in <see cref="Failures"/> and the rest of the area still loads.
+    /// </remarks>
     /// <param name="world">World whose areas carry the records.</param>
     /// <returns>The library, which the caller disposes when the world is dropped.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="world"/> is null.</exception>

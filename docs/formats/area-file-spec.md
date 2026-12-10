@@ -23,6 +23,22 @@ cursor over `ReadOnlySpan<char>` with the same semantics and no allocation.
 | `fread_string` | Skips leading whitespace. Reads until `~`. Interior `\n` is stored as `\n\r`; `\r` is dropped. A leading `~` yields the empty string. | EOF before `~` is a boot error. |
 | `fread_to_eol` | Consumes the rest of the current line. | None. |
 
+The same reads in the port, over the file's own buffer with no intermediate string per token:
+
+```csharp
+ReadOnlySpan<char> text = File.ReadAllText(path).AsSpan();
+AreaSpanLexer lexer = new(text, path);
+
+char marker = lexer.ReadLetter();               // '#'
+ReadOnlySpan<char> section = lexer.ReadWordSpan();  // "ROOM"
+int vnum = lexer.ReadNumber();                  // 3001
+ReadOnlySpan<char> title = lexer.ReadTildeString();
+ulong flags = lexer.ReadFlag();                 // 64 bits, unlike the C int
+```
+
+The spans point into `text` and live only as long as it does, which is why a loader keeps the file
+buffer alive for the whole record rather than copying each field.
+
 Examples:
 
 ```
@@ -230,8 +246,7 @@ After all areas load, `convert_objects` walks the resets and derives an old
 object's level from the mobile or container it is placed with, then
 `convert_object` rewrites the record into the modern in-memory layout. Both
 steps need resets, mobiles, and shops from every area, so the port performs
-them during Phase 2.4 world assembly, before old objects are exposed to
-gameplay. The single-file loader returns the pre-conversion record.
+them during world assembly, before old objects are exposed to gameplay. The single-file loader returns the pre-conversion record.
 Optional `A` and `E` blocks match the modern form but without the `F`, `C`, and
 `G` blocks.
 
@@ -423,7 +438,7 @@ flavor and applies these rules:
    destination in this milestone; the others are dropped.
 4. **Stun.** ROT stores `int Stun` as a round counter. ROM has no equivalent.
    Stun is runtime state on the character, initialized to 0 when the character
-   is created (Phase 2.2); the normalizer adds no prototype stun field.
+   is created; the normalizer adds no prototype stun field.
 5. **Section names.** `#MOBOLD`/`#OBJOLD` and `#AREA` indicate older content;
    `#MOBILES`/`#OBJECTS` and `#AREADATA` indicate current content. Both may
    appear in one file.

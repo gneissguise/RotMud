@@ -64,7 +64,7 @@ somewhere else.
   and the second the state being entered. `autolist` prints the two column heading,
   every toggle padded to fifteen characters, and three closing lines for corpse
   privacy, summoning, and followers. `prompt` with no argument toggles prompts,
-  `prompt all` restores `<%hhp %mm %vmv> `, and any other argument is kept as typed
+  `prompt all` restores `<%hhp %mm %vmv>` plus a space, and any other argument is kept as typed
   up to fifty characters with a reset and a space appended when it ends in `%c`.
   The seven `auto` toggles and `noloot` refuse a mobile, because a mobile has no
   configuration; the rest do not, which is the source's own inconsistency.
@@ -130,7 +130,7 @@ somewhere else.
   with the day's peak or the match count. The filters cover two level bounds, a
   class name, a race name, the `immortals` keyword, the bare word `clan` for clan
   members only, and a clan name for one clan. A player on a quest carries a
-  `[{GQ{x] ` marker ahead of the flag column, a player with a `who` description set
+  `[{GQ{x]` marker, followed by a space, ahead of the flag column, a player with a `who` description set
   shows that string in place of the race and class columns, and a running global
   quest adds its own line above the count. `who` runs the same noon housekeeping
   `count` does. The clan column sits between the quest marker and the flags, in the

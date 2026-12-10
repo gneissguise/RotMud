@@ -193,7 +193,7 @@ content/wwwroot/vendor/...
 `TerminalJourneyTests` in `tests/RotMud.Tests.E2E/Browser` drives this client in Chromium against
 a real Kestrel host and covers the banner, the masked login, the prompt on the active line, ANSI
 colour, pager advance and quit, resize, reconnect, and a phone viewport. It is described in
-[testing](../development/testing.md#16-browser-journeys).
+[testing](../development/testing.md#15-browser-journeys).
 
 What automation cannot judge, and a person should still check:
 

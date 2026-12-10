@@ -39,7 +39,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="target">Object being blessed.</param>
     private static void BlessObject(
         in SpellContext context,
@@ -100,7 +100,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Character target, when the cast named one.</param>
     /// <param name="target">Object target, when the cast named one.</param>
     public static void Curse(
@@ -163,7 +163,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the spell only works on objects.</param>
     /// <param name="target">Object being protected.</param>
     public static void Fireproof(
@@ -213,7 +213,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Character target, when the cast named one.</param>
     /// <param name="target">Object target, when the cast named one.</param>
     public static void RemoveCurse(
@@ -267,7 +267,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="target">Object being cursed.</param>
     private static void CurseObject(
         in SpellContext context,
@@ -330,7 +330,7 @@ public static partial class Spells
     /// <summary>The object half of <c>spell_remove_curse</c>.</summary>
     /// <param name="context">Ambient state.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="target">Object being un-cursed.</param>
     private static void RemoveCurseFromObject(
         in SpellContext context,
@@ -379,7 +379,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the spell only works on a carried object.</param>
     /// <param name="target">Armour being enchanted.</param>
     /// <remarks>
@@ -548,7 +548,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the spell only works on a carried object.</param>
     /// <param name="target">Weapon being enchanted.</param>
     /// <remarks>

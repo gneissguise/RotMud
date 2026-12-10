@@ -110,7 +110,7 @@ the source tests the string against its own template. `AFK` and `Wizi` follow th
 forms and sit outside it, and `TWIT` follows both branches.
 
 The position clause is the part that does not generalise. A standing character with no furniture
-says ` is here.`, not ` is standing here.`, so each position carries a verb for the furniture case and
+says `is here.` with a leading space, not `is standing here.` with one, so each position carries a verb for the furniture case and
 a whole tail for the floor case. Furniture is named with the preposition its `value[2]` flags select:
 `at`, `on`, or `in`.
 

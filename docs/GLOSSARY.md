@@ -1,14 +1,14 @@
 # Glossary
 
-**Status:** reference. Terms used across the codebase and the reference docs.
+**Status:** Reference. The terms used across the codebase and these manuals. Checked against the
+port on 2026-12-09.
 
 | Term | Meaning |
 | --- | --- |
 | **Affect** | A temporary or permanent modifier on a character or object. Carries a type, where, level, duration, modifier, location, and bitvector. |
 | **Area** | A group of rooms, mobiles, objects, resets, shops, and programs loaded from one `.are` file. Identified by name and a vnum range. |
 | **Bitvector** | A flag set stored as bits in an unsigned integer. ROT encodes file flags as letters, one bit per letter. See [the flag map](formats/bitvectors-and-flags.md). |
-| **CIL** | Common Intermediate Language, the bytecode emitted by Roslyn and executed by the .NET runtime. |
-| **Collectible ALC** | An `AssemblyLoadContext` created with `isCollectible: true`, which can be unloaded after an area reload. |
+| **CIL** | Common Intermediate Language, the bytecode a .NET assembly holds. Nothing in this repository emits it at runtime. |
 | **`CON_*`** | Descriptor connection states: name, password, race, sex, class, alignment, playing, and so on. |
 | **Descriptor** | The per-connection state object: socket, character, login state, editor session, and snoop links. |
 | **Dice notation** | `NdS+B`: `N` dice of `S` sides plus a bonus, for example `3d8+12`. |
@@ -18,12 +18,12 @@
 | **Hit points** | The `Hit` and `MaxHit` vital. In prose, "hit points"; in code, `Hit` and `MaxHit`. |
 | **Link-dead** | A player whose socket closed. ROT 1.4 keeps the character for `check_reconnect`; the port closes the session at once, so there is no link-dead window. |
 | **Mobile** | A non-player creature at runtime. "Mob" appears in legacy names such as MobProg, `#MOBILES`, and the `mob` command prefix. |
-| **MobProg** | A legacy script attached to a mobile trigger (`act`, `speech`, `greet`, and so on), compiled to CIL in the port. |
+| **MobProg** | A legacy script attached to a mobile trigger (`act`, `speech`, `greet`, and so on). Parsed once at boot into a typed tree and walked by `MobProgInterpreter`; never compiled. |
 | **NPC** | Non-player character. Prefer "mobile" when referring to the creature itself. |
 | **OLC** | Online creation: in-game editors for areas, rooms, objects, mobiles, and programs. |
 | **Practice** | A currency spent to improve skills. Gained on level-up from wisdom. |
 | **Pulse** | One 250 ms tick of the game loop. Four pulses per second. Phase lengths are counted in pulses. |
-| **Pulse phase** | A timed unit of work within the loop: area, music, mobile, violence, or tick. |
+| **Pulse phase** | A timed unit of work within the loop: area, music, mobile, violence, or tick. `PulseScheduler` counts each down and reports which are due. |
 | **Reset** | A repop instruction (`M`, `O`, `P`, `G`, `E`, `D`, `R`) executed when an area resets. |
 | **ROM 2.4** | The Diku/Merc derivative that ROT 1.4 is based on. Vintage ROM areas need normalization. |
 | **Room** | A location with a description, flags, exits, and contents. Identified by vnum. |
@@ -38,7 +38,7 @@
 | **Spell** | A skill with a spell function, cast from a spell slot rather than practiced directly. |
 | **Train** | A point spent on a permanent attribute at a trainer. One is gained per level. |
 | **Vitals** | The `Hit`, `Mana`, and `Move` pools with their maxima, plus the `Stun` counter. |
-| **Vnum** | Virtual number. A stable identifier for a mobile, object, room, or area. |
+| **Vnum** | Virtual number. A stable identifier for a mobile, object, room, or area. The prototype is the record a vnum names; a live entity is one instance of it. |
 | **Wear slot** | An equipment location such as finger, neck, body, wield, or hold. |
 | **World** | The live graph of areas, rooms, characters, and objects, owned by the pulse loop. |
 | **Zone** | Used loosely in the C source for an area, especially for mobile home and decay logic. |

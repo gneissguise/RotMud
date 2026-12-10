@@ -51,7 +51,7 @@ public sealed class ScriptDictionary
     public int Count => _items.Count;
 
     /// <summary>Reads or writes one entry.</summary>
-    /// <param name="key">Key.</param>
+    /// <param name="key">Entry to read or write; boxed, so a struct key allocates once per access.</param>
     public ScriptValue this[ScriptValue key]
     {
         get => _items.TryGetValue(Key(key), out ScriptValue value)

@@ -160,7 +160,7 @@ to report `0 pending`, counts the copy against the source so a migration that dr
 before the server is allowed to serve it, and then boots the server against the copy and plays one
 session. It reads the live file once and never writes it, so it is as safe against production as
 `verify` is. The pass itself, its budgets, and what it does not prove are in
-[testing](../development/testing.md#the-smoke-pass).
+[k6](../development/k6.md#the-smoke-pass).
 
 ## 6. In a container
 

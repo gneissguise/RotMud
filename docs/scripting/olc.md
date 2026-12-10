@@ -10,6 +10,10 @@ OLC (online creation) edits areas, rooms, objects, mobiles, and MobProgs while
 the server runs. The source is `rot14-src/src/olc.c`, `olc_act.c`,
 `olc_save.c`, and `olc.h`.
 
+An editor is a modal stack on the descriptor, not a pile of flags on the
+character: `redit` pushes an interpreter, `done` pops it, and the player is back
+at the ordinary command set with no state left to clean up.
+
 ## 1. Entry points
 
 | Command | Editor | C function |
@@ -256,7 +260,7 @@ saved area to load again, it must satisfy these rules:
 - Every room exit target resolves or is intentionally null.
 - Every reset references an existing mobile, object, or room.
 - Every `M` record's program vnum exists.
-- Every MobProg parses and compiles.
+- Every MobProg parses.
 - Flag letters and numbers are within the 64-bit domain.
 - No string contains a bare `~` that would terminate a record early.
 

@@ -41,7 +41,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void AcidBlast(
@@ -73,7 +73,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void LightningBolt(
@@ -95,7 +95,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -136,7 +136,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void Flamestrike(
@@ -168,7 +168,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CauseLight(
@@ -189,7 +189,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CauseSerious(
@@ -209,7 +209,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CauseCritical(
@@ -229,7 +229,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -266,7 +266,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -321,7 +321,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DispelGood(
@@ -371,7 +371,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the spell hits the room.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -433,7 +433,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">First target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -541,7 +541,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -590,7 +590,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -634,7 +634,7 @@ public static partial class Spells
     /// <summary>Applies one of the wound spells, which share everything but the roll.</summary>
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damage">Damage already rolled.</param>
     private static void Cause(

@@ -7,10 +7,8 @@ and integration suites on 2026-12-07.
 
 ## One application
 
-`src/RotMud.Server` is the only executable. It owns the web host, the pulse loop, the headless
-proof, and the scripting evaluator. The old `RotMud.Headless`, `RotMud.Scripting`,
-`RotMud.Scripting.Client`, `RotMud.Scripting.Sidecar`, and `RotMud.Server.Repl` projects were
-absorbed or deleted. `src/` holds five projects: Core, IO, Commands, MobProg, and Server.
+`src/RotMud.Server` is the only executable. It owns the web host, the pulse loop, the headless proof,
+and the scripting evaluator. `src/` holds five projects: Core, IO, Commands, MobProg, and Server.
 
 | Layer | Project | Target |
 | --- | --- | --- |
@@ -24,23 +22,17 @@ development tools, not part of the shipped image.
 
 ## Publish shapes
 
-`dotnet publish` defaults to the Native AOT shape, which is the shipping image. The other shapes
-exist for a JIT host. Each non-AOT shape passes `EnableRequestDelegateGenerator=true`, because
-the endpoint generator that keeps the `MapGet` and `MapPost` delegates AOT-safe runs by default
-only for an AOT publish; without it the trim and AOT analyzers report `IL2026` and `IL3050`.
+`dotnet publish` defaults to the Native AOT shape, which is the shipping image; the other shapes exist
+for a JIT host. [Build, test, run, and publish](build-and-run.md#publish) lists the command for each
+one and the output it writes. Two rules are specific to this project:
 
-| Shape | Command | Output |
-| --- | --- | --- |
-| Native AOT, self-contained | `dotnet publish src/RotMud.Server -c Release -r linux-x64 -o ./publish` | `publish/RotMud.Server`, no runtime needed |
-| Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
-| Framework-dependent DLL | `dotnet publish src/RotMud.Server -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`, .NET 11 needed |
-| Self-contained runtime bundle | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the runtime |
-| Self-contained single file | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable |
-
-`dotnet build` is a separate step and never produces native code: every build output is managed,
-whether it is the framework-dependent DLL that `dotnet run` starts or the same DLL with
-`--self-contained true` carrying the .NET runtime beside it. Build in Debug for development and
-Release for a performance check; publish for anything that leaves the machine.
+- Each non-AOT shape passes `EnableRequestDelegateGenerator=true`. The generator that keeps the
+  `MapGet` and `MapPost` delegates AOT-safe runs by default only for an AOT publish, and without it
+  the trim and AOT analyzers report `IL2026` and `IL3050`, which are errors here.
+- `dotnet build` never produces native code. Every build output is managed, whether it is the
+  framework-dependent DLL `dotnet run` starts or the same DLL with `--self-contained true` carrying
+  the runtime beside it. Build in Debug for development, Release for a performance check, and publish
+  for anything that leaves the machine.
 
 ## Verbs
 

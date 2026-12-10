@@ -24,7 +24,7 @@ flowchart LR
     B["Browser (xterm.js)"] -->|"WebSocket frames"| K["Kestrel endpoint /ws"]
     K --> R["Per-connection frame reader"]
     R -->|"UTF-8 lines"| M[("Channel&lt;string&gt; (bounded, per connection)")]
-    M --> L["Pulse loop (PeriodicTimer, 250 ms)"]
+    M --> L["GameLoop.Step, 250 ms"]
     Q[("ConcurrentQueue&lt;Action&gt;")] --> L
     L --> I["Interpreter and command dispatch"]
     I --> W["World mutation (single thread)"]
@@ -32,9 +32,12 @@ flowchart LR
     A --> O[("Outbound buffer")]
     O --> K
     K -->|"WebSocket frames"| B
-    D["SQLite repository (async)"] -.->|"load result via queue"| Q
-    S["Roslyn compile (async)"] -.->|"delegate via queue"| Q
+    D["SQLite repository (async)"] -.->|"result via queue"| Q
+    S["Script evaluator (async parse)"] -.->|"submission via queue"| Q
 ```
+
+The loop is paced by `IPulseTimerFactory`, which production builds from the host's `TimeProvider`, so
+a test drives `Step` without waiting on a timer.
 
 ## Threading boundary
 
@@ -46,13 +49,13 @@ flowchart LR
 | Pulse loop | Dedicated loop | Yes | All game logic runs here, synchronously |
 | Command interpretation | Pulse loop | Yes | No `async`, no `await` |
 | Combat, movement, ticks | Pulse loop | Yes | Strictly ordered by pulse phase |
-| MobProg delegate invocation | Pulse loop | Yes | Compiled delegate is called from the loop |
-| Roslyn compilation | Thread pool | No | Result is enqueued as an `Action` |
+| MobProg interpretation | Pulse loop | Yes | `MobProgInterpreter` walks the parsed tree; nothing is compiled |
+| Script evaluation | Thread pool parses, queue evaluates | Only through the queue | A submission is queued and runs inside the pulse step |
 | SQLite reads and writes | Thread pool | No | Repository API is `ValueTask` based |
-| REPL listener | Thread pool | No | Parses input, compiles off-loop, enqueues invocation |
+| Admin REPL listener | Thread pool | No | Parses input, enqueues the submission |
 
-Rule of thumb: if a method can observe or change entity state, it belongs to
-the loop. If it can block on a socket, disk, or compiler, it does not.
+Rule of thumb: if a method can observe or change entity state it belongs to the loop. If it can
+block on a socket or a disk it does not, and it hands work back through the queue.
 
 ## Boot sequence
 
@@ -96,7 +99,9 @@ missing corpus, because a half-applied shape is worse than a world that refuses 
    `asave list` used to do to the file.
 4. `NoteRepository` and `WizListRepository` load the boards and the roster, and `LegacyImport`
    reads the old `content/data/boards` files once when their tables are still empty.
-5. `MobProgLibrary.Compile` compiles every area's programs against the finished prototypes.
+5. `MobProgLibrary.Compile` parses every area's programs against the finished prototypes. The name is
+   historical: it builds the typed trees, and a record that fails to parse is reported with its file,
+   line, and vnum.
 6. The phase-two log line reports stored area documents, notes, and immortals, and a final line
    reports the world totals.
 
@@ -129,10 +134,8 @@ corpus file keeps its hash, and boots a fresh database from a scripts directory 
 | Violence | `PULSE_VIOLENCE` (12) | 12 | 3 s | `violence_update` (swings, stun decrement) |
 | Tick | `PULSE_TICK` (240) | 240 | 60 s | `weather_update`, `char_update`, `obj_update`, `randomize_entrances` |
 
-Source note: the periods above come from `merc.h`. `PULSE_TICK` is
-`60 * PULSE_PER_SECOND`, which is 240 pulses or 60 s. `ROADMAP` milestone 2.5
-previously recorded 120 pulses; the milestone, this table, and the Server
-instruction file now agree with the source.
+Source note: the periods come from `merc.h`. `PULSE_TICK` is `60 * PULSE_PER_SECOND`, which is 240
+pulses, or 60 s.
 
 After the timed phases, every pulse runs `aggr_update` and `tail_chain`.
 
@@ -206,7 +209,7 @@ The default prompt is:
 It is appended after output and flushed immediately. It must not end with
 `\r\n`, otherwise the next line starts on a new row and the classic MUD prompt
 behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
-`<AFK> `. Tokens and their source definitions are listed in
+`<AFK>` and a trailing space. Tokens and their source definitions are listed in
 `.github/copilot-instructions.md` section 3.
 
 ## Where the code lives

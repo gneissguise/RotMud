@@ -162,7 +162,7 @@ unused, because ROT's `check_social` answers `They aren't here.` instead.
 - A line is logged when the player has `PLR_LOG`, when `fLogAll` is set, or when
   the entry is `LOG_ALWAYS` and the player is not `MAX_LEVEL`.
 - Logging goes to wiznet (`WIZ_SECURE`) and the server log.
-- Snoop copies the log line to the snooping descriptor with a `% ` prefix.
+- Snoop copies the log line to the snooping descriptor, prefixed with `%` and a space.
 
 Logging and snooping are live. `ICommandSink` copies the line to any snooper
 and to the server log, and a line that misses the command table is logged as

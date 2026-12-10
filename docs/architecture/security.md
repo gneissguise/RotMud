@@ -164,8 +164,9 @@ See [the WebSocket protocol](../protocol/websocket.md).
 - Area files are trusted, but the loader still validates vnums, section names,
   record terminators, and field counts. A malformed area aborts the load with a
   file and line number.
-- MobProg source is compiled, not interpreted. Compilation references are
-  explicit. Generated code runs on the pulse loop and cannot spawn tasks.
+- MobProg source is parsed, never compiled. A program is a typed tree that
+  `MobProgInterpreter` walks, so hostile text reaches neither a compiler nor a
+  generated assembly, and every statement runs on the pulse loop.
 - Never pass player text to `eval`, `exec`, a shell, or a format string.
 
 ## 6. Link-dead and takeover

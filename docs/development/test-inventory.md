@@ -859,7 +859,7 @@ players in different fighting clans at the same level, and pins `IsSafe`'s two q
 `IsSafeSpell`'s silent pair, and the voodoo doll that still wins over both. `LootTests` pins
 `LootRights.CanQuest` and the one-quest-item rule on `get`: a second quest item refused, an ordinary
 item taken alongside one, a first quest item allowed, and a mobile passing through because it has no
-descriptor. `WhoCommandTests` pins the `[{GQ{x] ` marker, the `who` description replacing the race
+descriptor. `WhoCommandTests` pins the `[{GQ{x]` marker and the space after it, the `who` description replacing the race
 and class columns, the global quest line above the count, and a mobile being left out of the count
 that the source takes from the descriptor list.
 

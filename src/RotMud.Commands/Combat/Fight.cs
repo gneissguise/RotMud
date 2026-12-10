@@ -94,6 +94,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Runs one combat round for every character that is fighting.</summary>
+    /// <remarks>
+    /// Loop thread only, on the violence phase. Steady state allocates nothing, which
+    /// <c>ViolenceUpdateStaysWithinItsBudget</c> holds; the snapshot it walks is a pooled <c>ref struct</c>.
+    /// </remarks>
     public void ViolenceUpdate() => _round.ViolenceUpdate();
 
     /// <summary>Runs one character's attacks for a round.</summary>
@@ -104,6 +108,10 @@ public sealed partial class Fight
         _round.MultiHit(actor, victim, damageType);
 
     /// <summary>One blow, the <c>one_hit</c> port.</summary>
+    /// <remarks>
+    /// Loop thread only. Applies damage and position changes to <paramref name="victim"/> immediately and
+    /// can kill them before it returns; nothing here is async.
+    /// </remarks>
     /// <param name="actor">Attacker.</param>
     /// <param name="victim">Target.</param>
     /// <param name="damageType">Skill slot, <c>TYPE_HIT</c> offset, or <see cref="AttackTable.TypeUndefined"/>.</param>

@@ -11,6 +11,25 @@ voice for lives in `CombatMath`, `KillReward`, and `AttackTable` in the domain.
 
 ## The round
 
+One violence pulse (every 12 pulses, 3 seconds) walks the character list once. A single character's
+path through it:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Engaged: kill or murder
+    Engaged --> MultiHit: violence pulse, same room
+    Engaged --> Stopped: target gone, or fled
+    MultiHit --> OneHit: primary attack
+    OneHit --> DualWield: secondary weapon wielded
+    DualWield --> OneHit
+    OneHit --> CheckAssist: victim still standing
+    OneHit --> Death: hit points reach zero
+    CheckAssist --> [*]
+    Death --> RawKill
+    RawKill --> [*]
+    Stopped --> [*]
+```
+
 `violence_update` iterates the character list once per violence pulse:
 
 1. Skip characters with no target or no room.
@@ -79,24 +98,22 @@ terms by hand, counts it four times.
 
 ## The eleven skills
 
-`bash`, `dirt`, `trip`, `kick`, `disarm`, `backstab`, `circle`, `berserk`, `gouge`,
-`feed`, and `rescue` are methods on `Fight` alongside the rounds they belong to,
-because a skill is a refusal chain followed by one percentage roll and then a
-`damage` call. The refusals run in the source's order: the level or offense-flag
-gate, the target, the position, the safe-room and kill-steal rules, the charmed
-refusal, the stun counter, and for some verb the sight check or the victim's
-condition. Each verb then builds its chance from a different mix of size, weight,
-strength, dexterity, speed, level, terrain, and the three weapon skills, and the
-source's subtraction rules decide whether a dodge, a grip, or a flying victim
-spoils it.
+`bash`, `dirt`, `trip`, `kick`, `disarm`, `backstab`, `circle`, `berserk`, `gouge`, `feed`, and
+`rescue` are methods on `Fight` beside the rounds they belong to, because each one is the same
+shape: a refusal chain, one percentage roll, then a `damage` call.
 
-Three of them sit apart from the rest. `gouge` is the blind twin of `dirt` with
-none of the terrain, landing a zero duration hit-roll affect of four. `feed`
-bites for negative energy between a third and two thirds of the two levels
-combined, on a third of the skill, or on any victim who is asleep once the skill
-is worth two percent. `rescue` does not add a blow at all: it releases both sides
-of the victim's bout and puts the rescuer into the attacker's place, which is what
-makes the next swing land on the rescuer instead.
+- Refusals run in the source's order: the level or offense-flag gate, the target, the position, the
+  safe-room and kill-steal rules, the charmed refusal, the stun counter, then for some verbs the
+  sight check or the victim's condition.
+- Each chance is built from a different mix of size, weight, strength, dexterity, speed, level,
+  terrain, and the three weapon skills.
+- The source's subtraction rules decide whether a dodge, a grip, or a flying victim spoils it.
+
+Three sit apart. `gouge` is `dirt`'s blind twin with none of the terrain, landing a zero-duration
+hit-roll affect of four. `feed` bites for negative energy between a third and two thirds of the two
+levels combined, on a third of the skill, or on any victim who is asleep once the skill is worth two
+percent. `rescue` adds no blow at all: it releases both sides of the victim's bout and puts the
+rescuer into the attacker's place, so the next swing lands on the rescuer.
 
 `mob_hit` finishes a round with one pick out of nine once the mobile has no lag
 left, and the offense flags and act bits decide whether the pick becomes a verb.
@@ -296,5 +313,4 @@ be blunt, already special, or already envenomed.
 ## Related
 
 - [Vitals and position](vitals-and-position.md): hit points, the position ladder, and stun.
-- [Engine mechanics](engine-mechanics.md): affects, regeneration, equipment, and the rest that
-  has not split out yet.
+- [Engine mechanics](engine-mechanics.md): the hub for every other rule page.

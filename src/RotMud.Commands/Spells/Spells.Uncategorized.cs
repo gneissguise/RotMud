@@ -64,7 +64,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused: the spell strikes whoever is near the caster.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -143,7 +143,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused: the fog fills the room.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -204,7 +204,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -240,7 +240,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>The second gun spell, and the same routine with a 30 to 120 roll.</remarks>
@@ -303,7 +303,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the target comes from <see cref="SpellContext.Argument"/>.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -368,7 +368,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -420,7 +420,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused; the spell to bind comes from <see cref="SpellContext.Argument"/>.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -512,7 +512,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -577,7 +577,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -667,7 +667,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">The body part being animated.</param>
     /// <remarks>

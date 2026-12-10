@@ -31,6 +31,33 @@ hash.
 
 `tools/parity.sh --check` verifies all five and parses the step file without starting a server.
 
+## The reference engine container
+
+`tools/rot14-stack.sh` runs the original engine in a container, so a ported behavior can be compared
+against the engine that defines it:
+
+```bash
+tools/rot14-stack.sh up
+telnet 127.0.0.1 4001
+tools/rot14-stack.sh logs
+tools/rot14-stack.sh down
+```
+
+`up` builds the source with GCC in C17 mode, installs `csh` for `area/startup`, and links the system
+`libcrypt` the Makefile expects. The telnet port is published on `127.0.0.1:4001` and the who-file
+trigger on `127.0.0.1:4080`; set `MUD_ROT14_PORT` or `MUD_ROT14_WWW_PORT` to change the host side. Both
+are loopback only, so edit the `ports` entries in `compose.yaml` to publish them elsewhere. Characters,
+logs, and the god list live in named volumes, so they survive `down`; `down --purge` deletes them.
+`status`, `shell`, `build`, and `--check` are the other verbs.
+
+The engine saves a character on `save` or `quit` and has no SIGTERM handler, so quit in game before
+`down`; otherwise the container stops after the five second grace period. The image runs as a non-root
+user and is never part of a gate: no suite builds it or starts it.
+
+To make the first character an Implementor, log in once and `quit` to save, then edit
+`/opt/rot14/player/<Name>` from `tools/rot14-stack.sh shell` and set `Levl` to `110` and `Sec` to `9`.
+The upstream README calls that field `Lvl`; the file and the loader use `Levl`.
+
 ## Commands
 
 ```bash
@@ -153,7 +180,7 @@ The run also marks two timing notes as known: an adept special procedure can spe
 captures, and the C pager can leave a blank line at a page boundary. A difference in capture order is
 not a gameplay difference; read the surrounding transcript before treating one as a regression.
 
-Every Phase 14 presentation difference is expected to be gone: the name confirmation, the login MOTD
+Every presentation difference the parity work found is gone: the name confirmation, the login MOTD
 on new and returning characters, the pack `Ok.`, the race and class blank lines, the unread-note
 line, the colour default and colour-off stripping, the `permanent(current)` score, the inventory
 grouping and order, and the whole-argument `practice` lookup.

@@ -158,8 +158,8 @@ If the player's prompt string is empty, the default is built by
 
 That is a C format string, so its `%d` conversions are plain integers and its
 `%s` is `ch->prefix`, not the silver token. The rendered text is
-`<100hp 100m 100mv> ` followed by the prefix, and there is no trailing `\r\n`.
-In prompt-template syntax the same template is `<%hhp %mm %vmv> `, which is what
+`<100hp 100m 100mv>`, a space, then the prefix, and there is no trailing `\r\n`.
+In prompt-template syntax the same template is `<%hhp %mm %vmv>` plus a space, which is what
 `PromptWriter.DefaultPrompt` holds; the prefix is appended after expansion. The
 `%s` token means silver only inside a player-configured prompt.
 
@@ -174,7 +174,7 @@ Gating, in order, following `process_output` and then `bust_a_prompt`:
 4. If the prompt string is empty, expand the default and append the prefix, then
    stop. This early return happens before the AFK check, so an AFK player with
    an empty prompt still gets the default line.
-5. If `COMM_AFK` is set, emit `<AFK> ` and stop, without the prefix.
+5. If `COMM_AFK` is set, emit `<AFK>` and a space, then stop, without the prefix.
 6. Otherwise expand the player's prompt and append `ch->prefix` verbatim.
 7. Flush immediately. The prompt must not end with a newline.
 

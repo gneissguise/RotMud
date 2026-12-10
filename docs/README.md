@@ -30,8 +30,8 @@ phase is implemented.
 
 | Goal | Order |
 | --- | --- |
-| Get a server running | [Quickstart](quickstart.md), [runbook](operations/runbook.md) |
-| Build, test, run, or publish | [README build](../README.md#build), [test](../README.md#test), [run](../README.md#run), and [publish](../README.md#publish) tables, [runbook](operations/runbook.md), [Native AOT](development/aot.md) |
+| Get a server running | [Quickstart](quickstart.md), [build, test, run, and publish](development/build-and-run.md), [runbook](operations/runbook.md) |
+| Build, test, run, or publish | [Build, test, run, and publish](development/build-and-run.md), [runbook](operations/runbook.md), [Native AOT](development/aot.md) |
 | Connect a client | [Quickstart](quickstart.md), [WebSocket protocol](protocol/websocket.md), [browser terminal](client/web-terminal.md) |
 | Understand the engine | [Architecture](../ARCHITECTURE.md), [topology](architecture/overview.md), [vitals and position](systems/vitals-and-position.md), [combat](systems/combat.md), [engine mechanics](systems/engine-mechanics.md), [area format](formats/area-file-spec.md) |
 | Work on networking | [Topology](architecture/overview.md), [WebSocket protocol](protocol/websocket.md), [browser client](client/web-terminal.md) |
@@ -41,7 +41,7 @@ phase is implemented.
 | Work on scripting | [MobProgs](scripting/mobprogs-and-roslyn.md), [REPL](scripting/repl-guide.md) |
 | Work on persistence | [Schema](persistence/schema.md), [security](architecture/security.md) |
 | Operate a server | [Runbook](operations/runbook.md), [security](architecture/security.md) |
-| Verify a change | [Testing and benchmarking](development/testing.md), [Native AOT](development/aot.md), [test inventory](development/test-inventory.md), [QA checklist](development/qa-checklist.md), [documents](development/documentation.md) |
+| Verify a change | [Testing and benchmarking](development/testing.md), [k6 load and stress](development/k6.md), [Native AOT](development/aot.md), [test inventory](development/test-inventory.md), [QA checklist](development/qa-checklist.md), [documents](development/documentation.md) |
 | Write documentation | [Documentation style](development/documentation.md) |
 
 New here? [The quickstart](quickstart.md) is five minutes from a clone to a

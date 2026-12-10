@@ -142,6 +142,12 @@ public sealed class GameLoop
     }
 
     /// <summary>Runs exactly one pulse. Synchronous by design.</summary>
+    /// <remarks>
+    /// Loop thread only, and the only place world state may change: the step drains the action queue,
+    /// dispatches one command per connection, runs the due phases, and flushes output. The steady state
+    /// allocates nothing, which <c>PulseStaysWithinItsBudget</c> holds, so it is safe to call in a loop
+    /// from a test that never sleeps.
+    /// </remarks>
     public void Step()
     {
         if (_telemetry is null)

@@ -22,13 +22,13 @@ routes are:
 | Optimised managed build | `dotnet build RotMud.slnx -c Release`, then `dotnet run -c Release --project src/RotMud.Server/RotMud.Server.csproj` |
 | Built DLL or apphost | run `dotnet bin/Release/net11.0/RotMud.Server.dll` or `./bin/Release/net11.0/RotMud.Server` from `src/RotMud.Server` |
 | Native AOT executable | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish`, then `./publish/RotMud.Server` |
-| Framework-dependent or self-contained publish | [the README publish table](../README.md#publish) |
-| One suite, a filter, or the built test executable | [the README test table](../README.md#test) |
+| Framework-dependent or self-contained publish | [the publish table](development/build-and-run.md#publish) |
+| One suite, a filter, or the built test executable | [the test table](development/build-and-run.md#test) |
 
-`dotnet run` uses the `http` launch profile, which binds
-`http://localhost:5286`. Pass `--no-launch-profile` for
-`http://localhost:5000`, or set `ASPNETCORE_URLS` for any other address. The
-README lists every build, run, test, and publish route with the output each one produces.
+`dotnet run` uses the `http` launch profile, which binds `http://localhost:5286`. Pass
+`--no-launch-profile` for `http://localhost:5000`, or set `ASPNETCORE_URLS` for any other address.
+[Build, test, run, and publish](development/build-and-run.md) lists every route with the output each
+one produces.
 
 The boot prints what it loaded. These are the lines worth reading:
 

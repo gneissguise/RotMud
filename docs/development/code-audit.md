@@ -120,6 +120,11 @@ corrupt nested triggers, and a struct would ripple through every `MobStatements`
 change buys nothing measurable and costs a wide refactor.
 ## Scripting findings
 
+These were recorded against `src/RotMud.Scripting`, which the Native AOT boundary later deleted
+([aot.md](aot.md)). The paths and line numbers are the ones the sweep read, kept as the record of
+what was found; both findings closed when the project went, because MobProgs are interpreted now and
+nothing compiles at runtime.
+
 | ID | Sev | Location | Class | Symptom | Fix shape | Test |
 | --- | --- | --- | --- | --- | --- | --- |
 | SCR-01 | S3 | `src/RotMud.Scripting/Repl/ScriptHost.cs:262-306` | leak | Every accepted submission compiles a new assembly into the default, non-collectible load context. `Reset` nulls the state only, and `_submissions` has no cap, so a long-lived staff session leaks one assembly per line. | design: cap submissions per session, or compile submissions into a collectible context | `ScriptHostTests` covers behaviour only |
@@ -149,7 +154,8 @@ nobody spends a second pass on them.
 - The `Task.Run` wrappers in `PasswordFlow.cs:193`, `:222` and `PersistentAuthenticator.cs:71` are
   the intended mechanism for keeping blocking SQLite off the pulse loop. SRV-05 is the missing
   wrapper in the registration path, not a complaint about these.
-- `PeriodicTimer` cannot reenter: `GameLoop.RunAsync` awaits each tick before calling `Step`.
+- The pulse timer cannot reenter: `GameLoop.RunAsync` awaits `IPulseTimer.WaitForNextTickAsync`
+  before calling `Step`, and the production timer keeps a one-slot channel with drop-oldest.
 - `ConnectionChannel` and `CharacterSaver` really are single-writer today; every caller is on the
   pulse thread. Worth a comment, not a fix.
 - `SemaphoreSlim _writeLock` never being disposed is not a leak, because no wait handle is ever

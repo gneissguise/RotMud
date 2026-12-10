@@ -1313,7 +1313,7 @@ public sealed partial class Fight
 
     /// <summary>Marks the character that started a player fight, the <c>attacker</c> flag.</summary>
     /// <param name="actor">Attacker.</param>
-    /// <param name="victim">Victim.</param>
+    /// <param name="victim">Character that started the player fight; never null.</param>
     private static void MarkAttacker(Character actor, Character victim)
     {
         if (actor.Fighting is null && !actor.IsNpc && !victim.IsNpc)

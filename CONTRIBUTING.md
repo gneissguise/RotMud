@@ -20,10 +20,10 @@ dotnet build RotMud.slnx
 dotnet run --project src/RotMud.Server/RotMud.Server.csproj
 ```
 
-Read the `Now listening on:` line at boot. That URL serves the browser client,
-the WebSocket endpoint, and `/healthz`. [The quickstart](docs/quickstart.md) walks
-through the first login. The [run table](README.md#run) lists every other route:
-profiles, Release, the built DLL, `--headless`, and `--migrate`.
+Read the `Now listening on:` line at boot. That URL serves the browser client, the WebSocket
+endpoint, and `/healthz`. [The quickstart](docs/quickstart.md) walks the first login, and
+[build, test, run, and publish](docs/development/build-and-run.md) has every other route: profiles,
+Release, the built DLL, `--headless`, and `--migrate`.
 
 ## 2. The three rules
 
@@ -114,6 +114,26 @@ dispatches it.
            // domain model.
        }
    }
+   ```
+
+   Where that handler sits, and why it never touches a socket:
+
+   ```mermaid
+   sequenceDiagram
+       participant C as Client
+       participant R as Frame reader
+       participant L as GameLoop.Step
+       participant I as Interpreter
+       participant T as CommandTable
+       participant H as Handler
+       participant S as Sink
+       C->>R: text frame "hold sword"
+       R->>L: line into the connection channel
+       L->>I: dispatch one line
+       I->>T: first prefix match
+       T->>H: Execute(context, "sword")
+       H->>S: SendToCharacter.WriteLine
+       L->>C: flush the outbound buffer
    ```
 
 2. **Register the row** in
@@ -216,7 +236,7 @@ tools/test-integration.sh
 
 Everything else is on demand: `tools/test-e2e.sh`, `tools/test-security.sh`,
 `tools/test-perf.sh`, and `tools/test-all.sh` for the whole sweep. The
-[test table](README.md#test) lists every route and what each suite answers.
+[test table](docs/development/build-and-run.md#test) lists every route and what each suite answers.
 
 A focused run forwards its arguments to `dotnet test`, and the traits work as
 filters:
@@ -268,7 +288,7 @@ environment names.
 Run a scenario when the change touches the transport, the per-pulse cost, or the
 output path, or when a reviewer asks. Latency that regresses while throughput
 stays flat usually means the loop is doing more work per pulse; the k6 chapters in
-[docs/development/testing.md](docs/development/testing.md#10-k6-performance-load-stress-and-smoke)
+[docs/development/k6.md](docs/development/k6.md)
 say how to read that from a summary.
 
 ## 7. Style, documentation, and the pull request

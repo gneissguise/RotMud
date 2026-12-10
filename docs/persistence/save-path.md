@@ -27,7 +27,7 @@ step that is neither phase:
    song file warns.
 2. **Database only.** `area_documents` replaces the corpus copies, the `world_documents` listing
    reorders the areas, `notes` and `wizlist` load the boards and the roster (importing the legacy
-   `content/data/boards` files once, when a table is empty), and the MobProgs compile against the finished
+   `content/data/boards` files once, when a table is empty), and the MobProgs parse against the finished
    world.
 
 Each phase logs one line with what it produced. The rule for a new store is the point of the

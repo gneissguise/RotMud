@@ -324,7 +324,7 @@ A reader who wants to see these frames rather than trust a case can run
 `tools/ws-journey.sh`, which drives the upgrade, the hello, the login walk, the
 password masking, a command batch, the pager, and the 255-character refusal
 through a terminal client in another process and keeps the transcript. The steps
-it asserts are `tests/ws/journey.steps`, and [testing](../development/testing.md#20-terminal-journeys)
+it asserts are `tests/ws/journey.steps`, and [testing](../development/testing.md#18-terminal-journeys)
 describes the format.
 
 ## Related

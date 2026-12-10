@@ -44,7 +44,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CureCritical(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -68,7 +68,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CureBlindness(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -99,7 +99,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CureDisease(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -130,7 +130,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void CurePoison(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -159,7 +159,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DetectEvil(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -182,7 +182,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DetectGood(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -205,7 +205,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DetectHidden(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -228,7 +228,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DetectInvis(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -251,7 +251,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void DetectMagic(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -276,7 +276,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Unused.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">Item being examined.</param>
     public static void DetectPoison(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -306,7 +306,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void Infravision(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -342,7 +342,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void Fly(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -383,7 +383,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void GiantStrength(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -429,7 +429,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -504,7 +504,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Unused.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void Refresh(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -535,7 +535,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Item being hidden, when the cast named one.</param>
     public static void Invisibility(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -593,7 +593,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused.</param>
     /// <param name="target">Unused.</param>
     public static void MassInvisibility(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -632,7 +632,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void ProtectionEvil(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -646,7 +646,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void ProtectionGood(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -668,7 +668,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void Blindness(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -704,7 +704,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Item being poisoned, when the cast named one.</param>
     public static void Poison(in SpellContext context, int skill, int level, Character caster, Character? victim, GameObject? target)
@@ -746,7 +746,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>
@@ -798,7 +798,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target, or null when nobody was resolved.</param>
     /// <param name="bit">Affected-by bit to set.</param>
     /// <param name="alreadySelf">Refusal when the target is the caster.</param>
@@ -846,7 +846,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target, or null.</param>
     /// <param name="bit">Shield bit to set.</param>
     /// <param name="selfLine">Line to the target.</param>
@@ -908,7 +908,7 @@ public static partial class Spells
 
     /// <summary>The cure spells differ only in the affect they dispel and their words.</summary>
     /// <param name="context">Ambient state.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="level">Cast level.</param>
     /// <param name="skill">Skill whose affect is dispelled.</param>
@@ -953,7 +953,7 @@ public static partial class Spells
 
     /// <summary>Refuses a spell whose bit the target already carries.</summary>
     /// <param name="context">Ambient state.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="bit">Bit to test.</param>
     /// <param name="alreadySelf">Refusal when the target is the caster.</param>
@@ -993,7 +993,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="target">Item to poison.</param>
     private static void PoisonObject(in SpellContext context, int skill, int level, Character caster, GameObject target)
     {

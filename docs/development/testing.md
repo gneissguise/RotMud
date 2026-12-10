@@ -4,7 +4,7 @@
 persistence, transport, and the static site, and it is deterministic and
 wall-clock free. The five verification projects, the eight classifications, and
 every tool the loop and the release gates use exist; section 9 is the map of
-which classification owns what, and section 20 has the terminal journey.
+which classification owns what, and section 18 has the terminal journey.
 
 ## 1. Projects and packages
 
@@ -44,74 +44,25 @@ tools/test-integration.sh
 Those two are the automatic verification loop. Between them they cover the engine, the parsers, the
 router stages, boot, migrations, persistence, and the frame-level protocol, which is what a feature
 change can break by accident. The other classifications are **on demand**: run one when it is asked
-for, or when a release or scheduled gate is being run deliberately. Running everything is
-`tools/test-all.sh`, which is a decision rather than the default.
+for, or when a release or scheduled gate is being run deliberately. `tools/test-all.sh` is a
+decision, not the default.
 
-The rest of this section is the mechanics for when a suite has to be run by hand.
-
-Run every suite in the solution:
-
-```bash
-dotnet test --solution RotMud.slnx
-```
-
-Filter by class or name:
-
-```bash
-dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~AreaLoaderTests"
-dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~FlagParserTests"
-```
-
-Filter by classification or speed:
-
-```bash
-dotnet test --solution RotMud.slnx --filter "Suite=Unit"
-dotnet test --solution RotMud.slnx --filter "Speed=Slow"
-dotnet test --solution RotMud.slnx --filter "Suite=Unit&Speed=Fast"
-```
-
-Run one classification by naming its project:
-
-```bash
-dotnet test --project tests/RotMud.Tests.Unit/RotMud.Tests.Unit.csproj
-dotnet test --project tests/RotMud.Tests.Integration/RotMud.Tests.Integration.csproj
-dotnet test --project tests/RotMud.Tests.E2E/RotMud.Tests.E2E.csproj
-dotnet test --project tests/RotMud.Tests.Security/RotMud.Tests.Security.csproj
-dotnet test --project tests/RotMud.Tests.Performance/RotMud.Tests.Performance.csproj
-```
-
-Build first, then test without rebuilding:
-
-```bash
-dotnet build RotMud.slnx
-dotnet test --solution RotMud.slnx --no-build
-```
-
-Run one suite through its script instead of naming the project:
-
-```bash
-tools/test-unit.sh
-tools/test-integration.sh
-tools/test-e2e.sh
-tools/test-security.sh
-tools/test-perf.sh
-tools/test-all.sh
-```
-
-The test projects are `Microsoft.Testing.Platform` executables, so the built binary speaks to
-the runner directly, and `dotnet run` reaches the same binary:
+The test projects are `Microsoft.Testing.Platform` executables. `dotnet test` accepts the VSTest
+filter syntax (`--filter "FullyQualifiedName~AreaLoaderTests"`, `--filter "Suite=Unit"`), while the
+built binary and `dotnet run` take a substring (`--filter Dice`), which is the difference that bites
+when a copied filter matches nothing:
 
 ```bash
 tests/RotMud.Tests.Unit/bin/Debug/net11.0/RotMud.Tests.Unit --filter Dice
 dotnet run --project tests/RotMud.Tests.Unit -- --filter Dice
 ```
 
-Add `--list-tests` to either form to see the names. The direct form's `--filter` is a substring
-match on the test name, unlike the VSTest `FullyQualifiedName~` expression that `dotnet test`
-accepts.
+Every route, including the ones that name a project or skip the build, is in
+[build, test, run, and publish](build-and-run.md#test). Each script resolves the repository root from
+its own location, forwards extra arguments to `dotnet test`, and exits with the run's status.
 
-The classifications that are not a dotnet suite have a script of their own, each of which prints what
-it found and exits nonzero on a failure rather than a number to interpret:
+A classification that is not a dotnet suite has a script of its own, and each prints what it found and
+exits nonzero on a failure rather than leaving a number to interpret:
 
 ```bash
 tools/smoke.sh                 # a built server boots, logs in, plays, and stops
@@ -124,19 +75,9 @@ tools/mutation.sh              # mutation score against the floors
 tools/test-perf.sh             # the allocation budgets and the benchmark baseline
 ```
 
-`tools/export-content.sh` is not a test and no gate runs it. It copies the area corpus the
-reference tree names into `content/area`, which is what the server and the suites read, and
-`tools/export-content.sh --check` reports drift against that reference without writing.
-
-Each script resolves the repository root from its own location, forwards every
-extra argument to `dotnet test` (`tools/test-unit.sh --filter "Speed=Slow"`), and
-exits with the test run's status. `test-all.sh` is the on-demand full sweep: it
-builds once and then runs the five in the documented order, Unit, Integration,
-E2E, Security, Performance, stopping at the first failing suite. It is not part
-of the feature loop.
-
-The VS Code tasks `rotmud: test` and `rotmud: verify` wrap the solution
-commands, and `rotmud: test unit` and its siblings run the scripts.
+`tools/export-content.sh` is not a test and no gate runs it. It copies the area corpus the reference
+tree names into `content/area`, which is what the server and the suites read, and
+`tools/export-content.sh --check` reports drift without writing.
 
 ## 3. Test layers
 
@@ -323,167 +264,145 @@ Three of the newer cases are worth reading before adding one:
   neither plaintext present. Its sibling, `AWrongPasswordAndAMissingRowAnswerTheSame`, is the
   enumeration property the flow would lose if a refusal ever named which half failed.
 
-## 7. Benchmarks and allocation budgets
+## ## 7. Benchmarks and allocation budgets
 
-Two in-process layers guard the hot paths. They complement the k6 suites in
-[section 10](#10-k6-performance-load-stress-and-smoke), which measure a running server over
-WebSocket: these measure a single method with no networking, scheduler, or client noise.
+Two in-process layers guard the hot paths, beside the wire-level suites in [k6](k6.md). They measure a
+single method with no networking, scheduler, or client noise.
 
 ### Allocation budgets
 
-`tests/RotMud.Tests.Performance/AllocationBudgetTests.cs` asserts that the hot paths below
-allocate zero managed bytes once they are warm:
-
-| Test | Path |
-| --- | --- |
-| `DispatchStaysWithinItsBudget` | `Interpreter` resolving and running `look` |
-| `LexingStaysWithinItsBudget` | `AreaSpanLexer` scanning ten tokens |
-| `PromptWritingStaysWithinItsBudget` | `PromptWriter.WriteText` into a descriptor staging buffer |
-| `AnsiTransformStaysWithinItsBudget` | `AnsiColour.Write` into an `ArrayBufferWriter<byte>` |
-| `CommandCanonicalizationStaysWithinItsBudget` | `CommandInput.Canonicalize` over fifty lines |
-
-The measurement reads `GC.GetAllocatedBytesForCurrentThread()` before and after the work, warms up
-three iterations, and divides the delta by the iteration count, so a one-time JIT or array-pool
-cost does not count while a `string` or `byte[]` on the steady path does. The budget is zero and
-`ITestOutputHelper` prints the measured byte count, so a failure states how much was allocated.
-Phase 16.9 keeps `CommandInput`'s previous command in a fixed buffer; `LastCommand` materialises a
-string only for the spam report and tests. Phase 16.10 buckets skill names by first letter, and
-`FlagNames` appends into a `StringBuilder` with a measured capacity instead of building a
-`List<string>` first. Phase 16.11 makes `ProgContext` a `readonly record struct` and passes it by
-`in`, so a compiled MobProg no longer allocates its invocation context. Phase 16.12 adds the
-`RotMudTelemetry` guard: every metric checks `Instrument.Enabled`, every span checks
-`ActivitySource.HasListeners()`, and the no-listener path stays at zero bytes. Phase 16.19 ratchets
-the construction ceilings to the measured floor: 296 bytes for `GameObject` and 160 bytes for
-`Room`, with no slack for a cloned value or exit array.
-
-Phase 16.1 added six cases that recorded the port-era debt, and Phase 16.4 pooled the snapshots.
-The entity and lookup ceilings are now zero; Phase 16.6 adds the two construction ceilings:
+`tests/RotMud.Tests.Performance/AllocationBudgetTests.cs` asserts that each hot path allocates zero
+managed bytes once warm:
 
 | Test | Path | Ceiling |
 | --- | --- | --- |
+| `DispatchStaysWithinItsBudget` | `Interpreter` resolving and running `look` | 0 |
+| `LexingStaysWithinItsBudget` | `AreaSpanLexer` scanning ten tokens | 0 |
+| `PromptWritingStaysWithinItsBudget` | `PromptWriter.WriteText` into a descriptor staging buffer | 0 |
+| `AnsiTransformStaysWithinItsBudget` | `AnsiColour.Write` into an `ArrayBufferWriter<byte>` | 0 |
+| `CommandCanonicalizationStaysWithinItsBudget` | `CommandInput.Canonicalize` over fifty lines | 0 |
 | `ViolenceUpdateStaysWithinItsBudget` | `Fight.ViolenceUpdate` with 1,000 characters | 0 |
 | `AggressionUpdateStaysWithinItsBudget` | `Fight.AggressionUpdate` with 1,000 players in one room | 0 |
 | `ObjectUpdateStaysWithinItsBudget` | `ObjUpdate.Tick` with 1,000 objects | 0 |
-| `PulseStaysWithinItsBudget` | `ViolenceUpdate`, `AggressionUpdate`, and `ObjUpdate` with 1,000 characters and 1,000 objects | 0 |
+| `PulseStaysWithinItsBudget` | all three update passes with 1,000 characters and objects | 0 |
 | `CarryListUnlinkStaysAllocationFree` | Tail removal from a 1,000-item carry list | 0 |
 | `RoomOccupantWalkStaysAllocationFree` | Walk of 1,000 room occupants | 0 |
 | `SkillLookupStaysAllocationFree` | `SkillTable.Lookup` and `FindSpell` | 0 |
-| `MobProgInvocationStaysWithinItsBudget` | One compiled conditional program invoked through `MobProgSet` | 0 |
-| `TelemetryWithoutListenersStaysWithinItsBudget` | One pulse and one command through `RotMudTelemetry` with no listeners | 0 |
+| `MobProgInvocationStaysWithinItsBudget` | One compiled conditional program through `MobProgSet` | 0 |
+| `TelemetryWithoutListenersStaysWithinItsBudget` | One pulse and one command with no listeners | 0 |
 | `FixedArrayConstructionStaysWithinItsBudget` | `new GameObject` from a prototype and `new Room` | 296 B and 160 B |
 
-The 16.1 run measured 8,024 bytes for the violence snapshot, 8,088,056 bytes for the aggression
-pass, and 8,024 bytes for the object snapshot. Phase 16.4 replaced those arrays with
-`EntitySnapshot<T>`, a `ref struct` over an `ArrayPool<T>` rental, and reuses the aggression
-occupant and candidate buffers across the pass. The first pulse that needs a size still rents it;
-warmup covers that one-time cost, and every later pulse is allocation free. Phase 16.6 stores the
-five object values and twelve room exits inline, so construction allocates only the managed object
-and its two eager lists, not the old value or exit arrays. Phase 16.8 adds the three live-list links
-to `GameObject`; Phase 16.19 removes the remaining eight bytes of slack and pins the two measured
-sizes, 296 and 160 bytes.
+The measurement reads `GC.GetAllocatedBytesForCurrentThread()` before and after the work, warms up
+three iterations, and divides the delta by the iteration count, so a one-time JIT or pool cost does
+not count while a `string` or `byte[]` on the steady path does. Zero is the budget, and
+`ITestOutputHelper` prints the measured bytes, so a failure states the size.
+
+The two non-zero ceilings are construction: a `GameObject` stores its five values and twelve exits
+inline, and a `Room` does the same, so building one allocates the object and its two eager lists and
+nothing else. A pulse allocates nothing because the snapshots are `EntitySnapshot<T>`: a `ref struct`
+over an `ArrayPool<T>` rental, reused across pulses, so the first pulse that needs a size pays for it
+and warmup absorbs that.
+
+To add a budget, follow the shape of its neighbours: warm the path, take the thread's allocated
+bytes, run the path N times, divide, and assert. A path that cannot reach zero needs a comment saying
+what allocates and why.
 
 ### Benchmark baselines
 
-The harness in `benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area loading, area
-lexing, ANSI transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink,
-occupant walks, equipment lookup, skill lookup, and flag lookup. The gate runs the short job and compares the
-result with the committed baseline:
+`benchmarks/RotMud.Benchmarks` covers dispatch, command lookup, area loading, area lexing, ANSI
+transformation, prompt writing, dice, world lookups, combat pulses, entity-list unlink, occupant
+walks, equipment lookup, skill lookup, and flag lookup. `tools/test-perf.sh` runs the budgets, then
+the short job, then the comparer:
 
 ```bash
-tools/test-perf.sh             # budgets, then every benchmark, then the comparer
+tools/test-perf.sh             # budgets, every benchmark, comparer
 tools/test-perf.sh --no-bench  # budgets only, for a quick loop
 ```
 
-`tools/test-perf.sh` runs the Performance suite, then:
+`benchmarks/baselines/benchmarks.json` stores `mean_ns` and `allocated` for every benchmark, with the
+job and tolerance beside them. The comparer fails when a mean is more than 30 % slower than baseline,
+when a path that allocated a known amount allocates more than 20 % beyond it, when a baseline
+allocated zero and the fresh run allocates anything, when a benchmark in the baseline is missing from
+the run, and when the run has a benchmark the baseline has never seen. A renamed, added, or removed
+benchmark therefore needs a deliberate refresh:
 
 ```bash
-dotnet run -c Release --project benchmarks/RotMud.Benchmarks --     --filter '*' --job short --exporters json --artifacts artifacts/bench
-python3 tools/bench_compare.py benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
+python3 tools/bench_compare.py --save benchmarks/baselines/benchmarks.json artifacts/bench/results/*-report-full-compressed.json
 ```
 
-`benchmarks/baselines/benchmarks.json` stores `mean_ns` and `allocated` for every benchmark, with
-the job and tolerance beside them. The comparer fails when a mean is more than 30 % slower than
-baseline, when a path that allocated a known amount allocates more than 20 % beyond it, when a
-baseline allocated zero and the fresh run allocates anything, or when a benchmark in the baseline
-is missing from the run. The other direction fails too: a benchmark the baseline has never seen is
-reported as `has no baseline`, because a hot path measured by a number nothing fails on is the same
-as a hot path nobody measures. A renamed, added, or removed benchmark therefore needs a deliberate
-baseline refresh, which is the reviewable edit:
+Two measurements explain choices that are easy to get wrong. Bucketing skill names by first letter
+put an exact lookup at 33.8 ns against 188.9 ns for the linear scan, and a unique prefix at 105.6 ns
+against 493.2 ns. The flag tables are only 30 to 70 rows, so a frozen span lookup measured 31.6 ns
+against 10.4 ns for the source-order scan, and the scan stayed.
 
-```bash
-python3 tools/bench_compare.py --save benchmarks/baselines/benchmarks.json     artifacts/bench/results/*-report-full-compressed.json
-```
-
-Phase 16.10 measured the skill bucket at 33.8 ns for an exact name, 105.6 ns for a unique prefix,
-and 92.3 ns for `FindSpell`, against the recorded 188.9 ns, 493.2 ns, and 404.7 ns scans. The flag
-tables are only 30 to 70 rows, so a `FrozenDictionary` span lookup measured 31.6 ns against 10.4 ns
-for the source-order span scan; that freeze was rejected and the flag scan stayed linear.
-
-Benchmark rules:
+Rules:
 
 - Always Release. Debug numbers are meaningless for this code.
-- Close other work on the machine. The harness reports environment details in every run, and the
-  short job has only three iterations, so a busy machine widens the noise the tolerance must absorb.
-- Compare allocations, not just mean time. A zero-allocation lower-Big-O path is the target.
-- Keep individual benchmarks small and single-purpose. Do not benchmark a whole command dispatcher
-  in one method.
+- Close other work on the machine. The short job has three iterations, so a busy machine widens the
+  noise the tolerance has to absorb.
+- Compare allocations as well as mean time.
+- Keep each benchmark small and single-purpose. Do not benchmark a whole dispatcher in one method.
 - Use `[MemoryDiagnoser]` and a baseline method.
 
-Use `--job dry` for a quick harness smoke that skips measurement:
-
-```bash
-dotnet run -c Release --project benchmarks/RotMud.Benchmarks -- --filter "*" --job dry
-```
-
-The harness uses `BenchmarkSwitcher` so `--filter` and `--job` are forwarded. When no arguments are
-passed it injects `--filter *`, because the switcher otherwise prompts.
-
-`WordScanBenchmarks` compares a span word scan with `string.Split` and must report 0 B allocated on
-the span path, which is why `StringSplit` stays in the baseline with its 648 B: the pair documents
-the gap the span path closes.
-
-Phase 16.1 moved the harness to BenchmarkDotNet 0.16.0-preview.2. The 0.15.8 toolchain cannot map
-the `net11.0` target to a runtime moniker and fails during validation, so the gate could not run its
-own measurements on .NET 11. The preview release is a test-only dependency and the newest version
-that recognizes this target.
+`WordScanBenchmarks` compares a span word scan with `string.Split` and must report 0 B on the span
+path while `StringSplit` records its 648 B: the pair documents the gap the span path closes. The
+harness uses `BenchmarkSwitcher`, so `--filter` and `--job` are forwarded; with no arguments it
+injects `--filter *`, because the switcher otherwise prompts. It runs on BenchmarkDotNet
+0.16.0-preview.2, the newest release that maps the `net11.0` target to a runtime moniker.
 
 ### Source guardrails
 
-`ArchitectureTests` enforces three Phase 16 boundaries against the source rather than a document:
+`ArchitectureTests` checks four boundaries against the source rather than a document:
 
 - `EngineLayersContainNoRuntimeReflection` refuses `Activator.CreateInstance`, `Type.GetType`,
   `Expression.Compile`, `MethodInfo`, `GetMethod`, `GetProperties`, `GetCustomAttribute`,
   `Assembly.Load`, and the generic `Make*` calls under Core, IO, and Commands.
-- `WearLocIsAssignedOnlyInTheDomain` matches property writes such as `item.WearLoc = slot` and
-  allows only `Character.Equipment.cs` and `GameObject.cs`. The save DTO's `WearLoc = item.WearLoc`
-  initializer reads the property, so it is not a write and not a false positive.
+- `SharedRandomAppearsOnlyInGameplayRandom` allows `Random.Shared` in `GameplayRandom.cs` alone.
+- `WearLocIsAssignedOnlyInTheDomain` matches property writes such as `item.WearLoc = slot` and allows
+  only `Character.Equipment.cs` and `GameObject.cs`. The save DTO's `WearLoc = item.WearLoc`
+  initializer reads the property, so it is not a write.
 - `EntityLinksAreAssignedOnlyInTheDomain` allows `NextInRoom`, `PrevInRoom`, `NextContent`,
   `PrevContent`, `NextLive`, and `PrevLive` writes only in `Room`, `Character.Equipment`,
   `GameObject`, and `LiveObjectList`.
 
-The scans read the same `ScanSource` helper as the existing `Random.Shared`, wall-clock, and LINQ
-guards, so a rule that drifts fails the unit suite.
+They read the same `ScanSource` helper as the wall-clock and LINQ guards, so a rule that drifts fails
+the unit suite.
 
 ## 8. Continuous integration
 
-Milestone 0.9 is still open, so CI is a documented intent rather than a running
-workflow. The workflow to add on push and pull request:
+There is no CI workflow yet; milestone 0.9 in [the roadmap](../../ROADMAP.md) is the open item. When
+it lands, the shape is `dotnet build RotMud.slnx -c Release`, then `dotnet test --solution
+RotMud.slnx -c Release`, with the results and coverage published. Leave the benchmark gate out: the
+short job has three iterations, so runner variance makes it noise. Run `tools/test-perf.sh` on a
+quiet machine, and let the allocation budgets in the regular suite carry the deterministic half.
 
-1. `dotnet restore`
-2. `dotnet build RotMud.slnx -c Release`
-3. `dotnet test --solution RotMud.slnx -c Release`
-4. Corpus test as part of the suite
-5. Publish test results and coverage
+## 9. Where a new test belongs
 
-Do not run the benchmark gate in CI either. The short job has three iterations, so runner variance makes it noise; run `tools/test-perf.sh` on a quiet machine and keep the allocations
-and budgets in the regular suite, where they are deterministic.
+`tests/classification.json` assigns every C# file under `tests/` to one project, and
+`TestLayoutTests` fails when a file is missing from it, sits in the wrong project, or lacks a trait.
+The shape:
 
-## 9. Phase 12: test architecture
+```mermaid
+flowchart LR
+    M[classification.json] --> U[Unit]
+    M --> I[Integration]
+    M --> E[E2E]
+    M --> S[Security]
+    M --> P[Performance]
+    U --> Q["tools/test-unit.sh"]
+    I --> R["tools/test-integration.sh"]
+    E --> T["tools/test-e2e.sh"]
+    S --> V["tools/test-security.sh"]
+    P --> W["tools/test-perf.sh"]
+    Q --> X["tools/test-all.sh"]
+    R --> X
+    T --> X
+    V --> X
+    W --> X
+```
 
-`ROADMAP.md` Phase 12 reshapes the suite around eight verification
-classifications. Milestone 12.17 split the single test project into five, and
-`tests/classification.json` records which project every file belongs to. Place a
-new test by its fixture and runtime, not by the noun in its name:
+Five projects split the suite by verification classification. Place a new test by its fixture and
+runtime, not by the noun in its name:
 
 - **Unit** needs no database, no host, and no network. It builds a world in
   memory with `RotMud.TestKit`, and it owns the parsers, the domain types, the
@@ -503,10 +422,9 @@ new test by its fixture and runtime, not by the noun in its name:
   cannot answer it.
 - **Security** owns authentication, authorization, password hashing, transport
   input limits, ban enforcement, and origin policy.
-- **Performance** keeps the in-process allocation and microbenchmark gates, which
-  land in milestone 12.24. The black-box side is `tests/k6`, which measures
-  latency, throughput, error rate, and connection health over the wire and is
-  described in section 10.
+- **Performance** keeps the in-process allocation and microbenchmark gates. The
+  black-box side is `tests/k6`, which measures latency, throughput, error rate,
+  and connection health over the wire; [k6.md](k6.md) covers it.
 
 `TestLayoutTests` reads the manifest and fails when a file is missing from its
 named project or sits in a project the manifest does not name, so a move is a
@@ -539,7 +457,7 @@ Shared builders, fakes, and temporary resources move into `tests/RotMud.TestKit`
 A test project references the kit and the production projects it needs, never
 another test project.
 
-The seams Phase 12 adds, and the classification each one serves:
+The seams, and the classification each one serves:
 
 - `GameplayRandom`, an injected `TimeProvider`, and the `GameLoop` timer seam
   make unit and performance tests deterministic.
@@ -586,35 +504,38 @@ the stored reset count is five rather than seven.
 `tests/RotMud.TestKit` holds the shared builders, fakes, and temporary resources;
 the five projects reference it and the production projects, never one another.
 
-The fakes are named for the shape they answer, not for the call site that first needed one.
-`ScriptedRandom` answers a single value forever, which is what a combat test wants.
-`ScriptedSequence` answers a run of values in order and then zero, which is what a test about the
-order of the draws wants, such as a miss followed by a hit or a wander direction followed by a
-scavenge roll. `FakeTimeProvider` answers one instant and pins the local zone to UTC, so a case
-that formats a local time reads the same on every machine; a test about the zone passes one.
-`RecordingSink` records what a command said, and the allocation budgets keep a no-op sink of their
-own because the recorder allocates by design. `TempDirectory` and `TempDatabase` own the throwaway
-files, `CapturingLogger`, `FaultingDatabase`, `FakeAuthenticator`, `FakeBanControl`,
-`FakeClientSocket`, and `FakeServerControl` cover the remaining seams, and `ProbeServerFactory` and
-its three subclasses host the pipeline in memory. A test file that defines one of these itself is a
-duplicate: use the kit's, and add the fixture to the kit if the shape is genuinely new.
-Wave A's production seams are in place, and `ArchitectureTests` plus `TestLayoutTests` guard the source
-boundaries and the test tree; the layout rules are written to hold before and
-after the split. `MudWorld` is already a 42-line
-facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
-`WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`,
-`Character.Affects`, `Character.Equipment`, `Character.Progression`, and
-`Character.Factory`. `Character.FromPrototype` now requires its generator, so a
-test that forgets one fails to compile rather than rolling from `Random.Shared`.
-`DescriptorRouter` is a chain of six stages (`IdleWake`, `Pager`, `Password`,
-`Olc`, `Play`, `Login`) over a `CommandRoute` ref struct, and `IPager`,
-`IPasswordGate`, and `ILoginGate` keep each stage testable without a socket. The
-WebSocket transport is split the same way: `IClientSocket` and
-`SessionConnectionLoop` carry frame assembly, the limits, both drain deadlines,
-and the close handshake, so two classes drive them over the kit's
-`SessionLoopHarness`: `SessionConnectionLoopTests` for what a frame does to the
-command queue, and `CloseHandshakeTests` for who asks for the close and what
-happens when the socket or the peer never answers.
+The kit's fakes are named for the shape they answer, not for the call site that first needed one.
+Reuse them: a test file that defines its own copy is a duplicate, and a genuinely new shape belongs in
+the kit.
+
+| Fake | What it answers |
+| --- | --- |
+| `ScriptedRandom` | One value, forever: the shape a combat test wants |
+| `ScriptedSequence` | A run of values in order, then zero: a miss then a hit, a wander then a scavenge |
+| `FakeTimeProvider` | One instant, with the local zone pinned to UTC, so a local time formats the same everywhere |
+| `RecordingSink` | What a command said. The allocation budgets keep their own no-op sink, because the recorder allocates by design |
+| `NullSink` | Nothing, without allocating |
+| `TempDirectory`, `TempDatabase` | Throwaway files and databases, cleaned up on dispose |
+| `CapturingLogger`, `FaultingDatabase`, `FakeAuthenticator`, `FakeBanControl`, `FakeClientSocket`, `FakeServerControl` | The remaining seams |
+| `ProbeServerFactory` and its subclasses | The pipeline, hosted in memory |
+| `SessionLoopHarness`, `SessionFleet` | Frame assembly and a crowd of sessions without a socket |
+
+The seams those fakes plug into:
+
+- `MudWorld` is a facade over `WorldRegistry`, `WorldIndexes`, `WorldState`, `WorldActions`, and
+  `WorldDiagnostics`, and `Character` is a facade over `Character.Vitals`, `Character.Affects`,
+  `Character.Equipment`, `Character.Progression`, and `Character.Factory`. `Character.FromPrototype`
+  requires its generator, so a test that forgets one fails to compile rather than rolling from a shared
+  generator.
+- `DescriptorRouter` is a chain of six stages (`IdleWake`, `Pager`, `Password`, `Olc`, `Play`,
+  `Login`) over a `CommandRoute` ref struct, with `IPager`, `IPasswordGate`, and `ILoginGate` keeping
+  each stage testable without a socket.
+- The transport splits the same way: `IClientSocket` and `SessionConnectionLoop` carry frame assembly,
+  the limits, both drain deadlines, and the close handshake. `SessionConnectionLoopTests` covers what a
+  frame does to the command queue, `CloseHandshakeTests` who asks for the close and what happens when
+  the socket or the peer never answers.
+- `ArchitectureTests` and `TestLayoutTests` guard the source boundaries and the test tree, so these
+  rules hold without anyone re-reading them.
 
 Tooling, in place:
 
@@ -637,239 +558,7 @@ Run each suite through its script: `tools/test-unit.sh`, `tools/test-integration
 `tools/fuzz.sh`, `tools/coverage.sh`, and `tools/mutation.sh`. Only the first two run after a feature
 change; the rest are on demand, which section 2 states and the README repeats.
 
-## 10. k6 performance, load, stress, and smoke
-
-Grafana k6 is the black-box harness. It runs as an external binary (v2.4.0 on this machine) and
-speaks the browser protocol to a real server, so it measures what a client sees: connection setup,
-login, command round trip, throughput, connection errors, and close behaviour. It is not a
-replacement for the in-process gates. k6 cannot observe server allocations, GC pauses, or
-method-level time; `BenchmarkDotNet` and `AllocationBudgetTests` keep that job ([section 7](#7-benchmarks-and-allocation-budgets)).
-
-| Scenario | File | Shape | Ceiling |
-| --- | --- | --- | --- |
-| Performance | `tests/k6/performance.js` | Two sessions at a time for 30 s, one pass of every command | p95 400 ms, p99 600 ms per command |
-| Load | `tests/k6/load.js` | Ramped to 200 concurrent sessions over 2 m 45 s, ten commands a session | p95 500 ms, p99 900 ms, command and connection errors under 1 %, at least 200 sessions and 250 commands a second on the plateau |
-| Stress | `tests/k6/stress.js` | Arrival-rate staircase from 2 to 320 sessions a second, one step at a time | Every ceiling above, per step; the highest rate that held is reported |
-| Smoke | `tests/k6/smoke.js` | One session, one pass, through `tools/smoke.sh` | Every check passes and the run finishes under 60 seconds |
-
-The scenarios share `tests/k6/lib/protocol.js`, which opens the WebSocket, sends the binary
-`client.hello` control frame, answers `server.ping` with `client.pong`, reads the text frames,
-completes the name and password exchange, matches the prompt that ends a command, and closes with
-1000. They share `tests/k6/lib/metrics.js`, which owns the trends, the error rates, the ceilings,
-and the summary, so a ceiling is changed in one place. The load scenario also imports
-`tests/k6/lib/app-metrics.js`; its teardown scrapes the server's `/metrics` once and checks the
-`rotmud_` family, including the session and pulse instruments, beside the black-box thresholds, so
-the same run proves the exporter and the load. The integration probe covers the command counter.
-The same teardown calls `POST /test/reset`; `tools/k6.sh` enables the gated test-control surface,
-passes its loopback token, and the reset returns the throwaway world to its boot shape before the
-wrapper stops the server. The wrapper also sets `RotMud:ReuseDevelopmentCharacters` and
-`MUD_LOGIN_REUSE`, so the harness takes the existing-character login path instead of paying Argon2id
-for a new character on every session. That setting is Development-only and has no effect without
-`AllowAnyLogin`.
-
-Every scenario asserts the same protocol facts through shared `check` calls, so a regression fails
-the run instead of flattering a latency number: `server.hello` announces protocol 1 and the 254
-character line limit, the banner appears, the login walks `get-name`, `get-old-password`, then
-`playing`, password masking is enabled and then disabled, the prompt arrives with no trailing
-newline, the login raises no `server.error` frame, and the session closes with 1000.
-
-### The pulse floor
-
-`GameLoop` runs four pulses a second, so an interpreter command that arrives just after a pulse
-waits almost 250 ms before it runs at all. Measured round trips sit at 250 to 275 ms on an idle
-server for exactly that reason. Every command ceiling is a multiple of that floor: 400 ms allows
-one and a half pulses, 500 ms allows two. A round trip that sits at twice the floor is a queue
-behind the pulse, not jitter, which is why the numbers look large next to an in-process benchmark.
-
-### Running a scenario
-
-```bash
-tools/smoke.sh
-tools/smoke.sh --release --database content/data/rotmud.db
-tools/k6.sh performance
-tools/k6.sh load
-tools/k6.sh stress
-tools/k6.sh --check
-```
-
-`tools/k6.sh` checks that `k6` is on `PATH`, prints the version it ran, and runs `k6 inspect` over
-every script, which accepts a script without a running server. It then boots the host on an
-ephemeral port with a temporary database, waits for `/healthz`, runs the scenario with its summary
-exported, samples the process for a memory climb, stops the server with SIGTERM, and fails on a
-non-clean exit. The server log and the summaries land in `artifacts/k6`.
-
-Three of the checks are about the run rather than about its numbers, and they live in
-`tools/k6_gates.py` so each one is a small program rather than a paragraph of shell:
-
-| Gate | When it runs | Fails when |
-| --- | --- | --- |
-| `thresholds` | `--check`, and before any scenario | a script declares no checks threshold, no connection-error threshold, or, apart from the smoke pass, no p95 and p99 ceiling and no command-error threshold. A scenario nobody gated reports numbers nothing fails on |
-| `world` | after `/healthz`, before the scenario | the server booted fewer than 62 areas or fewer than 1,000 live characters, which are the floors in `tests/k6/lib/metrics.js`. A run against half a corpus reports beautiful latency for a world nobody plays, and it prints `k6: world 62 areas, 2803 live characters` so a report says what it measured |
-| `load` | after the load scenario | fewer than 200 sessions ran, or the plateau produced under 250 commands a second. A knee is latency inside its ceiling while throughput sags, which no latency threshold can see |
-
-The thresholds gate exists because the ceilings are exported data: `k6 inspect` prints a script's
-`options` without running it, so the check reads the same JSON the runner would. The smoke pass is
-the one exemption from the latency ceilings, because a cold start can be slow without being wrong.
-
-The host runs as Development with `RotMud:AllowAnyLogin`, the same transient login the probe hosts
-use, so a session costs no Argon2id hash and no database write. That is what lets one run churn
-thousands of sessions; the real credential path is covered by the integration and security suites.
-Point the wrapper at a throwaway server only. The wrapper passes the ephemeral server's
-`MUD_METRICS_URL`, while a direct run defaults to `http://127.0.0.1:5000/metrics`.
-
-The harness names its sessions from the virtual-user and iteration numbers, spelled as letters under
-a `q` prefix, so every name passes `check_parse_name` and no two live sessions collide.
-
-### The store and the dashboard
-
-The harness keeps each run's summary and prints a paragraph, which is the right shape for a gate and
-the wrong shape for a question about two runs. `tools/k6-stack.sh` adds a store and a dashboard
-beside it, with no change to any gate.
-
-```bash
-tools/k6-stack.sh --check                        # docker, the compose plugin, and the compose file
-tools/k6-stack.sh up                             # start the pair, print the URLs
-tools/k6-stack.sh run performance                # start them if needed, then push the run's metrics
-tools/k6-stack.sh status                         # what is running, and whether both answer
-tools/k6-stack.sh logs                           # follow both services
-tools/k6-stack.sh down                           # stop it, keeping the samples
-tools/k6-stack.sh down --purge                   # stop it and delete the samples
-tools/k6.sh --prometheus http://127.0.0.1:9090/api/v1/write load
-tools/k6.sh --web-dashboard load                 # k6's own live UI, no container needed
-```
-
-`tools/k6-stack/compose.yaml` runs two containers: Prometheus v3.9.1 with the remote-write receiver
-that k6's `experimental-prometheus-rw` output talks to, and Grafana v12.4.9 with the dashboard
-provisioned from `tools/k6-stack/grafana/provisioning/dashboards/k6.json`. Both published ports name
-`127.0.0.1` explicitly, so the pair is unreachable from the network; Grafana's update check, usage
-reporting, and news feed are off, anonymous access is view-only, and the only traffic is the two
-containers plus whatever k6 writes. Samples are kept for seven days in two named volumes, so
-`down` keeps the history and `down --purge` is the deliberate reset.
-
-`tools/k6.sh --prometheus <url>` adds the remote-write output beside the summary. The summary, the
-gates, the exit code, and the server boot are unchanged, which is what keeps the stack an addition
-rather than a dependency: every scenario still passes or fails with no container running. It also
-tags the run, because a dashboard has to filter history into a run. The tag is `suite`, not
-`scenario`, because k6 reserves `scenario` for its executor's own name and a `--tag scenario=load`
-arrives as `default`.
-
-The dashboard has fifteen panels in three rows: throughput (sessions a second, commands a second by
-command, virtual users against the users the executors were willing to start), latency (command round
-trip p95, p99, and max, the same p95 per command, login, WebSocket connect and session duration, and
-the whole iteration), and correctness (the lowest check pass rate, the two error rates, the three
-counters that should never move, and a table of every check with its rate). A `suite` variable
-filters the whole page.
-
-Two properties of the output are worth knowing before reading a panel. k6 writes durations to
-Prometheus in seconds, so the 267 ms round trip the summary prints is stored as `0.267`; the duration
-panels therefore use the seconds unit and let Grafana scale the axis, because a millisecond label on
-that value printed `0.267 ms` for a quarter of a second. And a counter nothing incremented has no
-series at all, so the two panels for signals that should never occur add `or vector(0)` and read zero
-rather than blank.
-
-`tests/RotMud.Tests.Unit/Tooling/K6StackTests.cs` holds the five rules that are configuration rather
-than code, each of which was a fault found by hand: both ports bound to loopback, every panel asking
-the datasource the provisioning file declares, every duration panel in the unit the receiver stores,
-every panel with its own id, and the world gate polled rather than read once.
-
-### The smoke pass
-
-`tools/smoke.sh` is the one command to run after a build. It drives `tests/k6/smoke.js` through
-`tools/k6.sh --ephemeral smoke`: one session, the login exchange, `look`, `say`, and `score`, then a
-clean close, with every shared check asserted, each command's frame ending in the prompt with no
-trailing newline, and the `score` line naming the level. It is a liveness gate rather than a
-measurement, so only the checks, the error rates, and the stalled-handshake counter gate it; a cold
-start can make the first command slower than any performance ceiling without anything being wrong.
-
-`--ephemeral` is what makes it repeatable: the server log and the k6 summary go to the temporary
-directory, the database lives there too, and the trap removes all of it, so a smoke run leaves no
-database, log, summary, or listener behind. It exits 99 when a check fails because `checks` is gated
-at 100 %. `tools/smoke.sh --check` only verifies that k6 is installed and that every script
-inspects.
-
-The run has a wall-clock budget. `MUD_SMOKE_BUDGET` is 60 seconds by default, and the boot, the
-scenario, and the teardown have to fit inside it, because a liveness check that takes a minute is
-waiting on something rather than checking anything. The Release build runs first and is timed
-separately (`smoke: built the host in 2s`) and is not part of the budget, since `dotnet build
-RotMud.slnx` is the gate for that; a cold build would otherwise fail a release gate for the wrong
-reason. A passing run ends with `smoke: passed in 9s of a 60s run budget`.
-
-#### The release variant
-
-`tools/smoke.sh --release` is the upgrade a deploy makes before it serves a player, and it is the
-same pass against a database that went through it:
-
-1. The database is copied with SQLite's own backup API rather than `cp`, because a live file's
-   latest commits can still be in its write ahead log and the gate has to migrate the database
-   rather than the tail of it. `--database P` seeds the copy from `P`; without it the copy starts
-   empty and the whole shipped chain applies to it, which is what a fresh deployment does.
-2. `--migrate up` applies whatever the shipped scripts add to the copy, printing what it applied.
-3. `--migrate status` has to report `0 pending`, which is the same ledger-and-stamp pair the next
-   boot checks. A copy that is not at the newest shipped version stops the run here.
-4. The copy is counted against the source: a migration that dropped rows boots a fresh session
-   happily, so `smoke: the copy holds 3 characters, 0 of them in the source` is asserted before the
-   server is allowed to serve it.
-5. `tools/k6.sh --database <copy> smoke` boots the server against the copy and runs the same
-   scenario.
-
-The source file is never handed to the server and never written, so pointing this at a production
-backup is safe. What it does not prove is that every stored document hydrates, because the session
-is transient: `AllowAnyLogin` is on so a run costs no Argon2id hash, and reading a stored character
-back is what the operator's first real login does.
-
-### The stress staircase
-
-`stress.js` is one step: `constant-arrival-rate` at `MUD_RATE` for `MUD_DURATION`. The wrapper runs
-the steps in `MUD_STRESS_STEPS` (2, 5, 10, 20, 40, 80, 160, 320 sessions a second by default) one
-after another and stops at the first step that breaches a ceiling, which is what makes "the highest
-rate that held" a measurement rather than an inference from a single ramp. A step that fails for a
-reason other than a ceiling, a failed check or a `server.error` frame, fails the run: that is a
-defect, not capacity. `k6: highest arrival rate that held the thresholds` names the result.
-
-A step also has to have *launched* the rate it names. A `constant-arrival-rate` executor cannot start
-more sessions than `MUD_MAX_VUS` (500 here) allows, and when it runs out it reports the latency of
-the sessions it did start, which passes every ceiling while measuring the pool rather than the
-server. So after a step inside its ceilings the wrapper reads `dropped_iterations` through
-`tools/k6_gates.py stress` and stops the staircase when more than a tenth of the offered sessions
-were dropped, with `k6: the harness ran out of room at <rate>/s, so the knee is at or below it`.
-Ten per cent is the line because a step within the pool's reach drops a few while it scales up
-(3 to 7 per cent at 80 and 320 a second here) and a step outside it drops most of what it asked for
-(40 per cent at 640, 69 per cent at 1,280). Raise `MUD_MAX_VUS` to push the measurement further out;
-the dropped count is printed for every step, so a report says what was actually served.
-
-### The memory ceiling
-
-A scenario that churns sessions must not leave the heap behind, and the first run of any shape
-cannot answer that question: the managed heap grows to its working size the first time it serves a
-crowd, and keeps that memory. On this machine the boot baseline is about 120 MiB, one load run
-settles around 232 MiB, and an identical second run adds under a mebibyte. A gate on "settled minus
-baseline" would therefore fail a healthy server for warming up.
-
-So the gate compares two identical runs. The wrapper samples `VmRSS` every 250 ms, reports the
-baseline, peak, and settled figures, and after the staircase repeats the highest rate that held for
-one more step. The settled figure of that repeat must stay within `MUD_RSS_GROWTH_MB` (32 by
-default) of the settled figure the first time the same rate ran with the same session count.
-Anything the heap keeps on the second run is a climb; the repeat at 320 sessions a second settles
-eight mebibytes below the first on this machine. The ceiling is deliberately coarse. It catches a
-session object, a buffer, or a subscriber list retained per connection, while the allocation
-budgets catch a small regression in a hot path.
-
-### Environment names
-
-The harness reads `MUD_BASE_URL`, `MUD_SCENARIO`, `MUD_SUMMARY_PATH`, `MUD_RATE`, `MUD_DURATION`,
-`MUD_PREALLOCATED_VUS`, and `MUD_MAX_VUS`, and the wrapper reads `MUD_STRESS_STEPS`,
-`MUD_STRESS_DURATION`, `MUD_RSS_GROWTH_MB`, and `MUD_SETTLE_SECONDS`. The `MUD_` prefix is not
-cosmetic: k6 maps every environment variable named `K6_<option>` onto its options object, so a knob
-called `K6_SCENARIO` or `K6_DURATION` silently replaces the scenario the script declares, and the
-first version of this harness ran a single looping virtual user for exactly that reason.
-
-k6 is AGPL-3.0-or-later as distributed by Grafana Labs. It is invoked as a separate process and
-linked to nothing in this repository, and its licence is recorded in `THIRD-PARTY-NOTICES.md` with
-the other test tooling. Summary and report files are build artifacts and stay out of git.
-When a run fails or looks wrong, section 18 walks through the counters and the trace that answer
-why.
-
-## 11. Traits, collections, and timeouts
+## 10. Traits, collections, and timeouts
 
 Every test class carries two traits. `TestLayoutTests` reads the source and fails
 when either is missing, when the `Suite` value does not match the project that
@@ -882,11 +571,10 @@ holds the file, or when a file is missing from `tests/classification.json`.
 
 `Speed` is measured rather than guessed. A class is `Slow` when its total
 execution time on 2026-11-22 was at least two seconds, which today means the
-Argon2 cases in Security, the probe journeys in E2E, the Roslyn compilation and
-source-scan classes in Unit, and the migration runner in Integration.
+Argon2 cases in Security, the probe journeys in E2E, the source-scan classes in
+Unit, and the migration runner in Integration.
 `ShippedCorpusTests` is also `Slow` even though the load itself is fast,
-because milestone 12.32 requires the full-corpus case to stay out of the fast
-loop. A class that crosses the line is re-tagged in the same change that makes
+because the full-corpus case stays out of the fast loop. A class that crosses the line is re-tagged in the same change that makes
 it slow, and the layout rule keeps the tags from drifting.
 
 Shared resources are owned by a collection, and a collection that owns a
@@ -911,7 +599,7 @@ a managed dump of the still-running process before the run ends. A test that
 hangs therefore fails the run with a summary that names it, rather than holding
 the job open. Leave it on for a script or a CI run.
 
-## 12. Coverage
+## 11. Coverage
 
 `Microsoft.Testing.Extensions.CodeCoverage` is attached to every test project,
 but coverage is opt-in: the extension measures only when `--coverage` is passed,
@@ -949,7 +637,7 @@ coverlet reported for the same code while the line rates measured essentially
 unchanged. The Performance suite contributes nothing until 12.24, which is why
 the script still runs it. `artifacts/` is gitignored.
 
-## 13. Mutation testing
+## 12. Mutation testing
 
 Stryker.NET runs on demand or on a schedule. It is deliberately outside the
 fast loop: `tools/test-all.sh` never calls it, and a full project run takes
@@ -987,7 +675,7 @@ happens to be in the tree and reports the result as a failure of the gate rather
 than of the timing. Run the build-dependent gates before or after a mutation run,
 never beside one.
 
-## 14. Property-based tests
+## 13. Property-based tests
 
 The Unit project references `FsCheck.Xunit` 3.6.0. Six property classes live under
 `tests/RotMud.Tests.Unit/Properties`, one per surface: flags, dice, currency,
@@ -1013,7 +701,7 @@ and the generator was bounded to a non-empty set so the property states the real
 contract. A counterexample that exposes an engine fault is fixed in the engine and
 pinned with a `[Fact]` in the owning class.
 
-## 15. Fuzzing
+## 14. Fuzzing
 
 `SharpFuzz` 2.3.0 drives the targets and `SharpFuzz.CommandLine` 2.3.0 instruments an assembly for
 AFL; both are in `.config/dotnet-tools.json`. The command-line tool ships net8.0, net9.0, and
@@ -1055,7 +743,7 @@ the reader did not catch. `ControlMessageReader` now rejects invalid UTF-8 with 
 before parsing, `LimitsTests.RejectsATruncatedUtf8String` pins it, and the exact
 bytes are `Fuzz/Corpus/control-invalid-utf8.json`.
 
-## 16. Browser journeys
+## 15. Browser journeys
 
 The client in `content/wwwroot` is the only code the other classifications do not
 execute, so it has its own end-to-end classes, all under `tests/RotMud.Tests.E2E/Journeys`. They load
@@ -1123,7 +811,7 @@ Two things a journey has learned the hard way, both recorded because the next on
 
 The browser cache, the driver, and `playwright.ps1` are build output and stay out of git.
 
-## 17. Security and hygiene gates
+## 16. Security and hygiene gates
 
 `tools/security-check.sh` is the local gate that is not a test suite: four checks that have each
 failed somewhere in this project's history, run in order with a summary at the end, so one run
@@ -1169,185 +857,7 @@ The four checks also run as the `rotmud: security check` editor task. They are n
 `tools/test-all.sh`, because the package audit needs the advisory source and the whole run takes
 about three and a half minutes.
 
-## 18. Diagnosing a failed load or stress run
-
-The k6 scenarios in section 10 say *that* a run went wrong. They cannot say whether the server was
-busy, waiting, collecting, or blocked, because k6 only sees the far end of the socket. Operator
-tools answer that from inside the process: `dotnet-counters` for the numbers over time,
-`dotnet-trace` for where the time went, and `dotnet-gcdump` for what the heap is holding. They
-attach to a live process, so they are installed by the operator rather than vendored with the
-repository.
-
-```bash
-dotnet tool install --global dotnet-counters   # 10.0.750501 or later
-dotnet tool install --global dotnet-trace      # same version family
-```
-
-The rest of this section is one worked diagnosis from a real run, in the order the questions come.
-
-### Step 1: read the k6 summary before attaching anything
-
-| Field | What it says | Where to go next |
-| --- | --- | --- |
-| `command round trip p95` and `p99` | The pulse floor plus the queue behind it. On an idle server this sits at 250 to 275 ms, because a command waits for the next pulse before it runs at all | Near the floor with a low error rate means the server was not the problem. Twice the floor or more means it was |
-| `login p95` | One pulse wait plus the login path. With the transient development login there is no hash, so this is the same floor | A login far above the command p95 points at the login states, the database, or a stalled listener |
-| `connection errors` | The socket never opened, or the close never completed | `kestrel.queued_connections` and the server log |
-| `command errors` | A command never produced a prompt within 20 s | `login_timeouts`, then the trace: the pulse loop may be blocked |
-| `checks` | The protocol facts: hello, state walk, masking, prompt, close | A drop below 100 % names the fact that broke, and the latency numbers are not worth reading until it is fixed |
-| `baseline`, `peak`, and `settled` RSS | The wrapper samples `VmRSS`; the stress repeat compares two identical runs | A climb across identical runs is the memory gate; `gc-heap-size` says whether it is managed |
-| `capacity reached at N/s` | The staircase stopped because a ceiling was crossed with every check passing | Capacity, not a defect. The trace confirms where the time went |
-
-The stress staircase is also the memory gate: it repeats the highest rate that held and compares
-the settled RSS of the two identical runs. A climb there is the one memory result that is not
-explained by the first run's warm-up.
-
-### Step 2: a counters session over a load plateau
-
-Boot a server you own, so the process outlives one scenario and you can attach between them:
-
-```bash
-ASPNETCORE_ENVIRONMENT=Development RotMud__AllowAnyLogin=true \
-RotMud__DatabasePath=/tmp/rotmud-diagnose.db Logging__File__Enabled=false \
-    dotnet src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll --urls http://127.0.0.1:5631 &
-
-pid=$(ss -ltnp | grep ':5631' | sed -E 's/.*pid=([0-9]+).*/\1/')
-dotnet-counters ps | grep RotMud.Server
-```
-
-`dotnet-counters ps` lists the process by its command line, which is how you find the server
-`tools/k6.sh` started when you do not have the PID. Then record the run:
-
-```bash
-mkdir -p artifacts/k6
-
-dotnet-counters collect --process-id "$pid" \
-    --counters 'System.Runtime[cpu-usage,working-set,gc-heap-size,alloc-rate,gen-2-gc-count,threadpool-queue-length],Microsoft.AspNetCore.Server.Kestrel' \
-    --refresh-interval 1 --format csv --output artifacts/k6/counters.csv \
-    --duration 00:02:00 &
-
-MUD_BASE_URL=ws://127.0.0.1:5631/ws k6 run tests/k6/load.js
-```
-
-The counter filter takes `Provider[counter,counter]` for the runtime and a whole provider for
-Kestrel, because the connection instruments are named per meter and the provider form is the one
-that emits them. The CSV columns are `Timestamp,Provider,Counter Name,Counter Type,Mean/Increment`;
-the last column is a rate for instruments like `alloc-rate` and a total for instruments like
-`gc-heap-size`.
-
-What a healthy 200-session plateau looked like on this 8-core machine, with 67,400 commands at 402
-per second and p95 at 269 ms:
-
-| Counter | Observed | Reading |
-| --- | --- | --- |
-| `CPU Usage (%)` | 0.06 to 3.43, median under 1 | Percent of the whole machine, so under a third of one core. The server was not CPU-bound |
-| `Working Set (MB)` | 266 to 273 | A long-lived server that had already served thousands of sessions; compare with the wrapper's own samples, not with a fresh boot |
-| `GC Heap Size (MB)` | 69 to 127 | Managed heap, well under the working set, as expected with pooled buffers outside it |
-| `Allocation Rate (B / 1 sec)` | 0.2 to 4.5 MB/s | The steady state the allocation budgets pin; a jump here is the hot path regressing |
-| `Gen 2 GC Count` | 0 | No full collections during the plateau |
-| `ThreadPool Queue Length` | 0, with a brief 37 at ramp | Work is picked up promptly. A sustained queue means something on the pool blocks |
-| `kestrel.upgraded_connections` | 43 at 40 logins/s, `queued_connections` 0 | Every upgrade was accepted, and the concurrency matched the arrival rate |
-
-Read those seven together. High CPU with a queue means the server is behind. Low CPU with a
-climbing queue means something blocks a thread. Low CPU, an empty queue, and p95 at the pulse
-floor means the server kept up, and the failure is elsewhere (k6, the network, or a check that
-failed for a protocol reason).
-
-### Step 3: a trace session on the same run
-
-```bash
-dotnet-trace collect --process-id "$pid" --profile dotnet-sampled-thread-time \
-    --duration 00:00:20 --output artifacts/k6/cpu.nettrace
-
-dotnet-trace report artifacts/k6/cpu.nettrace topN -n 15
-```
-
-`dotnet-sampled-thread-time` samples every managed thread at about 100 Hz, which is the profile
-that applies to `collect` on Linux; `cpu-sampling` is a `collect-linux` profile and is rejected
-here. From a 12-second step at 320 logins and 515 commands a second, the report opened with:
-
-```
-Top 15 Functions (Exclusive)                            Inclusive   Exclusive
-1.  LowLevelLifoSemaphore.WaitForSignal(int32)            54.9%       54.89%
-2.  WaitHandle.WaitOneNoCheck(...)                        13.9%       13.91%
-3.  Missing Symbol                                         4.9%        4.92%
-4.  Watcher!Interop+Sys.Read(...)                          4.6%        4.64%
-5.  Monitor.Wait(class System.Object,int32)                4.6%        4.64%
-...
-11. SocketPal.SysSend(...)                                 0.3%        0.26%
-12. MudWorld.MatchesMobileKeyword(...)                     0.2%        0.23%
-```
-
-That is the expected shape of a healthy server, not a broken one. The pulse loop does its work in
-bursts once every 250 ms on one thread, so a 100 Hz sampler over every thread spends almost all its
-samples in the thread pool's idle waits and finds the game code at a fraction of a percent. Two
-things follow:
-
-- `Missing Symbol` is framework code without a symbol file. It is normal and not worth chasing.
-- The game methods are the *difference* between a healthy trace and a bad one. If
-  `Interpreter`, `PromptWriter`, `AnsiParser`, or the serializer climbs into the top rows while p95
-  is above twice the floor, the pulse thread is the bottleneck and the trace names the method.
-
-When the top rows are not enough, convert the trace into a flamegraph and read the call tree
-instead of the flat list:
-
-```bash
-dotnet-trace convert artifacts/k6/cpu.nettrace --format speedscope
-```
-
-The result opens in <https://www.speedscope.app>. A flamegraph makes the burst structure visible:
-the pulse thread's 250 ms slices are narrow columns, and the width of the frames inside them is the
-actual per-pulse cost.
-
-### Step 4: when the heap is the suspect
-
-The memory gate is `VmRSS`, which cannot say what is on the managed heap. When `GC Heap Size`
-climbs with `Allocation Rate`, or the staircase's repeat shows a climb, one heap dump names the
-types:
-
-```bash
-dotnet tool install --global dotnet-gcdump
-dotnet-gcdump collect --process-id "$pid" --output artifacts/k6/heap.gcdump
-dotnet-gcdump report artifacts/k6/heap.gcdump
-```
-
-After the load run on this machine, the report opened with:
-
-```
-     27,888,706  GC Heap bytes
-        193,282  GC Heap objects
-
-   Object Bytes     Count  Type
-        202,080          1  Entry<System.Int32,RotMud.Core.Domain.Room>[] ...
-         60,572          1  System.String ...
-         46,368          1  Entry<System.Int32,RotMud.Core.Domain.ObjectData>[] ...
-```
-
-That is the shape of a healthy server: the largest objects are the world indexes the boot built
-once, and the object count is a few hundred thousand. A type whose count grows with the number of
-sessions served rather than the number in play is the retained-per-session leak the staircase gate
-exists to catch. The collector warns that it falls back to lossy buffering, so treat the dump as a
-pointer to the type, not as proof of the total.
-
-### Step 5: match the shape to the tool that fixes it
-
-| Shape | Meaning | Tool |
-| --- | --- | --- |
-| p95 at the pulse floor, low CPU, empty queue | The server kept up; look at k6, the network, or a failed check | The `checks` line and the k6 summary panel |
-| p95 climbing with sessions, CPU high, queue empty | The pulse loop cannot finish its work inside 250 ms | The trace, then the per-command trend that is worst |
-| p95 climbing with sessions, queue length sustained | A thread pool worker is blocked, which in this server means a synchronous database or file call | `dotnet-trace`, then the call tree around the block |
-| `Allocation Rate` climbing, `Gen 2 GC Count` non-zero, heap growing | A hot path started allocating | `tools/test-perf.sh`, whose allocation budgets and benchmark comparer pin the four paths |
-| Working set climbing across two identical stress steps | Something retains memory per session | The staircase repeat, then the heap dump in step 4 |
-| `connection errors` above zero with `queued_connections` at zero | The listener refused or reset before the upgrade | The server log; check the ban list and the origin policy |
-
-`dotnet-counters` and `dotnet-trace` attach to a process the smoke pass stops, so diagnose against
-a server you booted yourself and stop it when the session is done:
-
-```bash
-kill -TERM "$pid"
-rm -f /tmp/rotmud-diagnose.db /tmp/rotmud-diagnose.db-wal /tmp/rotmud-diagnose.db-shm
-```
-
-## 19. Regression goldens
+## 17. Regression goldens
 
 A golden is a whole document, committed, that the suite reproduces and compares exactly. It catches
 the change no behaviour case names: a field added to a save document, an SGR code that shifts by
@@ -1407,7 +917,7 @@ guard. Three rules keep it honest:
   up in: the ledger's last five entries were harness faults, watched by E2E journeys and a
   Performance gate case, and no single assembly holds them all.
 
-## 20. Terminal journeys
+## 18. Terminal journeys
 
 `tools/ws-journey.sh` drives one session through the real endpoint with a client in a separate
 process and keeps what crossed the socket as a transcript a person can read. The other end-to-end
@@ -1442,7 +952,7 @@ same way.
 The journey narrates the whole protocol: the binary `server.hello` with protocol 1 and `maxLine`
 254, the `server.state` walk from `get-name` to `get-old-password` to `playing`, `server.echo` with
 `mask: true` and then `mask: false`, the licence banner, the name and password prompts,
-`Welcome, `, a prompt after every command, `look`, `say`, and `score`, the pager advancing on a
+`Welcome,` and a space, a prompt after every command, `look`, `say`, and `score`, the pager advancing on a
 blank line and a word cancelling it, and a `server.error` with `line-too-long` from a 300-character
 line. Two facts are named in the step file's header as out of scope: the prompt's missing trailing
 newline, which this transport cannot show because the client terminates what it receives, and the

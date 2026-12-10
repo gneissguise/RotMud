@@ -107,5 +107,4 @@ home-zone concept the source does not have.
 - [Vitals and position](vitals-and-position.md): the pools this refills and the positions that
   scale the rate.
 - [Movement](movement.md): the cost walking charges.
-- [Engine mechanics](engine-mechanics.md): the affects and spells that divide the gain, still
-  on that page.
+- [Affects and spells](affects-and-spells.md): the affects that divide the gain.

@@ -3,7 +3,7 @@
 One session through the real endpoint with the client in another process, kept as
 a transcript a person can read. `tools/ws-journey.sh` is the driver; `journey.steps`
 is the session. The mechanics and the reasons are in
-[testing](../../docs/development/testing.md#20-terminal-journeys).
+[testing](../../docs/development/testing.md#18-terminal-journeys).
 
 ```bash
 tools/ws-journey.sh            # run it, keeping artifacts/ws
@@ -27,7 +27,7 @@ because the remaining steps would fail the same way.
 
 The binary hello with protocol 1 and `maxLine` 254, the login walk from
 `get-name` to `get-old-password` to `playing`, `server.echo` masking on and then
-off, the licence banner, the name and password prompts, `Welcome, `, a prompt
+off, the licence banner, the name and password prompts, `Welcome,` and a space, a prompt
 after `look`, `say`, and `score`, the pager on `help colours` where a blank line
 advances and a word cancels, a `line-too-long` refusal the session survives, and
 the 1000 close.

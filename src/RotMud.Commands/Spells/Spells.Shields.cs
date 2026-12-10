@@ -35,7 +35,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void IceShield(
@@ -76,7 +76,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     public static void FireShield(
@@ -117,7 +117,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="target">Unused.</param>
     /// <remarks>The caster's own line says <c>field</c> where every other line says shield.</remarks>
@@ -159,7 +159,7 @@ public static partial class Spells
     /// Refuses a target that already carries the shield, the guard all three open with.
     /// </summary>
     /// <param name="context">Ambient state.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="shield">Shield bit being asked for.</param>
     /// <param name="selfLine">Line to a caster who already has it.</param>
@@ -191,7 +191,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Target.</param>
     /// <param name="shield">Shield bit, which is also the bit the affect carries.</param>
     /// <param name="selfLine">Line to the target.</param>

@@ -101,4 +101,4 @@ the pet as the actor, which is how a pet inherits its master's hall and temple.
 - [Vitals and position](vitals-and-position.md): the move pool that pays for a step and the exit
   walk `exits`, `scan`, and `look` share.
 - [Regeneration](regeneration.md): where the movement points come back.
-- [Engine mechanics](engine-mechanics.md): the tick that drifts the chain.
+- [World, time, and resets](world-and-time.md): the tick that drifts the chain.

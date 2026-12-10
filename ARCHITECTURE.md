@@ -21,7 +21,7 @@ disk, the evaluator) and never in the middle. Given one command sequence and one
 dice seed, the world reaches one state, and that is what makes the tests
 deterministic.
 
-## 2. Solution layout
+## 2. Solution layout and the world model
 
 Five libraries plus one executable, all `net11.0`. Arrows are project references,
 and they only ever point inward.
@@ -45,6 +45,29 @@ RotMud.Core references nothing.
 Nothing references `RotMud.Server`, and only it is published as Native AOT. If a
 helper is needed by both a command and a handler, it belongs in `RotMud.Core`,
 not in the server.
+
+The runtime graph has two layers that are easy to confuse. A **prototype** is the
+`#MOBILES` or `#OBJECTS` record read from an area file: a class definition, shared
+and immutable. A **live entity** is one instance of it standing in a room:
+`Character` and `GameObject`, with their own vitals, inventory, and affects. Areas
+reset by copying a prototype onto a fresh instance, never by editing the
+prototype.
+
+```mermaid
+erDiagram
+    MUDWORLD ||--o{ AREA : holds
+    AREA ||--o{ ROOM : contains
+    ROOM ||--o{ CHARACTER : "is home to"
+    ROOM ||--o{ GAMEOBJECT : holds
+    MOBILE_PROTOTYPE ||--o{ CHARACTER : instances
+    OBJECT_PROTOTYPE ||--o{ GAMEOBJECT : instances
+    CHARACTER ||--o{ AFFECT : "carries timed"
+    GAMEOBJECT ||--o{ AFFECT : "carries timed"
+```
+
+An `Affect` is a timed lease on a skill: it names the skill, the remaining
+duration in pulses, a modifier, and the message to send when the lease expires.
+The tick phase walks those leases and drops the expired ones.
 
 Around the code:
 
@@ -70,9 +93,11 @@ is one pulse and the only place the world may change. Its order is the order in
 5. Publish the world counts that `/healthz` and `/metrics` read.
 
 Pulses are partitioned into timed phases, not into threads. There is one world,
-one loop, and no per-area shard. `PulseScheduler.Advance` counts the phases down
-exactly as `update_handler` does, including the detail that every counter starts
-at zero, so every phase fires on the very first pulse:
+one loop, and no per-area shard. Think of a shop clock that trips a different
+machine on every Nth swing: the 250 ms beat never changes, only which phase
+engages. `PulseScheduler.Advance` counts the phases down exactly as
+`update_handler` does, including the detail that every counter starts at zero, so
+every phase fires on the very first pulse:
 
 | Phase | Handler | Period | Wall clock |
 | --- | --- | --- | --- |
@@ -87,13 +112,25 @@ A handler implements `IPulseHandler`, declares its `PulsePhase`, and is sorted
 into order by the loop. A faulting handler is reported and the pulse continues,
 because one bad area reset must not stop the world.
 
+```mermaid
+flowchart LR
+    B["Browser (xterm.js)"] -->|frames| K["Kestrel /ws"]
+    K --> R[Frame reader]
+    R -->|"UTF-8 lines"| C[("Channel per connection")]
+    C --> S[GameLoop.Step]
+    Q[("Action queue")] --> S
+    S --> T[Timed phases]
+    S --> O[("Outbound buffer")]
+    O --> K
+```
+
 The loop has no hidden dependencies on the clock. It is paced through
 `IPulseTimerFactory`, tested against `TimeProvider` and `FakeTimeProvider`,
 scheduled through `PulseScheduler`, and rolls dice from `MudWorld.Generator`
 rather than a shared generator reached from gameplay code. A test calls `Step` in
 a loop; it never sleeps.
 
-## 4. Threading boundary
+## 4. Threading boundary and the connection lifecycle
 
 | Work | Runs on | Mutates the world |
 | --- | --- | --- |
@@ -106,6 +143,32 @@ a loop; it never sleeps.
 Rule of thumb: if a method can observe or change entity state it belongs on the
 loop. If it can block on a socket, a disk, or a compiler it does not, and it
 hands work back through `MudWorld.EnqueueAction`.
+
+Login is a state machine on the connection, not a pile of flags on the character.
+`ConnectionState` names each step the C source spells `CON_*`, and the transport
+reads the next line into the step the state names:
+
+```mermaid
+stateDiagram-v2
+    [*] --> GetName
+    GetName --> GetOldPassword: name exists
+    GetName --> ConfirmNewName: name is free
+    GetOldPassword --> Playing: password verifies
+    ConfirmNewName --> GetNewPassword
+    GetNewPassword --> ConfirmNewPassword
+    ConfirmNewPassword --> GetNewRace
+    GetNewRace --> GetNewSex
+    GetNewSex --> GetNewClass
+    GetNewClass --> GetAlignment
+    GetAlignment --> DefaultChoice
+    DefaultChoice --> Playing: weapon chosen
+    Playing --> BreakConnect: character already linked
+    Playing --> [*]: quit or disconnect
+```
+
+The same rule that guards the world guards the session: only the pulse step
+advances a state, and a password prompt is a state rather than a special case in
+the reader.
 
 ## 5. Zero allocation on hot paths
 

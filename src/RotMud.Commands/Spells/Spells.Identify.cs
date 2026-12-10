@@ -37,7 +37,7 @@ public static partial class Spells
     /// <param name="context">Ambient state.</param>
     /// <param name="skill">Skill slot.</param>
     /// <param name="level">Cast level, unused.</param>
-    /// <param name="caster">Caster.</param>
+    /// <param name="caster">Character casting; never null.</param>
     /// <param name="victim">Unused, the spell targets an object.</param>
     /// <param name="target">Object being examined.</param>
     public static void Identify(

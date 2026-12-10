@@ -1,12 +1,11 @@
 # Admin REPL and the admin language
 
-**Status:** Operator guide. The session is a typed interpreter inside `RotMud.Server`. There is no
-Roslyn, no runtime C# compilation, no JIT host, and no separate scripting process. Checked against
-the published binary on 2026-12-06.
+**Status:** Operator guide. The session is a typed interpreter inside `RotMud.Server`: no runtime C#
+compilation, no JIT host, no separate process. Checked against the published binary on 2026-12-06.
 
-RoT 1.4 has no evaluator. This is a port addition: a small, reflection-free language for inspecting
-and repairing the running world. It is not C#, and it does not try to be. The surface is chosen so
-the linker can preserve exactly the members an operator may call.
+RoT 1.4 has no evaluator, so this is a port addition: a small, reflection-free language for inspecting
+and repairing the running world. It is not C# and does not try to be. Every callable member is
+registered at build time, which is what lets the linker keep exactly the surface an operator may use.
 
 ## 1. Modes
 

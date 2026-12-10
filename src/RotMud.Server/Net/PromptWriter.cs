@@ -91,6 +91,11 @@ public sealed class PromptWriter
     }
 
     /// <summary>Appends text verbatim, with the ROT leading break and no trailing terminator.</summary>
+    /// <remarks>
+    /// Writes into the connection's staging buffer and allocates nothing once warm, which
+    /// <c>PromptWritingStaysWithinItsBudget</c> holds. Loop thread only: the outbound flush runs from
+    /// <c>GameLoop.Step</c>.
+    /// </remarks>
     /// <param name="session">Connection receiving the text.</param>
     /// <param name="text">Text to send.</param>
     public void WriteText(DescriptorData session, ReadOnlySpan<char> text)

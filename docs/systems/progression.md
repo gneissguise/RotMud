@@ -117,7 +117,7 @@ through `CharacterCreation.TitleFor`.
 
 The gain message lives in `LevelUps`, the message half of `gain_exp`. Every caller of
 `Experience.Grant` passes the result to `LevelUps.Announce`, which writes
-`You raise a level!!  ` with no newline followed by
+`You raise a level!!` followed by two spaces and no newline, then
 `Your gain is: H/M hp, H/M m, H/M mv P/P prac.` and then queues one save through the sink.
 `AdvanceCommand` uses the same `LevelUps.GainLine`, because ROT prints that line from
 `advance_level` for both paths.

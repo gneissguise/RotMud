@@ -18,9 +18,16 @@ The world is a cyclic object graph, not a tree:
   each other.
 - `Affect` lists hang off characters and objects.
 
-C# collects these cycles. The port does not need manual reference clearing, but
-it must never expose the graph to two threads at once. Every mutation happens
-on the pulse loop; readers outside the loop receive immutable snapshots.
+C# collects these cycles. The port does not need manual reference clearing, but it must never expose
+the graph to two threads at once. Every mutation happens on the pulse loop; readers outside the loop
+receive immutable snapshots.
+
+Two layers sit inside that graph. A **prototype** is the `#MOBILES` or `#OBJECTS` record read from
+an area file: a class definition, shared and never edited. A **live entity** is one instance of it
+standing in a room, with its own vitals, inventory, and affects. An area reset copies a prototype
+onto a fresh instance. If you are tempted to store per-mob state on the prototype, the answer is an
+instance field. [ARCHITECTURE.md](../../ARCHITECTURE.md#2-solution-layout-and-the-world-model) draws
+the same relationship as an entity diagram.
 
 ## The clock and the weather
 

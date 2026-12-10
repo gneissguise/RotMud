@@ -41,16 +41,17 @@ same interpreter.
 
 ## OLC
 
-The MobProg editor writes a `MobProgData` record, recompiles that set, and swaps the library entry.
-There is no assembly to unload and no collectible context to collect. A syntax error is a line in
-`Failures`, not a partially loaded assembly.
+The MobProg editor writes a `MobProgData` record, reparses that set, and swaps the library entry.
+There is no assembly to unload and no load context to collect. A syntax error is a line in
+`Failures`, not a half-loaded program.
 
 ## What was removed
 
-`RotMud.Scripting` held the Roslyn transpiler (`MobProgTranspiler`), the C# compiler
-(`MobProgCompiler`), and the collectible `MobProgAssemblyLoadContext`. They could not run under
-The server boot path stopped using them in Phase 17.1. The scripting extension
-deleted the project, its tests, and the `Microsoft.CodeAnalysis.*` packages entirely.
+Nothing compiles MobProgs now. The old `RotMud.Scripting` project held a Roslyn transpiler
+(`MobProgTranspiler`), a C# compiler (`MobProgCompiler`), and a collectible
+`MobProgAssemblyLoadContext`; none of them could work under Native AOT, so the project, its tests, and
+the `Microsoft.CodeAnalysis.*` packages are gone. `MobProgInterpreter` walks the typed tree instead,
+and it is the only execution path.
 
 ## Tests
 

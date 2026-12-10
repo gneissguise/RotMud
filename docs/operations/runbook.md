@@ -8,56 +8,28 @@ migration ledger. Checked against the port on 2026-12-08.
 
 ### Build
 
-`dotnet build` compiles the managed assemblies. It never runs the Native AOT compiler. By
-default the output is a framework-dependent DLL that needs the .NET 11 runtime; `--self-contained`
-copies that runtime beside the DLL, but the output is still managed:
-
-| What | Command | Output |
-| --- | --- | --- |
-| Debug, whole solution | `dotnet build RotMud.slnx` | `src/RotMud.Server/bin/Debug/net11.0/RotMud.Server.dll` |
-| Release, whole solution | `dotnet build RotMud.slnx -c Release` | `src/RotMud.Server/bin/Release/net11.0/RotMud.Server.dll` |
-| One project | `dotnet build src/RotMud.Server/RotMud.Server.csproj` | that project's `bin/<configuration>/net11.0` |
-| RID-specific managed build | `dotnet build src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64` | `src/RotMud.Server/bin/Release/net11.0/linux-x64/RotMud.Server.dll` |
-| Self-contained managed build | the RID command plus `--self-contained true` | the same DLL and apphost plus the .NET runtime; no AOT |
-
-The SDK refuses to build a solution with a RuntimeIdentifier (`NETSDK1134`), so a RID-specific
-build names the project. Each server build also writes the platform apphost beside the DLL in
-the same output directory, so a RID build puts it under `bin/<configuration>/net11.0/<rid>/`.
+Every build route, with the output each one produces, is in
+[build, test, run, and publish](../development/build-and-run.md#build). Two facts matter when
+deploying: the SDK refuses a RuntimeIdentifier on a solution (`NETSDK1134`), so a RID build names the
+project, and each server build writes the platform apphost beside the DLL.
 
 ### Publish
 
-`dotnet publish` produces the deployable output. The project sets `PublishAot`, so the default
-is a self-contained native executable with no `RotMud.Server.dll` in the directory:
+The five publish shapes are in [the same page](../development/build-and-run.md#publish). What matters
+on the target host:
 
-| Shape | Command | Output and target |
-| --- | --- | --- |
-| Native AOT, self-contained (default) | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish` | `publish/RotMud.Server`; the target needs no runtime |
-| Native AOT for the build host | the same command without `-r` | a native executable for the host RID |
-| Framework-dependent DLL | `dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -p:PublishAot=false -p:EnableRequestDelegateGenerator=true -o ./publish-fd` | `publish-fd/RotMud.Server.dll`; the target needs the .NET 11 runtime |
-| Self-contained runtime bundle, not AOT | the DLL command plus `-r linux-x64 -p:SelfContained=true -o ./publish-sc` | an apphost plus the .NET runtime; no install needed on the target |
-| Self-contained single file, not AOT | the bundle command plus `-p:PublishSingleFile=true -o ./publish-single` | one `RotMud.Server` executable beside the native SQLite library and `content/` |
-
-The non-AOT shapes set `EnableRequestDelegateGenerator=true`, because the generator that makes
-the endpoint mappings AOT-safe runs by default only for an AOT publish. With `PublishAot=false`
-and the trim and AOT analyzers still on, the direct `MapGet` and `MapPost` delegates report
-`IL2026` and `IL3050`, which the repository treats as errors.
-
-Build on the platform you deploy to and name its RID (`linux-arm64`, or `win-x64` on Windows),
-because Native AOT does not cross compile between operating systems, and build on the oldest
-glibc you must support. The AOT publish takes about 90 seconds, needs `clang` and a linker on
-the build host, and must report zero `IL2xxx` and `IL3xxx` warnings. `RotMud.Server.dbg` and
-the `.pdb` files are debug information, `libe_sqlite3.so` is loaded beside the executable, and
-the browser client is read from `content/wwwroot`. The pipeline target is `net11.0` and `global.json` pins
-SDK 11.0.100.
-
-A publish written outside this repository has no `RotMud.slnx` above it, so every relative setting
-resolves inside that directory. It ships the complete shipped tree under `content/`: the corpus, the
-help files, the schema scripts, and the browser client. It does not ship `content/data/` or
-`content/logs/`, because both are runtime state, created beside the executable when the process
-needs them. Start the executable from the publish directory, or set `RotMud:AreasDirectory`,
-`RotMud:AreasListPath`, `RotMud:LicensingHelpPath`, `RotMud:ExtraHelpPath`,
-`RotMud:MigrationsDirectory`, and `RotMud:DatabasePath` to absolute paths. Only `content/data/`,
-where the database lives, is written.
+- Native AOT does not cross compile between operating systems. Build on the platform and RID you
+  deploy to (`linux-arm64`, `win-x64`), on the oldest glibc you have to support.
+- An AOT publish takes about 90 seconds, needs `clang` and a linker, and must report zero `IL2xxx`
+  and `IL3xxx` warnings. `global.json` pins SDK 11.0.100 and the target is `net11.0`.
+- `RotMud.Server.dbg` and the `.pdb` files are debug information, `libe_sqlite3.so` loads beside the
+  executable, and the browser client is read from `content/wwwroot`.
+- A publish outside this repository has no `RotMud.slnx` above it, so every relative setting resolves
+  inside that directory. It ships the whole tree under `content/` except `content/data/` and
+  `content/logs/`, which are runtime state. Start the executable from the publish directory, or set
+  `RotMud:AreasDirectory`, `RotMud:AreasListPath`, `RotMud:LicensingHelpPath`,
+  `RotMud:ExtraHelpPath`, `RotMud:MigrationsDirectory`, and `RotMud:DatabasePath` to absolute paths.
+  Only `content/data/` is written.
 
 ### Verify the bundle
 
@@ -136,34 +108,20 @@ read `ASPNETCORE_URLS` or `--urls` only. Every form forwards the tool verbs that
 Kestrel starts, for example `dotnet run --project src/RotMud.Server/RotMud.Server.csproj --
 --migrate status` or `-- --headless`.
 
-A built binary runs from the project directory, which is the content root:
-
-```bash
-dotnet build RotMud.slnx -c Release
-cd src/RotMud.Server
-ASPNETCORE_URLS=http://0.0.0.0:5000 dotnet bin/Release/net11.0/RotMud.Server.dll
-```
-
-Release build for deployment:
+Release for deployment uses the packaging script, not `dotnet publish` directly:
 
 ```bash
 tools/release/package.sh                 # builds in the pinned Debian container, writes a tarball
 tools/release/deploy.sh --host vps       # copies, installs or updates, and verifies over ssh
 ```
 
-`tools/release/package.sh` is the release path, not `dotnet publish` directly: the publish runs inside
-`tools/release/build.Dockerfile`, so the executable links a fixed glibc (the archive needs
-`GLIBC_2.34`) instead of whichever libc the build host happens to ship. `--native` keeps the plain
-host publish for a quick check, and then the floor is the host's and only a host that new can run the
+The publish runs inside `tools/release/build.Dockerfile`, so the executable links a fixed glibc (the
+archive needs `GLIBC_2.34`) instead of whatever the build host ships. `--native` keeps the plain host
+publish for a quick check, and then the floor is the host's and only a host that new can run the
 archive. A host with docker and no systemd runs the same archive through `tools/rotmud-stack.sh up`.
 
-To run a build by hand:
-
-```bash
-dotnet publish src/RotMud.Server/RotMud.Server.csproj -c Release -r linux-x64 -o ./publish
-cd publish
-ASPNETCORE_URLS=http://0.0.0.0:5000 ./RotMud.Server
-```
+Every manual route, including running a built binary from the project directory or a published
+executable from its bundle, is in [build, test, run, and publish](../development/build-and-run.md#run).
 
 In VS Code, `rotmud: run` starts Development on `http://localhost:5000` without a
 launch profile, and `RotMud: Server (open browser)` (F5) runs the Debug build and
@@ -739,10 +697,9 @@ takes that long the host logs it and carries on, which is the signal that writes
 are far slower than the project's storage implies. A SIGTERM on an idle world
 exits in about a tenth of a second.
 
-Steps 1 and 3 are the host's own job, and step 2 is `ServerControl.Halt`. Step 4
-is milestone 6.6, so the drain is real rather than a token that abandons the
-queue. A dropped socket is covered too, by milestone 6.7: the transport snapshots
-the character before it detaches them, so a client that vanishes costs nothing.
+Steps 1 and 3 are the host's own job, and step 2 is `ServerControl.Halt`. Step 4 drains the queue
+rather than abandoning it, so a command in flight finishes. A dropped socket is covered too: the
+transport snapshots the character before it detaches them, so a client that vanishes costs nothing.
 
 Do not kill the process during a write transaction. WAL protects committed
 data, but an unclean stop leaves `-wal` and `-shm` files that need recovery.
