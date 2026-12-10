@@ -86,7 +86,8 @@ These were validated against the original C source and are non-negotiable:
 - Sanctuary is `ShieldFlags.Sanctuary = 1 << 7`. Legacy `AFF_SANCTUARY`
   (also `1 << 7`) maps to it.
 - `Stun` is an `int` round counter with no maximum and no prompt token.
-- The default prompt is `<hp m mv> ` with no trailing `\r\n`.
+- The default prompt is `<hp m mv>` followed by a space, with no trailing
+  `\r\n`.
 - Flag vectors are 64-bit (`ulong` / `[Flags] enum : ulong`).
 - The command table is ordered for first-match-wins prefix resolution (`k`
   resolves to `kill`, `kic` resolves to `kick`).

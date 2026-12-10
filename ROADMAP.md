@@ -31,7 +31,7 @@ Validated against `rot14-src/`. These supersede conflicting claims in `.github/c
 
 1. **Currency:** 3 tiers (Platinum, Gold, Silver). 1 Platinum = 100 Gold = 10,000 Silver. No Copper.
 2. **Sanctuary:** `ShieldFlags.Sanctuary = 'H' = 1 << 7` (`SHD_SANCTUARY`). Legacy ROM `AFF_SANCTUARY` is also `H = 1 << 7` and maps to `ShieldFlags.Sanctuary`. It is not `1 << 9`.
-3. **Vitals:** Hit, Mana, Move (each with a max), plus `int Stun` as a round counter (no max, no prompt token). Default prompt: `<hp m mv> ` with no trailing `\r\n`.
+3. **Vitals:** Hit, Mana, Move (each with a max), plus `int Stun` as a round counter (no max, no prompt token). Default prompt: `<hp m mv>`, followed by a space, with no trailing `\r\n`.
 4. **Flags:** 64-bit unsigned (`[Flags] enum : ulong`). Letter bits: `A = 1 << 0` ... `Z = 1 << 25`, lowercase `a = 1 << 26` ... `z = 1 << 51`. `PLR_LONER ('gg') = 1 << 32` requires 64-bit.
 5. **Framework:** `net11.0` since the .NET 11 upgrade (0.17); the scaffold was `net8.0` and then `net10.0`.
 
@@ -372,7 +372,6 @@ remark says.
 - `do_cast`'s `restore mana` comparison is `strcmp`, an exact match against one row, so the override cannot leak onto a similarly named skill.
 - `count_obj_list`'s three callers are all reset-time limits, which is why the missing guard above is the whole finding: `'O'` and `'P'` are the only two branches in `reset_room` that test `nplayer`, and the port has the first.
 
-
 ## Phase 0: Repository Baseline & Diagnostics
 
 [STATUS: IN PROGRESS]
@@ -403,7 +402,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Verify:** `dotnet --version` honors pin.
   - **Depends:** 0.1.
 - [x] **0.7** Ignore rules
-  - **Scope:** Ignore bin/, obj/, *.db, *.db-wal, *.db-shm, rot14-src/player/, rot14-src/log/.
+  - **Scope:** Ignore `bin/`, `obj/`, `*.db`, `*.db-wal`, `*.db-shm`, `rot14-src/player/`, and `rot14-src/log/`.
   - **Files:** `.gitignore`.
   - **Namespace:** n/a.
   - **Verify:** `git status` clean of build artifacts.
@@ -445,7 +444,7 @@ Remaining: milestone 0.9 only, and it is optional. Every other Phase 0 milestone
   - **Verify:** xUnit `FileLoggerTests` (level floor, exception body, directory creation) plus a live run with `Logging__LogLevel__Default=Warning` and `Logging__File__Level=Information`, where the console printed only the administrative warning while the file carried the Information boot lines and the shutdown line after SIGINT.
   - **Depends:** 0.5.
 - [x] **0.14** The local run task launches Development
-  - **Scope:** The `rotmud: run` task passes `--no-launch-profile` so it keeps the Kestrel default URL, which also meant `launchSettings.json` was skipped and the host fell back to Production; the development `admin` account was refused and `AllowAnyLogin` was off. The task now sets `ASPNETCORE_ENVIRONMENT=Development` in `options.env`, so it runs Development on http://localhost:5000.
+  - **Scope:** The `rotmud: run` task passes `--no-launch-profile` so it keeps the Kestrel default URL, which also meant `launchSettings.json` was skipped and the host fell back to Production; the development `admin` account was refused and `AllowAnyLogin` was off. The task now sets `ASPNETCORE_ENVIRONMENT=Development` in `options.env`, so it runs Development on <http://localhost:5000>.
   - **Files:** `.vscode/tasks.json`, `CHANGELOG.md`.
   - **Verify:** run the task and read `Hosting environment: Development` in its output.
   - **Depends:** 3.4, 7.6.
@@ -784,7 +783,7 @@ Every milestone in the phase is `- [x]`.
   - **Depends:** 2.27, 2.24.
 - [x] **2.31** The level-up announcement
   - **Scope:**
-    - The message half of `gain_exp`: `You raise a level!!  ` with no newline, then `Your gain is: H/M hp, H/M m, H/M mv P/P prac.`, then a save queued through the sink.
+    - The message half of `gain_exp`: `You raise a level!!` with two trailing spaces and no newline, then `Your gain is: H/M hp, H/M m, H/M mv P/P prac.`, then a save queued through the sink.
     - `LevelUps.Announce` takes the `ExperienceGrant` that `Experience.Grant` returns, so the kill reward, the death penalty, and a skill improvement all announce themselves, and `AdvanceCommand` now shares `LevelUps.GainLine` rather than keeping its own copy of the format.
     - A batch of levels is replayed one line at a time by winding the maxima and the practice count back over the whole batch first, so two levels print two correct totals instead of two copies of the last one.
   - **Files:** `src/RotMud.Commands/Progression/LevelUps.cs`, `src/RotMud.Commands/Progression/SkillImprove.cs`, `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Verbs/AdvanceCommand.cs`, `src/RotMud.Core/Progression/Experience.cs`.
@@ -1380,7 +1379,7 @@ Every milestone in the phase is `- [x]`.
     - Two verbs write `OnQuest` and nothing reads it, which 2.39 recorded for `is_safe_spell` and 2.73 recorded only for `is_voodood`; and `can_loot` is missing the quest-item gate nothing ever recorded.
     - `IsSafe` gains the pair after the safe-room refusal: `Not while you are on a quest.` when the attacker is flagged, and `They are on a quest, leave them alone.` when the victim is, and `IsSafeSpell` gains the same two as silent refusals.
     - `can_loot` gains `can_quest` (`act_obj.c:169`): a character below immortal carrying any `ITEM_QUEST` object may not loot a player corpse, which is the source's way of keeping a quest carrier out of other people's corpses.
-    - `who` gains the three lines the source prints: `[{GQ{x] ` in the flag column, `who_descr` after the title in both the mortal and immortal sections (the field is already stored, saved, and settable through `string char <victim> who`), and `{GThe global quest flag is on.{x` from `MudWorld.GlobalQuest` above the count line. `whois` keeps its own layout, which omits the quest column by design, as 2.55 already pinned.
+    - `who` gains the three lines the source prints: `[{GQ{x]` with a trailing space in the flag column, `who_descr` after the title in both the mortal and immortal sections (the field is already stored, saved, and settable through `string char <victim> who`), and `{GThe global quest flag is on.{x` from `MudWorld.GlobalQuest` above the count line. `whois` keeps its own layout, which omits the quest column by design, as 2.55 already pinned.
   - **Files:** `src/RotMud.Commands/Combat/Fight.cs`, `src/RotMud.Commands/Lookup/LootRights.cs`, `src/RotMud.Commands/Verbs/WhoCommand.cs`.
   - **Namespace:** `RotMud.Commands.Combat`, `RotMud.Commands.Lookup`, `RotMud.Commands.Verbs`.
   - **Verify:** xUnit additions to `CombatCommandTests` (both refusals, and that a voodoo doll still wins), `LootTests` (a quest item blocks looting, an immortal is exempt), and `WhoCommandTests` (the tag, the description, the footer).
@@ -1477,7 +1476,7 @@ Every milestone in the phase is `- [x]`.
     - Everything a player reads about a character, an object, and themselves, in one pass, because the same two helpers feed four verbs and the same five remarks defer them.
     - `show_char_to_char_0`'s status block (`act_info.c:293`): the `COMM_LONG` bracket string `{x[{y.{D.{c.{b.{w.{C.{r.{B.{R.{Y.{W.{G.{x]` with its `V`/`H`/`C`/`T`/`P`/`I`/`F`/`L`/`E`/`G`/`S`/`Q` letters, or the parenthesised words (Invis, Wizi, Hide, Charmed, Translucent, Pink Aura, Grey Aura, Orange Aura, Blue Aura, Red Aura, Golden Aura, White Aura, Quest), plus `[AFK]` and `(TWIT)`, the standing player's title when the viewer is not brief and is not on furniture, and the four furniture variants of the position lines (`is sleeping at <piece>`, `is resting on`, `is sitting in`, `is standing at`).
     - `show_char_to_char_1`'s tail: the three shield lines (`is surrounded by an {Cicy{x shield.` and the fiery and crackling pair), the `{G<name> is using:{x` sheet walked in `where_order` and gated by `can_see_obj`, and the autopeek block (`number_percent() < get_skill(gsn_peek)`, `PLR_AUTOPEEK`, `check_improve(gsn_peek, TRUE, 4)`, then the inventory list).
-    - `format_obj_to_char`'s decorations (Invis, Hidden, Red Aura, Blue Aura, Magical, Glowing, Humming, Quest, with the `COMM_LONG` bracket twin and the "This object has no description" fallback) and `show_list_to_char`'s coalescing, which collapses identical descriptions into one line with a `(%2d) ` count and colours by item type: `look`, `look in`, `inventory`, and the equipment sheet all share them.
+    - `format_obj_to_char`'s decorations (Invis, Hidden, Red Aura, Blue Aura, Magical, Glowing, Humming, Quest, with the `COMM_LONG` bracket twin and the "This object has no description" fallback) and `show_list_to_char`'s coalescing, which collapses identical descriptions into one line with a `(%2d)` count and a trailing space, and colours by item type: `look`, `look in`, `inventory`, and the equipment sheet all share them.
     - `who`'s clan bracket, which sits between the quest marker and the flags and is the one column left out.
     - `score`'s remaining lines (`act_info.c:1690`): practices and training sessions, carried items and weight against the two caps, the wimpy setting, the drunk/thirsty/hungry flags, the immortal `Holy Light: on/off  Invisible: level n  Incognito: level n` line, the `Hitroll`/`Damroll` line at level 15, the quest point line, and the clan invitation line.
   - **Files:** `src/RotMud.Commands/Verbs/LookCommand.cs`, `ObjectList.cs`, `InventoryCommand.cs`, `EquipmentCommand.cs`, `ScoreCommand.cs`, `WhoCommand.cs`.
@@ -1486,7 +1485,7 @@ Every milestone in the phase is `- [x]`.
   - **Depends:** 4.5, 2.81, 2.30, 2.13, 2.84.
   - **Outcome:**
     - The status block is a template whose dots the twelve flags overwrite, and the empty check compares it against the untouched template, so an unmarked victim carries no bracket at all; `AFK` and `Wizi` follow the bracket in both forms and are outside it.
-    - The four position clauses need a bare tail as well as a verb: a standing character with no furniture says ` is here.`, not ` is standing here.`, which is why `WriteFurnitureClause` takes both.
+    - The four position clauses need a bare tail as well as a verb: a standing character with no furniture says `is here.` with a leading space, not `is standing here.` with one, which is why `WriteFurnitureClause` takes both.
     - `format_obj_to_char` rejects an object with no long description even when only the short one is wanted, so a dozen test prototypes had to grow one; the `(count)` the first cut appended to a container was a port invention and is gone.
     - `do_who` writes the clan column only for a character who has a clan, because row zero of the clan table holds seven blanks that would otherwise be inserted into every line, and `InformationCommands.ClanColumn` is now `internal` so `who` and `whois` share it.
     - `score` also prints the alignment band, which the list above skips: from level ten the number and the band share one line, as the source writes them.
@@ -2761,7 +2760,7 @@ against a live server holding the full corpus.
   - **Outcome:**
     - The listener is off unless `RotMud:Repl:Enabled` is set, which the row did not say and which the socket demands: it evaluates C# inside the running world with no authentication, so a deployment asks for it instead of inheriting it, and `docs/operations/runbook.md` now lists the key beside the others rather than promising it.
     - Six files landed rather than one: `ReplServer` owns the accept loop and the session cap, `ReplSession` owns one connection's line protocol, `ReplOptions` carries the settings, `ReplService` is the hosted start and stop, `ServerOptions` gains the nested section, and `Program.cs` builds the per-session `ScriptHost` with its `Announce` wired to `WiznetBroadcast`, because the server is the only layer that can see both the scripting host and the staff channel.
-    - The protocol is one line per write, which is a port decision: a prompt that is not terminated cannot be told apart from a write that has not finished, so `> ` and `... ` are lines of their own and a client reads the stream without guessing.
+    - The protocol is one line per write, which is a port decision: a prompt that is not terminated cannot be told apart from a write that has not finished, so `>` and `...` (each followed by a space) are lines of their own and a client reads the stream without guessing.
     - The loopback check runs twice, once in the bind address and once per accepted peer against `IPAddress.IsLoopback`, so a widened bind refuses strangers rather than trusting the configuration.
     - A port that is already taken is logged and the game keeps running, because the REPL is diagnostic tooling and must never cost an outage.
 - [x] **7.3** Immortal eval command
@@ -2790,7 +2789,7 @@ against a live server holding the full corpus.
 
 - [x] **7.5** REPL authentication and the immortal gate
   - **Requirements:**
-    - **Login before anything else.** `Name: ` and `Password: ` are lines of their own, read before the banner. Nothing is written and no `ScriptHost` is built until the pair verifies, so an unauthenticated peer learns only that a port is open.
+    - **Login before anything else.** `Name:` and `Password:` (each followed by a space) are lines of their own, read before the banner. Nothing is written and no `ScriptHost` is built until the pair verifies, so an unauthenticated peer learns only that a port is open.
     - **The same credentials the game uses.** Verification goes through `Argon2idPasswordHasher` against `CharacterRepository`, the path `PersistentAuthenticator` already owns. It runs on the session's own task, so the sixty-four mebibyte hash never lands on the pulse loop, and no plaintext comparison exists on any path.
     - **The rank gate belongs to the character.** A player below `Levels.Immortal` (102) is refused with the same line a wrong password gets, so the port cannot be used to find out who is staff. `admin` in the port's own language is the top of that ladder (`Levels.Implementor`), which 102 already admits, so there is no separate admin bit to maintain. A mobile never authenticates.
     - **Bounded attempts.** Three failures close the connection, thirty seconds without a completed login closes it, and a blank name counts as a failure. Every attempt is logged with the name, the peer, and the outcome, a refusal at Warning; no password is ever logged, echoed back, or written to an exception message.
@@ -2809,10 +2808,10 @@ against a live server holding the full corpus.
     - Second, `ScriptHost.SubmitAsync` is gone rather than merely unused: `SubmitOnPulseAsync` queues the whole submission through `MudWorld.EnqueueAction` and awaits a completion source the drain fills, so the socket has the same threading rule as `eval` and section 3.1 of the guide is one table again. That file was not in the row's list, and neither was `ScriptHostTests`, whose two socket-path threading cases now assert the queue instead of the pool.
     - Third, `ServerOptions.cs` needed no change, because `RotMud:Repl` was already bound: the two new limits, `MaxLoginAttempts` (3) and `LoginTimeout` (30 s), went on `ReplOptions` alone.
     - Fourth, a blank name is refused without touching the authenticator, which keeps an unauthenticated peer from driving a sixty-four mebibyte hash by pressing Enter; it still counts as an attempt, so the connection cannot be held open that way either.
-    - Fifth, the listener's test harness had to grow a pulse, because a session that queues its submission and then awaits it otherwise waits forever, and `ReplServerTests` runs that pump on a background task. Verified live: `Name: ` and nothing else on connect, one `Login refused.` for an unknown name, `Too many attempts. Session closed.` on the third, then EOF, with every refusal logged at warning level with the peer and the attempt number.
+    - Fifth, the listener's test harness had to grow a pulse, because a session that queues its submission and then awaits it otherwise waits forever, and `ReplServerTests` runs that pump on a background task. Verified live: `Name:` (with a trailing space) and nothing else on connect, one `Login refused.` for an unknown name, `Too many attempts. Session closed.` on the third, then EOF, with every refusal logged at warning level with the peer and the attempt number.
 - [x] **7.6** The development `admin` account
   - **Requirements:**
-    - **`.env` is read at startup.** `DotEnv` reads `.env` from the content root when it exists, before the options are bound, and sets each `KEY=VALUE` only when that variable is not already defined, so a real environment always wins. Blank lines and `#` comments are skipped, a leading `export ` is tolerated, and single or double quotes are stripped. A malformed line is a startup warning that names the line number and never the value.
+    - **`.env` is read at startup.** `DotEnv` reads `.env` from the content root when it exists, before the options are bound, and sets each `KEY=VALUE` only when that variable is not already defined, so a real environment always wins. Blank lines and `#` comments are skipped, a leading `export` (with a trailing space) is tolerated, and single or double quotes are stripped. A malformed line is a startup warning that names the line number and never the value.
     - **`.env` never ships.** `.gitignore` gains `.env`, and a committed `.env.example` documents `ADMIN_PASS=` with the value left empty, so the file's shape is discoverable without a secret in the tree.
     - **Development only, and only with a password.** `admin` is honoured only when `ADMIN_PASS` is set and non-empty, the host environment is `Development`, and `RotMud:Repl:Enabled` is on. Every other combination refuses `admin` exactly as it refuses an unknown name. That is what "blocked once deployed" means here: Staging counts as deployed whatever the literal wording says, and a startup warning says the value is being ignored when it is set outside Development.
     - **Constant time.** The comparison is `TokenComparer.Equals(ReadOnlySpan<char>, ReadOnlySpan<char>)`. The value lives in configuration only, never in a hash, a log line, an exception message, or anything `ScriptGlobals` can read.
@@ -2903,7 +2902,7 @@ password masking, because that already existed (see 8.4).
     - The client applies the flag in five places, because the server never echoes and the whole job is drawing: `insert` and `backspace` update the buffer and draw nothing, `repaint` writes the prompt and stops, a masked line never enters the history, Ctrl+L is ignored, and Up and Down are ignored so a password prompt cannot recall a command that would then be sent as one; Delete, Ctrl+U, and Ctrl+W inherit the rule through `repaint`.
     - One ordering fact decides the handler's shape: `server.echo` arrives *before* the prompt it applies to, so the frame records the flag and repaints nothing, because repainting there would rewrite the previous prompt and leave the new one appended to it.
     - The status bar says `input hidden` while the mask is on, which is the only sign a player gets that their keystrokes are landing.
-    - Verify, live: at `Password: ` typing, Backspace, and Up all left the line untouched; both of a new character's password prompts were hidden; echo returned at the race question; and three Up presses at play recalled `sword`, `n`, `n` with no password among them.
+    - Verify, live: at the `Password:` prompt, which ends with a space, typing, Backspace, and Up all left the line untouched; both of a new character's password prompts were hidden; echo returned at the race question; and three Up presses at play recalled `sword`, `n`, `n` with no password among them.
     - `StaticSiteTests` is 12 cases and the suite is 3634.
 - [x] **8.5** Manual connection controls and a bounded retry ladder
   - **Requirements:**
@@ -4145,7 +4144,7 @@ assertion was strengthened, and then failed six rows. Security 233, unit 3885, i
     - One connection carries both frame types with `--text --binary-prefix='@BIN@'`: a line that starts with the prefix is sent as a binary frame with the prefix stripped, and every binary frame received is written back with the prefix, so the JSON control frames and the game text are distinguishable in one transcript.
     - A FIFO on stdin with the write end held open keeps the socket alive while the driver polls the transcript for the next expected pattern, and closing the write end closes the WebSocket cleanly, which the server logs as `closed with 1000` and which makes the client's exit code an assertion.
     - `tests/ws/journey.steps` is an ordered list of `send:` and `wait:` lines, so the scenario reads as a session rather than as shell.
-    - The steps assert the binary `server.hello` with protocol 1 and `maxLine` 254, the `server.state` walk from `get-name` to `get-old-password` to `playing`, `server.echo` with `mask: true` and then `mask: false`, the licence banner, the name and password prompts, `Welcome, `, a prompt after every command, the `look`, `say`, and `score` output, the pager advancing on a blank line and stopping on a word, and a `server.error` with `line-too-long` from a 300-character line while the session survives.
+    - The steps assert the binary `server.hello` with protocol 1 and `maxLine` 254, the `server.state` walk from `get-name` to `get-old-password` to `playing`, `server.echo` with `mask: true` and then `mask: false`, the licence banner, the name and password prompts, `Welcome,` with a trailing space, a prompt after every command, the `look`, `say`, and `score` output, the pager advancing on a blank line and stopping on a word, and a `server.error` with `line-too-long` from a 300-character line while the session survives.
     - Two properties are out of scope for this journey and are named in the step file's header: the missing trailing newline on the prompt, which the browser journey pins on the cursor row and the transport tests pin on the frame, and room contents, because mobiles wander and one probe run was interrupted by a mobile attacking the fresh character, so the journey asserts on command output and the prompt rather than on the room.
 
 **Journey.** `tools/ws-journey.sh` and `tests/ws/journey.steps` drive twelve sends and twenty-seven
@@ -4181,7 +4180,7 @@ Unit 3885, integration 282, and `dotnet format --verify-no-changes` are clean. N
   - **Depends:** 12.19, 12.25.
   - **Notes:**
     - `expect` is not installed on this machine, but `socat` and `script` are, so the driver runs the client as `script -qec "socat - TCP:127.0.0.1:<port>" /dev/null` and the session has a real pty; the script says which tool is missing rather than skipping.
-    - The steps assert the `Name: ` and `Password: ` prompts, the banner line, the `> ` prompt, `2 + 2` answering `4`, `Self.Name` answering the account name, `World.Rooms.Count` matching the corpus, an unfinished submission drawing the `... ` continuation before it is completed, a syntax error answering with a diagnostic and then the prompt, `:help` listing the session commands, and `:quit` answering `Session closed.` The same script opens a second connection with a wrong password, asserts `Login refused.`, and asserts that the third failure closes the session while the listener keeps serving.
+    - The steps assert the `Name:` and `Password:` prompts, the banner line, the `>` prompt, and the `...` continuation prompt (each ending in a space), `2 + 2` answering `4`, `Self.Name` answering the account name, `World.Rooms.Count` matching the corpus, an unfinished submission drawing that continuation before it is completed, a syntax error answering with a diagnostic and then the prompt, `:help` listing the session commands, and `:quit` answering `Session closed.` The same script opens a second connection with a wrong password, asserts `Login refused.`, and asserts that the third failure closes the session while the listener keeps serving.
     - The REPL stays off by default, so the journey also boots once without the option and asserts the log holds no `REPL listening` line.
 
 **Journey.** `tools/repl-journey.sh` and `tests/repl/journey.steps` run in about twelve seconds,
@@ -4681,7 +4680,7 @@ port name. They are documented exceptions, not regressions.
 - [x] **15.10** Match inventory grouping, padding, and starting order
   - **Files:** `src/RotMud.Commands/Verbs/InventoryCommand.cs`, `src/RotMud.Commands/Lookup/ObjectList.cs`, `src/RotMud.Core/Progression/NewbieEquipment.cs`, `src/RotMud.Core/Serialization/CharacterSaveData.cs`, `tests/RotMud.Tests.Unit/InventoryCommandTests.cs`, `tests/RotMud.Tests.Unit/NewbieEquipmentTests.cs`.
   - **Namespace:** `RotMud.Commands` and `RotMud.Core`.
-  - **Change:** reproduce `show_list_to_char`. When `CommFlags.Combine` is set, combine identical formatted lines and print `(%2d) ` for a count above one and five spaces for a single line; otherwise list each line with no prefix. Grant the survival pack before the three maps, so the prepended carrying list shows the maps first and the pack last. Keep the saved object order stable through save and load.
+  - **Change:** reproduce `show_list_to_char`. When `CommFlags.Combine` is set, combine identical formatted lines and print `(%2d)` followed by a space for a count above one and five spaces for a single line; otherwise list each line with no prefix. Grant the survival pack before the three maps, so the prepended carrying list shows the maps first and the pack last. Keep the saved object order stable through save and load.
   - **Verify:** the baseline inventory lists Eastern Thera, Western Thera, Midgaard, then the pack; the post-loot inventory groups `( 2)` bracers, `( 2)` cloaks, `( 7)` pizza, and `( 2)` maps; a character without combine lists every copy separately.
   - **Depends:** 15.2.
 
@@ -4938,7 +4937,6 @@ interpreter, and delete the JIT tier.
   - **Parity risk:** none beyond the slices it verifies. The new login seam is Development-only and has no effect without `AllowAnyLogin`.
   - **Depends:** 16.1 to 16.18.
 
-
 - [x] **16.20** Pin the one-application and AOT scripting decision
   - **Files:** `ROADMAP.md`, `CHANGELOG.md`.
   - **Change:** record the Roslyn/AOT evidence and adopt the one-binary, AOT-interpreter decision. The sidecar AOT publish failed with `IL2026`, `IL3000`, and `IL2075` in `ScriptHost`, `ScriptDumper`, `MobProgCompiler`, and `MobProgAssemblyLoadContext`.
@@ -5090,7 +5088,7 @@ and the loopback admin REPL inside the one application.
 - [x] **17.4** Move the REPL to a JIT library and sidecar
   - **Files:** new `src/RotMud.Server.Repl/RotMud.Server.Repl.csproj` with the moved `Repl` files; `src/RotMud.Server/Security/DevelopmentAdmin.cs`, `Net/LoginFlow.cs`, `Configuration/ServerOptions.cs`; new `src/RotMud.Scripting.Sidecar/SidecarConsole.cs`, `Program.cs`; `tests/RotMud.TestKit`, `tests/RotMud.Tests.Unit`, `tests/RotMud.Tests.Integration`, `tests/RotMud.Tests.E2E` project references; `tools/repl-journey.sh`, `tests/repl/journey.steps`.
   - **Namespace:** `RotMud.Server.Repl`, `RotMud.Server.Security`, `RotMud.Scripting.Sidecar`.
-  - **Change:** move the loopback listener, `EvalConsole`, `ReplLogin`, `ReplOptions`, and `ScriptSessions` into the JIT-only `RotMud.Server.Repl` library. Move `DevelopmentAdmin` to `RotMud.Server.Security` so `LoginFlow` and the REPL library can share it. Remove `ServerOptions.Repl` and the dead `AdminPassword`/`ADMIN_PASS` binding from the main app. Add `--interactive` to the sidecar, which runs a local `> ` REPL over its own world; TCP mode keeps the token-authenticated evaluator.
+  - **Change:** move the loopback listener, `EvalConsole`, `ReplLogin`, `ReplOptions`, and `ScriptSessions` into the JIT-only `RotMud.Server.Repl` library. Move `DevelopmentAdmin` to `RotMud.Server.Security` so `LoginFlow` and the REPL library can share it. Remove `ServerOptions.Repl` and the dead `AdminPassword`/`ADMIN_PASS` binding from the main app. Add `--interactive` to the sidecar, which runs a local `>` REPL over its own world; TCP mode keeps the token-authenticated evaluator.
   - **Features:** JIT-only `RotMud.Server.Repl`, `ScriptHost` console loop, `ScriptHost.IsComplete`, `Console` host wiring.
   - **Verify:** unit and integration pass with the moved REPL tests; the sidecar interactive mode answers `1+1` with `2`; the main server project has no `Repl` directory and no `RotMud.Scripting` reference.
   - **Parity risk:** low. The REPL code moved without changing its protocol or submission behavior; the sidecar's own world is already the documented limit.
