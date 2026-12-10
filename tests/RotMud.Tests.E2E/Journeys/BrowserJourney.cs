@@ -40,7 +40,7 @@ public sealed class BrowserJourney : IAsyncDisposable
     public List<string> FailedRequests { get; } = [];
 
     /// <summary>Opens the shell on a fresh context and waits for the socket to come up.</summary>
-    /// <param name="baseAddress">Server address, as <see cref="BrowserServer.BaseAddress"/> gives it.</param>
+    /// <param name="baseAddress">Server address, as <c>BrowserServer.BaseAddress</c> gives it.</param>
     /// <param name="pending">A context from the fixture, awaited here.</param>
     /// <returns>The journey, disposed with the context.</returns>
     public static async Task<BrowserJourney> OpenAsync(string baseAddress, Task<IBrowserContext> pending)

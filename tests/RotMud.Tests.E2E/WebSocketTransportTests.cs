@@ -2,7 +2,6 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
-using RotMud.Server.Net;
 
 namespace RotMud.Tests.E2E;
 

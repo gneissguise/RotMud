@@ -5,14 +5,12 @@ using RotMud.Commands.Lookup;
 using RotMud.Commands.World;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
-using RotMud.Core.Domain.Notes;
 using RotMud.IO.Ansi;
 using RotMud.IO.Lexing;
 using RotMud.MobProg;
 using RotMud.Server.Diagnostics;
 using RotMud.Server.Loop;
 using RotMud.Server.Net;
-using RotMud.TestKit;
 
 namespace RotMud.Tests.Performance;
 

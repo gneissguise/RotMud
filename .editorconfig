@@ -217,15 +217,12 @@ dotnet_diagnostic.CA1720.severity = none
 dotnet_diagnostic.IDE0051.severity = error
 dotnet_diagnostic.IDE0052.severity = error
 dotnet_diagnostic.CA1707.severity = none
-# Test and benchmark code carries no XML documentation, so the compiler cannot run IDE0005 there.
-dotnet_diagnostic.IDE0005.severity = suggestion
 # Test doubles are internal classes whose public helpers are effectively internal; the static-member
 # preference is a library-design rule and does not buy anything in a test harness.
 dotnet_diagnostic.CA1822.severity = suggestion
 
 [benchmarks/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
-dotnet_diagnostic.IDE0005.severity = suggestion
 
 # EntitySnapshot<T> exposes its two factories on the generic type so the call site names the element
 # type once. Moving them to a non-generic helper would add a second name for no reader benefit.

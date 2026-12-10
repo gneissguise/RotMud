@@ -10,7 +10,6 @@ using RotMud.Core.Money;
 using RotMud.Core.Resets;
 using RotMud.Core.Serialization;
 using RotMud.IO.Area;
-using RotMud.TestKit;
 
 namespace RotMud.Tests.Unit;
 

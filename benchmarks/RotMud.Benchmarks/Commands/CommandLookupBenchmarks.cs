@@ -1,6 +1,5 @@
 using BenchmarkDotNet.Attributes;
 using RotMud.Commands.Interp;
-using RotMud.Core.Domain;
 
 namespace RotMud.Benchmarks.Commands;
 

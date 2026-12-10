@@ -207,5 +207,4 @@ public class MockCommandTests
         }
     }
 
-    /// <summary>Answers each draw from a script, then zero, so a swing can be pinned.</summary>
 }

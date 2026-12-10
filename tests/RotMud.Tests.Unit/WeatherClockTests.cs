@@ -1,4 +1,3 @@
-using RotMud.Commands.Interp;
 using RotMud.Commands.Verbs;
 using RotMud.Commands.World;
 using RotMud.Core.Domain;

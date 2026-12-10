@@ -1,5 +1,4 @@
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 using RotMud.Server.Configuration;
 using RotMud.Server.Scripting;
 

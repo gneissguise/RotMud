@@ -597,6 +597,7 @@ public class CombatSkillTests
     /// <summary>Builds a room with two characters already trading blows.</summary>
     /// <param name="level">Level for both characters.</param>
     /// <param name="learned">Learned percentage for the player's combat skills.</param>
+    /// <param name="classIndex">Class index both characters use.</param>
     /// <returns>The world, the player, and the mobile they are fighting.</returns>
     private static (MudWorld World, Character Player, Character Mobile) Bout(
         int level,

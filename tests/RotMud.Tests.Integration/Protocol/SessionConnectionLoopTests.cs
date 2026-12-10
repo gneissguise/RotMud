@@ -1,6 +1,5 @@
 using System.Net.WebSockets;
 using System.Text;
-using RotMud.Core.Domain;
 using RotMud.Server.Net;
 
 namespace RotMud.Tests.Integration;

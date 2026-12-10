@@ -1,7 +1,5 @@
 using RotMud.Commands.Combat;
-using RotMud.Commands.Interp;
 using RotMud.Commands.Spells;
-using RotMud.Core.Affects;
 using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;

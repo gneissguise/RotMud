@@ -1,4 +1,3 @@
-using System.Net.WebSockets;
 using RotMud.Server.Net;
 
 namespace RotMud.Tests.Integration;

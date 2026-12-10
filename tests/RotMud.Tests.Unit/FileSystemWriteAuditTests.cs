@@ -8,7 +8,7 @@ namespace RotMud.Tests.Unit;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="ReadOnlyCorpusTests"/> is the runtime proof, but it only covers the paths a session
+/// <c>ReadOnlyCorpusTests</c> is the runtime proof, but it only covers the paths a session
 /// happens to reach. This test reads the source instead, so a store that reaches for the disk fails
 /// the suite even if no probe exercises it. The inventory is exact in both directions: a new writer
 /// fails it, and so does an allowlisted file that stopped writing, because either way the list here

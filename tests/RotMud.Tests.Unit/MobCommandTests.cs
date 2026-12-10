@@ -1,7 +1,6 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.MobCmds;
 using RotMud.Core.Domain;
-using RotMud.Core.Flags;
 
 namespace RotMud.Tests.Unit;
 

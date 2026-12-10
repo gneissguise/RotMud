@@ -403,5 +403,4 @@ public class VoodooTests
         }
     }
 
-    /// <summary>Answers each draw from a script, then zero, so a throw can be pinned.</summary>
 }

@@ -9,7 +9,6 @@ using RotMud.Server.Configuration;
 using RotMud.Server.Net;
 using RotMud.Server.Persistence;
 using RotMud.Server.Security;
-using RotMud.TestKit;
 
 namespace RotMud.Tests.Security;
 

@@ -16,6 +16,12 @@
 
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+
+    <!-- XML docs are generated for every project so the IDE can check crefs and so IDE0005 runs in
+         the build. CS1591 is suppressed: doc coverage is a review standard here, and the compiler is
+         not the place to gate every public member. The doc-correctness warnings stay on. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- Every shipping project under src/ is Native AOT compatible. IsAotCompatible turns on the AOT
@@ -27,11 +33,6 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
-    <!-- XML docs are generated so the IDE can check crefs and so IDE0005 works in the build. CS1591
-         is suppressed: doc coverage is a review standard here, and the compiler is not the place to
-         gate every public member. The doc-correctness warnings (CS157x, CS1584, CS1734) stay on. -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- A hung test has to fail the run, not sit until the job's own timeout fires. The test platform

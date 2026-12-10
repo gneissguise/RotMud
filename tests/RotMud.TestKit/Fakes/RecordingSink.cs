@@ -1,10 +1,10 @@
 using RotMud.Commands.Interp;
 using RotMud.Core.Domain;
 using RotMud.Core.Domain.Notes;
-using RotMud.Core.Flags;
 
 namespace RotMud.TestKit;
 
+/// <summary>
 /// An <see cref="ICommandSink"/> that records what each character was sent, so
 /// command tests can assert on text without a connection.
 /// </summary>

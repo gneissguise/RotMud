@@ -80,7 +80,7 @@ public class CharacterSaveDataTests
     }
 
     /// <summary>One room and one object prototype, which is all an item restore needs.</summary>
-    /// <param name="prototype">Object the world should load.</param>
+    /// <param name="prototypes">Objects the world should load.</param>
     /// <returns>The assembled world.</returns>
     private static MudWorld CreateWorldWith(params ObjectData[] prototypes)
     {

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using RotMud.Core.Domain;
 using RotMud.Server.Net;
-using RotMud.TestKit;
 
 namespace RotMud.Tests.E2E;
 

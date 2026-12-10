@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 
@@ -59,7 +60,7 @@ foreach (Type type in types)
 {
     string typeName = CSharp(type);
     string shortName = type.Name;
-    text.AppendLine($"        registry.RegisterType(typeof({typeName}), \"{shortName}\");");
+    text.AppendLine(CultureInfo.InvariantCulture, $"        registry.RegisterType(typeof({typeName}), \"{shortName}\");");
 
     if (type.IsEnum)
     {
@@ -78,12 +79,12 @@ text.AppendLine("    }");
 text.AppendLine("}");
 
 File.WriteAllText(output, text.ToString());
-Console.WriteLine($"Wrote {output}.");
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Wrote {output}."));
 
 void EmitEnum(StringBuilder text, Type type, string typeName)
 {
     bool isFlags = type.IsDefined(typeof(FlagsAttribute), false);
-    text.AppendLine($"        registry.RegisterEnum(typeof({typeName}), {(isFlags ? "true" : "false")}, new (string Name, long Value)[]");
+    text.AppendLine(CultureInfo.InvariantCulture, $"        registry.RegisterEnum(typeof({typeName}), {(isFlags ? "true" : "false")}, new (string Name, long Value)[]");
     text.AppendLine("        {");
 
     Type underlying = Enum.GetUnderlyingType(type);
@@ -94,7 +95,7 @@ void EmitEnum(StringBuilder text, Type type, string typeName)
         long value = underlying == typeof(ulong)
             ? unchecked((long)Convert.ToUInt64(member, System.Globalization.CultureInfo.InvariantCulture))
             : Convert.ToInt64(member, System.Globalization.CultureInfo.InvariantCulture);
-        text.AppendLine($"            (\"{name}\", {value}L),");
+        text.AppendLine(CultureInfo.InvariantCulture, $"            (\"{name}\", {value}L),");
     }
 
     text.AppendLine("        });");
@@ -117,12 +118,12 @@ void EmitProperties(StringBuilder text, Type type, string typeName)
         }
 
         string propertyType = CSharp(property.PropertyType);
-        text.Append($"        registry.RegisterProperty(typeof({typeName}), \"{property.Name}\", ");
-        text.Append($"static target => ScriptValue.FromObject((({typeName})target).{property.Name})");
+        text.Append(CultureInfo.InvariantCulture, $"        registry.RegisterProperty(typeof({typeName}), \"{property.Name}\", ");
+        text.Append(CultureInfo.InvariantCulture, $"static target => ScriptValue.FromObject((({typeName})target).{property.Name})");
 
         if (IsSettable(property))
         {
-            text.Append($", static (target, value) => (({typeName})target).{property.Name} = value.To<{propertyType}>()");
+            text.Append(CultureInfo.InvariantCulture, $", static (target, value) => (({typeName})target).{property.Name} = value.To<{propertyType}>()");
         }
 
         text.AppendLine(");");
@@ -136,12 +137,12 @@ void EmitProperties(StringBuilder text, Type type, string typeName)
         }
 
         string propertyType = CSharp(property.PropertyType);
-        text.Append($"        registry.RegisterStaticProperty(typeof({typeName}), \"{property.Name}\", ");
-        text.Append($"static () => ScriptValue.FromObject({typeName}.{property.Name})");
+        text.Append(CultureInfo.InvariantCulture, $"        registry.RegisterStaticProperty(typeof({typeName}), \"{property.Name}\", ");
+        text.Append(CultureInfo.InvariantCulture, $"static () => ScriptValue.FromObject({typeName}.{property.Name})");
 
         if (IsSettable(property))
         {
-            text.Append($", static value => {typeName}.{property.Name} = value.To<{propertyType}>()");
+            text.Append(CultureInfo.InvariantCulture, $", static value => {typeName}.{property.Name} = value.To<{propertyType}>()");
         }
 
         text.AppendLine(");");
@@ -158,12 +159,12 @@ void EmitFields(StringBuilder text, Type type, string typeName)
         }
 
         string fieldType = CSharp(field.FieldType);
-        text.Append($"        registry.RegisterStaticProperty(typeof({typeName}), \"{field.Name}\", ");
-        text.Append($"static () => ScriptValue.FromObject({typeName}.{field.Name})");
+        text.Append(CultureInfo.InvariantCulture, $"        registry.RegisterStaticProperty(typeof({typeName}), \"{field.Name}\", ");
+        text.Append(CultureInfo.InvariantCulture, $"static () => ScriptValue.FromObject({typeName}.{field.Name})");
 
         if (!field.IsInitOnly && !field.IsLiteral)
         {
-            text.Append($", static value => {typeName}.{field.Name} = value.To<{fieldType}>()");
+            text.Append(CultureInfo.InvariantCulture, $", static value => {typeName}.{field.Name} = value.To<{fieldType}>()");
         }
 
         text.AppendLine(");");
@@ -203,11 +204,11 @@ void EmitMethods(StringBuilder text, Type type, string typeName, bool isStatic)
 
         if (method.ReturnType == typeof(void))
         {
-            text.AppendLine($"        {registration}static (target, args) => {{ {invocation}; return ScriptValue.Null; }});");
+            text.AppendLine(CultureInfo.InvariantCulture, $"        {registration}static (target, args) => {{ {invocation}; return ScriptValue.Null; }});");
         }
         else
         {
-            text.AppendLine($"        {registration}static (target, args) => ScriptValue.FromObject({invocation}));");
+            text.AppendLine(CultureInfo.InvariantCulture, $"        {registration}static (target, args) => ScriptValue.FromObject({invocation}));");
         }
     }
 }
@@ -225,7 +226,7 @@ void EmitConstructors(StringBuilder text, Type type, string typeName)
 
         string arguments = string.Join(", ", parameters.Select((parameter, index) =>
             $"({CSharp(parameter.ParameterType)})args[{index}].To<{CSharp(parameter.ParameterType)}>()"));
-        text.AppendLine($"        registry.RegisterConstructor(typeof({typeName}), static args => new {typeName}({arguments}));");
+        text.AppendLine(CultureInfo.InvariantCulture, $"        registry.RegisterConstructor(typeof({typeName}), static args => new {typeName}({arguments}));");
     }
 }
 

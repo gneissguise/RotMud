@@ -5443,7 +5443,7 @@ pinning, disposables, and documentation corrections.
 
 - [x] **20.1** Adopt the strict build baseline
   - **Files:** `Directory.Build.props`.
-  - **Change:** enabled `EnableNETAnalyzers`, set `AnalysisLevel=latest-recommended` and `AnalysisMode=Recommended`, turned on `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, and `CodeAnalysisTreatWarningsAsErrors`. The shipping projects keep `IsAotCompatible` and now declare the trim, AOT, and single-file analyzers explicitly. `GenerateDocumentationFile` is on with `CS1591` suppressed so `IDE0005` runs during the build without turning doc coverage into a compiler gate.
+  - **Change:** enabled `EnableNETAnalyzers`, set `AnalysisLevel=latest-recommended` and `AnalysisMode=Recommended`, turned on `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, and `CodeAnalysisTreatWarningsAsErrors`. The shipping projects keep `IsAotCompatible` and now declare the trim, AOT, and single-file analyzers explicitly. `GenerateDocumentationFile` is on with `CS1591` suppressed so `IDE0005` runs during the build without turning doc coverage into a compiler gate. The property lives in the global group so every project, including the out-of-solution generator, gets the same treatment.
   - **Features:** one analyzer baseline for the solution, warnings as errors, AOT analyzers on every shipped assembly.
   - **Verify:** `dotnet build RotMud.slnx -t:Rebuild` reported 0 warnings and 0 errors.
   - **Parity risk:** none. Build configuration only.
@@ -5464,6 +5464,14 @@ pinning, disposables, and documentation corrections.
   - **Verify:** unit 4,415 and integration 1,377 pass; `dotnet format` and `git diff --check` are clean.
   - **Parity risk:** low. The culture pinning makes the existing invariant output explicit; no message text changed.
   - **Depends:** 20.2.
+
+- [x] **20.5** Scan the out-of-solution tool and widen the doc gate
+  - **Files:** `Directory.Build.props`, `.editorconfig`, `tools/ScriptRegistryGenerator/Program.cs`, `tests/`, `benchmarks/`.
+  - **Change:** moved `GenerateDocumentationFile` and the `CS1591` suppression to the global property group so `IDE0005` runs in every project, including `tools/ScriptRegistryGenerator`, which `RotMud.slnx` does not build. The generator threw 16 `CA1305` errors under the new rules; its 15 interpolated `StringBuilder.Append`/`AppendLine` writes and one `Console.WriteLine` now pass `CultureInfo.InvariantCulture`. The widened scan removed 95 more unnecessary usings and corrected seven test XML documentation findings (a `params` tag, a missing `param`, an unresolved cref, two stray doc comments, and an unresolved property cref).
+  - **Features:** the analyzer gate covers every project in the tree, not only the solution.
+  - **Verify:** the generator builds 0/0; the solution rebuilds 0/0; the Native AOT publish is warning free; unit 4,415 and integration 1,377 pass.
+  - **Parity risk:** none. The generator's output strings are names and type text; the invariant provider makes the existing behavior explicit.
+  - **Depends:** 20.4.
 
 - [x] **20.4** Run the phase gate
   - **Files:** `ROADMAP.md`, `CHANGELOG.md`.

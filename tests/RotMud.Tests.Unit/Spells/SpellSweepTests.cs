@@ -1,9 +1,7 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Spells;
-using RotMud.Core.Combat;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
-using RotMud.Core.Magic;
 
 namespace RotMud.Tests.Unit;
 
