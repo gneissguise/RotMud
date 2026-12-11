@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RotMud.Server.Hosting;
 using RotMud.Server.Logging;
 
 namespace RotMud.Tests.Unit;
@@ -40,4 +45,50 @@ public class FileLogOptionsTests
 
         Assert.Equal("/var/log/rotmud.log", options.ResolvePath("/srv/rotmud"));
     }
+
+    [Fact]
+    public void AddFileLoggingBindsEveryFileSetting()
+    {
+        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["Logging:File:Enabled"] = "true",
+            ["Logging:File:Path"] = "logs/probe.log",
+            ["Logging:File:Level"] = "Debug",
+            ["Logging:File:QueueCapacity"] = "128",
+        });
+
+        ServiceCollection services = [];
+        ServerComposition.AddFileLogging(services, configuration);
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        FileLogOptions options = provider.GetRequiredService<IOptions<FileLogOptions>>().Value;
+
+        Assert.True(options.Enabled);
+        Assert.Equal("logs/probe.log", options.Path);
+        Assert.Equal(LogLevel.Debug, options.Level);
+        Assert.Equal(128, options.QueueCapacity);
+    }
+
+    [Fact]
+    public void AddFileLoggingRejectsAnInvalidLevel()
+    {
+        IConfiguration configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["Logging:File:Level"] = "Loud",
+        });
+
+        ServiceCollection services = [];
+        ServerComposition.AddFileLogging(services, configuration);
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(
+            () => _ = provider.GetRequiredService<IOptions<FileLogOptions>>().Value);
+
+        Assert.Contains("Logging:File:Level", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Loud", error.Message, StringComparison.Ordinal);
+    }
+
+    private static IConfiguration BuildConfiguration(Dictionary<string, string?> settings) =>
+        new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 }

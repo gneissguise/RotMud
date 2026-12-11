@@ -5518,6 +5518,22 @@ pinning, disposables, and documentation corrections.
   - **Parity risk:** none. The game code changes are style-only apart from two unused private parameters, and the suites pass.
   - **Depends:** 20.9.
 
+- [x] **20.11** Clear the configuration binding diagnostics
+  - **Files:** `src/RotMud.Server/Hosting/ServerComposition.cs`, `tests/RotMud.Tests.Unit/Logging/FileLogOptionsTests.cs`.
+  - **Change:** the design-time analysis reported CS9234 on the configuration binder's generated `BindingExtensions.g.cs` because the interceptor for `Configure<FileLogOptions>(IConfiguration)` did not match the compilation, and the unmatched annotated call in turn raised IL2026 and IL3050 on the same line. The call is replaced with an explicit four-key bind that runs when the options are first resolved: `Enabled` and `QueueCapacity` parse with `bool.TryParse` and `int.TryParse` at invariant culture, `Path` reads the section value, and `Level` uses `Enum.TryParse` with the class default as fallback. The source generator still intercepts the `Bind` and `Get<string[]>` calls in `HostBuilders.cs`, so the AOT-safe path for the larger options graph is unchanged. Two unit cases cover all four keys and the invalid-level refusal.
+  - **Features:** no generated callsite interceptor for this file, no trim or AOT warning on the binding, and the deferred resolution timing the test host depends on is preserved.
+  - **Verify:** `dotnet build RotMud.slnx` is clean with 0 warnings and 0 errors; the regenerated binder file contains only the two `HostBuilders.cs` interceptors; `dotnet format --verify-no-changes --severity info` is clean; unit 4,426 and integration 1,377 pass.
+  - **Parity risk:** none. The four settings bind to the same values; a malformed value now fails at options resolution with the section and key in the message.
+  - **Depends:** 20.10.
+
+- [x] **20.12** Clear the changelog lint findings
+  - **Files:** `CHANGELOG.md`.
+  - **Change:** restored the lost first lines of the "one version with one block per category" bullet, which had left an inline `### Fixed` fragment as a heading and shifted the code spans after it; wrapped the bare `http://localhost:5000` URL and the `jordan@itbacon.com` address as autolinks; moved the historical `<hp m mv>` prompt sample into a code span; and removed one doubled blank line. `MD038` is disabled at the top of the file because the historical entries quote prompts, padding, and markers with a deliberate trailing space, which the never-rewrite-history rule keeps intact.
+  - **Features:** the changelog passes markdownlint with only the intentional prompt spacing carried as a documented exclusion, and the lost bullet content is restored.
+  - **Verify:** `markdownlint-cli CHANGELOG.md --disable MD013` and `markdownlint-cli ROADMAP.md --disable MD013` report nothing; `git diff --check` is clean.
+  - **Parity risk:** none. Documentation only.
+  - **Depends:** 20.11.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

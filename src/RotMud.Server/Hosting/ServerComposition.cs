@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
 using RotMud.Commands.Interp;
@@ -52,7 +53,12 @@ public static class ServerComposition
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.Configure<FileLogOptions>(configuration.GetSection(FileLogOptions.SectionName));
+        // Bind the four settings explicitly. The configuration binder generator intercepts
+        // Configure<TOptions>(IConfiguration) with a callsite interceptor, and the design-time
+        // compilation cannot always match it for this file. These reads are AOT-safe and keep the
+        // deferred timing: the action runs when the options are first resolved, after a test host
+        // has merged its own configuration.
+        services.Configure<FileLogOptions>(options => BindFileLogOptions(configuration, options));
         services.AddSingleton<ILoggerProvider>(HostBuilders.BuildFileLogger);
 
         // A provider-specific rule makes Logging:File:Level the default for this sink alone, so the
@@ -300,5 +306,58 @@ public static class ServerComposition
         });
 
         services.AddHostedService<PulseLoopService>();
+    }
+
+    private static void BindFileLogOptions(IConfiguration configuration, FileLogOptions options)
+    {
+        IConfigurationSection section = configuration.GetSection(FileLogOptions.SectionName);
+
+        options.Enabled = ReadBool(section, nameof(FileLogOptions.Enabled), options.Enabled);
+        options.Path = section[nameof(FileLogOptions.Path)] ?? options.Path;
+        options.Level = ReadLevel(section, options.Level);
+        options.QueueCapacity = ReadInt(section, nameof(FileLogOptions.QueueCapacity), options.QueueCapacity);
+    }
+
+    private static bool ReadBool(IConfigurationSection section, string key, bool fallback)
+    {
+        string? raw = section[key];
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return fallback;
+        }
+
+        return bool.TryParse(raw, out bool value)
+            ? value
+            : throw new InvalidOperationException($"{section.Path}:{key} must be true or false, not '{raw}'.");
+    }
+
+    private static int ReadInt(IConfigurationSection section, string key, int fallback)
+    {
+        string? raw = section[key];
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return fallback;
+        }
+
+        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)
+            ? value
+            : throw new InvalidOperationException($"{section.Path}:{key} must be an integer, not '{raw}'.");
+    }
+
+    private static LogLevel ReadLevel(IConfigurationSection section, LogLevel fallback)
+    {
+        string? raw = section[nameof(FileLogOptions.Level)];
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return fallback;
+        }
+
+        return Enum.TryParse(raw, ignoreCase: true, out LogLevel level)
+            ? level
+            : throw new InvalidOperationException(
+                $"{section.Path}:{nameof(FileLogOptions.Level)} must name a log level, not '{raw}'.");
     }
 }
