@@ -16,9 +16,9 @@ namespace RotMud.Tests.E2E.Journeys;
 /// </para>
 /// <para>
 /// The password is a phrase rather than a word so the masking check means something: if any path
-/// echoes it, the whole phrase appears in the buffer. The first password the client asks for is the
-/// credential check; an unused name passes it whatever is typed, and the creation states begin after
-/// it with the password the character will keep.
+/// echoes it, the whole phrase appears in the buffer. The store reports an unused name as free, so
+/// <c>nanny</c> asks its "Did I get that right" confirmation and the creation states begin at once
+/// with the password the character will keep.
 /// </para>
 /// </remarks>
 [Collection(TestCollections.Browser)]
@@ -51,10 +51,10 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
         await journey.SubmitAsync(name);
 
-        // The first password is the credential check, and an unused name passes it whatever is
-        // typed: the authenticator answers NewCharacter and the creation states begin from there.
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Password:");
-        await journey.SubmitAsync(Password);
+        // nanny confirms a name the store has never seen before it asks for anything else, so the
+        // creation states begin with the password the character keeps rather than a credential check.
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Did I get that right");
+        await journey.SubmitAsync("yes");
 
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, $"Give me a password for {name}:");
         await journey.SubmitAsync(Password);
@@ -109,13 +109,17 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
         await journey.SubmitAsync("quit");
         await journey.WaitForSessionEndAsync("Reality is attacking you!");
 
+        // The client reconnects by itself after a close, and a live page would leave a second
+        // unauthenticated session on the host for the relog to share it with.
+        await journey.DisposeAsync();
+
         await using BrowserJourney relog = await BrowserJourney.OpenAsync(
             _fixture.Server.BaseAddress,
             _fixture.NewContextAsync());
 
         await relog.LoginAsync(name, Password);
         await relog.SubmitAsync("score");
-        await BrowserJourney.Terminal.WaitForTextAsync(relog.Page, "You have scored");
+        await relog.AssertShowsAsync("You have scored", "the second login reached play");
 
         _output.WriteLine($"{name} logged back in");
 
@@ -159,8 +163,8 @@ public class CharacterCreationTests : IClassFixture<StoredLoginBrowserFixture>
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "What name do you wish to use?");
         await journey.SubmitAsync("refusee");
 
-        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Password:");
-        await journey.SubmitAsync(Password);
+        await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Did I get that right");
+        await journey.SubmitAsync("yes");
 
         await BrowserJourney.Terminal.WaitForTextAsync(journey.Page, "Give me a password for");
         await journey.SubmitAsync("abc");

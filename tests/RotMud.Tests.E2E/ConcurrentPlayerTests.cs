@@ -122,8 +122,15 @@ public sealed class ConcurrentPlayerTests : IClassFixture<RotMudServerFactory>
 
         await ReadUntilAsync(socket, "wish to use", cancellationToken).ConfigureAwait(false);
         await SendAsync(socket, name + "\n", cancellationToken).ConfigureAwait(false);
-        await ReadUntilAsync(socket, "\"mask\":true", cancellationToken).ConfigureAwait(false);
-        await SendAsync(socket, "hunter2\n", cancellationToken).ConfigureAwait(false);
+
+        // A name this store has never seen is confirmed and then walked through the creation
+        // states, which is the login every player takes the first time.
+        foreach (LoginHandshake.Step step in LoginHandshake.DirectCreation("hunter2"))
+        {
+            await ReadUntilAsync(socket, step.Prompt, cancellationToken).ConfigureAwait(false);
+            await SendAsync(socket, step.Answer + "\n", cancellationToken).ConfigureAwait(false);
+        }
+
         await AcknowledgeMotdAsync(socket, cancellationToken).ConfigureAwait(false);
         await ReadUntilAsync(socket, LoginHandshake.WelcomeLine, cancellationToken).ConfigureAwait(false);
 

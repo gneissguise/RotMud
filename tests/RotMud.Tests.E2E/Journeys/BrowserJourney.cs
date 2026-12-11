@@ -74,7 +74,29 @@ public sealed class BrowserJourney : IAsyncDisposable
             "() => Boolean(window.rotmud && window.rotmud.terminal)",
             null,
             new PageWaitForFunctionOptions { Timeout = Timeout });
-        await WaitForStateAsync(page, "online");
+        try
+        {
+            await WaitForStateAsync(page, "online");
+        }
+        catch (TimeoutException)
+        {
+            // A socket that never opens leaves nothing to assert on, so the state the client did
+            // reach and what the page reported are the whole diagnosis.
+            string state = await page.EvaluateAsync<string>(
+                "() => { const element = document.getElementById('connection'); return element ? element.dataset.state : 'no-element'; }");
+
+            string[] lines = (await Terminal.TextAsync(page))
+                .Split('\n')
+                .Where(line => line.Trim().Length > 0)
+                .TakeLast(6)
+                .ToArray();
+
+            Assert.Fail(
+                $"the client never reached online; it stayed '{state}'. Buffer tail:\n{string.Join('\n', lines)}\n"
+                + $"page errors: [{string.Join(" | ", journey.PageErrors)}] "
+                + $"console errors: [{string.Join(" | ", journey.ConsoleErrors)}] "
+                + $"failed requests: [{string.Join(" | ", journey.FailedRequests)}]");
+        }
 
         return journey;
     }
@@ -102,6 +124,43 @@ public sealed class BrowserJourney : IAsyncDisposable
         await FinishLoginAsync();
     }
 
+    /// <summary>Creates a character through the real creation states and waits for the prompt.</summary>
+    /// <param name="name">Name nobody has taken on this host.</param>
+    /// <param name="password">Password to set.</param>
+    /// <returns>A task that completes once the game prompt is drawn.</returns>
+    /// <remarks>
+    /// A name the store has never seen is confirmed and then walked through the password, race, sex,
+    /// class, alignment, and weapon prompts, so a journey that wants a fresh character answers all
+    /// of them. The prompts come from <see cref="LoginHandshake.DirectCreation"/> so the browser and
+    /// the socket tests agree on the order.
+    /// </remarks>
+    public async Task CreateCharacterAsync(string name, string password)
+    {
+        await Terminal.WaitForTextAsync(Page, "What name do you wish to use?");
+        await SubmitAsync(name);
+
+        foreach (LoginHandshake.Step step in LoginHandshake.DirectCreation(password))
+        {
+            try
+            {
+                await Terminal.WaitForTextAsync(Page, step.Prompt);
+            }
+            catch (TimeoutException)
+            {
+                // A bare timeout says only that a wait expired; the prompt names the state that
+                // never arrived.
+                await AssertShowsAsync(
+                    step.Prompt,
+                    $"the creation walk reached no prompt for '{step.Prompt}'");
+                throw;
+            }
+
+            await SubmitAsync(step.Answer);
+        }
+
+        await FinishLoginAsync();
+    }
+
     /// <summary>
     /// Acknowledges the message of the day and waits for the game prompt, which is the state the
     /// server reaches once the acknowledgement is received.
@@ -115,11 +174,31 @@ public sealed class BrowserJourney : IAsyncDisposable
     /// </remarks>
     public async Task FinishLoginAsync()
     {
-        for (int page = 0; page < LoginHandshake.MaxMotdPages; page++)
+        // Wait for the message of the day before typing: the credential check is Argon2id and
+        // completes off the pulse loop, and a blank line that arrives while it runs is read as
+        // another password attempt. The rejection posted after the success would send the session
+        // back to the name prompt.
+        try
         {
-            if (await Terminal.ContainsAsync(Page, LoginHandshake.WelcomeLine))
+            await Terminal.WaitForAnyAsync(
+                Page,
+                LoginHandshake.MotdPagerPrompt,
+                LoginHandshake.WelcomeLine);
+        }
+        catch (TimeoutException)
+        {
+            await AssertShowsAsync(
+                LoginHandshake.MotdPagerPrompt,
+                "the password was accepted and the message of the day was drawn");
+            throw;
+        }
+
+        for (int attempt = 0; attempt < LoginHandshake.MaxMotdPages; attempt++)
+        {
+            // The world is in when the prompt is under the cursor. The greeting is not the signal:
+            // a narrow viewport wraps it, so its text is not one line to wait for.
+            if (await Terminal.CursorHasPromptAsync(Page))
             {
-                await Terminal.WaitForPromptAsync(Page);
                 return;
             }
 
@@ -129,7 +208,7 @@ public sealed class BrowserJourney : IAsyncDisposable
 
         await AssertShowsAsync(
             LoginHandshake.WelcomeLine,
-            "a login always prints the greeting once the message of the day is acknowledged");
+            "a login always reaches the prompt once the message of the day is acknowledged");
     }
 
     /// <summary>Waits for a line, and fails with the buffer tail when it never arrives.</summary>
@@ -148,11 +227,17 @@ public sealed class BrowserJourney : IAsyncDisposable
         }
         catch (TimeoutException)
         {
-            string[] lines = (await Terminal.TextAsync(Page)).Split('\n');
+            // Blank rows trail the cursor, so only the lines that hold something are worth
+            // printing.
+            string[] lines = (await Terminal.TextAsync(Page))
+                .Split('\n')
+                .Where(line => line.Trim().Length > 0)
+                .TakeLast(12)
+                .ToArray();
 
             Assert.Fail(
                 $"{because}: the buffer never contained \"{needle}\". Last lines:\n"
-                + string.Join('\n', lines.TakeLast(12)));
+                + string.Join('\n', lines));
         }
     }
 
@@ -252,6 +337,33 @@ public sealed class BrowserJourney : IAsyncDisposable
             }
             """;
 
+        private const string FindAnyInBuffer = """
+            needles => {
+                const terminal = window.rotmud && window.rotmud.terminal;
+                if (!terminal) {
+                    return false;
+                }
+
+                const buffer = terminal.buffer.active;
+
+                for (let index = 0; index < buffer.length; index++) {
+                    const line = buffer.getLine(index);
+
+                    if (!line) {
+                        continue;
+                    }
+
+                    const text = line.translateToString(true);
+
+                    if (needles.some(needle => text.includes(needle))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+            """;
+
         private const string CursorText = """
             () => {
                 const buffer = window.rotmud.terminal.buffer.active;
@@ -336,6 +448,17 @@ public sealed class BrowserJourney : IAsyncDisposable
             page.WaitForFunctionAsync(
                 FindInBuffer,
                 needle,
+                new PageWaitForFunctionOptions { Timeout = Timeout });
+
+        /// <summary>Waits for any one of several lines to reach the buffer.</summary>
+        /// <param name="page">Page to read.</param>
+        /// <param name="needles">Lines to look for; the first to appear ends the wait.</param>
+        /// <returns>A task that completes once one of the lines is drawn.</returns>
+        /// <exception cref="TimeoutException">None of the lines arrived in time.</exception>
+        public static Task WaitForAnyAsync(IPage page, params string[] needles) =>
+            page.WaitForFunctionAsync(
+                FindAnyInBuffer,
+                needles,
                 new PageWaitForFunctionOptions { Timeout = Timeout });
 
         /// <summary>Waits for the game prompt to be the line the cursor is on.</summary>

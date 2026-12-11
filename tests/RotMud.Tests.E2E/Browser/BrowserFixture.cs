@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -187,6 +188,18 @@ public sealed class BrowserServer : IAsyncDisposable
             ["Logging:File:Enabled"] = "false",
             ["Logging:LogLevel:Default"] = "Warning",
         });
+
+        // The first host that boots the real Program in this process loads the server project's
+        // .env into the process environment, and this host would inherit it: a developer's public
+        // origin allowlist would then reject the loopback origin the browser dials. The host under
+        // test reads only what this fixture writes.
+        foreach (IConfigurationSource source in builder.Configuration.Sources.ToArray())
+        {
+            if (source is EnvironmentVariablesConfigurationSource)
+            {
+                builder.Configuration.Sources.Remove(source);
+            }
+        }
 
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseUrls("http://127.0.0.1:0");

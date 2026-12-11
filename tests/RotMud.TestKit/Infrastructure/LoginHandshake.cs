@@ -33,6 +33,29 @@ public static class LoginHandshake
     /// <summary>The greeting sent after the acknowledgement, from the server's own constant.</summary>
     public const string WelcomeLine = LoginFlow.WelcomeLine;
 
+    /// <summary>One prompt of the login walk and the line that answers it.</summary>
+    /// <param name="Prompt">Text the server asks with.</param>
+    /// <param name="Answer">Line that answers it.</param>
+    public readonly record struct Step(string Prompt, string Answer);
+
+    /// <summary>
+    /// The creation walk a name the store has never seen is taken through, after the name
+    /// confirmation.
+    /// </summary>
+    /// <param name="password">Password to set.</param>
+    /// <returns>The prompts and answers, in order, after the name.</returns>
+    /// <remarks>
+    /// The new-password prompt echoes the name with the server's own capitalisation, which is not
+    /// the spelling the client typed, so only the part that does not change is matched.
+    /// </remarks>
+    public static IReadOnlyList<Step> DirectCreation(string password) =>
+    [
+        new("Did I get that right", "yes"),
+        new("Give me a password for", password),
+        new("Please retype password", password),
+        .. Profile(),
+    ];
+
     /// <summary>Whether a control frame announces that the session is in the world.</summary>
     /// <param name="isBinary">Whether the frame was a binary control frame.</param>
     /// <param name="payload">Frame text.</param>
@@ -76,4 +99,14 @@ public static class LoginHandshake
             }
         }
     }
+
+    private static IReadOnlyList<Step> Profile() =>
+    [
+        new("What is your race", "human"),
+        new("What is your sex", "m"),
+        new("What is your class", "warrior"),
+        new("Which alignment", "n"),
+        new("Customize (Y/N)?", "n"),
+        new("Your choice?", "sword"),
+    ];
 }

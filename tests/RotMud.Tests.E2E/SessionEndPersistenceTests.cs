@@ -122,9 +122,8 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
     /// Walks the real creation states, because a stored row is what makes a save observable.
     /// </summary>
     /// <remarks>
-    /// The first password is only the credential check: an unused name comes back as
-    /// <see cref="RotMud.Server.Net.LoginOutcome.NewCharacter"/>, and the new character then picks
-    /// their own password and retypes it, the way <c>nanny</c> asks.
+    /// An unused name is reported free, so <c>nanny</c> asks the new-player confirmation before the
+    /// creation states, which is the walk <see cref="LoginHandshake.DirectCreation"/> describes.
     /// </remarks>
     private async Task<WebSocket> CreateCharacterAsync(string name, CancellationToken cancellationToken)
     {
@@ -134,8 +133,8 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
         await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cancellationToken);
         await SendTextAsync(socket, name + "\n", cancellationToken);
 
-        await ReadUntilAsync(socket, frame => Text(frame, "Password: "), cancellationToken);
-        await SendTextAsync(socket, Password + "\n", cancellationToken);
+        await ReadUntilAsync(socket, frame => Text(frame, "Did I get that right"), cancellationToken);
+        await SendTextAsync(socket, "yes\n", cancellationToken);
 
         await ReadUntilAsync(socket, frame => Text(frame, "Give me a password for " + name), cancellationToken);
         await SendTextAsync(socket, Password + "\n", cancellationToken);

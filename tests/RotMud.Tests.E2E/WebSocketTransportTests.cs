@@ -59,20 +59,48 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         using WebSocket socket = await ConnectAsync(cts.Token);
 
         await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cts.Token);
-
         await SendTextAsync(socket, "Prober\n", cts.Token);
-        Frame masked = await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: true), cts.Token);
-        Assert.Contains("\"mask\":true", masked.Payload, StringComparison.Ordinal);
 
-        await SendTextAsync(socket, "hunter2\n", cts.Token);
-        Frame unmasked = await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: false), cts.Token);
-        Assert.Contains("\"mask\":false", unmasked.Payload, StringComparison.Ordinal);
+        bool masked = false;
+        bool unmasked = false;
 
-        Frame welcome = await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
+        foreach (LoginHandshake.Step step in LoginHandshake.DirectCreation("hunter2"))
+        {
+            Frame prompt = await ReadUntilAsync(
+                socket,
+                candidate =>
+                {
+                    masked |= EchoFrame(candidate, mask: true);
+                    unmasked |= EchoFrame(candidate, mask: false);
 
-        Assert.EndsWith(DefaultPrompt, welcome.Payload, StringComparison.Ordinal);
+                    return Text(candidate, step.Prompt);
+                },
+                cts.Token);
+
+            Assert.False(string.IsNullOrEmpty(prompt.Payload));
+
+            await SendTextAsync(socket, step.Answer + "\n", cts.Token);
+        }
+
+        await AcknowledgeMotdAsync(socket, cts.Token);
+        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
+
+        Frame last = await ReadUntilAsync(
+            socket,
+            candidate =>
+            {
+                masked |= EchoFrame(candidate, mask: true);
+                unmasked |= EchoFrame(candidate, mask: false);
+
+                return Text(candidate, DefaultPrompt);
+            },
+            cts.Token);
+
+        Assert.True(masked, "the terminal was never told to mask a typed password");
+        Assert.True(unmasked, "the terminal was never unmasked after the password exchange");
+        Assert.EndsWith(DefaultPrompt, last.Payload, StringComparison.Ordinal);
         // The prompt has no trailing newline, so the browser keeps the cursor on it.
-        Assert.DoesNotContain("\r\n", welcome.Payload[^DefaultPrompt.Length..], StringComparison.Ordinal);
+        Assert.DoesNotContain("\r\n", last.Payload[^DefaultPrompt.Length..], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -196,10 +224,14 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         }
 
         string farewell = output.ToString();
+        int opening = farewell.IndexOf("Reality is attacking you!", StringComparison.Ordinal);
 
-        Assert.Contains("Reality is attacking you!", farewell, StringComparison.Ordinal);
+        Assert.True(opening >= 0, $"the farewell never arrived. Saw: {farewell}");
         Assert.Contains("UNSPEAKABLE things to you!", farewell, StringComparison.Ordinal);
-        Assert.DoesNotContain(DefaultPrompt, farewell, StringComparison.Ordinal);
+
+        // The prompt the login left behind is not the subject: once the farewell starts, nothing
+        // draws a prompt and the socket closes normally.
+        Assert.DoesNotContain(DefaultPrompt, farewell[opening..], StringComparison.Ordinal);
         Assert.Equal((int)WebSocketCloseStatus.NormalClosure, closeCode);
     }
 
@@ -229,10 +261,21 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     {
         await ReadUntilAsync(socket, frame => Text(frame, "wish to use"), cancellationToken);
         await SendTextAsync(socket, name + "\n", cancellationToken);
-        await ReadUntilAsync(socket, frame => EchoFrame(frame, mask: true), cancellationToken);
-        await SendTextAsync(socket, "hunter2\n", cancellationToken);
+
+        // A name the host has never seen runs the creation states, which is the walk the
+        // production login takes and the reason a probe cannot simply type a password.
+        foreach (LoginHandshake.Step step in LoginHandshake.DirectCreation("hunter2"))
+        {
+            await ReadUntilAsync(socket, frame => Text(frame, step.Prompt), cancellationToken);
+            await SendTextAsync(socket, step.Answer + "\n", cancellationToken);
+        }
+
         await AcknowledgeMotdAsync(socket, cancellationToken);
         await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
+
+        // The greeting frame carries the arrival look and the prompt, but they can arrive as their
+        // own frame, so the walk ends where a player would start typing.
+        await ReadUntilAsync(socket, frame => Text(frame, DefaultPrompt), cancellationToken);
     }
 
     /// <summary>Reads and acknowledges the message of the day every login prints.</summary>

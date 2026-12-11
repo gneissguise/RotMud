@@ -64,7 +64,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(_fixture.Server.BaseAddress, _fixture.NewContextAsync());
         const string password = "zebra-hunter-2-sword";
 
-        await journey.LoginAsync("maskling", password);
+        await journey.CreateCharacterAsync("maskling", password);
 
         Assert.False(
             await BrowserJourney.Terminal.ContainsAsync(journey.Page, password),
@@ -85,7 +85,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
     {
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(_fixture.Server.BaseAddress, _fixture.NewContextAsync());
 
-        await journey.LoginAsync("tinter", "zebra-hunter-2-sword");
+        await journey.CreateCharacterAsync("tinter", "zebra-hunter-2-sword");
         await journey.SubmitAsync("look");
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
@@ -103,7 +103,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
     {
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(_fixture.Server.BaseAddress, _fixture.NewContextAsync());
 
-        await journey.LoginAsync("pagerling", "zebra-hunter-2-sword");
+        await journey.CreateCharacterAsync("pagerling", "zebra-hunter-2-sword");
         await journey.SubmitAsync("help");
         await BrowserJourney.Terminal.WaitForPromptAsync(journey.Page);
 
@@ -135,7 +135,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
     {
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(_fixture.Server.BaseAddress, _fixture.NewContextAsync(1280, 800));
 
-        await journey.LoginAsync("resizler", "zebra-hunter-2-sword");
+        await journey.CreateCharacterAsync("resizler", "zebra-hunter-2-sword");
         int[] wide = await BrowserJourney.Terminal.DimensionsAsync(journey.Page);
 
         await journey.Page.SetViewportSizeAsync(600, 400);
@@ -163,7 +163,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
     {
         await using BrowserJourney journey = await BrowserJourney.OpenAsync(_fixture.Server.BaseAddress, _fixture.NewContextAsync());
 
-        await journey.LoginAsync("rejoiner", "zebra-hunter-2-sword");
+        await journey.CreateCharacterAsync("rejoiner", "zebra-hunter-2-sword");
 
         await journey.Page.Locator("#disconnect").ClickAsync();
         await BrowserJourney.WaitForStateAsync(journey.Page, "offline");
@@ -207,7 +207,7 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
         Assert.True(grid[0] >= 20, $"only {grid[0]} columns on a phone viewport");
         Assert.True(grid[1] >= 10, $"only {grid[1]} rows on a phone viewport");
 
-        await journey.LoginAsync("phoneling", "zebra-hunter-2-sword");
+        await journey.CreateCharacterAsync("phoneling", "zebra-hunter-2-sword");
 
         Assert.True(await BrowserJourney.Terminal.CursorHasPromptAsync(journey.Page));
         journey.AssertNoLoadFailures();
