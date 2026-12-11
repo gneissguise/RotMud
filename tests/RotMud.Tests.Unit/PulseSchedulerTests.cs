@@ -19,10 +19,7 @@ public class PulseSchedulerTests
     [InlineData(24, PulseConstants.PulseMusic)]
     [InlineData(240, PulseConstants.PulseTick)]
     [InlineData(480, PulseConstants.PulseArea)]
-    public void Constants_MatchTheSourceSchedule(int expected, int actual)
-    {
-        Assert.Equal(expected, actual);
-    }
+    public void Constants_MatchTheSourceSchedule(int expected, int actual) => Assert.Equal(expected, actual);
 
     [Fact]
     public void FirstPulse_RunsEveryPhase()

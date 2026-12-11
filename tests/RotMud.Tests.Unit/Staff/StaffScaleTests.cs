@@ -112,7 +112,7 @@ public class StaffScaleTests
         string text = stage.Run(stage.Watcher, "force all worth");
 
         Assert.Equal("Ok.", text.Trim());
-        Assert.Equal(2 * Players, crowd.Count(character => stage.Spoke(character)));
+        Assert.Equal(2 * Players, crowd.Count(stage.Spoke));
     }
 
     /// <summary>
@@ -134,8 +134,8 @@ public class StaffScaleTests
 
         stage.Run(stage.Watcher, "force players worth");
 
-        Assert.Equal(Players, mortals.Count(character => stage.Spoke(character)));
-        Assert.Equal(0, heroes.Count(character => stage.Spoke(character)));
+        Assert.Equal(Players, mortals.Count(stage.Spoke));
+        Assert.Equal(0, heroes.Count(stage.Spoke));
     }
 
     /// <summary>

@@ -771,7 +771,7 @@ public class AreaLoaderTests
 
         RoomData room = Assert.Single(area.Rooms);
         Assert.Equal(12, room.Exits.Length);
-        Assert.All(room.Exits, exit => Assert.Null(exit));
+        Assert.All(room.Exits, Assert.Null);
         Assert.Equal(100, room.HealRate);
         Assert.Equal(100, room.ManaRate);
         Assert.Equal("", room.Owner);

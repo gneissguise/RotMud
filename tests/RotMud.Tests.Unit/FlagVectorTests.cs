@@ -44,7 +44,7 @@ public class FlagVectorTests
 
         foreach (FieldInfo field in Members(vector))
         {
-            var value = (ulong)field.GetValue(null)!;
+            ulong value = (ulong)field.GetValue(null)!;
 
             if (field.Name == nameof(ActFlags.None))
             {
@@ -64,7 +64,7 @@ public class FlagVectorTests
     {
         foreach (FieldInfo field in Members(vector))
         {
-            var value = (ulong)field.GetValue(null)!;
+            ulong value = (ulong)field.GetValue(null)!;
             if (value == 0)
             {
                 continue;

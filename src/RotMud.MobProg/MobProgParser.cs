@@ -230,7 +230,7 @@ public static class MobProgParser
         {
             diagnostics.Add(new MobProgDiagnostic(
                 line.Number,
-                $"'{keyword.ToString()}' is not a MobProg check"));
+                $"'{keyword}' is not a MobProg check"));
             return null;
         }
 
@@ -260,7 +260,7 @@ public static class MobProgParser
                     line.Number,
                     code.IsEmpty
                         ? $"'{MobProgChecks.NameOf(check)}' needs an actor such as $n"
-                        : $"'{code.ToString()}' is not an actor; expected $i, $n, $t, $r, $o, $p, or $q"));
+                        : $"'{code}' is not an actor; expected $i, $n, $t, $r, $o, $p, or $q"));
                 return null;
             }
         }
@@ -281,7 +281,7 @@ public static class MobProgParser
                     line.Number,
                     op.IsEmpty
                         ? $"'{MobProgChecks.NameOf(check)}' needs a comparison"
-                        : $"'{op.ToString()}' is not a comparison; expected ==, >=, <=, >, <, or !="));
+                        : $"'{op}' is not a comparison; expected ==, >=, <=, >, <, or !="));
                 return null;
             }
 

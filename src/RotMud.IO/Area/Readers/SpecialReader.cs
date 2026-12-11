@@ -7,10 +7,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class SpecialReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        ParseSpecials(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => ParseSpecials(ref lexer, context);
 
     private static void ParseSpecials(ref AreaSpanLexer lexer, Context context)
     {

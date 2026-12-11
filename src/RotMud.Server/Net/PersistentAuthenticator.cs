@@ -63,13 +63,11 @@ public sealed class PersistentAuthenticator : ILoginAuthenticator
     }
 
     /// <inheritdoc/>
-    public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken)
-    {
+    public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
         // Task.Run, not a bare async method: Microsoft.Data.Sqlite completes its
         // async API synchronously, so an awaited call would still run the hash and
         // the query on the pulse thread.
-        return new ValueTask<LoginResult>(Task.Run(() => RunAsync(request, cancellationToken), cancellationToken));
-    }
+        new(Task.Run(() => RunAsync(request, cancellationToken), cancellationToken));
 
     /// <inheritdoc/>
     public ValueTask<bool> CharacterExistsAsync(string name, CancellationToken cancellationToken)

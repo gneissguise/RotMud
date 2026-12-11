@@ -63,10 +63,7 @@ public sealed partial class MemberRegistry
     }
 
     /// <summary>Registers an instance property.</summary>
-    public void RegisterProperty(Type type, string name, ScriptGetter getter, ScriptSetter? setter = null)
-    {
-        Entry(type).Properties[name] = (getter, setter);
-    }
+    public void RegisterProperty(Type type, string name, ScriptGetter getter, ScriptSetter? setter = null) => Entry(type).Properties[name] = (getter, setter);
 
     /// <summary>Registers an instance method.</summary>
     public void RegisterMethod(Type type, string name, ScriptMethod method)
@@ -83,10 +80,7 @@ public sealed partial class MemberRegistry
     }
 
     /// <summary>Registers a static property or field.</summary>
-    public void RegisterStaticProperty(Type type, string name, Func<ScriptValue> getter, Action<ScriptValue>? setter = null)
-    {
-        Entry(type).StaticProperties[name] = (getter, setter);
-    }
+    public void RegisterStaticProperty(Type type, string name, Func<ScriptValue> getter, Action<ScriptValue>? setter = null) => Entry(type).StaticProperties[name] = (getter, setter);
 
     /// <summary>Registers a static method.</summary>
     public void RegisterStaticMethod(Type type, string name, ScriptMethod method)

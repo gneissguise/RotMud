@@ -162,7 +162,7 @@ public class CombatSkillTests
         string text = Run(world, ch, 0, "disarm");
 
         Assert.Contains("Your opponent is not wielding a weapon.", text);
-        Assert.True((victim.Vitals.Hit) > 0);
+        Assert.True(victim.Vitals.Hit > 0);
     }
 
     [Fact]

@@ -69,7 +69,7 @@ public class FaultTests
 
         AreaStore store = new(database);
 
-        Assert.Throws<SqliteException>(() => store.LoadAreas());
+        Assert.Throws<SqliteException>(store.LoadAreas);
     }
 
     [Fact]

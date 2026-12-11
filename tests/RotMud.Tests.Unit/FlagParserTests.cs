@@ -25,10 +25,7 @@ public class FlagParserTests
     [InlineData("gg", 1UL << 33)]
     [InlineData("AB12", 312UL)]
     [InlineData("|A", 1UL)]
-    public void Parse_MatchesFreadFlag(string text, ulong expected)
-    {
-        Assert.Equal(expected, FlagParser.Parse(text));
-    }
+    public void Parse_MatchesFreadFlag(string text, ulong expected) => Assert.Equal(expected, FlagParser.Parse(text));
 
     [Fact]
     public void Parse_NegatesWithTwosComplement()
@@ -81,10 +78,7 @@ public class FlagParserTests
     [InlineData('z', 1UL << 51)]
     [InlineData('0', 0UL)]
     [InlineData('#', 0UL)]
-    public void LetterBit_MapsTheAlphabet(char letter, ulong expected)
-    {
-        Assert.Equal(expected, FlagParser.LetterBit(letter));
-    }
+    public void LetterBit_MapsTheAlphabet(char letter, ulong expected) => Assert.Equal(expected, FlagParser.LetterBit(letter));
 
     [Fact]
     public void TryParse_AllocatesNothing()

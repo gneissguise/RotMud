@@ -160,7 +160,7 @@ public static class ShopCommands
             return;
         }
 
-        if (number < 0 || number > MaximumPurchaseCount)
+        if (number is < 0 or > MaximumPurchaseCount)
         {
             Refuse(context, keeper, actor, "$n tells you '{aNice try, jackass!{x'.");
 

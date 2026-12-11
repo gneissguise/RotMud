@@ -166,7 +166,7 @@ public sealed class LiveObjectList : IReadOnlyList<GameObject>
         }
 
         /// <summary>The current object.</summary>
-        public GameObject Current => _current!;
+        public readonly GameObject Current => _current!;
 
         /// <summary>Moves to the next live object.</summary>
         /// <returns>Whether another object exists.</returns>

@@ -297,7 +297,7 @@ public static class Triggers
     /// <param name="attacker">Its opponent.</param>
     public static void HitPercent(in CommandContext context, Character mobile, Character attacker)
     {
-        int percent = (mobile.Vitals.Hit * 100) / Math.Max(1, (int)mobile.Vitals.MaxHit);
+        int percent = mobile.Vitals.Hit * 100 / Math.Max(1, (int)mobile.Vitals.MaxHit);
 
         foreach (MobProgBinding binding in Bindings(mobile))
         {

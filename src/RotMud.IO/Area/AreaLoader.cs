@@ -59,8 +59,8 @@ public static class AreaLoader
     /// <exception cref="AreaFormatException">The text does not match the ROT 1.4 grammar.</exception>
     public static AreaFile Load(ReadOnlySpan<char> text, string sourceName)
     {
-        var context = new LoadContext(sourceName);
-        var lexer = new AreaSpanLexer(text, sourceName);
+        LoadContext context = new(sourceName);
+        AreaSpanLexer lexer = new(text, sourceName);
         context.Parse(ref lexer);
         return Rom24Normalizer.Normalize(context.Build());
     }
@@ -137,10 +137,7 @@ public static class AreaLoader
 
         /// <summary>Creates a context for one file.</summary>
         /// <param name="sourceName">File name used in diagnostics.</param>
-        public LoadContext(string sourceName)
-        {
-            _sourceName = sourceName;
-        }
+        public LoadContext(string sourceName) => _sourceName = sourceName;
 
         /// <summary>Reads sections until the end marker, dispatching each to its reader.</summary>
         /// <param name="lexer">Cursor over the file; advanced to the terminating <c>$</c>.</param>
@@ -168,7 +165,7 @@ public static class AreaLoader
 
                 if (!SectionLookup.TryGetValue(section, out ISectionReader? reader))
                 {
-                    throw Error(ref lexer, $"Unknown section '#{section.ToString()}'.");
+                    throw Error(ref lexer, $"Unknown section '#{section}'.");
                 }
 
                 reader.Read(section, ref lexer, this);

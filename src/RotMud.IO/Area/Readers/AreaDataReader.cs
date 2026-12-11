@@ -62,7 +62,7 @@ internal sealed class AreaDataReader : ISectionReader
             }
             else
             {
-                throw context.Error(ref lexer, $"Unknown #AREADATA key '{key.ToString()}'.");
+                throw context.Error(ref lexer, $"Unknown #AREADATA key '{key}'.");
             }
         }
 

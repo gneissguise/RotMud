@@ -146,7 +146,7 @@ public static class WeatherUpdate
         ArgumentNullException.ThrowIfNull(weather);
         ArgumentNullException.ThrowIfNull(random);
 
-        bool cold = month >= Weather.ColdMonthFirst && month <= Weather.ColdMonthLast;
+        bool cold = month is >= Weather.ColdMonthFirst and <= Weather.ColdMonthLast;
         int direction = (cold ? weather.Pressure > 985 : weather.Pressure > 1015) ? -2 : 2;
 
         // diff * dice(1, 4) + dice(2, 6) - dice(2, 6), read left to right.

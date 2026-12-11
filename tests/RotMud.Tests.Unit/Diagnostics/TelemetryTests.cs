@@ -101,7 +101,7 @@ public class TelemetryTests
         using ActivityListener listener = new()
         {
             ShouldListenTo = source => source.Name == RotMudTelemetry.ActivitySourceName,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity =>
             {
                 spans.Add(activity.OperationName);

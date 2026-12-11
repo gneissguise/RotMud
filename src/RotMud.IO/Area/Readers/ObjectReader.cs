@@ -46,7 +46,7 @@ internal sealed class ObjectReader : ISectionReader
             ulong extraFlags = lexer.ReadFlag();
             ulong wearFlags = lexer.ReadFlag();
 
-            int[] value = ReadObjectValues(ref lexer, itemType, context);
+            int[] value = ReadObjectValues(ref lexer, itemType);
 
             int level = lexer.ReadNumber();
             int weight = lexer.ReadNumber();
@@ -141,7 +141,7 @@ internal sealed class ObjectReader : ISectionReader
                 }
             }
 
-            var obj = new ObjectData
+            ObjectData obj = new()
             {
                 Vnum = vnum,
                 Name = name,
@@ -169,7 +169,7 @@ internal sealed class ObjectReader : ISectionReader
     }
 
 
-    private static int[] ReadObjectValues(ref AreaSpanLexer lexer, int itemType, Context context)
+    private static int[] ReadObjectValues(ref AreaSpanLexer lexer, int itemType)
     {
         int[] value = new int[ObjectData.ValueCount];
 
@@ -334,7 +334,7 @@ internal sealed class ObjectReader : ISectionReader
                     break;
             }
 
-            var obj = new ObjectData
+            ObjectData obj = new()
             {
                 Vnum = vnum,
                 Name = name,

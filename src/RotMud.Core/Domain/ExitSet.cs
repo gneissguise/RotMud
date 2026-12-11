@@ -17,7 +17,7 @@ public struct ExitSet : IEquatable<ExitSet>
     private Exit? _element0;
 
     /// <summary>Number of directions, the source's <c>MAX_DIR</c>.</summary>
-    public int Length => DoorData.DirectionCount;
+    public readonly int Length => DoorData.DirectionCount;
 
     /// <summary>The twelve slots as a mutable span.</summary>
     public Span<Exit?> AsSpan() => MemoryMarshal.CreateSpan(ref _element0, DoorData.DirectionCount);

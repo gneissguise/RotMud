@@ -223,7 +223,7 @@ public class IdentifyTests
 
         Assert.Contains($"This object is owned by the [{{@{bracket}}}{clan.WhoName}] clan.", lines);
         Assert.Contains(
-            $"This object may only be used by a {ClassTable.NameOf(3).ToString()}.",
+            $"This object may only be used by a {ClassTable.NameOf(3)}.",
             lines);
     }
 

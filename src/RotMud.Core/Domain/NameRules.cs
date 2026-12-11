@@ -210,7 +210,7 @@ public static class NameRules
 
             char lower = char.ToLowerInvariant(letter);
 
-            if (lower != 'i' && lower != 'l')
+            if (lower is not 'i' and not 'l')
             {
                 allIll = false;
             }

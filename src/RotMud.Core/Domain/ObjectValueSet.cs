@@ -35,7 +35,7 @@ public struct ObjectValueSet : IEquatable<ObjectValueSet>
     }
 
     /// <summary>Number of value slots.</summary>
-    public int Length => ValueCount;
+    public readonly int Length => ValueCount;
 
     /// <summary>The five slots as a mutable span.</summary>
     public Span<int> AsSpan() => MemoryMarshal.CreateSpan(ref _element0, ValueCount);

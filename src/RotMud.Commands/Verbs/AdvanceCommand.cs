@@ -57,7 +57,7 @@ public static class AdvanceCommand
             return;
         }
 
-        if (level < 1 || level > Levels.MaxLevel)
+        if (level is < 1 or > Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, "Level must be 1 to 110.");
             return;

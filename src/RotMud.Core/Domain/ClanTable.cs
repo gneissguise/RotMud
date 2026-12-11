@@ -93,7 +93,7 @@ public static class ClanTable
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        return character.Clan > 0 && character.Clan < Count;
+        return character.Clan is > 0 and < Count;
     }
 
     /// <summary>The <c>is_pkill</c> port: whether a character's clan allows player killing.</summary>

@@ -87,10 +87,10 @@ public static class ItemCastCommands
         }
 
         actor.Wait = Math.Max(actor.Wait, 2 * PulseConstants.PulseViolence);
-
-        Character? victim = null;
         GameObject? item = null;
 
+
+        Character? victim;
         if (targetName.IsEmpty)
         {
             victim = actor;
@@ -241,9 +241,10 @@ public static class ItemCastCommands
             return;
         }
 
-        Character? victim = null;
         GameObject? item = null;
 
+
+        Character? victim;
         if (targetName.IsEmpty)
         {
             victim = actor.Fighting;

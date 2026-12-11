@@ -310,10 +310,7 @@ public static partial class MobStatements
         {
             character.LeaveRoom();
 
-            if (original is not null)
-            {
-                original.AddCharacter(character);
-            }
+            original?.AddCharacter(character);
 
             character.On = furniture;
         }

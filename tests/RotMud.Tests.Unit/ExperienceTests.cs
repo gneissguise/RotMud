@@ -31,17 +31,12 @@ public class ExperienceTests
     }
 
     [Fact]
-    public void Cost_TreatsThirtyNinePointsAsFlatToo()
-    {
-        Assert.Equal(1000, Experience.Cost(CreateCharacter(points: 39)));
-    }
+    public void Cost_TreatsThirtyNinePointsAsFlatToo() => Assert.Equal(1000, Experience.Cost(CreateCharacter(points: 39)));
 
     [Fact]
-    public void Cost_StartsEscalatingAtFortyPoints()
-    {
+    public void Cost_StartsEscalatingAtFortyPoints() =>
         // 40 points is the free tier: expl stays 1000 because the loop never runs.
         Assert.Equal(1000, Experience.Cost(CreateCharacter(points: 40)));
-    }
 
     [Fact]
     public void Cost_AddsFiveHundredForTheFirstTenExtraPoints()
@@ -53,18 +48,14 @@ public class ExperienceTests
     }
 
     [Fact]
-    public void Cost_DoublesTheIncrementForTheSecondStep()
-    {
+    public void Cost_DoublesTheIncrementForTheSecondStep() =>
         // 60 points: one full step (500), then the inner step (500, increment 1000).
         Assert.Equal(2000, Experience.Cost(CreateCharacter(points: 60)));
-    }
 
     [Fact]
-    public void Cost_AppliesTheRemainderInsideTheStep()
-    {
+    public void Cost_AppliesTheRemainderInsideTheStep() =>
         // 65 points: 1000 + 500 + 500 = 2000, then 5 points * 1000 / 10 = 500.
         Assert.Equal(2500, Experience.Cost(CreateCharacter(points: 65)));
-    }
 
     [Fact]
     public void Cost_AppliesTheRaceAndClassMultiplierLast()

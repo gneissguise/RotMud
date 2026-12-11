@@ -78,7 +78,7 @@ public static class AreaReset
             switch (reset.Command)
             {
                 case 'M':
-                    last = ResetMobile(world, room, reset, random, ref lastMob, ref level);
+                    last = ResetMobile(world, reset, random, ref lastMob, ref level);
                     break;
 
                 case 'O':
@@ -145,7 +145,6 @@ public static class AreaReset
 
     private static bool ResetMobile(
         MudWorld world,
-        Room room,
         ResetData reset,
         Random random,
         ref Character? lastMob,

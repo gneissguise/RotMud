@@ -470,7 +470,7 @@ public sealed class ScriptLexer
         char next = Peek(1);
         char next2 = Peek(2);
 
-        (ScriptTokenKind Kind, int Length) match = (current, next) switch
+        (ScriptTokenKind kind, int length) = (current, next) switch
         {
             ('?', '.') => (ScriptTokenKind.QuestionDot, 2),
             ('?', '?') => (ScriptTokenKind.QuestionQuestion, 2),
@@ -497,12 +497,12 @@ public sealed class ScriptLexer
             _ => (Single(current), 1),
         };
 
-        for (int count = 0; count < match.Length; count++)
+        for (int count = 0; count < length; count++)
         {
             Advance(_text[_index]);
         }
 
-        return new ScriptToken(match.Kind, string.Empty, 0, 0, '\0', line, column);
+        return new ScriptToken(kind, string.Empty, 0, 0, '\0', line, column);
     }
 
     private static ScriptTokenKind Single(char current) => current switch

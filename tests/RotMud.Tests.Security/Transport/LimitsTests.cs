@@ -102,10 +102,7 @@ public class LimitsTests
     }
 
     [Fact]
-    public void RejectsEmptyPayload()
-    {
-        Assert.Equal(ControlReadResult.Malformed, ControlMessageReader.TryRead([], out _));
-    }
+    public void RejectsEmptyPayload() => Assert.Equal(ControlReadResult.Malformed, ControlMessageReader.TryRead([], out _));
 
     [Fact]
     public void RejectsATruncatedUtf8String()
@@ -142,37 +139,22 @@ public class LimitsTests
     [InlineData("a\nb", new[] { "a", "b" })]
     [InlineData("a\r\nb\r\n", new[] { "a", "b" })]
     [InlineData("a\r\n\r\nb", new[] { "a", "b" })]
-    public void SplitsLinesOnAnyTerminator(string frame, string[] expected)
-    {
-        Assert.Equal(expected, ReadLines(frame));
-    }
+    public void SplitsLinesOnAnyTerminator(string frame, string[] expected) => Assert.Equal(expected, ReadLines(frame));
 
     [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
     [InlineData("\r\r\n\n")]
-    public void ATerminatorOnlyFrameYieldsOneEmptyLine(string frame)
-    {
-        Assert.Equal([string.Empty], ReadLines(frame));
-    }
+    public void ATerminatorOnlyFrameYieldsOneEmptyLine(string frame) => Assert.Equal([string.Empty], ReadLines(frame));
 
     [Fact]
-    public void ConsecutiveDifferentTerminatorsAreOneBreak()
-    {
-        Assert.Equal(["say hi", "north"], ReadLines("say hi\n\rnorth"));
-    }
+    public void ConsecutiveDifferentTerminatorsAreOneBreak() => Assert.Equal(["say hi", "north"], ReadLines("say hi\n\rnorth"));
 
     [Fact]
-    public void RepeatedSameTerminatorsStillBreakOnEachLine()
-    {
-        Assert.Equal(["a", "b"], ReadLines("a\n\nb"));
-    }
+    public void RepeatedSameTerminatorsStillBreakOnEachLine() => Assert.Equal(["a", "b"], ReadLines("a\n\nb"));
 
     [Fact]
-    public void EmptyFrameYieldsNothing()
-    {
-        Assert.Empty(ReadLines(string.Empty));
-    }
+    public void EmptyFrameYieldsNothing() => Assert.Empty(ReadLines(string.Empty));
 
     [Fact]
     public void NulIsDetected()

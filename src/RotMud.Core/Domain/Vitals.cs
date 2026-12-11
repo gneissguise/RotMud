@@ -61,49 +61,49 @@ public struct Vitals
     /// <summary>Current hit points.</summary>
     public short Hit
     {
-        get => _hit;
+        readonly get => _hit;
         set => _hit = value;
     }
 
     /// <summary>Maximum hit points.</summary>
     public short MaxHit
     {
-        get => _maxHit;
+        readonly get => _maxHit;
         set => _maxHit = value;
     }
 
     /// <summary>Current mana.</summary>
     public short Mana
     {
-        get => _mana;
+        readonly get => _mana;
         set => _mana = value;
     }
 
     /// <summary>Maximum mana.</summary>
     public short MaxMana
     {
-        get => _maxMana;
+        readonly get => _maxMana;
         set => _maxMana = value;
     }
 
     /// <summary>Current movement points.</summary>
     public short Move
     {
-        get => _move;
+        readonly get => _move;
         set => _move = value;
     }
 
     /// <summary>Maximum movement points.</summary>
     public short MaxMove
     {
-        get => _maxMove;
+        readonly get => _maxMove;
         set => _maxMove = value;
     }
 
     /// <summary>Remaining stunned combat rounds. Zero means equilibrium.</summary>
     public int Stun
     {
-        get => _stun;
+        readonly get => _stun;
         set => _stun = value;
     }
 

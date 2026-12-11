@@ -42,10 +42,10 @@ public ref struct TextFrameLineReader
     public bool ContainsNul { get; }
 
     /// <summary>Lines read so far.</summary>
-    public int LinesRead => _lines;
+    public readonly int LinesRead => _lines;
 
     /// <summary>Whether more than <see cref="WebConstants.MaxLinesPerFrame"/> lines were present.</summary>
-    public bool OverLineLimit => _lines > WebConstants.MaxLinesPerFrame;
+    public readonly bool OverLineLimit => _lines > WebConstants.MaxLinesPerFrame;
 
     /// <summary>Reads the next line.</summary>
     /// <param name="line">The line, without its terminator.</param>

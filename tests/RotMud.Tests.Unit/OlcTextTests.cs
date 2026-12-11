@@ -12,30 +12,19 @@ namespace RotMud.Tests.Unit;
 public class OlcTextTests
 {
     [Fact]
-    public void FormatCollapsesRunsOfWhitespace()
-    {
+    public void FormatCollapsesRunsOfWhitespace() =>
         // A full stop writes two spaces and nothing trims the tail, so the text ends with
         // them. That is the source's own output.
         Assert.Equal("One room.  \n\r", OlcText.Format("One    room."));
-    }
 
     [Fact]
-    public void FormatTreatsALineBreakAsASpace()
-    {
-        Assert.Equal("One room.  \n\r", OlcText.Format("One\n\r\n\rroom."));
-    }
+    public void FormatTreatsALineBreakAsASpace() => Assert.Equal("One room.  \n\r", OlcText.Format("One\n\r\n\rroom."));
 
     [Fact]
-    public void FormatPadsTwoSpacesAfterASentence()
-    {
-        Assert.Equal("Stop.  Go.  \n\r", OlcText.Format("Stop. Go."));
-    }
+    public void FormatPadsTwoSpacesAfterASentence() => Assert.Equal("Stop.  Go.  \n\r", OlcText.Format("Stop. Go."));
 
     [Fact]
-    public void FormatCapitalisesTheFirstLetterOfEachSentence()
-    {
-        Assert.Equal("First.  Second?  \n\r", OlcText.Format("first. second?"));
-    }
+    public void FormatCapitalisesTheFirstLetterOfEachSentence() => Assert.Equal("First.  Second?  \n\r", OlcText.Format("first. second?"));
 
     [Fact]
     public void FormatKeepsAQuotesSpacing()
@@ -46,10 +35,7 @@ public class OlcTextTests
     }
 
     [Fact]
-    public void FormatPullsAParenthesisBackOverASentenceGap()
-    {
-        Assert.Equal("Go.)  \n\r", OlcText.Format("go. )"));
-    }
+    public void FormatPullsAParenthesisBackOverASentenceGap() => Assert.Equal("Go.)  \n\r", OlcText.Format("go. )"));
 
     [Fact]
     public void FormatWrapsLongText()
@@ -74,16 +60,10 @@ public class OlcTextTests
     }
 
     [Fact]
-    public void ReplaceSubstitutesTheFirstMatchOnly()
-    {
-        Assert.Equal("red red", OlcText.Replace("blue red", "blue", "red"));
-    }
+    public void ReplaceSubstitutesTheFirstMatchOnly() => Assert.Equal("red red", OlcText.Replace("blue red", "blue", "red"));
 
     [Fact]
-    public void ReplaceWithoutAMatchReturnsTheTextUnchanged()
-    {
-        Assert.Equal("same", OlcText.Replace("same", "other", "new"));
-    }
+    public void ReplaceWithoutAMatchReturnsTheTextUnchanged() => Assert.Equal("same", OlcText.Replace("same", "other", "new"));
 
     [Fact]
     public void UnpadTrimsBothEnds()
@@ -93,10 +73,7 @@ public class OlcTextTests
     }
 
     [Fact]
-    public void ProperCapitalisesEveryWord()
-    {
-        Assert.Equal("The Red Door", OlcText.Proper("the red door"));
-    }
+    public void ProperCapitalisesEveryWord() => Assert.Equal("The Red Door", OlcText.Proper("the red door"));
 
     [Fact]
     public void FirstArgumentStopsAtASpace()

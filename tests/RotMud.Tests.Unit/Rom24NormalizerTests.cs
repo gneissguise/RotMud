@@ -22,10 +22,7 @@ public class Rom24NormalizerTests
     [InlineData("ROM 2.4 derived from ROT 1.4", AreaFlavor.Rom24)]
     [InlineData("ROT v1.2 (ROM 2.4 derived)", AreaFlavor.Rot14)]
     [InlineData("", AreaFlavor.Rot14)]
-    public void DetectFlavor_ClassifiesLegacyFormatStrings(string text, AreaFlavor expected)
-    {
-        Assert.Equal(expected, Rom24Normalizer.DetectFlavor(text));
-    }
+    public void DetectFlavor_ClassifiesLegacyFormatStrings(string text, AreaFlavor expected) => Assert.Equal(expected, Rom24Normalizer.DetectFlavor(text));
 
     [Fact]
     public void Normalize_Rom24_MovesSanctuaryAndClearsUnusedAffectedBits()

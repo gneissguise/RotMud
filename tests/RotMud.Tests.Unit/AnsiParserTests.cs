@@ -29,10 +29,7 @@ public class AnsiParserTests
     [InlineData("{m", "\u001b[0;35m")]
     [InlineData("{c", "\u001b[0;36m")]
     [InlineData("{w", "\u001b[0;37m")]
-    public void BaseColoursProduceNormalSgr(string token, string expected)
-    {
-        Assert.Equal(expected, Transform(token));
-    }
+    public void BaseColoursProduceNormalSgr(string token, string expected) => Assert.Equal(expected, Transform(token));
 
     [Theory]
     [InlineData("{R", "\u001b[1;31m")]
@@ -46,19 +43,13 @@ public class AnsiParserTests
     [InlineData("{D", "\u001b[1;30m")]
     [InlineData("{8", "\u001b[1;30m")]
     [InlineData("{*", "\u001b[1;30m")]
-    public void BrightColoursProduceBrightSgr(string token, string expected)
-    {
-        Assert.Equal(expected, Transform(token));
-    }
+    public void BrightColoursProduceBrightSgr(string token, string expected) => Assert.Equal(expected, Transform(token));
 
     [Theory]
     [InlineData("{x", "\u001b[0m")]
     [InlineData("{0", "\u001b[0m")]
     [InlineData("{z", "\u001b[5m")]
-    public void ControlTokensProduceSgr(string token, string expected)
-    {
-        Assert.Equal(expected, Transform(token));
-    }
+    public void ControlTokensProduceSgr(string token, string expected) => Assert.Equal(expected, Transform(token));
 
     [Theory]
     [InlineData("{rred{x", "red")]
@@ -66,16 +57,10 @@ public class AnsiParserTests
     [InlineData("{{red}", "{red}")]
     [InlineData("trailing{", "trailing")]
     [InlineData("plain", "plain")]
-    public void PlainStateStripsBraceTokens(string source, string expected)
-    {
-        Assert.Equal(expected, Transform(source, AnsiColorState.Plain));
-    }
+    public void PlainStateStripsBraceTokens(string source, string expected) => Assert.Equal(expected, Transform(source, AnsiColorState.Plain));
 
     [Fact]
-    public void DoubleBraceProducesOneLiteralBrace()
-    {
-        Assert.Equal("{red}", Transform("{{red}"));
-    }
+    public void DoubleBraceProducesOneLiteralBrace() => Assert.Equal("{red}", Transform("{{red}"));
 
     [Fact]
     public void UnknownTokenResetsAndConsumesBothCharacters()
@@ -85,16 +70,10 @@ public class AnsiParserTests
     }
 
     [Fact]
-    public void TrailingBraceIsLiteral()
-    {
-        Assert.Equal("{", Transform("{"));
-    }
+    public void TrailingBraceIsLiteral() => Assert.Equal("{", Transform("{"));
 
     [Fact]
-    public void TextAroundTokensIsPreserved()
-    {
-        Assert.Equal("a" + Escape + "0;31mb" + Escape + "0mc", Transform("a{rb{xc"));
-    }
+    public void TextAroundTokensIsPreserved() => Assert.Equal("a" + Escape + "0;31mb" + Escape + "0mc", Transform("a{rb{xc"));
 
     [Theory]
     [InlineData("{A", "\u001b[1;32m")]
@@ -118,16 +97,10 @@ public class AnsiParserTests
     [InlineData("{i", "\u001b[0;36m")]
     [InlineData("{j", "\u001b[1;33m")]
     [InlineData("{l", "\u001b[1;36m")]
-    public void ChannelTokensUseTheirDefaults(string token, string expected)
-    {
-        Assert.Equal(expected, Transform(token));
-    }
+    public void ChannelTokensUseTheirDefaults(string token, string expected) => Assert.Equal(expected, Transform(token));
 
     [Fact]
-    public void WitnessTokenFallsBackToReset()
-    {
-        Assert.Equal(Escape + "0m", Transform("{k"));
-    }
+    public void WitnessTokenFallsBackToReset() => Assert.Equal(Escape + "0m", Transform("{k"));
 
     [Fact]
     public void ChannelOverrideReplacesTheDefault()
@@ -153,10 +126,7 @@ public class AnsiParserTests
     }
 
     [Fact]
-    public void DisabledStateStripsTheTokens()
-    {
-        Assert.Equal("red", Transform("{Rred{x", AnsiColorState.Plain));
-    }
+    public void DisabledStateStripsTheTokens() => Assert.Equal("red", Transform("{Rred{x", AnsiColorState.Plain));
 
     [Fact]
     public void DefaultForegroundIsAppliedAfterReset()
@@ -171,8 +141,5 @@ public class AnsiParserTests
     }
 
     [Fact]
-    public void NonAsciiTextIsEncodedAsUtf8()
-    {
-        Assert.Equal("café", Transform("café"));
-    }
+    public void NonAsciiTextIsEncodedAsUtf8() => Assert.Equal("café", Transform("café"));
 }

@@ -64,9 +64,8 @@ public sealed partial class Character
             Size = prototype.Size,
             Material = prototype.Material,
             Currency = Currency.Zero,
+            Vitals = vitals
         };
-
-        character.Vitals = vitals;
         return character;
     }
 

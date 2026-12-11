@@ -25,40 +25,27 @@ public class NameRulesTests
     [InlineData("Honor")]
     [InlineData("Immortal")]
     [InlineData("Demise")]
-    public void ANameThatPrefixesAReservedWordIsRefused(string name)
-    {
+    public void ANameThatPrefixesAReservedWordIsRefused(string name) =>
         // is_name(name, "all auto immortal immortals self ..."): the candidate must be a
         // prefix of a reserved word, so "Al" collides with "all" but "Allx" does not.
         Assert.Equal(NameVerdict.Reserved, Check(name));
-    }
 
     [Fact]
-    public void ANameThatMerelyStartsLikeAReservedWordIsAccepted()
-    {
-        Assert.Equal(NameVerdict.Accepted, Check("Allx"));
-    }
+    public void ANameThatMerelyStartsLikeAReservedWordIsAccepted() => Assert.Equal(NameVerdict.Accepted, Check("Allx"));
 
     [Fact]
-    public void TheReservedWordItselfIsReportedBeforeTheProfanityScan()
-    {
+    public void TheReservedWordItselfIsReportedBeforeTheProfanityScan() =>
         // "Immortal" trips both the reserved list and the "immortal" substring rule. The
         // source tests the reserved list first, so the verdict must name that rule.
         Assert.Equal(NameVerdict.Reserved, Check("Immortal"));
-    }
 
     [Theory]
     [InlineData("Alanderx")]
     [InlineData("Xalander")]
-    public void TheAlanderVariantsAreRefused(string name)
-    {
-        Assert.Equal(NameVerdict.Reserved, Check(name));
-    }
+    public void TheAlanderVariantsAreRefused(string name) => Assert.Equal(NameVerdict.Reserved, Check(name));
 
     [Fact]
-    public void AlanderItselfIsTheOneException()
-    {
-        Assert.Equal(NameVerdict.Accepted, Check("Alander"));
-    }
+    public void AlanderItselfIsTheOneException() => Assert.Equal(NameVerdict.Accepted, Check("Alander"));
 
     [Fact]
     public void AClanNamePrefixIsRefused()
@@ -75,34 +62,23 @@ public class NameRulesTests
     [InlineData("Shitx")]
     [InlineData("Assholex")]
     [InlineData("Pussycat")]
-    public void ANameCarryingAProfaneWordIsRefused(string name)
-    {
-        Assert.Equal(NameVerdict.ProfaneWord, Check(name));
-    }
+    public void ANameCarryingAProfaneWordIsRefused(string name) => Assert.Equal(NameVerdict.ProfaneWord, Check(name));
 
     [Fact]
-    public void SpacesAreProfaneToTheSource()
-    {
-        Assert.Equal(NameVerdict.ProfaneWord, Check("Bob Bob"));
-    }
+    public void SpacesAreProfaneToTheSource() => Assert.Equal(NameVerdict.ProfaneWord, Check("Bob Bob"));
 
     [Theory]
     [InlineData("Z")]
     [InlineData("z")]
-    public void ANameShorterThanTwoCharactersIsRefused(string name)
-    {
-        Assert.Equal(NameVerdict.TooShort, Check(name));
-    }
+    public void ANameShorterThanTwoCharactersIsRefused(string name) => Assert.Equal(NameVerdict.TooShort, Check(name));
 
     [Theory]
     [InlineData("")]
     [InlineData("A")]
-    public void ANameShorterThanTwoCharactersCanStillBeReservedFirst(string name)
-    {
+    public void ANameShorterThanTwoCharactersCanStillBeReservedFirst(string name) =>
         // A name that is a prefix of a reserved word is refused as reserved, and every name is a
         // prefix of the empty one, so the length test never sees these two.
         Assert.Equal(NameVerdict.Reserved, Check(name));
-    }
 
     [Fact]
     public void ANameLongerThanTwelveCharactersIsRefused()
@@ -115,10 +91,7 @@ public class NameRulesTests
     [InlineData("Bob2")]
     [InlineData("Bo'B")]
     [InlineData("Bo-b")]
-    public void ANameCarryingANonLetterIsRefused(string name)
-    {
-        Assert.Equal(NameVerdict.NotAlphabetic, Check(name));
-    }
+    public void ANameCarryingANonLetterIsRefused(string name) => Assert.Equal(NameVerdict.NotAlphabetic, Check(name));
 
     [Fact]
     public void ANameMadeOnlyOfThinLettersIsUnpronounceable()
@@ -131,18 +104,13 @@ public class NameRulesTests
     [Theory]
     [InlineData("AB")]
     [InlineData("BOb")]
-    public void AdjacentCapitalsAreRefused(string name)
-    {
-        Assert.Equal(NameVerdict.Capitalisation, Check(name));
-    }
+    public void AdjacentCapitalsAreRefused(string name) => Assert.Equal(NameVerdict.Capitalisation, Check(name));
 
     [Fact]
-    public void ScatteredCapitalsAreAccepted()
-    {
+    public void ScatteredCapitalsAreAccepted() =>
         // Two capitals in a four-letter name is fine; the source only rejects three or more
         // capitals below length 3.
         Assert.Equal(NameVerdict.Accepted, Check("BoB"));
-    }
 
     [Fact]
     public void AMobileKeywordMatchIsRefused()
@@ -154,10 +122,7 @@ public class NameRulesTests
     }
 
     [Fact]
-    public void WithoutAMobileProbeTheNameFallsThrough()
-    {
-        Assert.Equal(NameVerdict.Accepted, NameRules.Check("guard", null));
-    }
+    public void WithoutAMobileProbeTheNameFallsThrough() => Assert.Equal(NameVerdict.Accepted, NameRules.Check("guard", null));
 
     [Theory]
     [InlineData("guar", "guard citizen", true)]
@@ -166,9 +131,7 @@ public class NameRulesTests
     [InlineData("guardian", "guard citizen", false)]
     [InlineData("gua", "guard", true)]
     [InlineData("guard", "", false)]
-    public void KeywordListsMatchByPrefixInTheSourceDirection(string name, string keywords, bool expected)
-    {
+    public void KeywordListsMatchByPrefixInTheSourceDirection(string name, string keywords, bool expected) =>
         // is_name takes the candidate as the prefix and each keyword as the full word.
         Assert.Equal(expected, NameRules.MatchesKeywordList(name, keywords));
-    }
 }

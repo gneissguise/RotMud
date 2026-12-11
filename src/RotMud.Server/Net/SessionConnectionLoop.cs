@@ -443,7 +443,7 @@ public sealed class SessionConnectionLoop
                 // Only the version is worth keeping. The name and the reported geometry were
                 // recorded per session and never read: the client lays out its own display and
                 // the server's text is already wrapped, so nothing consumed them.
-                if (message.Protocol != 0 && message.Protocol != WebConstants.ProtocolVersion)
+                if (message.Protocol is not 0 and not WebConstants.ProtocolVersion)
                 {
                     session.RequestClose(WebSocketCloseCode.ProtocolViolation);
                     return false;

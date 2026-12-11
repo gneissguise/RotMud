@@ -86,11 +86,9 @@ public readonly record struct DiceRoll
     }
 
     /// <summary>Formats the expression as <c>NdS</c>, <c>NdS+B</c>, or <c>NdS-B</c>.</summary>
-    public override string ToString()
-    {
+    public override string ToString() =>
         // Sections are positive; negative; zero, so a zero bonus adds no suffix.
-        return string.Create(CultureInfo.InvariantCulture, $"{Count}d{Sides}{Bonus:+0;-0;''}");
-    }
+        string.Create(CultureInfo.InvariantCulture, $"{Count}d{Sides}{Bonus:+0;-0;''}");
 
     private int RollDice(Random random)
     {

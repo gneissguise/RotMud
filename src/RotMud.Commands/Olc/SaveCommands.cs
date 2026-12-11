@@ -603,8 +603,8 @@ public static class SaveCommands
                 return;
             }
 
-            if (container.ItemType != ItemTypes.Container
-                && container.ItemType != ItemTypes.CorpseNpc)
+            if (container.ItemType is not ItemTypes.Container
+                and not ItemTypes.CorpseNpc)
             {
                 SendToCharacter.WriteLine(context, "The second object is not a container.");
                 return;

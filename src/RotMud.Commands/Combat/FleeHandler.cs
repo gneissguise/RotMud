@@ -84,7 +84,7 @@ internal sealed class FleeHandler
             {
                 SendToCharacter.WriteLine(context, "{BYou {Yflee{B from combat!{x");
 
-                bool thief = actor.Class == 2 || actor.Class == Levels.TierClassMinimum + 1;
+                bool thief = actor.Class is 2 or (Levels.TierClassMinimum + 1);
 
                 if (thief && Roll.Percent(_random) < 3 * (actor.Level / 2))
                 {

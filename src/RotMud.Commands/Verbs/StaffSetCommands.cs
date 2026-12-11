@@ -189,7 +189,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "sex"))
         {
-            if (value < 0 || value > 2)
+            if (value is < 0 or > 2)
             {
                 SendToCharacter.WriteLine(context, "Sex range is 0 to 2.");
                 return;
@@ -263,7 +263,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "hp"))
         {
-            if (value < -10 || value > 30000)
+            if (value is < -10 or > 30000)
             {
                 SendToCharacter.WriteLine(context, "Hp range is -10 to 30,000 hit points.");
                 return;
@@ -275,7 +275,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "mana"))
         {
-            if (value < 0 || value > 30000)
+            if (value is < 0 or > 30000)
             {
                 SendToCharacter.WriteLine(context, "Mana range is 0 to 30,000 mana points.");
                 return;
@@ -287,7 +287,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "move"))
         {
-            if (value < 0 || value > 30000)
+            if (value is < 0 or > 30000)
             {
                 SendToCharacter.WriteLine(context, "Move range is 0 to 30,000 move points.");
                 return;
@@ -299,7 +299,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "practice"))
         {
-            if (value < 0 || value > 250)
+            if (value is < 0 or > 250)
             {
                 SendToCharacter.WriteLine(context, "Practice range is 0 to 250 sessions.");
                 return;
@@ -311,7 +311,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "train"))
         {
-            if (value < 0 || value > 50)
+            if (value is < 0 or > 50)
             {
                 SendToCharacter.WriteLine(context, "Training session range is 0 to 50 sessions.");
                 return;
@@ -323,7 +323,7 @@ public static class StaffSetCommands
 
         if (Matches(field, "align"))
         {
-            if (value < -1000 || value > 1000)
+            if (value is < -1000 or > 1000)
             {
                 SendToCharacter.WriteLine(context, "Alignment range is -1000 to 1000.");
                 return;
@@ -468,7 +468,7 @@ public static class StaffSetCommands
 
         int value = ParseValue(valueWord);
 
-        if (value < 0 || value > 100)
+        if (value is < 0 or > 100)
         {
             SendToCharacter.WriteLine(context, "Value range is 0 to 100.");
             return;
@@ -775,7 +775,7 @@ public static class StaffSetCommands
             return;
         }
 
-        if (value < -1 || value > 100)
+        if (value is < -1 or > 100)
         {
             SendToCharacter.WriteLine(context, $"{label} range is -1 to 100.");
             return;

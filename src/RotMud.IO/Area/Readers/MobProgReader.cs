@@ -8,10 +8,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class MobProgReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        ParseMobProgs(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => ParseMobProgs(ref lexer, context);
 
     private static void ParseMobProgs(ref AreaSpanLexer lexer, Context context)
     {
@@ -31,7 +28,7 @@ internal sealed class MobProgReader : ISectionReader
                 throw context.Error(ref lexer, $"Duplicate MobProg vnum {vnum}.");
             }
 
-            var prog = new MobProgData { Vnum = vnum, Source = Context.ReadString(ref lexer) };
+            MobProgData prog = new() { Vnum = vnum, Source = Context.ReadString(ref lexer) };
             context._mobProgs.Add(prog);
             context._mobProgsByVnum.Add(vnum, prog);
         }

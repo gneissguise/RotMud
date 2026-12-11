@@ -416,10 +416,11 @@ public static partial class Spells
             return;
         }
 
-        int acBonus = 0;
         int fail = ArmorBaseFailure;
         bool acFound = false;
 
+
+        int acBonus;
         if (!target.Enchanted)
         {
             foreach (AffectData data in target.Prototype.Affects)

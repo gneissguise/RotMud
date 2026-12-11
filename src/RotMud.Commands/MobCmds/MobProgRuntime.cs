@@ -350,28 +350,18 @@ public sealed class MobProgRuntime : IProgRuntime
     {
         Character mobile = context.Character;
 
-        switch (check)
+        return check switch
         {
-            case ProgCheck.Rand:
-                // atoi(buf) < number_percent(), so rand 30 fires about seventy times in a hundred.
-                return value < Roll.Percent(context.Generator);
-
-            case ProgCheck.MobHere:
-                return IsNumber(operand)
-                    ? MobVnumInRoom(mobile, (int)ParseNumber(operand))
-                    : RoomSearch.FindCharacter(ContextFor(context), mobile.InRoom, operand) is not null;
-
-            case ProgCheck.ObjHere:
-                return IsNumber(operand)
-                    ? ObjectVnumInRoom(mobile, (int)ParseNumber(operand))
-                    : ObjectSearch.FindHere(mobile, operand) is not null;
-
-            case ProgCheck.MobExists:
-                return WorldSearch.FindCharacter(ContextFor(context), operand) is not null;
-
-            default:
-                return WorldSearch.FindObject(ContextFor(context), operand) is not null;
-        }
+            ProgCheck.Rand => value < Roll.Percent(context.Generator),// atoi(buf) < number_percent(), so rand 30 fires about seventy times in a hundred.
+            ProgCheck.MobHere => IsNumber(operand)
+                                ? MobVnumInRoom(mobile, (int)ParseNumber(operand))
+                                : RoomSearch.FindCharacter(ContextFor(context), mobile.InRoom, operand) is not null,
+            ProgCheck.ObjHere => IsNumber(operand)
+                                ? ObjectVnumInRoom(mobile, (int)ParseNumber(operand))
+                                : ObjectSearch.FindHere(mobile, operand) is not null,
+            ProgCheck.MobExists => WorldSearch.FindCharacter(ContextFor(context), operand) is not null,
+            _ => WorldSearch.FindObject(ContextFor(context), operand) is not null,
+        };
     }
 
     /// <summary>The comparison shape: the left side is a count rather than an actor.</summary>
@@ -401,51 +391,26 @@ public sealed class MobProgRuntime : IProgRuntime
     {
         Character mobile = context.Character;
 
-        switch (check)
+        return check switch
         {
-            case ProgCheck.IsPc:
-                return subject is not null && !subject.IsNpc;
-
-            case ProgCheck.IsNpc:
-                return subject is not null && subject.IsNpc;
-
-            case ProgCheck.IsGood:
-                return subject is not null && subject.Alignment >= 350;
-
-            case ProgCheck.IsEvil:
-                return subject is not null && subject.Alignment <= -350;
-
-            case ProgCheck.IsNeutral:
-                return subject is not null && subject.Alignment > -350 && subject.Alignment < 350;
-
-            case ProgCheck.IsImmortal:
-                return subject is not null && subject.IsImmortal;
-
-            case ProgCheck.IsCharm:
-                return subject is not null && (subject.AffectedBy & AffectedBy.Charm) != 0;
-
-            case ProgCheck.IsFollow:
-                return subject?.Master is Character master
-                    && ReferenceEquals(master.InRoom, subject.InRoom);
-
-            case ProgCheck.IsActive:
-                return subject is not null && subject.Position > Positions.Sleeping;
-
-            case ProgCheck.IsDelay:
-                return subject is not null && subject.ProgDelay > 0;
-
-            case ProgCheck.IsVisible:
-                return actor is ProgActor.Object or ProgActor.OtherObject
-                    ? item is not null && Visibility.CanSeeObject(mobile, item, _template.World)
-                    : subject is not null && Visibility.CanSee(mobile, subject, _template.World);
-
-            case ProgCheck.HasTarget:
-                return subject?.ProgTarget is Character target
-                    && ReferenceEquals(subject.InRoom, target.InRoom);
-
-            default:
-                return subject is not null && ReferenceEquals(mobile.ProgTarget, subject);
-        }
+            ProgCheck.IsPc => subject is not null && !subject.IsNpc,
+            ProgCheck.IsNpc => subject is not null && subject.IsNpc,
+            ProgCheck.IsGood => subject is not null && subject.Alignment >= 350,
+            ProgCheck.IsEvil => subject is not null && subject.Alignment <= -350,
+            ProgCheck.IsNeutral => subject is not null && subject.Alignment > -350 && subject.Alignment < 350,
+            ProgCheck.IsImmortal => subject is not null && subject.IsImmortal,
+            ProgCheck.IsCharm => subject is not null && (subject.AffectedBy & AffectedBy.Charm) != 0,
+            ProgCheck.IsFollow => subject?.Master is Character master
+                                && ReferenceEquals(master.InRoom, subject.InRoom),
+            ProgCheck.IsActive => subject is not null && subject.Position > Positions.Sleeping,
+            ProgCheck.IsDelay => subject is not null && subject.ProgDelay > 0,
+            ProgCheck.IsVisible => actor is ProgActor.Object or ProgActor.OtherObject
+                                ? item is not null && Visibility.CanSeeObject(mobile, item, _template.World)
+                                : subject is not null && Visibility.CanSee(mobile, subject, _template.World),
+            ProgCheck.HasTarget => subject?.ProgTarget is Character target
+                                && ReferenceEquals(subject.InRoom, target.InRoom),
+            _ => subject is not null && ReferenceEquals(mobile.ProgTarget, subject),
+        };
     }
 
     /// <summary>The actor-and-value shape: <c>carries $n sword</c>.</summary>
@@ -548,7 +513,7 @@ public sealed class MobProgRuntime : IProgRuntime
             case ProgCheck.HpPercent:
                 left = subject is null
                     ? 0
-                    : (subject.Vitals.Hit * 100) / Math.Max(1, (int)subject.Vitals.MaxHit);
+                    : subject.Vitals.Hit * 100 / Math.Max(1, (int)subject.Vitals.MaxHit);
                 break;
 
             case ProgCheck.Room:

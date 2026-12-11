@@ -90,20 +90,14 @@ public class PhcParsingTests
     [InlineData("v=16")]
     [InlineData("v=20")]
     [InlineData("v=19x")]
-    public void AnotherVersionIsRefused(string version)
-    {
-        Assert.False(Hasher.Verify("hunter2", $"$argon2id${version}$m=1024,t=1,p=1${Salt}${Digest}"));
-    }
+    public void AnotherVersionIsRefused(string version) => Assert.False(Hasher.Verify("hunter2", $"$argon2id${version}$m=1024,t=1,p=1${Salt}${Digest}"));
 
     [Theory]
     [InlineData("t=1,p=1")]
     [InlineData("m=1024,p=1")]
     [InlineData("m=1024,t=1")]
     [InlineData("")]
-    public void AMissingParameterIsRefused(string parameters)
-    {
-        Assert.False(Hasher.Verify("hunter2", $"$argon2id$v=19${parameters}${Salt}${Digest}"));
-    }
+    public void AMissingParameterIsRefused(string parameters) => Assert.False(Hasher.Verify("hunter2", $"$argon2id$v=19${parameters}${Salt}${Digest}"));
 
     [Fact]
     public void ANonBase64FieldIsRefused()

@@ -19,10 +19,7 @@ public class ContentPathTests
     }
 
     [Fact]
-    public void Resolve_KeepsAnAbsolutePath()
-    {
-        Assert.Equal("/var/db/rotmud.db", ContentPaths.Resolve("/var/db/rotmud.db", "/srv/rotmud"));
-    }
+    public void Resolve_KeepsAnAbsolutePath() => Assert.Equal("/var/db/rotmud.db", ContentPaths.Resolve("/var/db/rotmud.db", "/srv/rotmud"));
 
     [Fact]
     public void LocateRepositoryRoot_FindsTheDirectoryHoldingTheSolutionMarker()

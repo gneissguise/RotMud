@@ -53,7 +53,7 @@ public static class ServerComposition
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.Configure<FileLogOptions>(configuration.GetSection(FileLogOptions.SectionName));
-        services.AddSingleton<ILoggerProvider>(sp => HostBuilders.BuildFileLogger(sp));
+        services.AddSingleton<ILoggerProvider>(HostBuilders.BuildFileLogger);
 
         // A provider-specific rule makes Logging:File:Level the default for this sink alone, so the
         // file can be more verbose than the console. Category rules under Logging:LogLevel still

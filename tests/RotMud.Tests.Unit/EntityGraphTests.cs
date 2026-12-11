@@ -473,8 +473,10 @@ public class EntityGraphTests
             ToVnum = 101,
         };
 
-        Exit exit = new(prototype);
-        exit.Flags = ExitFlags.IsDoor;
+        Exit exit = new(prototype)
+        {
+            Flags = ExitFlags.IsDoor
+        };
 
         Assert.True(exit.IsDoor);
         Assert.Equal(ExitFlags.IsDoor, exit.Flags);
@@ -568,10 +570,7 @@ public class EntityGraphTests
     }
 
     [Fact]
-    public void FromPrototype_RejectsNullPrototypes()
-    {
-        Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(null!, 1, new Random(1)));
-    }
+    public void FromPrototype_RejectsNullPrototypes() => Assert.Throws<ArgumentNullException>(() => Character.FromPrototype(null!, 1, new Random(1)));
 
     [Fact]
     public void FromPrototype_RejectsANullGenerator()

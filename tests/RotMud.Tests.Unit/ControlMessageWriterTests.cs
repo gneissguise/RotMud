@@ -20,7 +20,7 @@ public class ControlMessageWriterTests
     [Fact]
     public void HelloAdvertisesTheProtocolParameters()
     {
-        using JsonDocument document = Write(staging => ControlMessageWriter.WriteHello(staging));
+        using JsonDocument document = Write(ControlMessageWriter.WriteHello);
         JsonElement root = document.RootElement;
 
         Assert.Equal("server.hello", root.GetProperty("type").GetString());

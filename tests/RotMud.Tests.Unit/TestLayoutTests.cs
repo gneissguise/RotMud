@@ -226,11 +226,9 @@ public class TestLayoutTests
             {
                 string referencedName = Path.GetFileNameWithoutExtension(reference);
 
-                bool allowed = referencedName.StartsWith("RotMud.", StringComparison.Ordinal)
-                    ? referencedName == "RotMud.TestKit"
+                bool allowed = !referencedName.StartsWith("RotMud.", StringComparison.Ordinal) || referencedName == "RotMud.TestKit"
                         || (!referencedName.StartsWith("RotMud.Tests", StringComparison.Ordinal)
-                            && referencedName is not ("RotMud.Benchmarks" or "RotMud.Fuzz"))
-                    : true;
+                            && referencedName is not ("RotMud.Benchmarks" or "RotMud.Fuzz"));
 
                 if (!allowed)
                 {

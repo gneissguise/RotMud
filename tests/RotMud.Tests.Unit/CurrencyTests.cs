@@ -108,7 +108,7 @@ public class CurrencyTests
         Currency purse = new(2, 0, 0);
         Currency toll = new(0, 5, 25);
 
-        Assert.Equal(purse, (purse - toll) + toll);
+        Assert.Equal(purse, purse - toll + toll);
     }
 
     [Theory]

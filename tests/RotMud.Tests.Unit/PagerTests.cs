@@ -148,8 +148,12 @@ public class PagerTests
             Session = new DescriptorData(1, new ConnectionChannel(), new OutboundBuffer(), "test");
             Session.TrySetState(ConnectionState.Playing);
 
-            Character character = new(1, "Tester") { Level = 1, Lines = lines };
-            character.Comm = CommFlags.Prompt | CommFlags.Compact;
+            Character character = new(1, "Tester")
+            {
+                Level = 1,
+                Lines = lines,
+                Comm = CommFlags.Prompt | CommFlags.Compact
+            };
             Session.Character = character;
 
             _pager = new Pager(Writer);

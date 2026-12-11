@@ -9,10 +9,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class ResetReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        ParseResets(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => ParseResets(ref lexer, context);
 
     private static void ParseResets(ref AreaSpanLexer lexer, Context context)
     {
@@ -42,7 +39,7 @@ internal sealed class ResetReader : ISectionReader
             int arg4 = command is 'P' or 'M' ? lexer.ReadNumber() : 0;
             lexer.ReadToEol();
 
-            var reset = new ResetData(command, arg1, arg2, arg3, arg4);
+            ResetData reset = new(command, arg1, arg2, arg3, arg4);
             int roomVnum;
 
             switch (command)
@@ -68,7 +65,7 @@ internal sealed class ResetReader : ISectionReader
                     break;
 
                 case 'D':
-                    if (arg2 < 0 || arg2 >= Context.ResetDoorCount)
+                    if (arg2 is < 0 or >= Context.ResetDoorCount)
                     {
                         throw context.Error(ref lexer, $"'D' reset has bad door number {arg2}.");
                     }
@@ -77,7 +74,7 @@ internal sealed class ResetReader : ISectionReader
                     continue; // Door resets adjust the door and are not stored in the room list.
 
                 case 'R':
-                    if (arg2 < 0 || arg2 > 6)
+                    if (arg2 is < 0 or > 6)
                     {
                         throw context.Error(ref lexer, $"'R' reset has bad exit number {arg2}.");
                     }

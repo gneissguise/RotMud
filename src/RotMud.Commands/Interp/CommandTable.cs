@@ -6,7 +6,6 @@ using RotMud.Commands.Money;
 using RotMud.Commands.Olc;
 using RotMud.Commands.Spells;
 using RotMud.Commands.Verbs;
-using RotMud.Commands.World;
 using RotMud.Core.Domain;
 
 namespace RotMud.Commands.Interp;

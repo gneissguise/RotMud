@@ -30,11 +30,9 @@ public class ColourTextTests
     }
 
     [Fact]
-    public void Plain_KeepsTheOneBraceTokenThatProducesACharacter()
-    {
+    public void Plain_KeepsTheOneBraceTokenThatProducesACharacter() =>
         // `{{` is the literal, so two braces become one, and the trailing `{x` is a reset.
         Assert.Equal("say {hi}", ColourText.Plain("say {{hi{x}"));
-    }
 
     [Fact]
     public void Plain_LeavesTextWithNoCodesAlone()

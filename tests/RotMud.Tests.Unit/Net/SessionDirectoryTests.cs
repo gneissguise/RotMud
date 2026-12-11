@@ -314,7 +314,7 @@ public sealed class SessionDirectoryTests
         Character body = scene.Character("a goblin");
 
         Assert.True(scene.Directory.SwitchInto(staff, body));
-        Assert.True(staffSession.IsClosed == false);
+        Assert.True(!staffSession.IsClosed);
 
         (_, Character witness) = scene.Player("Witness");
         Assert.Equal(SnoopResult.Started, scene.Directory.Snoop(body, witness));

@@ -25,8 +25,11 @@ public class PromptByteTests
         DescriptorData session = new(1, new ConnectionChannel(), new OutboundBuffer(), "test");
         session.TrySetState(ConnectionState.Playing);
 
-        Character character = new(1, "Tester") { Level = 1 };
-        character.Comm = CommFlags.Prompt | CommFlags.Compact;
+        Character character = new(1, "Tester")
+        {
+            Level = 1,
+            Comm = CommFlags.Prompt | CommFlags.Compact
+        };
         session.Character = character;
 
         return (session, character);
@@ -194,10 +197,13 @@ public class PromptByteTests
         DescriptorData session = new(1, new ConnectionChannel(), new OutboundBuffer(), "test");
         session.TrySetState(ConnectionState.Playing);
 
-        Character npc = new(1, "guard") { Level = 5 };
-        npc.Act = (ActFlags)(ulong)PlayerFlags.Colour | ActFlags.IsNpc;
-        npc.Comm = CommFlags.Prompt | CommFlags.Compact;
-        npc.Prompt = "{Rred{x";
+        Character npc = new(1, "guard")
+        {
+            Level = 5,
+            Act = (ActFlags)(ulong)PlayerFlags.Colour | ActFlags.IsNpc,
+            Comm = CommFlags.Prompt | CommFlags.Compact,
+            Prompt = "{Rred{x"
+        };
         session.Character = npc;
 
         Assert.Equal("red", FlushPrompt(session));
@@ -247,8 +253,11 @@ public class PromptByteTests
         RoomData prototype = new() { Vnum = 1, Name = "Arena", Description = "Sand." };
         Room room = new(prototype);
 
-        Character victim = new(2, "orc") { Level = 3 };
-        victim.ShortDescription = "an orc";
+        Character victim = new(2, "orc")
+        {
+            Level = 3,
+            ShortDescription = "an orc"
+        };
         victim.MoveToRoom(room);
         character.MoveToRoom(room);
         character.Fighting = victim;

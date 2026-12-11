@@ -176,10 +176,7 @@ public sealed class ReadOnlyCorpusServerFactory : ProbeServerFactory
     /// </param>
     /// <param name="databasePath">Absolute path of the writable database file.</param>
     public ReadOnlyCorpusServerFactory(string corpusRoot, string databasePath)
-        : base(databasePath)
-    {
-        _corpusRoot = corpusRoot;
-    }
+        : base(databasePath) => _corpusRoot = corpusRoot;
 
     /// <inheritdoc/>
     protected override void ConfigureSettings(Dictionary<string, string?> settings)

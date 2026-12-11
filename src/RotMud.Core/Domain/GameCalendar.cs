@@ -59,7 +59,7 @@ public static class GameCalendar
     /// <returns><c>st</c>, <c>nd</c>, <c>rd</c>, or <c>th</c>.</returns>
     public static string Ordinal(int day)
     {
-        if (day > 4 && day < 20)
+        if (day is > 4 and < 20)
         {
             return "th";
         }

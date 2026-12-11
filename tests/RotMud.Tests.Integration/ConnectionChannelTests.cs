@@ -74,8 +74,5 @@ public class ConnectionChannelTests
     }
 
     [Fact]
-    public void Constructor_RejectsNonPositiveCapacity()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionChannel(0));
-    }
+    public void Constructor_RejectsNonPositiveCapacity() => Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionChannel(0));
 }

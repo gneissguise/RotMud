@@ -16,7 +16,7 @@ public class AreaSpanLexerTests
     {
         // ReadNumber pushes its non-space terminator back, so the next word starts at that
         // character and not one position earlier.
-        var lexer = new AreaSpanLexer("5# 0");
+        AreaSpanLexer lexer = new("5# 0");
 
         Assert.Equal(5, lexer.ReadNumber());
         Assert.Equal("#", lexer.ReadWordSpan().ToString());
@@ -30,7 +30,7 @@ public class AreaSpanLexerTests
     [InlineData(" \r\n S", 'S')]
     public void ReadLetter_SkipsWhitespaceAndReturnsNextCharacter(string text, char expected)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(expected, lexer.ReadLetter());
     }
@@ -40,7 +40,7 @@ public class AreaSpanLexerTests
     [InlineData("   \n\t")]
     public void ReadLetter_ReturnsEofAtEndOfInput(string text)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(AreaSpanLexer.Eof, lexer.ReadLetter());
     }
@@ -61,7 +61,7 @@ public class AreaSpanLexerTests
     [InlineData("0", 0)]
     public void ReadNumber_MatchesFreadNumber(string text, int expected)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(expected, lexer.ReadNumber());
     }
@@ -76,7 +76,7 @@ public class AreaSpanLexerTests
     {
         Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer(text);
+            AreaSpanLexer lexer = new(text);
             lexer.ReadNumber();
         });
     }
@@ -84,11 +84,11 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadNumber_ConsumesSpaceTerminatorButPushesBackNewLine()
     {
-        var spaced = new AreaSpanLexer("12 34");
+        AreaSpanLexer spaced = new("12 34");
         Assert.Equal(12, spaced.ReadNumber());
         Assert.Equal('3', spaced.Peek());
 
-        var newlined = new AreaSpanLexer("12\n#3");
+        AreaSpanLexer newlined = new("12\n#3");
         Assert.Equal(12, newlined.ReadNumber());
         Assert.Equal('\n', newlined.Peek());
         Assert.Equal('#', newlined.ReadLetter());
@@ -115,7 +115,7 @@ public class AreaSpanLexerTests
     [InlineData("", 0UL)]
     public void ReadFlag_MatchesFreadFlag(string text, ulong expected)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(expected, lexer.ReadFlag());
     }
@@ -133,7 +133,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadFlag_NegatesWithTwosComplement()
     {
-        var lexer = new AreaSpanLexer("-A");
+        AreaSpanLexer lexer = new("-A");
 
         Assert.Equal(ulong.MaxValue, lexer.ReadFlag());
     }
@@ -141,7 +141,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadFlag_NegatesTheWholePipeChain()
     {
-        var lexer = new AreaSpanLexer("-1|2");
+        AreaSpanLexer lexer = new("-1|2");
 
         Assert.Equal(unchecked(0UL - 3UL), lexer.ReadFlag());
     }
@@ -166,7 +166,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadFlag_DoesNotThrowOnUnexpectedCharacters()
     {
-        var lexer = new AreaSpanLexer("~");
+        AreaSpanLexer lexer = new("~");
 
         Assert.Equal(0UL, lexer.ReadFlag());
         Assert.Equal('~', lexer.Peek());
@@ -181,7 +181,7 @@ public class AreaSpanLexerTests
     [InlineData("a~b", "a~b")]
     public void ReadWordSpan_MatchesFreadWord(string text, string expected)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(expected, lexer.ReadWordSpan().ToString());
     }
@@ -189,7 +189,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadWordSpan_PushesBackTheTerminator()
     {
-        var lexer = new AreaSpanLexer("ab cd");
+        AreaSpanLexer lexer = new("ab cd");
 
         Assert.Equal("ab", lexer.ReadWordSpan().ToString());
         Assert.Equal(' ', lexer.Peek());
@@ -200,7 +200,7 @@ public class AreaSpanLexerTests
     public void ReadWordSpan_AcceptsWordsOfExactly255Characters()
     {
         string text = new('a', 255);
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(255, lexer.ReadWordSpan().Length);
     }
@@ -212,7 +212,7 @@ public class AreaSpanLexerTests
 
         Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer(text);
+            AreaSpanLexer lexer = new(text);
             lexer.ReadWordSpan();
         });
     }
@@ -222,7 +222,7 @@ public class AreaSpanLexerTests
     {
         Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer("'abc");
+            AreaSpanLexer lexer = new("'abc");
             lexer.ReadWordSpan();
         });
     }
@@ -232,7 +232,7 @@ public class AreaSpanLexerTests
     {
         Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer("   ");
+            AreaSpanLexer lexer = new("   ");
             lexer.ReadWordSpan();
         });
     }
@@ -248,7 +248,7 @@ public class AreaSpanLexerTests
     [InlineData("abc~#2\ndef~", "abc")]
     public void ReadTildeString_MatchesFreadString(string text, string expected)
     {
-        var lexer = new AreaSpanLexer(text);
+        AreaSpanLexer lexer = new(text);
 
         Assert.Equal(expected, lexer.ReadTildeString().ToString());
     }
@@ -258,7 +258,7 @@ public class AreaSpanLexerTests
     {
         Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer("no terminator here");
+            AreaSpanLexer lexer = new("no terminator here");
             lexer.ReadTildeString();
         });
     }
@@ -291,7 +291,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadToEol_SkipsBlankLinesAndPushesBackTheNextLine()
     {
-        var lexer = new AreaSpanLexer("* a comment\n\n\n#7\n");
+        AreaSpanLexer lexer = new("* a comment\n\n\n#7\n");
 
         Assert.Equal('*', lexer.ReadLetter());
         lexer.ReadToEol();
@@ -302,7 +302,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadToEol_StopsAtEndOfInput()
     {
-        var lexer = new AreaSpanLexer("trailing junk");
+        AreaSpanLexer lexer = new("trailing junk");
 
         lexer.ReadToEol();
 
@@ -312,7 +312,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void PushBack_ReturnsTheCharacterOnTheNextRead()
     {
-        var lexer = new AreaSpanLexer("abc");
+        AreaSpanLexer lexer = new("abc");
 
         Assert.Equal('a', lexer.ReadLetter());
         lexer.PushBack('a');
@@ -324,7 +324,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void PushBack_IgnoresEof()
     {
-        var lexer = new AreaSpanLexer("");
+        AreaSpanLexer lexer = new("");
 
         lexer.PushBack(AreaSpanLexer.Eof);
 
@@ -332,15 +332,12 @@ public class AreaSpanLexerTests
     }
 
     [Fact]
-    public void PushBack_RequiresACharacterAlreadyRead()
-    {
-        Assert.Throws<InvalidOperationException>(static () => new AreaSpanLexer("abc").PushBack('a'));
-    }
+    public void PushBack_RequiresACharacterAlreadyRead() => Assert.Throws<InvalidOperationException>(static () => new AreaSpanLexer("abc").PushBack('a'));
 
     [Fact]
     public void ReadLineSpan_ReturnsOneLineAndConsumesTheBreak()
     {
-        var lexer = new AreaSpanLexer("one\r\ntwo\nthree");
+        AreaSpanLexer lexer = new("one\r\ntwo\nthree");
 
         Assert.Equal("one", lexer.ReadLineSpan().ToString());
         Assert.Equal("two", lexer.ReadLineSpan().ToString());
@@ -351,7 +348,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReadLineSpan_SkipsBlankLines()
     {
-        var lexer = new AreaSpanLexer("\n\n  hello world  \nnext");
+        AreaSpanLexer lexer = new("\n\n  hello world  \nnext");
 
         Assert.Equal("hello world  ", lexer.ReadLineSpan().ToString());
         Assert.Equal("next", lexer.ReadLineSpan().ToString());
@@ -364,7 +361,7 @@ public class AreaSpanLexerTests
             "#1\ncoin silver gcash~\na silver coin~\nOne miserable silver coin.~\nsilver~\n" +
             "money 0 A\n1 0 0 0 0\n0 10 0 P\n";
 
-        var lexer = new AreaSpanLexer(record, "limbo.are");
+        AreaSpanLexer lexer = new(record, "limbo.are");
 
         Assert.Equal('#', lexer.ReadLetter());
         Assert.Equal(1, lexer.ReadNumber());
@@ -389,7 +386,7 @@ public class AreaSpanLexerTests
     [Fact]
     public void TracksLineNumbers()
     {
-        var lexer = new AreaSpanLexer("#1\nname~\n", "limbo.are");
+        AreaSpanLexer lexer = new("#1\nname~\n", "limbo.are");
 
         Assert.Equal(1, lexer.Line);
         lexer.ReadLetter();
@@ -402,9 +399,9 @@ public class AreaSpanLexerTests
     [Fact]
     public void ReportsSourceLocationInErrors()
     {
-        var exception = Assert.Throws<AreaFormatException>(() =>
+        AreaFormatException exception = Assert.Throws<AreaFormatException>(() =>
         {
-            var lexer = new AreaSpanLexer("#1\nbad~", "limbo.are");
+            AreaSpanLexer lexer = new("#1\nbad~", "limbo.are");
             lexer.ReadLetter();
             lexer.ReadNumber();
             lexer.ReadNumber();

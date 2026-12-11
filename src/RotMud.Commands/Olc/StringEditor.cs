@@ -218,7 +218,7 @@ public static class StringEditorCommands
             }
 
             editor.Replace(OlcText.Replace(editor.Text, oldText, SmashTilde(newText)));
-            SendToCharacter.WriteLine(context, $"'{oldText.ToString()}' replaced with '{newText.ToString()}'.");
+            SendToCharacter.WriteLine(context, $"'{oldText}' replaced with '{newText}'.");
             return;
         }
 

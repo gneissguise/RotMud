@@ -709,7 +709,7 @@ public class PreferenceCommandTests
             Name = "school item",
             ShortDescription = "a school item",
             Description = "",
-            ItemType = vnum == ObjectVnums.SchoolVest || vnum == ObjectVnums.SchoolShield
+            ItemType = vnum is ObjectVnums.SchoolVest or ObjectVnums.SchoolShield
                 ? ItemTypes.Armor
                 : ItemTypes.Weapon,
             WearFlags = WearFlags.Take,

@@ -332,9 +332,8 @@ public static class Entrances
     /// <param name="vnum">Room vnum.</param>
     /// <returns>Whether the vnum is one of the castle's.</returns>
     private static bool MayHangChain(int vnum) =>
-        (vnum is >= 3100 and <= 3141 && vnum is not (3106 or 3110 or 3114 or 3137 or 3138))
-        || vnum is >= 3270 and <= 3273
-        || vnum is 3144 or 3255;
+vnum is >= 3100 and <= 3141 and not (3106 or 3110 or 3114 or 3137 or 3138) or >= 3270 and <= 3273
+        or 3144 or 3255;
 
     /// <summary>Writes a drift line to every occupant of a room, the source's raw send loop.</summary>
     /// <param name="sink">Output path, or <see langword="null"/> at boot.</param>

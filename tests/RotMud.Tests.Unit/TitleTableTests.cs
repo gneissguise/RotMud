@@ -8,10 +8,7 @@ namespace RotMud.Tests.Unit;
 public class TitleTableTests
 {
     [Fact]
-    public void Levels_CoversEveryLevel()
-    {
-        Assert.Equal(Levels.MaxLevel + 1, TitleTable.Levels);
-    }
+    public void Levels_CoversEveryLevel() => Assert.Equal(Levels.MaxLevel + 1, TitleTable.Levels);
 
     [Fact]
     public void TitleOf_ReturnsTheLevelZeroTitleForEachSex()
@@ -23,10 +20,7 @@ public class TitleTableTests
     }
 
     [Fact]
-    public void TitleOf_ReturnsTheFinalTitleAtTheTopOfTheTable()
-    {
-        Assert.Equal("Supreme Deity", TitleTable.TitleOf(3, Levels.MaxLevel, female: false));
-    }
+    public void TitleOf_ReturnsTheFinalTitleAtTheTopOfTheTable() => Assert.Equal("Supreme Deity", TitleTable.TitleOf(3, Levels.MaxLevel, female: false));
 
     [Fact]
     public void TitleOf_KeepsTheSourceTypos()

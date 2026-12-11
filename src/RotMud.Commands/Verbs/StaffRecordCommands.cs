@@ -148,7 +148,7 @@ public static class StaffRecordCommands
 
         int level = ParseNumber(levelText);
 
-        if (level < 0 || level > Levels.MaxLevel)
+        if (level is < 0 or > Levels.MaxLevel)
         {
             SendToCharacter.WriteLine(context, TrustRangeLine);
             return;

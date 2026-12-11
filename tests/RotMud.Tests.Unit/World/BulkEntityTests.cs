@@ -427,10 +427,11 @@ public class BulkEntityTests
                 ShortDescription = Pebble,
                 Description = PebbleDescription,
                 WearFlags = WearFlags.Take,
-            });
-
-            item.Weight = weight;
-            item.Timer = timer;
+            })
+            {
+                Weight = weight,
+                Timer = timer
+            };
             World.AddGameObject(item);
 
             return item;

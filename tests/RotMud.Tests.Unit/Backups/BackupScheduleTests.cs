@@ -21,10 +21,7 @@ public class BackupScheduleTests
     }
 
     [Fact]
-    public void TheTimedNameCarriesTheMoment()
-    {
-        Assert.Equal("rotmud-20261208-090000.db", BackupSchedule.TimedName(At(2026, 12, 8, 9, 0)));
-    }
+    public void TheTimedNameCarriesTheMoment() => Assert.Equal("rotmud-20261208-090000.db", BackupSchedule.TimedName(At(2026, 12, 8, 9, 0)));
 
     [Theory]
     [InlineData("rotmud-20261208.db", true)]

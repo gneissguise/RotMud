@@ -720,10 +720,7 @@ public class ObjectCommandTests
     [InlineData(2, "You fumble and almost drop a long sword.")]
     [InlineData(1, "You don't even know which end is up on a long sword.")]
     [InlineData(0, "You don't even know which end is up on a long sword.")]
-    public void Wield_CommentsOnTheWeaponSkill(int learned, string expected)
-    {
-        Assert.Contains(expected, WieldWith(learned, ItemTypes.Weapon), StringComparison.Ordinal);
-    }
+    public void Wield_CommentsOnTheWeaponSkill(int learned, string expected) => Assert.Contains(expected, WieldWith(learned, ItemTypes.Weapon), StringComparison.Ordinal);
 
     [Fact]
     public void Wield_HandToHandSaysNothing()

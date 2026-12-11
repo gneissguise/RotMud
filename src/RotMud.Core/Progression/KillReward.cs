@@ -236,7 +236,7 @@ public static class KillReward
             return victimAlignment < 0 ? baseExperience * 3 / 4 : baseExperience;
         }
 
-        if (victimAlignment > 500 || victimAlignment < GoodBoundary * -1)
+        if (victimAlignment is > 500 or < (GoodBoundary * -1))
         {
             return baseExperience * 4 / 3;
         }

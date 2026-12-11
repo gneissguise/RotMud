@@ -482,7 +482,7 @@ public static partial class Spells
         caster.Vitals.Mana = (short)(caster.Vitals.Mana - boundMana);
 
         int boundTarget = SkillTable.TargetOf(bound);
-        bool defensive = boundTarget == SpellTargets.CharDefensive || boundTarget == SpellTargets.CharSelf;
+        bool defensive = boundTarget is SpellTargets.CharDefensive or SpellTargets.CharSelf;
         int vnum = defensive ? ObjectVnums.Potion : ObjectVnums.Scroll;
 
         if (context.World.GetObjectPrototype(vnum) is not ObjectData prototype)
@@ -696,7 +696,7 @@ public static partial class Spells
 
         int vnum = target.Vnum;
 
-        if (vnum > ObjectVnums.Brains || vnum < ObjectVnums.SeveredHead)
+        if (vnum is > ObjectVnums.Brains or < ObjectVnums.SeveredHead)
         {
             SendToCharacter.WriteLine(messages, "That's not a body part!");
             return;

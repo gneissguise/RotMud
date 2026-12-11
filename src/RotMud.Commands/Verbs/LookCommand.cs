@@ -702,7 +702,7 @@ public static class LookCommand
         WritePersonName(context, victim);
 
         int maxHit = victim.Vitals.MaxHit;
-        int percent = maxHit > 0 ? (100 * victim.Vitals.Hit) / maxHit : -1;
+        int percent = maxHit > 0 ? 100 * victim.Vitals.Hit / maxHit : -1;
 
         if (percent >= 100)
         {

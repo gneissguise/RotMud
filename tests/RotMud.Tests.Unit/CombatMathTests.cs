@@ -53,10 +53,7 @@ public class CombatMathTests
     }
 
     [Fact]
-    public void WeaponSkillPercent_MobileWithoutAWeaponUsesHandToHand()
-    {
-        Assert.Equal(60, CombatMath.WeaponSkillPercent(Mobile(level: 10, ActFlags.IsNpc)));
-    }
+    public void WeaponSkillPercent_MobileWithoutAWeaponUsesHandToHand() => Assert.Equal(60, CombatMath.WeaponSkillPercent(Mobile(level: 10, ActFlags.IsNpc)));
 
     [Fact]
     public void SkillPercent_PlayerBelowTheClassLevelHasNoChance()
@@ -202,7 +199,7 @@ public class CombatMathTests
         Assert.True(ClanTable.IsClan(loner));
         Assert.True(ClanTable.IsPlayerKill(loner));
         Assert.False(ClanTable.IsPlayerKill(rot));
-        Assert.True(ClanTable.IsSameClan(loner, rot) == false);
+        Assert.True(!ClanTable.IsSameClan(loner, rot));
     }
 
     private static Character Player(int level, int classIndex) =>

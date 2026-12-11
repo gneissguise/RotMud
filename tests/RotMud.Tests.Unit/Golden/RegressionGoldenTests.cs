@@ -313,13 +313,11 @@ public class RegressionGoldenTests
         return item;
     }
 
-    private static string Document(CharacterSaveData save)
-    {
+    private static string Document(CharacterSaveData save) =>
         // The stored document is one line, which is unreadable as a diff. The golden is the same
         // document with the context's own options and indentation on, so the property names and
         // values are still the generator's; CharacterSaveDataTests pins the compact form.
-        return JsonSerializer.Serialize(save, GoldenOptions) + "\n";
-    }
+        JsonSerializer.Serialize(save, GoldenOptions) + "\n";
 
     private static string OrderedCommandTable()
     {

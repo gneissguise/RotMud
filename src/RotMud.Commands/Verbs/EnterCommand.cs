@@ -4,12 +4,12 @@
 using RotMud.Commands.Interp;
 using RotMud.Commands.Lookup;
 using RotMud.Commands.MobProg;
-using RotMud.Commands.Verbs;
+using RotMud.Commands.World;
 using RotMud.Core.Dice;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 
-namespace RotMud.Commands.World;
+namespace RotMud.Commands.Verbs;
 
 /// <summary>
 /// The <c>do_enter</c> port from <c>act_enter.c:69</c>: stepping through a portal.

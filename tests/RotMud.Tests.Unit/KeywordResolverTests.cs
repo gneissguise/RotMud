@@ -14,25 +14,16 @@ public class KeywordResolverTests
     [InlineData("guardian", "guard city", false)]
     [InlineData("womble", "guard city", false)]
     [InlineData("", "guard city", true)]
-    public void IsNameMatchesEachQueryWordByPrefix(string query, string keywords, bool expected)
-    {
-        Assert.Equal(expected, KeywordResolver.IsName(query, keywords));
-    }
+    public void IsNameMatchesEachQueryWordByPrefix(string query, string keywords, bool expected) => Assert.Equal(expected, KeywordResolver.IsName(query, keywords));
 
     [Theory]
     [InlineData("guard", "guard city", true)]
     [InlineData("gua", "guard city", false)]
     [InlineData("city guard", "guard city", true)]
-    public void IsExactNameRequiresWholeWords(string query, string keywords, bool expected)
-    {
-        Assert.Equal(expected, KeywordResolver.IsExactName(query, keywords));
-    }
+    public void IsExactNameRequiresWholeWords(string query, string keywords, bool expected) => Assert.Equal(expected, KeywordResolver.IsExactName(query, keywords));
 
     [Fact]
-    public void MultiWordQueryIsAcceptedByTheWholeInputShortcut()
-    {
-        Assert.True(KeywordResolver.IsName("claymore two", "claymore two"));
-    }
+    public void MultiWordQueryIsAcceptedByTheWholeInputShortcut() => Assert.True(KeywordResolver.IsName("claymore two", "claymore two"));
 
     [Fact]
     public void OneArgumentReadsASingleQuotedWord()

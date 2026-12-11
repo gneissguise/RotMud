@@ -449,10 +449,7 @@ public sealed class GameObject
         item.NextContent = head;
         item.PrevContent = null;
 
-        if (head is not null)
-        {
-            head.PrevContent = item;
-        }
+        head?.PrevContent = item;
 
         Contains = item;
         item.InObject = this;

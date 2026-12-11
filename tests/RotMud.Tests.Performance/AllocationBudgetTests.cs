@@ -197,7 +197,7 @@ public class AllocationBudgetTests
             fight.ViolenceUpdate();
         }
 
-        long allocated = Measure(() => fight.ViolenceUpdate(), iterations: 5);
+        long allocated = Measure(fight.ViolenceUpdate, iterations: 5);
         _output.WriteLine($"violence update (1000 characters): {allocated} bytes/pulse");
 
         Assert.True(
@@ -268,7 +268,7 @@ public class AllocationBudgetTests
             fight.AggressionUpdate();
         }
 
-        long allocated = Measure(() => fight.AggressionUpdate(), iterations: 3);
+        long allocated = Measure(fight.AggressionUpdate, iterations: 3);
         _output.WriteLine($"aggression update (1000 characters, one room): {allocated} bytes/pulse");
 
         Assert.True(
@@ -446,10 +446,7 @@ public class AllocationBudgetTests
         }
 
         long allocated = Measure(
-            () =>
-            {
-                _ = programs.Invoke(500, context);
-            },
+            () => _ = programs.Invoke(500, context),
             iterations: 100);
 
         _output.WriteLine($"MobProg invocation: {allocated} bytes/invocation");

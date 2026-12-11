@@ -39,7 +39,7 @@ public static class FlagParser
     {
         if (!TryParse(text, out ulong flags))
         {
-            throw new FormatException($"'{text.ToString()}' is not a flag expression.");
+            throw new FormatException($"'{text}' is not a flag expression.");
         }
 
         return flags;

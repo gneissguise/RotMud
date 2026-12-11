@@ -916,8 +916,8 @@ public sealed partial class Fight
             }
         }
 
-        if (damageType >= AttackTable.TypeHit
-            && damageType < AttackTable.TypeHit + AttackTable.MaxDamageMessage)
+        if (damageType is >= AttackTable.TypeHit
+            and < (AttackTable.TypeHit + AttackTable.MaxDamageMessage))
         {
             return AttackTable.NounOf(damageType - AttackTable.TypeHit);
         }

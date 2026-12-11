@@ -44,10 +44,7 @@ public class DiceRollParserTests
     [InlineData("3d-8")]
     [InlineData("3D8")]
     [InlineData("3d8.5")]
-    public void TryParse_RejectsMalformedExpressions(string text)
-    {
-        Assert.False(DiceRollParser.TryParse(text, out _));
-    }
+    public void TryParse_RejectsMalformedExpressions(string text) => Assert.False(DiceRollParser.TryParse(text, out _));
 
     [Fact]
     public void Parse_ThrowsFormatExceptionForMalformedText()
@@ -61,10 +58,7 @@ public class DiceRollParserTests
     [InlineData("2147483648d1")]
     [InlineData("3d8+2147483648")]
     [InlineData("2147483647d2")]
-    public void TryParse_RejectsValuesThatDoNotFitInAnInt32(string text)
-    {
-        Assert.False(DiceRollParser.TryParse(text, out _));
-    }
+    public void TryParse_RejectsValuesThatDoNotFitInAnInt32(string text) => Assert.False(DiceRollParser.TryParse(text, out _));
 
     [Fact]
     public void TryParse_AllocatesNothing()
@@ -84,8 +78,5 @@ public class DiceRollParserTests
     [InlineData("3d8+12", "3d8+12")]
     [InlineData("3d8", "3d8")]
     [InlineData("3d8-2", "3d8-2")]
-    public void ToString_RoundTripsThroughParse(string text, string expected)
-    {
-        Assert.Equal(expected, DiceRollParser.Parse(text).ToString());
-    }
+    public void ToString_RoundTripsThroughParse(string text, string expected) => Assert.Equal(expected, DiceRollParser.Parse(text).ToString());
 }

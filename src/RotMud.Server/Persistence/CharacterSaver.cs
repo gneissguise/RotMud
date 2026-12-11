@@ -30,7 +30,7 @@ public sealed class CharacterSaver
 
     private readonly Channel<CharacterSaveData> _queue;
     private readonly TimeProvider _clock;
-    private readonly object _writeGate = new();
+    private readonly Lock _writeGate = new();
     private readonly RotMudTelemetry? _telemetry;
     private TaskCompletionSource? _write;
 

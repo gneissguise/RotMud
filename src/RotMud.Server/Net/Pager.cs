@@ -117,7 +117,7 @@ public sealed class Pager : IPager
             char current = text[end];
             end++;
 
-            if (current != '\n' && current != '\r')
+            if (current is not '\n' and not '\r')
             {
                 continue;
             }

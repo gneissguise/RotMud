@@ -183,7 +183,7 @@ public static class Regeneration
             int wisdom = character.GetCurrentStat(Stats.Wisdom);
             int intelligence = character.GetCurrentStat(Stats.Intelligence);
 
-            gain = ((wisdom + intelligence + character.Level) / 3) * 2;
+            gain = (wisdom + intelligence + character.Level) / 3 * 2;
 
             int roll = Roll.Percent(random);
 

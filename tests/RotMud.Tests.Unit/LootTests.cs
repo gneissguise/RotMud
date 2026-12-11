@@ -53,10 +53,7 @@ public class LootTests
     }
 
     [Fact]
-    public void MoneyFactory_AnEmptyPurseMakesNothing()
-    {
-        Assert.Null(MoneyFactory.Create(World(), Currency.Zero));
-    }
+    public void MoneyFactory_AnEmptyPurseMakesNothing() => Assert.Null(MoneyFactory.Create(World(), Currency.Zero));
 
     [Fact]
     public void MoneyFactory_WithoutThePrototypesMakesNothing()

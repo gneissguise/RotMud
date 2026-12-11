@@ -35,7 +35,7 @@ public static class DiceRollParser
         if (!TryParse(text, out DiceRoll roll))
         {
             throw new FormatException(
-                $"'{text.ToString()}' is not a dice expression such as '3d8+12'.");
+                $"'{text}' is not a dice expression such as '3d8+12'.");
         }
 
         return roll;

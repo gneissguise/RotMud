@@ -20,7 +20,7 @@ public class TildeStringBenchmarks
     [Benchmark(Baseline = true)]
     public int ReadTildeString()
     {
-        var lexer = new AreaSpanLexer(Sample);
+        AreaSpanLexer lexer = new(Sample);
         return lexer.ReadTildeString().Length;
     }
 }

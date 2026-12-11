@@ -29,10 +29,7 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
 
     private readonly RotMudServerFactory _factory;
 
-    public WebSocketTransportTests(RotMudServerFactory factory)
-    {
-        _factory = factory;
-    }
+    public WebSocketTransportTests(RotMudServerFactory factory) => _factory = factory;
 
     private readonly record struct Frame(WebSocketMessageType Type, string Payload);
 

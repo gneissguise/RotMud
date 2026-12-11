@@ -23,16 +23,10 @@ public class ConnectionStateTests
     [InlineData(ConnectionState.ReadImotd, 13)]
     [InlineData(ConnectionState.ReadMotd, 14)]
     [InlineData(ConnectionState.BreakConnect, 15)]
-    public void ValuesMatchTheCConTable(ConnectionState state, int value)
-    {
-        Assert.Equal(value, (int)state);
-    }
+    public void ValuesMatchTheCConTable(ConnectionState state, int value) => Assert.Equal(value, (int)state);
 
     [Fact]
-    public void TableHasSixteenStates()
-    {
-        Assert.Equal(ConnectionStates.Count, Enum.GetValues<ConnectionState>().Length);
-    }
+    public void TableHasSixteenStates() => Assert.Equal(ConnectionStates.Count, Enum.GetValues<ConnectionState>().Length);
 
     [Theory]
     [InlineData(ConnectionState.Playing, "playing")]
@@ -40,10 +34,7 @@ public class ConnectionStateTests
     [InlineData(ConnectionState.GetOldPassword, "get-old-password")]
     [InlineData(ConnectionState.ConfirmNewPassword, "confirm-new-password")]
     [InlineData(ConnectionState.BreakConnect, "break-connect")]
-    public void WireNamesAreKebabCase(ConnectionState state, string expected)
-    {
-        Assert.Equal(expected, ConnectionStates.ToWireName(state).ToString());
-    }
+    public void WireNamesAreKebabCase(ConnectionState state, string expected) => Assert.Equal(expected, ConnectionStates.ToWireName(state).ToString());
 
     [Fact]
     public void WireNamesRoundTrip()
@@ -58,10 +49,7 @@ public class ConnectionStateTests
     }
 
     [Fact]
-    public void UnknownWireNameIsRejected()
-    {
-        Assert.False(ConnectionStates.TryParseWireName("not-a-state", out _));
-    }
+    public void UnknownWireNameIsRejected() => Assert.False(ConnectionStates.TryParseWireName("not-a-state", out _));
 
     [Theory]
     [InlineData(ConnectionState.GetOldPassword, true)]
@@ -69,8 +57,5 @@ public class ConnectionStateTests
     [InlineData(ConnectionState.ConfirmNewPassword, true)]
     [InlineData(ConnectionState.GetName, false)]
     [InlineData(ConnectionState.Playing, false)]
-    public void PasswordStatesAreMasked(ConnectionState state, bool expected)
-    {
-        Assert.Equal(expected, ConnectionStates.IsPasswordState(state));
-    }
+    public void PasswordStatesAreMasked(ConnectionState state, bool expected) => Assert.Equal(expected, ConnectionStates.IsPasswordState(state));
 }

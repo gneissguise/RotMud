@@ -26,23 +26,15 @@ public class RaceTableTests
     }
 
     [Fact]
-    public void Lookup_IsCaseInsensitive()
-    {
-        Assert.Equal("elf", RaceTable.Lookup("ELF")?.Name);
-    }
+    public void Lookup_IsCaseInsensitive() => Assert.Equal("elf", RaceTable.Lookup("ELF")?.Name);
 
     [Fact]
-    public void Lookup_AcceptsAUniquePrefix()
-    {
-        Assert.Equal("draconian", RaceTable.Lookup("drac")?.Name);
-    }
+    public void Lookup_AcceptsAUniquePrefix() => Assert.Equal("draconian", RaceTable.Lookup("drac")?.Name);
 
     [Fact]
-    public void Lookup_RejectsAnAmbiguousPrefix()
-    {
+    public void Lookup_RejectsAnAmbiguousPrefix() =>
         // "h" matches halfling, halforc, halfelf, and human.
         Assert.Null(RaceTable.Lookup("h"));
-    }
 
     [Fact]
     public void Lookup_RejectsAnUnknownOrEmptyWord()

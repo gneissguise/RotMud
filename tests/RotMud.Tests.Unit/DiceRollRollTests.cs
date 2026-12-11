@@ -94,22 +94,13 @@ public class DiceRollRollTests
     }
 
     [Fact]
-    public void NegativeCountIsRejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(-1, 6));
-    }
+    public void NegativeCountIsRejected() => Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(-1, 6));
 
     [Fact]
-    public void NegativeSidesAreRejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(1, -6));
-    }
+    public void NegativeSidesAreRejected() => Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(1, -6));
 
     [Fact]
-    public void MaximumBeyondInt32IsRejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(int.MaxValue, 2));
-    }
+    public void MaximumBeyondInt32IsRejected() => Assert.Throws<ArgumentOutOfRangeException>(() => new DiceRoll(int.MaxValue, 2));
 
     [Fact]
     public void RollRejectsANullGenerator()

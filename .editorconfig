@@ -70,26 +70,38 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 dotnet_style_readonly_field = true:warning
 
 dotnet_style_object_initializer = true:suggestion
-dotnet_style_collection_initializer = true:suggestion
+# The engine keeps the constructor that carries a capacity or a comparer. The default
+# when_types_loosely_match collection-expression preference flags those sites, and its code fix can
+# change allocation and equality semantics, so IDE0028 and IDE0300 through IDE0305 stay off as a
+# pair.
+dotnet_style_collection_initializer = false:suggestion
+dotnet_style_prefer_collection_expression = false:suggestion
 dotnet_style_coalesce_expression = true:suggestion
 dotnet_style_null_propagation = true:suggestion
 dotnet_style_explicit_tuple_names = true:suggestion
 dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
 dotnet_style_prefer_inferred_tuple_names = true:suggestion
 dotnet_style_prefer_inferred_anonymous_type_member_names = true:suggestion
-dotnet_style_prefer_auto_properties = true:suggestion
+# Hot-path storage stays a field with a readonly projection, so the IDE does not propose turning a
+# lexer cursor, a buffer writer position, or a linked-list head into an auto-property.
+dotnet_style_prefer_auto_properties = false:suggestion
 dotnet_style_prefer_compound_assignment = true:suggestion
 dotnet_style_prefer_simplified_interpolation = true:suggestion
 dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
+# Guard clauses stay if statements; IDE0045 and IDE0046 are off as a pair.
+dotnet_style_prefer_conditional_expression_over_assignment = false:suggestion
+dotnet_style_prefer_conditional_expression_over_return = false:suggestion
 
 csharp_prefer_braces = true:suggestion
 csharp_prefer_simple_using_statement = true:suggestion
 csharp_prefer_static_local_function = true:suggestion
+# Explicit types keep the width and the allocation of a value visible; the var options are all off
+# so IDE0007 does not ask for the opposite of nearly every declaration.
 csharp_style_var_for_built_in_types = false:suggestion
-csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_when_type_is_apparent = false:suggestion
 csharp_style_var_elsewhere = false:suggestion
 csharp_style_expression_bodied_methods = when_on_single_line:suggestion
-csharp_style_expression_bodied_constructors = false:suggestion
+csharp_style_expression_bodied_constructors = when_on_single_line:suggestion
 csharp_style_expression_bodied_operators = when_on_single_line:suggestion
 csharp_style_expression_bodied_properties = when_on_single_line:suggestion
 csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
@@ -108,7 +120,9 @@ csharp_style_deconstructed_variable_declaration = true:suggestion
 csharp_style_prefer_local_over_anonymous_function = true:suggestion
 csharp_style_prefer_method_group_conversion = true:suggestion
 csharp_style_prefer_top_level_statements = false:suggestion
-csharp_style_prefer_primary_constructors = true:suggestion
+# A domain type keeps its explicit constructor so the parameter contract and the field assignment
+# stay in one place.
+csharp_style_prefer_primary_constructors = false:suggestion
 
 # ------------------------------------------------------------------------------------------------
 # Naming rules: the Microsoft conventions, enforced as build warnings
@@ -190,6 +204,8 @@ dotnet_diagnostic.IDE1006.severity = warning   # naming rule violation
 dotnet_diagnostic.IDE0051.severity = warning   # unused private member
 dotnet_diagnostic.IDE0052.severity = warning   # unread private field
 dotnet_diagnostic.IDE0060.severity = suggestion # unused parameter
+# The server and benchmark hosts are top-level programs; the entry-point shape is not enforced.
+dotnet_diagnostic.IDE0211.severity = none
 
 # CA1822 is enforced where a static member is an implementation detail. A public member stays an
 # instance method so the facade and property shapes do not change under callers.
@@ -213,16 +229,31 @@ dotnet_diagnostic.CA1720.severity = none
 # Tests and the kit are development code; the same rules apply, and the two dead-member checks stay
 # errors so a helper left behind by a moved case cannot linger. xUnit encodes the scenario in the
 # method name, which is the one place the underscore convention is standard rather than a smell.
+# A suite is a flat namespace split by folder for classification, not for namespace shape, and a
+# named fixture local is kept even when the case does not read it, because the name documents what
+# the returned graph is. A helper keeps a parameter that mirrors the signature it documents, even
+# when one case does not read it.
 [tests/**/*.cs]
 dotnet_diagnostic.IDE0051.severity = error
 dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = none
+dotnet_diagnostic.IDE0060.severity = none
+dotnet_style_namespace_match_folder = false
 dotnet_diagnostic.CA1707.severity = none
 # Test doubles are internal classes whose public helpers are effectively internal; the static-member
 # preference is a library-design rule and does not buy anything in a test harness.
 dotnet_diagnostic.CA1822.severity = suggestion
 
+# The benchmark namespace keeps the loading group name: RotMud.Benchmarks.Area would shadow the Area
+# domain type that the same file imports.
 [benchmarks/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
+dotnet_style_namespace_match_folder = false
+
+# Command and OLC handlers are invoked through the ordered command table and the editor row
+# delegates, so their parameter lists are fixed even when a handler ignores a value.
+[src/RotMud.Commands/**/*.cs]
+dotnet_diagnostic.IDE0060.severity = none
 
 # EntitySnapshot<T> exposes its two factories on the generic type so the call site names the element
 # type once. Moving them to a non-generic helper would add a second name for no reader benefit.

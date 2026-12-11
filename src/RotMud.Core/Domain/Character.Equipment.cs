@@ -515,10 +515,7 @@ public sealed partial class Character
         item.NextContent = head;
         item.PrevContent = null;
 
-        if (head is not null)
-        {
-            head.PrevContent = item;
-        }
+        head?.PrevContent = item;
 
         Carrying = item;
         item.CarriedBy = this;

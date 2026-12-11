@@ -251,10 +251,7 @@ public class GameLoopTests
     }
 
     [Fact]
-    public void Constructor_RejectsANullWorld()
-    {
-        Assert.Throws<ArgumentNullException>(() => new GameLoop(null!));
-    }
+    public void Constructor_RejectsANullWorld() => Assert.Throws<ArgumentNullException>(() => new GameLoop(null!));
 
     [Fact]
     public async Task RunAsync_StepsUntilCancelled()

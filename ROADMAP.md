@@ -5510,6 +5510,14 @@ pinning, disposables, and documentation corrections.
   - **Parity risk:** none. The server change is a constant that already held the same text, and the rest is test-only.
   - **Depends:** 20.8.
 
+- [x] **20.10** Clear the IDE suggestion backlog
+  - **Files:** `.editorconfig`, `src/`, `tests/`, `benchmarks/`.
+  - **Change:** the editor reported 953 info-level style findings that the build never gated. `.editorconfig` now records the conventions the code already follows: explicit types (all three `var` options off), expression-bodied single-line methods and constructors, no primary constructors, guard clauses instead of conditional expressions for assignment and return, private fields with readonly projections instead of auto-properties, and explicit capacity or comparer constructors instead of collection expressions. The test and benchmark trees scope `dotnet_style_namespace_match_folder` off because their namespaces are flat by classification, and the test tree scopes `IDE0059` and `IDE0060` off for named fixture locals and helper signatures. `src/RotMud.Commands/Verbs/EnterCommand.cs` moved to the namespace its folder names. The remaining findings were fixed rather than suppressed: readonly struct getters, `System.Threading.Lock` for the three gates, null propagation, method groups, pattern matching, simplified interpolation, object initializers, deconstruction names, redundant equality and parentheses, and the dead initializers in `ItemCastCommands` and `Spells.Objects`; two genuinely unused private parameters were removed.
+  - **Features:** a clean Problems surface at info severity without restyling the codebase, and the hot-path idioms held in one place.
+  - **Verify:** `dotnet build RotMud.slnx` is clean with 0 warnings and 0 errors; `dotnet format RotMud.slnx style --verify-no-changes --severity info` reports nothing; a temporary promotion of the Style category to warning showed none of the 953 original rule ids; unit 4,424 and integration 1,377 pass; `git diff --check` is clean.
+  - **Parity risk:** none. The game code changes are style-only apart from two unused private parameters, and the suites pass.
+  - **Depends:** 20.9.
+
 ## Cross-Phase Dependencies
 
 - Phase 1 depends on Phase 0.

@@ -215,10 +215,7 @@ public class AggressionTests
     }
 
     [Fact]
-    public void ChooseVictim_WithNoCandidates_PicksNobody()
-    {
-        Assert.Null(Aggression.ChooseVictim([], new ScriptedSequence()));
-    }
+    public void ChooseVictim_WithNoCandidates_PicksNobody() => Assert.Null(Aggression.ChooseVictim([], new ScriptedSequence()));
 
     [Fact]
     public void ChooseVictim_WithOneCandidate_TakesItWithoutADraw()

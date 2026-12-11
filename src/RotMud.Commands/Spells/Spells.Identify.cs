@@ -126,7 +126,7 @@ public static partial class Spells
         {
             SendToCharacter.WriteLine(
                 messages,
-                $"This object may only be used by a {ClassTable.NameOf(prototype.Class).ToString()}.");
+                $"This object may only be used by a {ClassTable.NameOf(prototype.Class)}.");
         }
 
         if (!target.Enchanted)

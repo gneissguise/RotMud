@@ -265,10 +265,7 @@ public class CastCommandTests
     }
 
     [Fact]
-    public void IncantationOf_RunsTheNameThroughTheSyllableTable()
-    {
-        Assert.Equal("abrazak", SaySpell.IncantationOf("armor"));
-    }
+    public void IncantationOf_RunsTheNameThroughTheSyllableTable() => Assert.Equal("abrazak", SaySpell.IncantationOf("armor"));
 
     [Fact]
     public void Affects_WithNothingOn_ListsNothing()

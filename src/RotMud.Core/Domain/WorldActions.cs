@@ -6,7 +6,7 @@ namespace RotMud.Core.Domain;
 public sealed partial class MudWorld
 {
     private readonly ConcurrentQueue<Action> _actions = new();
-    private readonly object _wakeGate = new();
+    private readonly Lock _wakeGate = new();
     private TaskCompletionSource? _wake;
 
     /// <summary>Number of queued actions not yet drained.</summary>

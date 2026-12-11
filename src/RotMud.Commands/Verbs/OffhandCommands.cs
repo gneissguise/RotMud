@@ -154,7 +154,7 @@ public static class OffhandCommands
             return;
         }
 
-        int skill = (CombatMath.SkillPercent(actor, weaponSkill) * CombatMath.SkillPercent(actor, GsnDualWield)) / 100;
+        int skill = CombatMath.SkillPercent(actor, weaponSkill) * CombatMath.SkillPercent(actor, GsnDualWield) / 100;
 
         string line = skill switch
         {
@@ -265,7 +265,7 @@ public static class OffhandCommands
             return;
         }
 
-        if ((item.Value.Length > 4 && ((WeaponFlags)item.Value[4] & WeaponFlags.Poison) != 0))
+        if (item.Value.Length > 4 && ((WeaponFlags)item.Value[4] & WeaponFlags.Poison) != 0)
         {
             Act.Write(context, "$p is already envenomed.", ActTarget.ToChar, item: item);
             return;

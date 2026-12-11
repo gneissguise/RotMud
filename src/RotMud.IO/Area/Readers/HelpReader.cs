@@ -8,10 +8,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class HelpReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        LoadHelps(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => LoadHelps(ref lexer, context);
 
     private static void LoadHelps(ref AreaSpanLexer lexer, Context context)
     {

@@ -18,10 +18,7 @@ public class LoginFlowTests
     {
         private readonly LoginResult _result;
 
-        public FixedAuthenticator(LoginResult result)
-        {
-            _result = result;
-        }
+        public FixedAuthenticator(LoginResult result) => _result = result;
 
         public ValueTask<LoginResult> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken) =>
             ValueTask.FromResult(_result);
@@ -49,7 +46,7 @@ public class LoginFlowTests
     /// </summary>
     private sealed class TrackingPool : ArrayPool<char>
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private readonly List<(int Target, TaskCompletionSource Signal)> _returnWaiters = [];
 
         public int RentCount { get; private set; }

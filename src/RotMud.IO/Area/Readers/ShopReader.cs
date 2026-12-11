@@ -8,10 +8,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class ShopReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        ParseShops(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => ParseShops(ref lexer, context);
 
     private static void ParseShops(ref AreaSpanLexer lexer, Context context)
     {

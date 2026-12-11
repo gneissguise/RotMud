@@ -100,10 +100,7 @@ public static partial class SpecProcs
     /// <summary>Swings one round at a target, the source's <c>multi_hit(ch, victim, TYPE_UNDEFINED)</c>.</summary>
     /// <param name="context">Ambient state.</param>
     /// <param name="victim">Character the mobile has decided to hit.</param>
-    private static void Brawl(in SpecContext context, Character victim)
-    {
-        context.Fight.MultiHit(context.Mobile, victim, AttackTable.TypeUndefined);
-    }
+    private static void Brawl(in SpecContext context, Character victim) => context.Fight.MultiHit(context.Mobile, victim, AttackTable.TypeUndefined);
 
     /// <summary>Finds a whistle in either neck slot, the source's <c>WEAR_NECK_1</c> and <c>_2</c> pair.</summary>
     /// <param name="mobile">Character to search.</param>

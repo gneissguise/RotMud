@@ -9,10 +9,7 @@ namespace RotMud.IO.Area.Readers;
 internal sealed class RoomReader : ISectionReader
 {
     /// <inheritdoc />
-    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context)
-    {
-        ParseRooms(ref lexer, context);
-    }
+    public void Read(ReadOnlySpan<char> section, ref AreaSpanLexer lexer, Context context) => ParseRooms(ref lexer, context);
 
     private static void ParseRooms(ref AreaSpanLexer lexer, Context context)
     {
@@ -86,7 +83,7 @@ internal sealed class RoomReader : ISectionReader
                 else if (letter == 'D')
                 {
                     int door = lexer.ReadNumber();
-                    if (door < 0 || door >= Context.DoorCount)
+                    if (door is < 0 or >= Context.DoorCount)
                     {
                         throw context.Error(ref lexer, $"Room {vnum} has bad door number {door}.");
                     }
@@ -130,7 +127,7 @@ internal sealed class RoomReader : ISectionReader
                 }
             }
 
-            var room = new RoomData
+            RoomData room = new()
             {
                 Vnum = vnum,
                 Name = name,

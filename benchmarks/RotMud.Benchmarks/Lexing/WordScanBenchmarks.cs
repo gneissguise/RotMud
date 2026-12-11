@@ -19,7 +19,7 @@ public class WordScanBenchmarks
     [Benchmark(Baseline = true)]
     public int LexerWordScan()
     {
-        var lexer = new AreaSpanLexer(SampleLine);
+        AreaSpanLexer lexer = new(SampleLine);
         int tokens = 0;
         int characters = 0;
 

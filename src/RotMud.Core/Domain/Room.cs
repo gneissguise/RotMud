@@ -118,10 +118,7 @@ public sealed class Room
         character.NextInRoom = head;
         character.PrevInRoom = null;
 
-        if (head is not null)
-        {
-            head.PrevInRoom = character;
-        }
+        head?.PrevInRoom = character;
 
         People = character;
         character.InRoom = this;
@@ -205,10 +202,7 @@ public sealed class Room
         item.NextContent = head;
         item.PrevContent = null;
 
-        if (head is not null)
-        {
-            head.PrevContent = item;
-        }
+        head?.PrevContent = item;
 
         Contents = item;
         item.InRoom = this;

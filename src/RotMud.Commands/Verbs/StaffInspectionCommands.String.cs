@@ -322,7 +322,7 @@ public static partial class StaffInspectionCommands
 
                 if (IsSkillIndex(item.Value[3]))
                 {
-                    SendToCharacter.Write(context, $" '{SkillTable.NameOf(item.Value[3]).ToString()}'");
+                    SendToCharacter.Write(context, $" '{SkillTable.NameOf(item.Value[3])}'");
                 }
 
                 SendToCharacter.WriteLine(context, ".");
@@ -345,7 +345,7 @@ public static partial class StaffInspectionCommands
                             + $" (average {(item.Value[1] + item.Value[2]) / 2})");
                 SendToCharacter.WriteLine(
                     context,
-                    $"Damage noun is {AttackTable.NounOf(item.Value[3]).ToString()}.");
+                    $"Damage noun is {AttackTable.NounOf(item.Value[3])}.");
 
                 if (item.Value[4] != 0)
                 {

@@ -39,10 +39,7 @@ public class SessionEndPersistenceTests : IClassFixture<PersistentLoginServerFac
 
     private readonly PersistentLoginServerFactory _factory;
 
-    public SessionEndPersistenceTests(PersistentLoginServerFactory factory)
-    {
-        _factory = factory;
-    }
+    public SessionEndPersistenceTests(PersistentLoginServerFactory factory) => _factory = factory;
 
     private readonly record struct Frame(WebSocketMessageType Type, string Payload);
 

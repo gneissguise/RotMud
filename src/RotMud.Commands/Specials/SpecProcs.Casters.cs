@@ -201,10 +201,10 @@ public static partial class SpecProcs
     /// <returns>The spell to cast.</returns>
     private static int PickSpell(in SpecContext context, ReadOnlySpan<(int Level, int Spell)> table, out int minimum)
     {
-        (int Level, int Spell) row = table[Roll.Bits(context.Random, 4)];
+        (int level, int spell) = table[Roll.Bits(context.Random, 4)];
 
-        minimum = row.Level;
-        return row.Spell;
+        minimum = level;
+        return spell;
     }
 
     /// <summary>Runs <c>spec_cast_cleric</c>.</summary>

@@ -29,10 +29,7 @@ public class OriginPolicyTests
         string scheme,
         string host,
         string origin,
-        bool expected)
-    {
-        Assert.Equal(expected, OriginPolicy.IsAllowed(origin, scheme, host, []));
-    }
+        bool expected) => Assert.Equal(expected, OriginPolicy.IsAllowed(origin, scheme, host, []));
 
     [Theory]
     [InlineData("https://one.test", true)]

@@ -98,10 +98,7 @@ public class SpellSaveTests
     }
 
     [Fact]
-    public void ManaCost_FirstLevelOfASpellCostsFifty()
-    {
-        Assert.Equal(50, SpellSave.ManaCost(5, casterLevel: 11, spellLevel: 13));
-    }
+    public void ManaCost_FirstLevelOfASpellCostsFifty() => Assert.Equal(50, SpellSave.ManaCost(5, casterLevel: 11, spellLevel: 13));
 
     [Fact]
     public void ManaCost_FallsAsTheCasterOutgrowsTheSpell()

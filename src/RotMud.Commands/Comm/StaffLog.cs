@@ -55,7 +55,7 @@ public static class StaffLog
 
             WiznetBroadcast.Send(
                 context,
-                $"Log {actor.Name}: {line.ToString()}",
+                $"Log {actor.Name}: {line}",
                 actor,
                 WiznetFlags.Secure,
                 WiznetFlags.None,

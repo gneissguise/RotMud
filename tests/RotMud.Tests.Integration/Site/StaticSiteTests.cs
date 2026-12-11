@@ -29,10 +29,7 @@ public class StaticSiteTests : IClassFixture<StaticSiteServerFactory>
 {
     private readonly StaticSiteServerFactory _factory;
 
-    public StaticSiteTests(StaticSiteServerFactory factory)
-    {
-        _factory = factory;
-    }
+    public StaticSiteTests(StaticSiteServerFactory factory) => _factory = factory;
 
     [Fact]
     public async Task RootServesTheShell()

@@ -24,7 +24,7 @@ public static class Program
             return SeededFuzzer.Run(iterations, seed);
         }
 
-        Fuzzer.LibFuzzer.Run(span => FuzzTargets.RunAll(span));
+        Fuzzer.LibFuzzer.Run(FuzzTargets.RunAll);
         return 0;
     }
 }

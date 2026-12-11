@@ -69,16 +69,16 @@ public ref struct AreaSpanLexer
     }
 
     /// <summary>Index into the source of the next unread character.</summary>
-    public int Position => _pos;
+    public readonly int Position => _pos;
 
     /// <summary>1-based line of the cursor.</summary>
-    public int Line => _line;
+    public readonly int Line => _line;
 
     /// <summary>1-based column of the cursor.</summary>
-    public int Column => _pos - _lineStart + 1;
+    public readonly int Column => _pos - _lineStart + 1;
 
     /// <summary>True when no character and no pushback remain.</summary>
-    public bool IsAtEnd => !_hasPushback && _pos >= _source.Length;
+    public readonly bool IsAtEnd => !_hasPushback && _pos >= _source.Length;
 
     /// <summary>
     /// Returns the next character without consuming it. Returns <see cref="Eof"/>
@@ -370,7 +370,7 @@ public ref struct AreaSpanLexer
                 return;
             }
 
-            if (c == '\n' || c == '\r')
+            if (c is '\n' or '\r')
             {
                 break;
             }
@@ -384,7 +384,7 @@ public ref struct AreaSpanLexer
                 return;
             }
 
-            if (c != '\n' && c != '\r')
+            if (c is not '\n' and not '\r')
             {
                 PushBack(c);
                 return;
@@ -516,7 +516,7 @@ public ref struct AreaSpanLexer
         _pos = start + count;
     }
 
-    private AreaFormatException Error(string message)
+    private readonly AreaFormatException Error(string message)
         => new(message, _sourceName, _line, _pos - _lineStart + 1);
 
     private static string Describe(char c) => c == Eof ? "end of input" : $"'{c}'";

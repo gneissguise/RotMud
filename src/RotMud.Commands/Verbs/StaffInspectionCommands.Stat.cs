@@ -334,7 +334,7 @@ public static partial class StaffInspectionCommands
             SendToCharacter.WriteLine(
                 context,
                 $"Damage: {victim.Damage.Count}d{victim.Damage.Sides}"
-                + $"  Message:  {AttackTable.NounOf(victim.DamageType).ToString()}");
+                + $"  Message:  {AttackTable.NounOf(victim.DamageType)}");
         }
 
         SendToCharacter.WriteLine(
@@ -427,8 +427,8 @@ public static partial class StaffInspectionCommands
         {
             SendToCharacter.WriteLine(
                 context,
-                $"Spell: '{SkillTable.NameOf(affect.Type).ToString()}' modifies"
-                + $" {ApplyLocations.NameOf(affect.Location).ToString()} by {affect.Modifier}"
+                $"Spell: '{SkillTable.NameOf(affect.Type)}' modifies"
+                + $" {ApplyLocations.NameOf(affect.Location)} by {affect.Modifier}"
                 + $" for {affect.Duration} hours with bits"
                 + $" {(affect.Where == AffectWhere.Shields ? FlagNames.Shield((ShieldFlags)affect.BitVector) : FlagNames.Affected((AffectedBy)affect.BitVector))}"
                 + $", level {affect.Level}.");
@@ -443,7 +443,7 @@ public static partial class StaffInspectionCommands
         {
             if (IsSkillIndex(values[slot]))
             {
-                SendToCharacter.Write(context, $" '{SkillTable.NameOf(values[slot]).ToString()}'");
+                SendToCharacter.Write(context, $" '{SkillTable.NameOf(values[slot])}'");
             }
         }
 
@@ -463,7 +463,7 @@ public static partial class StaffInspectionCommands
         {
             SendToCharacter.WriteLine(
                 context,
-                $"This object may only be used by a {ClassTable.NameOf(prototype.Class).ToString()}.");
+                $"This object may only be used by a {ClassTable.NameOf(prototype.Class)}.");
         }
     }
 
@@ -500,7 +500,7 @@ public static partial class StaffInspectionCommands
 
         SendToCharacter.WriteLine(
             context,
-            $"Affects {ApplyLocations.NameOf(affect.Location).ToString()} by {affect.Modifier},"
+            $"Affects {ApplyLocations.NameOf(affect.Location)} by {affect.Modifier},"
             + $" level {affect.Level}{duration}");
 
         WriteAffectBit(context, affect.Where, affect.BitVector);
@@ -510,7 +510,7 @@ public static partial class StaffInspectionCommands
     {
         SendToCharacter.WriteLine(
             context,
-            $"Affects {ApplyLocations.NameOf(affect.Location).ToString()} by {affect.Modifier},"
+            $"Affects {ApplyLocations.NameOf(affect.Location)} by {affect.Modifier},"
             + $" level {affect.Level}.");
 
         WriteAffectBit(context, affect.Where, affect.BitVector);

@@ -681,7 +681,7 @@ public static class PreferenceCommands
             return;
         }
 
-        if (lines < PageLengths.Minimum || lines > PageLengths.Maximum)
+        if (lines is < PageLengths.Minimum or > PageLengths.Maximum)
         {
             SendToCharacter.WriteLine(context, "You must provide a reasonable number.");
             return;

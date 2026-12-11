@@ -77,7 +77,7 @@ internal sealed class MobileReader : ISectionReader
             int size = AreaLookups.LookupSize(Context.ReadWord(ref lexer));
             string material = Context.ReadWord(ref lexer);
 
-            var mob = new MobileData
+            MobileData mob = new()
             {
                 Vnum = vnum,
                 PlayerName = playerName,
@@ -221,7 +221,7 @@ internal sealed class MobileReader : ISectionReader
             return mob with { Parts = (PartFlags)((ulong)mob.Parts & ~flags) };
         }
 
-        throw context.Error(ref lexer, $"Unknown mobile flag field '{field.ToString()}'.");
+        throw context.Error(ref lexer, $"Unknown mobile flag field '{field}'.");
     }
 
 
@@ -260,7 +260,7 @@ internal sealed class MobileReader : ISectionReader
 
             int level = lexer.ReadNumber();
 
-            if (level < 0 || level > Context.MaxLegacyMobileLevel)
+            if (level is < 0 or > Context.MaxLegacyMobileLevel)
             {
                 throw context.Error(ref lexer, $"Legacy mobile level {level} is out of range.");
             }
@@ -358,7 +358,7 @@ internal sealed class MobileReader : ISectionReader
                     Context.Interpolate(level, 100, 0),
                 ];
 
-            var mob = new MobileData
+            MobileData mob = new()
             {
                 Vnum = vnum,
                 PlayerName = playerName,

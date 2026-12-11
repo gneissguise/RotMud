@@ -1635,7 +1635,7 @@ public static class TitleTable
         }
 
         string[] titles = Titles[classIndex];
-        int index = ((level * 2) + (female ? 1 : 0));
+        int index = (level * 2) + (female ? 1 : 0);
 
         return index >= 0 && index < titles.Length ? titles[index] : "";
     }

@@ -40,8 +40,5 @@ public class TokenComparerTests
     }
 
     [Fact]
-    public void Equals_TreatsEmptyInputsAsEqual()
-    {
-        Assert.True(TokenComparer.Equals(ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty));
-    }
+    public void Equals_TreatsEmptyInputsAsEqual() => Assert.True(TokenComparer.Equals(ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty));
 }
