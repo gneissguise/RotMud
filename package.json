@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "scripts": {
+    "lint:js": "eslint 'content/wwwroot/**/*.js' tests/k6 eslint.config.mjs",
+    "lint:web": "html-validate content/wwwroot/index.html && stylelint content/wwwroot/style.css"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.18.2"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "html-validate": "11.28.0",
+    "markdownlint-cli": "0.50.1",
+    "stylelint": "18.2.0"
+  }
+}

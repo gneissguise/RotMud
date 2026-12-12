@@ -153,7 +153,8 @@ check_secrets() {
 
     local status=0
 
-    gitleaks detect --no-banner --redact --exit-code 1 --source "$root" >"$out/gitleaks.log" 2>&1 || status=$?
+    gitleaks detect --no-banner --redact --exit-code 1 --source "$root" \
+        --gitleaks-ignore-path "$root/.gitleaksignore" >"$out/gitleaks.log" 2>&1 || status=$?
 
     if [[ $status -eq 0 ]]; then
         pass "secrets"

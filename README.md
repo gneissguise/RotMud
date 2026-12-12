@@ -4,7 +4,7 @@
 
 Original game behavior and area data, rebuilt around a deterministic .NET server and modern web clients.
 
-[![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/) [![C# 15](https://img.shields.io/badge/C%23-15-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/) [![C# code license: MIT](https://img.shields.io/badge/C%23%20code%20license-MIT-blue)](LICENSE) [![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-informational)](https://github.com/gneissguise/RotMud/releases) [![Live server: mud.jdfio.com](https://img.shields.io/badge/Live%20server-mud.jdfio.com-brightgreen)](https://mud.jdfio.com)
+[![.NET 11](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/) [![C# 15](https://img.shields.io/badge/C%23-15-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/) [![C# code license: MIT](https://img.shields.io/badge/C%23%20code%20license-MIT-blue)](LICENSE) [![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-informational)](https://github.com/gneissguise/RotMud/releases/tag/v1.0.0) [![Live server: mud.jdfio.com](https://img.shields.io/badge/Live%20server-mud.jdfio.com-brightgreen)](https://mud.jdfio.com)
 
 > **CI status:** This repository has no GitHub Actions workflows, so there is no verified build or test status badge. Use the local verification commands below.
 
@@ -73,9 +73,19 @@ The world is a cyclic in-memory graph. Socket readers, persistence workers, and 
 
 ### Option A: v1.0.0 release archive
 
-The v1.0.0 archive asset names and supported release platforms are not recorded in this source tree, so download and extraction commands are intentionally omitted until the actual assets are published. Check the [GitHub Releases page](https://github.com/gneissguise/RotMud/releases) for the authoritative assets.
+The Linux x64 assets are `rotmud-1.0.0-linux-x64.tar.gz` and its `.sha256` file, published on the
+[GitHub Releases page](https://github.com/gneissguise/RotMud/releases/tag/v1.0.0). Download both
+files into the same directory, then:
 
-The checked-in packaging script currently derives the archive name from the project version, which is `0.1.0`, and packages a Linux x64 Native AOT server. Its archive layout contains `RotMud.Server`, `libe_sqlite3.so`, `appsettings.json`, the `content/` tree, license notices, and install/update scripts. It does not contain `content/data/` or `content/logs/`; those are runtime state created on the host. Player saves are in SQLite, not separate `player/` or `gods/` directories. See [release packaging](docs/operations/release.md) for the verified package format.
+```bash
+sha256sum -c rotmud-1.0.0-linux-x64.tar.gz.sha256
+tar -xzf rotmud-1.0.0-linux-x64.tar.gz
+sudo ./rotmud-1.0.0-linux-x64/install.sh
+```
+
+The archive contains the Native AOT server, SQLite library, settings, content, licence notices, and
+install/update scripts. It excludes runtime state in `content/data/` and `content/logs/`. See
+[release packaging](docs/operations/release.md) for host requirements and installation details.
 
 ### Option B: build and run from source
 
@@ -313,7 +323,8 @@ Add focused tests for behavior changes. Update docs that describe changed behavi
 
 ## Roadmap
 
-The tracked roadmap currently has one open item: optional CI (milestone 0.9). The gameplay and runtime phases are recorded as implemented. Check [ROADMAP.md](ROADMAP.md) for the current ledger; no additional post-v1.0.0 feature commitments are implied here.
+The gameplay and runtime phases are implemented, and v1.0.0 is the first public release. Optional
+CI (milestone 0.9) remains open. See [ROADMAP.md](ROADMAP.md) for the current ledger.
 
 ## License
 

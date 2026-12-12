@@ -24,9 +24,6 @@ public sealed class BrowserJourney : IAsyncDisposable
     /// <summary>How long any single wait is given.</summary>
     public const int Timeout = 20_000;
 
-    /// <summary>Pause between a blank line and the check that reads the buffer back.</summary>
-    private static readonly TimeSpan MotdPollDelay = TimeSpan.FromMilliseconds(150);
-
     public BrowserJourney(IBrowserContext context, IPage page)
     {
         Context = context;
@@ -109,6 +106,7 @@ public sealed class BrowserJourney : IAsyncDisposable
         await Page.EvaluateAsync("() => window.rotmud.terminal.focus()");
         await Page.Keyboard.TypeAsync(line);
         await Page.Keyboard.PressAsync("Enter");
+        await Page.EvaluateAsync("() => new Promise(resolve => window.rotmud.terminal.write('', resolve))");
     }
 
     /// <summary>Signs in with an existing account and waits for the game prompt.</summary>
@@ -167,10 +165,8 @@ public sealed class BrowserJourney : IAsyncDisposable
     /// </summary>
     /// <returns>A task that completes once the prompt is drawn.</returns>
     /// <remarks>
-    /// Every login prints the message of the day before the greeting (<c>comm.c:2566-2588</c>), and
-    /// the pager takes a line per screen. A blank line is what both the pager and the
-    /// acknowledgement consume, and a blank line in play is ignored, so pressing Enter until the
-    /// greeting is in the buffer converges whichever of the two is waiting.
+    /// Every login prints the message of the day before the greeting (<c>comm.c:2566-2588</c>).
+    /// The server writes the message directly and consumes one acknowledgement line.
     /// </remarks>
     public async Task FinishLoginAsync()
     {
@@ -193,22 +189,12 @@ public sealed class BrowserJourney : IAsyncDisposable
             throw;
         }
 
-        for (int attempt = 0; attempt < LoginHandshake.MaxMotdPages; attempt++)
+        if (!await Terminal.ContainsAsync(Page, LoginHandshake.WelcomeLine))
         {
-            // The world is in when the prompt is under the cursor. The greeting is not the signal:
-            // a narrow viewport wraps it, so its text is not one line to wait for.
-            if (await Terminal.CursorHasPromptAsync(Page))
-            {
-                return;
-            }
-
             await SubmitAsync("");
-            await Task.Delay(MotdPollDelay);
         }
 
-        await AssertShowsAsync(
-            LoginHandshake.WelcomeLine,
-            "a login always reaches the prompt once the message of the day is acknowledged");
+        await Terminal.WaitForPromptAsync(Page);
     }
 
     /// <summary>Waits for a line, and fails with the buffer tail when it never arrives.</summary>

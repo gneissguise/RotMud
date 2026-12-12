@@ -41,8 +41,8 @@ and no `rot14-src/` sit above it shows what the archive carries.
 ```bash
 tools/verify-deploy.sh                  # package in the Debian image, then verify the archive
 tools/verify-deploy.sh --native         # the same with a host build, on a machine without docker
-tools/verify-deploy.sh --archive artifacts/release/rotmud-0.1.0-linux-x64.tar.gz
-tools/verify-deploy.sh --bundle /tmp/rotmud-0.1.0-linux-x64 --keep
+tools/verify-deploy.sh --archive artifacts/release/rotmud-1.0.0-linux-x64.tar.gz
+tools/verify-deploy.sh --bundle /tmp/rotmud-1.0.0-linux-x64 --keep
 ```
 
 The script packages with `tools/release/package.sh`, so the shape it checks is the shape a release
@@ -485,25 +485,25 @@ other.
    nginx still ignores it. The reverse order leaves a window where every request is refused.
 2. Download the CA that nginx verifies against, and read it back:
 
-```bash
-sudo install -d -m 0755 /etc/nginx/ssl
-sudo curl -fsS -o /etc/nginx/ssl/cloudflare-origin-pull-ca.pem \
-  https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
-sudo chmod 0644 /etc/nginx/ssl/cloudflare-origin-pull-ca.pem
-openssl x509 -in /etc/nginx/ssl/cloudflare-origin-pull-ca.pem -noout -subject
-# subject=C=US, O=CloudFlare, Inc., OU=Origin Pull, ... CN=origin-pull.cloudflare.net
-```
+   ```bash
+   sudo install -d -m 0755 /etc/nginx/ssl
+   sudo curl -fsS -o /etc/nginx/ssl/cloudflare-origin-pull-ca.pem \
+     https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+   sudo chmod 0644 /etc/nginx/ssl/cloudflare-origin-pull-ca.pem
+   openssl x509 -in /etc/nginx/ssl/cloudflare-origin-pull-ca.pem -noout -subject
+   # subject=C=US, O=CloudFlare, Inc., OU=Origin Pull, ... CN=origin-pull.cloudflare.net
+   ```
 
 3. Require the certificate in the `443` server block, beside the other `ssl_*` lines:
 
-```nginx
-ssl_client_certificate /etc/nginx/ssl/cloudflare-origin-pull-ca.pem;
-ssl_verify_client on;
-```
+   ```nginx
+   ssl_client_certificate /etc/nginx/ssl/cloudflare-origin-pull-ca.pem;
+   ssl_verify_client on;
+   ```
 
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-```
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
 
 Verify both directions:
 

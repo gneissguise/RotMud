@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
 
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
@@ -35,11 +35,13 @@
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
   </PropertyGroup>
 
-  <!-- A hung test has to fail the run, not sit until the job's own timeout fires. The test platform
-       owns the deadline: the timeout switch fails the run after two minutes and the hang-dump
-       extension writes a managed dump from the same process before it ends. -->
+  <!-- The deadline applies to the whole test run, not to an individual test. Browser journeys
+       need more time than the other suites; the hang-dump extension records a stalled process. -->
   <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RotMud.Tests'))">
     <TestingPlatformCommandLineArguments>--timeout 2m --hangdump --hangdump-timeout 2m --hangdump-type Mini</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'RotMud.Tests.E2E'">
+    <TestingPlatformCommandLineArguments>--timeout 5m --hangdump --hangdump-timeout 5m --hangdump-type Mini</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
 </Project>

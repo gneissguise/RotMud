@@ -117,7 +117,7 @@ public sealed class PromptWriter
     /// pulse also produced nothing and no command was dispatched, so an idle
     /// connection sends no frames at all. A masked session gets no prompt, because the
     /// credential prompt is the line the player is answering and a game prompt would land on
-    /// top of it.
+    /// top of it. A closing session receives no further prompt.
     /// </remarks>
     public void Flush(DescriptorData session)
     {
@@ -138,7 +138,7 @@ public sealed class PromptWriter
             return;
         }
 
-        if (session.State == ConnectionState.Playing && !session.IsMasking)
+        if (session.State == ConnectionState.Playing && !session.IsMasking && !session.IsClosed)
         {
             AppendPrompt(session);
         }

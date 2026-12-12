@@ -3,8 +3,8 @@
 #
 # Run it as root from the directory the archive extracted, for example:
 #
-#   tar -xzf rotmud-0.1.0-linux-x64.tar.gz
-#   sudo ./rotmud-0.1.0-linux-x64/install.sh
+#   tar -xzf rotmud-1.0.0-linux-x64.tar.gz
+#   sudo ./rotmud-1.0.0-linux-x64/install.sh
 #
 # It creates or verifies the service account, installs the release under /opt/rotmud, makes the
 # shipped tree root-owned and the runtime directories service-owned, and writes a systemd unit.

@@ -142,6 +142,8 @@ client_status=0
 exit_code=0
 failures=()
 
+# The EXIT trap invokes this indirectly.
+# shellcheck disable=SC2329
 cleanup() {
     if [[ -n $client_pid ]] && kill -0 "$client_pid" 2>/dev/null; then
         kill -KILL "$client_pid" 2>/dev/null || true
@@ -173,6 +175,7 @@ host=http://127.0.0.1:$port
 
 ASPNETCORE_ENVIRONMENT=Development \
     RotMud__AllowAnyLogin=true \
+    RotMud__ReuseDevelopmentCharacters=true \
     RotMud__DatabasePath="$work/rotmud.db" \
     Logging__File__Enabled=false \
     "$dotnet" "$server" --urls "$host" >"$server_log" 2>&1 &

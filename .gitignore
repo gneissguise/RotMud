@@ -71,3 +71,4 @@ k6-summary.json
 # Python tooling bytecode
 __pycache__/
 *.pyc
+node_modules/

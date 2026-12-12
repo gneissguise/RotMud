@@ -20,15 +20,17 @@ send: @BIN@{"type":"client.hello","protocol":1,"client":"websocat"}
 wait: "type":"server\.hello".*"maxLine":254
 wait: "state":"get-name"
 wait: Type 'credits' or 'help diku' for the full credits
-wait: By what name do you wish to be known\?
+wait: What name do you wish to use\?
 send: Journeyman
 wait: "state":"get-old-password"
 wait: "type":"server\.echo".*"mask":true
 wait: Password:
 send: journey-secret-1
 wait: "type":"server\.echo".*"mask":false
+wait: "state":"read-motd"
+wait: \[Hit Return to continue\]
+send:
 wait: "state":"playing"
-wait: Welcome, Journeyman
 wait: <[0-9]+hp [0-9]+m [0-9]+mv>
 send: look
 wait: You are in the southern end of the temple hall

@@ -27,7 +27,7 @@ which classification owns what, and section 18 has the terminal journey.
 | Runner config | `testconfig.json` in each project, copied to the output directory |
 | Traits | `Suite` and `Speed` on every test class, enforced by `TestLayoutTests` |
 | Collections | `Collections.cs` in Unit, Integration, E2E, and Security |
-| Hang deadline | `--timeout 2m` plus `Microsoft.Testing.Extensions.HangDump` 2.5.3, from `Directory.Build.props` |
+| Hang deadline | `--timeout 2m` (E2E: `5m`) plus `Microsoft.Testing.Extensions.HangDump` 2.5.3, from `Directory.Build.props` |
 | Dead support | `.editorconfig` promotes `IDE0051` and `IDE0052` to errors under `tests/`, with `EnforceCodeStyleInBuild` on for the test projects and the kit |
 | References | Core, IO, Commands, Scripting, Server |
 | Benchmarks | `benchmarks/RotMud.Benchmarks`, BenchmarkDotNet 0.16.0-preview.2 |
@@ -594,8 +594,9 @@ classes run one at a time and never beside the rest of the project.
 `longRunningTestSeconds` warning; the Microsoft.Testing.Platform mode reads it in
 place of the v2 `xunit.runner.json`. The deadline comes from
 `Directory.Build.props`: every `RotMud.Tests.*` project passes `--timeout 2m`
-through `TestingPlatformCommandLineArguments`, and the hang-dump extension writes
-a managed dump of the still-running process before the run ends. A test that
+through `TestingPlatformCommandLineArguments`, except E2E, which has five minutes
+for the browser journeys. This deadline applies to the whole run, and the hang-dump
+extension writes a managed dump of the still-running process before it ends. A test that
 hangs therefore fails the run with a summary that names it, rather than holding
 the job open. Leave it on for a script or a CI run.
 
@@ -752,6 +753,11 @@ and colour a player sees rather than a screenshot of it. `BrowserJourney` is the
 opens the page, waits for a state or a line, logs in, submits a command, and reads the buffer, so a
 journey is only its own steps.
 
+Login journeys acknowledge the message of the day once. Socket tests wait for its state frame
+before sending the acknowledgement, and browser tests wait for its visible text. Browser command
+submission drains queued terminal writes before waiting for the next prompt, so the preceding
+prompt cannot satisfy the wait.
+
 Playwright ships the driver in the NuGet package and the browser separately:
 
 ```bash
@@ -821,7 +827,7 @@ reports all of them.
 | --- | --- | --- |
 | Vulnerable packages | `dotnet list RotMud.slnx package --vulnerable --include-transitive --format json` | a direct or transitive dependency carries an advisory, the audit source cannot be read, or the audit runs with no source at all |
 | Formatting | `dotnet format RotMud.slnx --verify-no-changes --no-restore` | the formatter would change a file |
-| Secrets | `gitleaks detect --no-banner --redact --exit-code 1 --source .` | gitleaks is installed and reports a finding; the check is skipped, and says so, when it is not |
+| Secrets | `gitleaks detect --no-banner --redact --exit-code 1 --source . --gitleaks-ignore-path .gitleaksignore` | gitleaks is installed and reports a finding; the check is skipped, and says so, when it is not |
 | Tests | `dotnet test --solution RotMud.slnx` | the suite fails, or a test stops responding long enough for the hang-dump extension to end the run |
 
 The audit is parsed rather than trusted to the exit code, because `dotnet list package` exits 0 even
@@ -836,6 +842,11 @@ its own so the gate has cases: `PackageAuditTests` feeds it committed JSON for e
 the "no advisory source" case a booted check has to treat as a failure rather than a pass. That
 suite also asserts the script is the one the check calls, so a second copy of the parsing cannot
 creep back into the shell, and that every `PackageReference` in the tree names an exact version.
+
+The ignore file lists only exact historical fingerprints for the verified upstream xterm.js blobs
+and the log-redaction fixture, which holds the public example passphrase from XKCD 936, not whole
+paths or rules. New commits and distinct findings remain subject to the scan: re-running the
+detector against a fresh repository that holds one generated high-entropy string still fails.
 
 The test check is what makes the hang deadline written in `Directory.Build.props` a gate. The
 hang-dump extension reports `Hang dump timeout` when it ends a run, and the script names that case
@@ -929,8 +940,9 @@ tools/ws-journey.sh            # run it, keeping the transcript and the server l
 tools/ws-journey.sh --check    # print the websocat version and parse the step file, no server
 ```
 
-A run boots the host on an ephemeral port with a temporary database and `AllowAnyLogin`, waits for
-`/healthz`, drives `tests/ws/journey.steps`, then stops the host with SIGTERM. Three files land in
+A run boots the host on an ephemeral port with a temporary database, `AllowAnyLogin`, and
+`ReuseDevelopmentCharacters`, waits for `/healthz`, drives `tests/ws/journey.steps`, then stops the
+host with SIGTERM. Three files land in
 `artifacts/ws`: `transcript.log` (everything the client received), `server.log`, and `client.log`
 (stderr, so it is empty on a clean run). `MUD_WS_WAIT` is the seconds a pattern gets, 15 by default.
 
@@ -950,9 +962,9 @@ swallow the second. A failed wait ends the journey, because the remaining steps 
 same way.
 
 The journey narrates the whole protocol: the binary `server.hello` with protocol 1 and `maxLine`
-254, the `server.state` walk from `get-name` to `get-old-password` to `playing`, `server.echo` with
-`mask: true` and then `mask: false`, the licence banner, the name and password prompts,
-`Welcome,` and a space, a prompt after every command, `look`, `say`, and `score`, the pager advancing on a
+254, the `server.state` walk from `get-name` through `get-old-password` and `read-motd` to `playing`,
+`server.echo` with `mask: true` and then `mask: false`, the licence banner, the name and password
+prompts, the message-of-the-day acknowledgement, a prompt after `look`, `say`, and `score`, the pager advancing on a
 blank line and a word cancelling it, and a `server.error` with `line-too-long` from a 300-character
 line. Two facts are named in the step file's header as out of scope: the prompt's missing trailing
 newline, which this transport cannot show because the client terminates what it receives, and the

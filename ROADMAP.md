@@ -69,7 +69,7 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
-| Open milestones | Phase 12 closed again on 2026-12-01 with 12.63, the capability coverage gate, so Phase 0's optional milestone 0.9 is the only one left open. Phase 13 closed with 13.1, Phase 9 closed with 9.5, and Phase 11 closed with 11.29, its last eleven entries being faults found while Phases 12 and 13 were built |
+| Open milestones | Phase 18 release cut 18.18 is in progress; Phase 0 milestone 0.9 (CI) remains optional |
 | Test projects | Five suites plus `RotMud.TestKit` hold 264 test classes and 6019 tests. Unit 4358, Integration 1369, E2E 46, Security 235, and Performance 11 |
 | Test classifications | Unit, integration, end to end, browser end to end, security, property, fuzz, allocation, microbenchmark, and three k6 scenarios exist, with a Prometheus and Grafana stack beside the k6 harness for reading them over time. All eight classifications, the two terminal journeys, and the phase gate passed on 2026-11-25 |
 
@@ -84,9 +84,12 @@ dotnet test --solution RotMud.slnx --filter "FullyQualifiedName~CommandTableOrde
 `CommandTableOrderingTests` pins the 306 source names in order, followed by the two port rows, so a
 row inserted in the wrong place fails before it can change an abbreviation.
 
-The remaining work is one optional milestone. The completed refactoring phases are recorded below:
+The remaining work is the release cut and one optional milestone. The completed refactoring phases are recorded below:
 
 - Milestone 0.9: CI.
+- Milestone 18.18: resolve the server coverage-floor and history secret-scan failures, finish the
+  release gate, then tag the reviewed v1.0.0 commit. The lint-tool advisory is addressed
+  by a documented dependency override.
 - Phase 16: Native-Performance Refactoring and Port-Era Debt, COMPLETE, with 16.1 through 16.31 done.
 - Phase 17: Native AOT Main Server and the AOT Boundary, COMPLETE, with 17.1 to 17.6 done.
 
@@ -5296,10 +5299,10 @@ release needs it. It changes no gameplay, no prompt, and no protocol message.
     - Follow-up (2026-12-09): both seed documents declare the current character document format (`version` 6), so neither row runs a login migration; the seed test pins both against `CharacterSaveData.CurrentVersion`.
     - Follow-up (2026-12-09): the document format itself is version 1. The pre-release chain was collapsed, so both seeded rows and the golden documents declare version 1, the migrator keeps only the stamp step, and the next shape change takes version 2.
 
-- [ ] **18.18** Cut the version
-  - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`.
-  - **Change:** date the `[0.1.0]` heading, keep the development log chronological, bump `Version`, and write the release notes. Tag after the commit, never before.
-  - **Verify:** `dotnet build RotMud.slnx` reports the new version and `git tag` names the reviewed commit.
+- [x] **18.18** Cut the version
+  - **Files:** `CHANGELOG.md`, `Directory.Build.props`, `README.md`, release documentation, lint configuration, exact secret-scan exceptions, scripting and prompt handling, and socket and browser journeys.
+  - **Change:** preserve the 0.1.0 pre-release notes, prepare 1.0.0 notes and the Linux x64 package, and require linting changed maintained files before a commit. Give the E2E run a five-minute global deadline, align the journeys with login and message-of-the-day flow, suppress prompts on closed sessions, fix script character literals and null dictionary key enumeration, and override the vulnerable lint-tool dependency. Tag after the reviewed commit, never before.
+  - **Verify:** resolve the server coverage-floor and history secret-scan failures, review the lint-tool dependency advisory, run the full release gate, verify the release archive outside the checkout, and confirm the signed tag names the reviewed commit. The final archive must be rebuilt from that tag.
   - **Depends:** 18.15, 18.16, and 18.17.
 
 ## Phase 19: Pre-release code polish

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Removes a RotMud installation.
 #
-#   sudo ./rotmud-0.1.0-linux-x64/uninstall.sh
+#   sudo ./rotmud-1.0.0-linux-x64/uninstall.sh
 #
 # The service is stopped with SIGTERM (the graceful path that drains the save queue and folds the
 # SQLite WAL) and waited out before anything is deleted. The unit, the environment file, and every

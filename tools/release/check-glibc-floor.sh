@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a published binary needs a newer glibc than the release promises.
 #
-#   tools/release/check-glibc-floor.sh --max 2.36 artifacts/release/rotmud-0.1.0-linux-x64/RotMud.Server [...]
+#   tools/release/check-glibc-floor.sh --max 2.36 artifacts/release/rotmud-1.0.0-linux-x64/RotMud.Server [...]
 #
 # A Native AOT executable records every glibc symbol version it uses, so the highest one is the
 # oldest libc that can load it. Comparing that number with the base image the release was built in

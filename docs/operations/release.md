@@ -156,9 +156,9 @@ it names the real requirement of the archive in front of it rather than a number
 ## 4. Fresh install
 
 ```bash
-sha256sum -c rotmud-0.1.0-linux-x64.tar.gz.sha256
-tar -xzf rotmud-0.1.0-linux-x64.tar.gz
-sudo ./rotmud-0.1.0-linux-x64/install.sh
+sha256sum -c rotmud-1.0.0-linux-x64.tar.gz.sha256
+tar -xzf rotmud-1.0.0-linux-x64.tar.gz
+sudo ./rotmud-1.0.0-linux-x64/install.sh
 ```
 
 The script, in order:
@@ -303,7 +303,7 @@ step; see [schema migrations](migrations.md).
 ## 9. Uninstall
 
 ```bash
-sudo ./rotmud-0.1.0-linux-x64/uninstall.sh
+sudo ./rotmud-1.0.0-linux-x64/uninstall.sh
 ```
 
 The script stops `rotmud.service` with SIGTERM and waits up to 20 seconds for it to become
@@ -475,7 +475,7 @@ ls artifacts/release/                 # rotmud-<version>-linux-x64.tar.gz and .s
 tools/release/deploy.sh \
   --host 203.0.113.10 \
   --identity ~/.ssh/id_ed25519 \
-  --archive artifacts/release/rotmud-0.1.0-linux-x64.tar.gz
+  --archive artifacts/release/rotmud-1.0.0-linux-x64.tar.gz
 ```
 
 `--dry-run` prints every remote command and changes nothing, and `--verify` runs only the assertions
@@ -504,7 +504,7 @@ follow [moving a database between machines](runbook.md#moving-a-database-between
 | `Permission denied` on the database | `stat -c '%U:%G' /opt/rotmud/content/data`; it must be `rotmud:rotmud` |
 | `Read-only file system` in the journal | The configured writable path is outside `ReadWritePaths` |
 | Port already in use | Change `ASPNETCORE_URLS` in `/etc/rotmud/rotmud.env` and restart |
-| Binary fails with a glibc version error | `ldd --version | head -1` is below 2.38; build on an older glibc or on the target platform |
+| Binary fails with a glibc version error | Compare `ldd --version` with the binary's requirement; rebuild on an older glibc or on the target platform |
 | `Couldn't find a valid ICU package installed on the system` | Install `libicu<version>` (`libicu` on Fedora and RHEL, `icu` on Arch), then restart |
 | `uninstall.sh` reports "still active; nothing was removed" | The unit did not stop in 20 seconds; check `systemctl status rotmud` and the journal, then retry |
 | `rotmud-db.sh` says the database is open | The unit is still running; `restore` stops it when run as root, so check that and the `-wal` files |
@@ -578,6 +578,26 @@ The scripts were exercised on this tree:
   failed the local checksum before anything was copied. With the database chowned to root, `--verify`
   failed the writable assertion while `/healthz` still answered, which is the failure the assertions
   exist for.
+
+## Publishing a release
+
+Run the release gates before committing. Date the release notes on the release cut, commit the
+reviewed changes, then create and verify an annotated signed tag on that commit. Rebuild and verify
+the release archive from the clean tagged commit, not from an earlier working-tree candidate.
+Check the tag and remote destination before pushing.
+
+After pushing the tag, an authenticated GitHub CLI can publish the two verified assets:
+
+```bash
+gh release create v1.0.0 --repo gneissguise/RotMud --verify-tag \
+  --title "RotMud v1.0.0" --notes-file release-notes.md \
+  artifacts/release/rotmud-1.0.0-linux-x64.tar.gz \
+  artifacts/release/rotmud-1.0.0-linux-x64.tar.gz.sha256
+```
+
+Download both published files into a separate directory and run `sha256sum -c` on the downloaded
+checksum. Run `tools/verify-deploy.sh --archive` on that downloaded archive as the final bundle
+check. `--verify-tag` prevents the CLI from creating a tag implicitly.
 
 ## Related
 

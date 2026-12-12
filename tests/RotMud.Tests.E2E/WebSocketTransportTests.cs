@@ -50,6 +50,33 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
     }
 
     [Fact]
+    public async Task MotdAcknowledgementWaitsUntilAuthenticationCompletes()
+    {
+        int framesRead = 0;
+        int linesSent = 0;
+        (bool IsBinary, string Payload)[] frames =
+        [
+            (false, "password processing"),
+            (true, LoginHandshake.ReadMotdState),
+            (true, LoginHandshake.PlayingState),
+        ];
+
+        await LoginHandshake.AcknowledgeMotdAsync(
+            (line, _) =>
+            {
+                Assert.Equal(2, framesRead);
+                Assert.Equal("\n", line);
+                linesSent++;
+                return Task.CompletedTask;
+            },
+            _ => Task.FromResult(frames[framesRead++]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, linesSent);
+        Assert.Equal(3, framesRead);
+    }
+
+    [Fact]
     public async Task LoginMasksThePasswordAndThenReachesPlay()
     {
         using CancellationTokenSource cts = new(Timeout);
@@ -80,9 +107,9 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         }
 
         await AcknowledgeMotdAsync(socket, cts.Token);
-        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
+        Frame greeting = await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cts.Token);
 
-        Frame last = await ReadUntilAsync(
+        Frame last = Text(greeting, DefaultPrompt) ? greeting : await ReadUntilAsync(
             socket,
             candidate =>
             {
@@ -268,11 +295,14 @@ public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
         }
 
         await AcknowledgeMotdAsync(socket, cancellationToken);
-        await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
+        Frame greeting = await ReadUntilAsync(socket, frame => Text(frame, LoginHandshake.WelcomeLine), cancellationToken);
 
         // The greeting frame carries the arrival look and the prompt, but they can arrive as their
         // own frame, so the walk ends where a player would start typing.
-        await ReadUntilAsync(socket, frame => Text(frame, DefaultPrompt), cancellationToken);
+        if (!Text(greeting, DefaultPrompt))
+        {
+            await ReadUntilAsync(socket, frame => Text(frame, DefaultPrompt), cancellationToken);
+        }
     }
 
     /// <summary>Reads and acknowledges the message of the day every login prints.</summary>

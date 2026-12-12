@@ -422,6 +422,7 @@ public sealed class ScriptLexer
 
         if (_text[_index] == '\\')
         {
+            Advance('\\');
             value = ReadEscape();
         }
         else

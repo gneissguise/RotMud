@@ -1,0 +1,67 @@
+# Exact historical matches in the upstream xterm.js distributions.
+# The two vendored blobs were checked against their published npm packages.
+01a3572298e9f3fbea8ddd0c6c3f75bbd0b8704f:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+01a3572298e9f3fbea8ddd0c6c3f75bbd0b8704f:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+197eb615495c8c5da04ea6b2085480f68cf8d872:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+197eb615495c8c5da04ea6b2085480f68cf8d872:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+2358565fdd50e7e8149a9fa0e2b9ce45f0b3b53c:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+2358565fdd50e7e8149a9fa0e2b9ce45f0b3b53c:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+2c4a5b8b8e138f41c83b0b4366893172c26e2575:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+2c4a5b8b8e138f41c83b0b4366893172c26e2575:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+2cb666b6f0155183ab4709ae5629c79e96a3b401:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+2cb666b6f0155183ab4709ae5629c79e96a3b401:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+3e74362b943ac161256a0cf5b330230e326cb9e9:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+3e74362b943ac161256a0cf5b330230e326cb9e9:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+48c6d02af34e4b489bb5798b516d745bdc9a09f8:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+48c6d02af34e4b489bb5798b516d745bdc9a09f8:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+54dfcb64593bea653841787b7ca9f163f9005128:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+54dfcb64593bea653841787b7ca9f163f9005128:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+5c34d9a722b382fdee0c520c7a89e02121a77671:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+5c34d9a722b382fdee0c520c7a89e02121a77671:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+5cfea10c2dcf9647ab8716524792836364ca903b:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+5cfea10c2dcf9647ab8716524792836364ca903b:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+5e797fbed0b9ad68ee3dc684a2926b7ac90174d1:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+5e797fbed0b9ad68ee3dc684a2926b7ac90174d1:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+6bdeae65716563bf024cf423e78278b3051a99a6:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+6bdeae65716563bf024cf423e78278b3051a99a6:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+9a2a16baf626db4e7911d93af37c1b2ba128a8d1:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+9a2a16baf626db4e7911d93af37c1b2ba128a8d1:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+9cd157090414318797bf7f65e86c907f87b2e5db:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+9cd157090414318797bf7f65e86c907f87b2e5db:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+be5f19f20d44b4333f770eaefb3b2b507ef3e058:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+be5f19f20d44b4333f770eaefb3b2b507ef3e058:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+dacea4c3115f01722749cc2c33cbc6a4b33c6c0c:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+dacea4c3115f01722749cc2c33cbc6a4b33c6c0c:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+dd631f2d3bc6cc8d508e9cf4154dc89d7131f7bd:content/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+dd631f2d3bc6cc8d508e9cf4154dc89d7131f7bd:content/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+df24ac7a9bc75a01e3aad6cfa63ed615d3ed3d35:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+df24ac7a9bc75a01e3aad6cfa63ed615d3ed3d35:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+e60b716686c70bd74ec1c18b11a94649561e0019:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+e60b716686c70bd74ec1c18b11a94649561e0019:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+e96f62d60de8f63a858b87b2ed92f5382db350b6:src/RotMud.Server/wwwroot/vendor/xterm/addon-webgl.js:generic-api-key:1
+e96f62d60de8f63a858b87b2ed92f5382db350b6:src/RotMud.Server/wwwroot/vendor/xterm/xterm.js:generic-api-key:1
+
+# The log-redaction fixture in tests/RotMud.Tests.Security uses the public
+# example passphrase from XKCD 936. It is a documentation example rather than a
+# credential, which the entropy rule cannot tell apart. The file is identical in
+# every commit below, so these fingerprints cover the whole history.
+01a3572298e9f3fbea8ddd0c6c3f75bbd0b8704f:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+197eb615495c8c5da04ea6b2085480f68cf8d872:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+2358565fdd50e7e8149a9fa0e2b9ce45f0b3b53c:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+2c4a5b8b8e138f41c83b0b4366893172c26e2575:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+3e74362b943ac161256a0cf5b330230e326cb9e9:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+48c6d02af34e4b489bb5798b516d745bdc9a09f8:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+54dfcb64593bea653841787b7ca9f163f9005128:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+5c34d9a722b382fdee0c520c7a89e02121a77671:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+5cfea10c2dcf9647ab8716524792836364ca903b:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:38
+5e797fbed0b9ad68ee3dc684a2926b7ac90174d1:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+6bdeae65716563bf024cf423e78278b3051a99a6:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+9a2a16baf626db4e7911d93af37c1b2ba128a8d1:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+9cd157090414318797bf7f65e86c907f87b2e5db:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+b16f679199e5f002dfde19058eb85a7c4209e2b2:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+be5f19f20d44b4333f770eaefb3b2b507ef3e058:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+dd631f2d3bc6cc8d508e9cf4154dc89d7131f7bd:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+df24ac7a9bc75a01e3aad6cfa63ed615d3ed3d35:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+e60b716686c70bd74ec1c18b11a94649561e0019:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+e96f62d60de8f63a858b87b2ed92f5382db350b6:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39
+f0f6c99d9af223adcac2c06dbc23d5fc74245e01:tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs:generic-api-key:39

@@ -78,7 +78,9 @@ public sealed class ScriptDictionary
 
             foreach (object key in _items.Keys)
             {
-                keys.Add(ScriptValue.FromObject(key));
+                keys.Add(ReferenceEquals(key, NullKey.Instance)
+                    ? ScriptValue.Null
+                    : ScriptValue.FromObject(key));
             }
 
             return keys;

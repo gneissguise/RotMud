@@ -15,7 +15,7 @@ on the port? A parity run answers that with two transcripts and a report.
 The original engine is behavioral ground truth under `rot14-src/`. The harness never edits it. It
 starts the container from `tools/rot14-stack.sh`, starts the port on a throwaway SQLite database,
 runs a step file against both, and keeps the evidence. The tree is the RoT MUD v1.4 with OLC 2023
-archive published by jordan@itbacon.com; [the third-party
+archive published by <jordan@itbacon.com>; [the third-party
 notices](../../THIRD-PARTY-NOTICES.md#provenance-of-the-reference-tree) record its URL, size, and
 hash.
 

@@ -80,6 +80,21 @@ public class PromptByteTests
     }
 
     [Fact]
+    public void ClosingSessionDoesNotAppendAPromptAfterCommittedFarewell()
+    {
+        (DescriptorData session, _) = CreatePlayingSession();
+        PromptWriter writer = new();
+        writer.WriteText(session, "farewell");
+        writer.Commit(session);
+        session.RequestClose(WebSocketCloseCode.Normal);
+        session.PromptPending = true;
+
+        writer.Flush(session);
+
+        Assert.Equal("\r\nfarewell", Text(session));
+    }
+
+    [Fact]
     public void NonCompactPromptIsPrefixedWithALineBreak()
     {
         (DescriptorData session, Character character) = CreatePlayingSession();

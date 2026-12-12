@@ -339,7 +339,7 @@
 
         try {
             message = JSON.parse(new TextDecoder().decode(payload));
-        } catch (error) {
+        } catch {
             setNotice("the server sent a control frame that is not JSON");
             return;
         }

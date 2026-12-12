@@ -7,14 +7,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0]
+## [1.0.0] - 2026-12-12
 
-Undated on purpose: no public version has been cut, so everything since the first commit sits under
-this one heading rather than under `[Unreleased]` and a second 0.1.0 section. The entries are grouped
-by Keep a Changelog category, and within a category they are grouped by the pass that added them
-rather than sorted by date, because that is how they were written. `## Development log` at the end
-is the strict chronology, one dated entry per change. When the version ships, this heading takes its
-date and nothing moves.
+### Added
+
+- The first public release includes the RoT world, the C# engine, a WebSocket terminal, SQLite
+  persistence, and a Linux x64 Native AOT release archive with installation scripts.
+
+### Changed
+
+- The project version is 1.0.0. The earlier development history remains under 0.1.0 below.
+
+### Fixed
+
+- Escaped character literals in the administrative script evaluator now parse correctly.
+- Script dictionaries retain and display null keys when enumerated.
+- A closed session no longer receives a game prompt after its farewell.
+
+### Security
+
+- Passwords use Argon2id, and fresh seeded accounts have no published password.
+
+## [0.1.0] - 2026-12-11 (pre-release)
+
+This section preserves the pre-release development notes; it does not represent a published release.
+The entries are grouped by category and by the pass that added them. The development log below
+retains the chronological record.
 
 ### Added
 
@@ -6904,3 +6922,53 @@ classes.
 2026-12-11: [Fixed] - The changelog passes markdownlint (milestone 20.12). Restored the lost first lines of the "one version with one block per category" bullet, which had left an inline `### Fixed` fragment as a heading and shifted every code span after it. Wrapped the bare localhost URL and the itbacon email as autolinks, moved the historical `<hp m mv>` prompt sample into a code span, and removed one doubled blank line. Verified: `markdownlint-cli CHANGELOG.md --disable MD013` and `markdownlint-cli ROADMAP.md --disable MD013` report nothing; `git diff --check` is clean.
 
 2026-12-11: [Architectural Decision] - `MD038` is disabled at the top of `CHANGELOG.md` alone. Its historical entries quote prompts, padding, and markers with a deliberate trailing space (`> `, `... `, `Name: `), and the never-rewrite-history rule keeps that text; every other page stays under the rule, and new changelog entries are still written without padded code spans.
+
+2026-12-11: [Modified] - Prepared the v1.0.0 release candidate and retained the existing 0.1.0
+notes as the pre-release record. Added pre-commit lint instructions and configured JavaScript,
+HTML, CSS, SQL, and Markdown linting alongside .NET, C, Python, and shell checks. The release tag,
+final archive, and GitHub release remain pending.
+
+2026-12-11: [Modified] - Raised the E2E suite's global test deadline from two to five minutes.
+The deadline applies to the whole run, and the browser and socket journeys exceeded it during the
+release gate even though the completed cases passed. Other suites retain the two-minute deadline.
+
+2026-12-11: [Modified] - Updated the WebSocket terminal journey for the current login flow. It
+selects transient existing characters, waits for the current name prompt, and acknowledges the
+message of the day before entering play. The isolated journey passed all 28 waits.
+
+2026-12-11: [Modified] - Corrected provenance links for the full Markdown lint audit, updated the
+Stryker version in the notices, and scoped the tab exception to the verbatim Merc licence block.
+The six quoted notice blocks are unchanged.
+
+2026-12-11: [Verified] - The release gate passed the full E2E and security suites, both smoke
+checks, parity, the WebSocket journey, seeded fuzzing, and native bundle verification. The server
+coverage measured 79.20% line and 73.35% branch against floors of 86% and 79%, and the history
+secret scan reported findings; both remain release blockers. The new Markdown lint dependency
+also has a low-severity transitive KaTeX advisory that needs review before release.
+
+2026-12-11: [Verified] - The mutation baseline passed at 60.66% for Core and 80.00% for Commands.
+The performance, load, and stress k6 scenarios passed; the stress gate's highest passing scheduled
+rate was 320 sessions per second, with no connection errors and no measured RSS climb on its repeat.
+All 30 short-job benchmarks passed their committed baseline comparison.
+
+2026-12-11: [Fixed] - Corrected escaped character literal parsing in the script lexer and added
+focused scripting language and completion tests. Dictionary key enumeration now preserves null
+keys, so rendering and iteration see the same keys that were inserted.
+
+2026-12-11: [Modified] - Overrode the Markdown linter's transitive KaTeX dependency to 0.18.2 for
+GHSA-238p-pmpm-9mq7. The override is outside the upstream declared range and is documented for
+removal when a compatible upstream fix is available.
+
+2026-12-11: [Modified] - Scoped secret-scan exceptions to the exact historical fingerprints of
+the upstream xterm.js blobs. The test password findings remain subject to investigation.
+
+2026-12-12: [Modified] - Closed sessions no longer append a prompt after their farewell. Socket
+journeys wait for the message-of-the-day state before acknowledging it once, and browser journeys
+drain terminal writes before waiting for a new prompt.
+
+2026-12-12: [Verified] - The history secret scan is clean. The twenty findings were one value in
+`tests/RotMud.Tests.Security/Logging/SecretLeakTests.cs`, the public example passphrase from XKCD
+936 that the log-redaction fixture types to prove nothing reaches a log. Twenty exact fingerprints
+join the same ignore file as the upstream xterm.js blobs, the staged diff scans clean, and a
+generated high-entropy string in a scratch repository is still reported, so the exceptions remain
+narrow. The fixture file is unchanged, so its fingerprints stay complete.

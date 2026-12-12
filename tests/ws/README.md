@@ -26,11 +26,11 @@ because the remaining steps would fail the same way.
 ## What it drives
 
 The binary hello with protocol 1 and `maxLine` 254, the login walk from
-`get-name` to `get-old-password` to `playing`, `server.echo` masking on and then
-off, the licence banner, the name and password prompts, `Welcome,` and a space, a prompt
-after `look`, `say`, and `score`, the pager on `help colours` where a blank line
+`get-name` to `get-old-password`, `read-motd`, and `playing`, `server.echo` masking on and then
+off, the licence banner, the name and password prompts, the message-of-the-day acknowledgement, a
+prompt after `look`, `say`, and `score`, the pager on `help colours` where a blank line
 advances and a word cancels, a `line-too-long` refusal the session survives, and
-the 1000 close.
+the 1000 close. The development host reuses transient characters to exercise the existing-login path.
 
 Two facts are out of scope and named in the step file's header: the prompt's
 missing trailing newline, which this transport cannot show because `websocat`

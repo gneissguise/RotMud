@@ -246,6 +246,42 @@ tools/test-unit.sh --filter "FullyQualifiedName~AdvanceCommandTests"
 tools/test-unit.sh --filter "Suite=Unit&Speed=Fast"
 ```
 
+### Lint before a commit
+
+Lint every new or changed maintained source file, shell script, and Markdown document before
+proposing a commit. Run the relevant commands after the final edit; fix findings and rerun them.
+Install Node.js 22.22.2 or newer in the 22.x line, 24.15 or newer in the 24.x line, or 26 or
+newer, and the pinned JavaScript tools with `npm ci`. Install Clang and `uv` for the C, SQL,
+Ruff, and ShellCheck checks below, or use equivalent locally installed tools. A missing tool is a
+blocker, not a passed check.
+
+The Markdown linter's transitive `micromark-extension-math` dependency requests KaTeX 0.16,
+but the lockfile overrides it to 0.18.2 to address
+[GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7). This is outside the
+upstream declared range; verify Markdown lint and inline and display math when updating it, and
+remove the override when an upstream compatible fix is available.
+
+```bash
+dotnet format RotMud.slnx --verify-no-changes
+dotnet format tools/ScriptRegistryGenerator/ScriptRegistryGenerator.csproj --verify-no-changes
+clang -fsyntax-only -Wall -Wextra -Werror path/to/changed.c
+npm run lint:js
+npm run lint:web
+uvx --from sqlfluff==4.6.0 sqlfluff lint path/to/changed.sql
+uvx --from ruff==0.17.7 ruff check --isolated --select E4,E7,E9,F path/to/changed.py
+uvx --from shellcheck-py==0.11.0.1 shellcheck path/to/changed.sh
+npx --no-install markdownlint path/to/changed.md
+git diff --check
+```
+
+Give each command all applicable new and changed paths; `npm run lint:js` checks the maintained
+browser and k6 files, while `npm run lint:web` checks the maintained HTML and CSS. For new
+JavaScript, HTML, or CSS elsewhere, run the corresponding linter on those paths as well. SQLFluff
+uses the SQLite dialect and checks large migration files without skipping them. The Markdown
+configuration allows long lines and repeated headings under different parents, as in release notes.
+Do not edit the read-only reference tree, vendored code, generated documentation, or historical
+changelog entries to satisfy lint; use the existing documented exclusions.
+
 Rules the suites enforce:
 
 - A new test file must be added to `tests/classification.json`.
@@ -375,7 +411,7 @@ code or data.
   the shipped copies back and never deletes a file you added.
 - That tree is the **RoT MUD v1.4 with OLC 2023** distribution from
   <https://itbacon.com/mud/files/rot1.4wolc2023.tgz>, published by
-  jordan@itbacon.com on 11 September 2023. Do not replace it with another RoT
+  <jordan@itbacon.com> on 11 September 2023. Do not replace it with another RoT
   archive, a newer download, or a regenerated tree. If the provenance ever
   changes, record the new URL, size, and SHA-256 in `THIRD-PARTY-NOTICES.md` in
   the same change.

@@ -22,7 +22,7 @@ with a distribution that omits the reference tree.
 | Merc Diku Mud | 1992, 1993 Michael Chastain, Michael Quan, Mitchell Tse | `rot14-src/doc/license.txt` |
 | ROM 2.4 beta | 1993, 1994 Russ Taylor | `rot14-src/doc/rom.license` |
 | RoT 1.4 | 1996, 1997 Russ Walsh | `rot14-src/doc/rot.license` |
-| RoT 1.4 with OLC, 2023 distribution | Packaged by jordan@itbacon.com; the engine is Russ Walsh's | `rot14-src/README`, archive below |
+| RoT 1.4 with OLC, 2023 distribution | Packaged by <jordan@itbacon.com>; the engine is Russ Walsh's | `rot14-src/README`, archive below |
 | RotMud C# port | 2026 Justin Greisiger Frost | [LICENSE](LICENSE) |
 
 ## Provenance of the reference tree
@@ -34,7 +34,7 @@ unmodified from its publisher:
 | --- | --- |
 | Announcement | <https://itbacon.com/2023/09/11/rot-mud-v1-4-with-olc-2023/> |
 | Archive | <https://itbacon.com/mud/files/rot1.4wolc2023.tgz> |
-| Archive author and provider | jordan@itbacon.com |
+| Archive author and provider | <jordan@itbacon.com> |
 | Published | 11 September 2023 |
 | Archive size | 1,410,991 bytes |
 | Archive SHA-256 | `537f9958dc9c7af0a68a1f3eebcb16a8c80399d102d135435a51043d40160a7a` |
@@ -199,6 +199,8 @@ new updates and improvements made to the game.
 
 The following block is a verbatim copy.
 
+<!-- markdownlint-disable MD010 -->
+
 ```text
 Merc Release 2.1
 Sunday 01 August 1993
@@ -247,6 +249,8 @@ without permission).
 These are very generous terms for any software.  If you don't want to accept
 them, feel free to run some other software, or write your own.
 ```
+
+<!-- markdownlint-enable MD010 -->
 
 ## ROM 2.4 license (`rom.license`)
 
@@ -414,7 +418,7 @@ packages rather than vendored, so their notices ship inside the packages themsel
 licences are recorded in the NuGet lock files. The same holds for the packages used only by the
 tests and the gates: `coverlet.collector` (MIT), `FsCheck.Xunit` (BSD-3-Clause), `Microsoft.Playwright`
 (Apache-2.0), and the three tools pinned in `.config/dotnet-tools.json`, `dotnet-reportgenerator-globaltool`
-5.6.1 (Apache-2.0), `dotnet-stryker` 5.1.0 (Apache-2.0), and `sharpfuzz.commandline` 2.3.0
+5.6.1 (Apache-2.0), `dotnet-stryker` 5.2.0 (Apache-2.0), and `sharpfuzz.commandline` 2.3.0
 (Apache-2.0). None of them is modified, and each package's own licence file is authoritative over
 this list.
 
