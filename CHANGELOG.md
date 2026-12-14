@@ -6982,3 +6982,11 @@ narrow. The fixture file is unchanged, so its fingerprints stay complete.
 2026-12-14: [Implemented] - Registered Sesame Street and linked its bus stop to Haon Dor room 6001.
 The loader supports its unmarked ROM header and mobile layout without modifying the supplied area.
 Area saves preserve the second argument of object, give, and equip resets for round trips.
+
+2026-12-14: [Verified] - A carried light does not reveal a dark destination in `exits`. The
+original C server (`rot14-src/src/act_info.c:1619` and `handler.c:2682`) tests `room_is_dark` on the
+destination room, and a lit light only raises the light count of the room the character occupies.
+Running the C server in a dark room with a lit war banner printed `Too dark to tell` for every
+dark neighbouring exit while `look` showed the current room normally. `RoomInfoCommandTests` now
+pins the same behaviour with a carried lit torch, and the world-and-time reference records the
+scope of a carried light.

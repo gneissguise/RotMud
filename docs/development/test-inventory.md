@@ -397,7 +397,8 @@ sentences a coin pile can produce, and the absent-object refusal.
 
 `RoomInfoCommandTests` builds a five room map so `exits` and `scan` have somewhere to look: the
 open and closed door cases, the `auto` bracket line and its trailing break, the immortal room
-numbers, a dark destination, a blind refusal, the portal object that stands in for a door, and
+numbers, a dark destination with and without a carried light, a blind refusal, the portal object
+that stands in for a door, and
 all three scan depths with and without farsight. `CharacterInfoCommandTests` covers the `where`
 filters (mobiles, private rooms, hidden characters), `worth` for a player and a mobile, the
 `spells` listing in both its ready and `n/a` forms, and the six-column `socials` index.

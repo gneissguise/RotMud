@@ -150,6 +150,11 @@ directions, so a door closed by gameplay opens again on reset.
 `RoomIsDark` mirrors `room_is_dark`: a lit room is never dark, the dark flag wins
 next, indoor and city rooms are never dark, and otherwise the sun decides.
 
+A carried light raises the light count of the room the character occupies, not
+neighbours. `exits` checks `room_is_dark` on each destination room, so a dark
+room across the exit still reads `Too dark to tell` while the light is in the
+viewer's own room.
+
 ## Mobile movement
 
 `mobile_update` runs on the mobile phase (16 pulses, 4 s). The source applies

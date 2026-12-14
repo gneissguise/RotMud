@@ -84,6 +84,32 @@ public class RoomInfoCommandTests
     }
 
     [Fact]
+    public void Exits_ACarriedLightDoesNotRevealADarkDestination()
+    {
+        Fixture f = Setup();
+
+        f.There.Flags = RoomFlags.Dark;
+
+        GameObject torch = new(new ObjectData
+        {
+            Vnum = 5602,
+            Name = "torch",
+            ShortDescription = "a torch",
+            Description = "",
+            ItemType = ItemTypes.Light,
+            WearFlags = WearFlags.Take,
+            Value = [0, 0, 50, 0, 0],
+        });
+
+        f.World.AddGameObject(torch);
+        f.Actor.AddCarried(torch);
+
+        Assert.True(f.Actor.Wear(torch, WearSlots.Light));
+        Assert.Equal(1, f.Here.Light);
+        Assert.Contains("Too dark to tell", f.Run("exits"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Exits_WhileBlind_Refuses()
     {
         Fixture f = Setup();
