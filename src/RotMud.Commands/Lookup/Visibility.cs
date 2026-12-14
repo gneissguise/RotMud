@@ -189,7 +189,9 @@ public static class Visibility
     /// </summary>
     /// <param name="viewer">Character doing the looking.</param>
     /// <param name="target">Character being looked at.</param>
-    /// <param name="world">World supplying the outdoor light phase.</param>
+    /// <param name="world">
+    /// World supplying the outdoor light phase, or null when the caller has none.
+    /// </param>
     /// <param name="random">
     /// Generator for the sneak roll; <see cref="GameplayRandom.Shared"/> when the caller has none.
     /// </param>
@@ -200,7 +202,7 @@ public static class Visibility
     /// their dexterity, less twice the viewer's intelligence and the level gap scaled by three
     /// halves. A sneaker who is fighting is not sneaking, which is the source's own guard.
     /// </remarks>
-    public static bool CanSee(Character viewer, Character target, MudWorld world, Random? random = null)
+    public static bool CanSee(Character viewer, Character target, MudWorld? world, Random? random = null)
     {
         if (ReferenceEquals(viewer, target))
         {

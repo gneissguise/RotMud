@@ -76,8 +76,8 @@ public class TerminalJourneyTests : IClassFixture<BrowserFixture>
         _output.WriteLine($"cursor row: '{row}' at column {column}");
 
         Assert.Matches(PromptAtCursor, row);
-        // The cursor sits one cell past the prompt's last character, which is a space.
-        Assert.Equal(row.TrimEnd().Length + 1, column);
+        // The cursor sits one cell past the prompt's final '>'.
+        Assert.Equal(row.TrimEnd().Length, column);
     }
 
     [BrowserFact]

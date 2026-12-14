@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Sesame Street, a level 35 to 50 area reached from the Haon Dor forest trail.
 
+### Changed
+
+- New and loaded players now use the original C coloured default prompt.
+
+### Fixed
+
+- Battle health meters now respect infravision, holylight, and room lighting in dark areas.
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
@@ -6982,6 +6990,14 @@ narrow. The fixture file is unchanged, so its fingerprints stay complete.
 2026-12-14: [Implemented] - Registered Sesame Street and linked its bus stop to Haon Dor room 6001.
 The loader supports its unmarked ROM header and mobile layout without modifying the supplied area.
 Area saves preserve the second argument of object, give, and equip resets for round trips.
+
+2026-12-14: [Fixed] - The battle prompt used an older visibility check that treated every dark room as
+unseen. It now uses the shared visibility rules, so health meters appear when infravision, holylight,
+or room light makes the opponent visible.
+
+2026-12-14: [Modified] - New players start with the coloured default prompt from `load_char_obj`,
+and an empty stored prompt receives the same template on login. The plain `bust_a_prompt` fallback
+remains for an empty prompt string, and `prompt all` remains uncoloured as in `do_prompt`.
 
 2026-12-14: [Verified] - A carried light does not reveal a dark destination in `exits`. The
 original C server (`rot14-src/src/act_info.c:1619` and `handler.c:2682`) tests `room_is_dark` on the

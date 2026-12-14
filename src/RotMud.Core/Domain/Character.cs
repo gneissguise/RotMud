@@ -110,8 +110,14 @@ public sealed partial class Character
     public Character? Original { get; set; }
 
     /// <summary>
-    /// The player's configured prompt template. Empty selects the default
-    /// <c>&lt;%hhp %mm %vmv&gt; </c> form.
+    /// The prompt template <c>load_char_obj</c> assigns when a player is created or loaded
+    /// without a saved <c>Prom</c> line.
+    /// </summary>
+    public const string DefaultPrompt = "<{R%hhp {M%mm {G%vmv{x>";
+
+    /// <summary>
+    /// The player's configured prompt template. Loaded and new players start with
+    /// <see cref="DefaultPrompt"/>.
     /// </summary>
     public string Prompt { get; set; } = "";
 

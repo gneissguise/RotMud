@@ -886,6 +886,13 @@ public sealed record CharacterSaveData
 
         ApplyTo(character);
 
+        // load_char_obj assigns the coloured prompt before fread_char can replace it, so a
+        // document without one still lands on the source's default.
+        if (character.Prompt.Length == 0)
+        {
+            character.Prompt = Character.DefaultPrompt;
+        }
+
         // AddCarried prepends, and fwrite_obj writes the carried list tail first, so walking
         // the saved list backwards restores the order the character had before the save.
         if (Items is { } items)

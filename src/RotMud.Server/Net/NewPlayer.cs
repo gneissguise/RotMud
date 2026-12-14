@@ -35,6 +35,7 @@ internal static class NewPlayer
             DefaultPosition = Positions.Standing,
             Comm = CommFlags.Compact | CommFlags.Prompt | CommFlags.Combine,
             Act = 0,
+            Prompt = Character.DefaultPrompt,
 
             // new_char sets armor[i] = 100 for all four slots.
             ArmorClass = [100, 100, 100, 100],

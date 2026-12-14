@@ -36,17 +36,18 @@ namespace RotMud.Server.Net;
 public sealed class PromptWriter
 {
     /// <summary>
-    /// Default prompt when the player has not configured one.
+    /// Fallback prompt when the prompt string is empty.
     /// </summary>
     /// <remarks>
-    /// <c>bust_a_prompt</c> builds the default with
+    /// <c>bust_a_prompt</c> builds this with
     /// <c>sprintf(buf, "&lt;%dhp %dm %dmv&gt; %s", hit, mana, move, prefix)</c>, so the
     /// rendered text is <c>&lt;100hp 100m 100mv&gt; </c>. In prompt-template syntax the
     /// three fields are <c>%h</c>, <c>%m</c>, and <c>%v</c>, and the trailing
     /// <c>%s</c> is the prefix, which is appended after expansion like a custom
-    /// prompt's <c>ch-&gt;prefix</c>.
+    /// prompt's <c>ch-&gt;prefix</c>. Loaded players carry <see cref="Character.DefaultPrompt"/>
+    /// instead.
     /// </remarks>
-    public const string DefaultPrompt = "<%hhp %mm %vmv> ";
+    public const string EmptyPromptFallback = "<%hhp %mm %vmv> ";
 
     /// <summary>Replaces the whole prompt while <c>COMM_AFK</c> is set.</summary>
     public const string AfkPrompt = "<AFK> ";
@@ -236,7 +237,7 @@ public sealed class PromptWriter
 
         if (character.Prompt.Length == 0)
         {
-            ExpandPrompt(DefaultPrompt, character, session.Olc, session.Staging, state);
+            ExpandPrompt(EmptyPromptFallback, character, session.Olc, session.Staging, state);
         }
         else
         {
@@ -255,22 +256,22 @@ public sealed class PromptWriter
         }
     }
 
-    private static void AppendBattleBlock(Character character, PooledBufferWriter staging, in AnsiColorState state)
+    private void AppendBattleBlock(Character character, PooledBufferWriter staging, in AnsiColorState state)
     {
         Character? victim = character.Fighting;
 
-        if (!CanSee(character, victim))
+        if (victim is null || !Visibility.CanSee(character, victim, _world))
         {
             return;
         }
 
-        AppendCharacterName(victim!, staging, state);
+        AppendCharacterName(victim, staging, state);
         AnsiParser.Write("{x: ", staging, state);
-        WriteNormalized(Meter(victim!), staging, state);
+        WriteNormalized(Meter(victim), staging, state);
         AnsiParser.Write("{x", staging, state);
         AppendCrLf(staging);
 
-        if (victim!.Vitals.Stun > 0)
+        if (victim.Vitals.Stun > 0)
         {
             AnsiParser.Write("{f", staging, state);
             AppendCharacterName(victim, staging, state);
@@ -321,36 +322,6 @@ public sealed class PromptWriter
             >= 10 => "[{R*         {x]",
             _ => "[{x          {x]",
         };
-    }
-
-    /// <summary>
-    /// Approximates <c>can_see</c> from <c>rot14-src/src/handler.c</c>. Phase 4
-    /// replaces this with the full visibility rules once light and infravision
-    /// exist.
-    /// </summary>
-    private static bool CanSee(Character viewer, Character? target)
-    {
-        if (target is null)
-        {
-            return false;
-        }
-
-        if ((viewer.AffectedBy & AffectedBy.Blind) != 0)
-        {
-            return false;
-        }
-
-        if (!ReferenceEquals(viewer.InRoom, target.InRoom) || viewer.InRoom is null)
-        {
-            return false;
-        }
-
-        if ((viewer.InRoom.Flags & RoomFlags.Dark) != 0 && viewer.Level < Levels.Immortal)
-        {
-            return false;
-        }
-
-        return true;
     }
 
     private void ExpandPrompt(

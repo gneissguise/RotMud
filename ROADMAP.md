@@ -65,6 +65,8 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 | Surface | State |
 | --- | --- |
 | Shipped world content | Sesame Street is linked from Haon Dor; additional areas remain future work |
+| Battle prompt visibility | Uses the shared visibility rules, including room light and infravision |
+| Default prompt | Matches the coloured `load_char_obj` template, with the plain empty-prompt fallback |
 | `cmd_table` rows | All 306 bound, in source order. The table holds 308 entries, because the port adds `eval` and `remort` after the last source row |
 | `skill_table` rows that carry a spell routine | All bound |
 | `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 536 times |

@@ -200,17 +200,18 @@ awaits it while the loop continues.
 
 ## Prompt contract
 
-The default prompt is:
+Loaded and new players start with the coloured template `<{R%hhp {M%mm {G%vmv{x>`.
+When a prompt string is empty, `bust_a_prompt` falls back to:
 
 ```text
 <%dhp %dm %dmv> %s
 ```
 
-It is appended after output and flushed immediately. It must not end with
-`\r\n`, otherwise the next line starts on a new row and the classic MUD prompt
-behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces it with
-`<AFK>` and a trailing space. Tokens and their source definitions are listed in
-`.github/copilot-instructions.md` section 3.
+The prompt is appended after output and flushed immediately. It must not end
+with `\r\n`, otherwise the next line starts on a new row and the classic MUD
+prompt behavior is lost. `COMM_PROMPT` gates the prompt; `COMM_AFK` replaces a
+non-empty prompt with `<AFK>` and a trailing space. Tokens and their source
+definitions are listed in `.github/copilot-instructions.md` section 3.
 
 ## Where the code lives
 

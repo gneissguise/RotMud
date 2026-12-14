@@ -72,7 +72,7 @@ public class RegressionGoldenTests
         ["help/index.txt"] = HelpIndex,
         ["prompts/afk.txt"] = () => Prompt(static (_, character) => character.Comm |= CommFlags.Afk),
         ["prompts/coloured.txt"] = ColouredPrompt,
-        ["prompts/default.txt"] = () => Prompt(static (_, _) => { }),
+        ["prompts/default.txt"] = DefaultPrompt,
         ["prompts/immortal-tokens.txt"] = ImmortalTokens,
         ["prompts/mortal-tokens.txt"] = MortalTokens,
     };
@@ -366,6 +366,11 @@ public class RegressionGoldenTests
 
         return text.ToString();
     }
+
+    private static string DefaultPrompt() => Prompt(static (_, character) =>
+    {
+        character.Prompt = Character.DefaultPrompt;
+    });
 
     private static string ColouredPrompt() => Prompt(static (_, character) =>
     {

@@ -149,7 +149,14 @@ exactly what the source returns.
 
 ## 5. Default prompt and gating
 
-If the player's prompt string is empty, the default is built by
+`load_char_obj` initializes a player's prompt to the coloured template
+`<{R%hhp {M%mm {G%vmv{x>`, which is `Character.DefaultPrompt`. New characters
+start with it, and a stored document without a prompt receives it on login. Its
+`{R`, `{M`, and `{G` tokens colour the hit, mana, and move fields when
+`PLR_COLOUR` is set, and are stripped when colour is off. It has no trailing
+space, and there is no trailing `\r\n`.
+
+If the prompt string is still empty, `bust_a_prompt` falls back to
 `sprintf(buf, "<%dhp %dm %dmv> %s", hit, mana, move, prefix)`:
 
 ```text
@@ -158,10 +165,11 @@ If the player's prompt string is empty, the default is built by
 
 That is a C format string, so its `%d` conversions are plain integers and its
 `%s` is `ch->prefix`, not the silver token. The rendered text is
-`<100hp 100m 100mv>`, a space, then the prefix, and there is no trailing `\r\n`.
-In prompt-template syntax the same template is `<%hhp %mm %vmv>` plus a space, which is what
-`PromptWriter.DefaultPrompt` holds; the prefix is appended after expansion. The
-`%s` token means silver only inside a player-configured prompt.
+`<100hp 100m 100mv>`, a space, then the prefix. In prompt-template syntax this
+fallback is `<%hhp %mm %vmv>` plus a space, which is what
+`PromptWriter.EmptyPromptFallback` holds; the prefix is appended after expansion.
+The `%s` token means silver only inside a player-configured prompt. `prompt all`
+sets the plain `<%hhp %mm %vmv>` plus a space, matching `do_prompt`.
 
 Gating, in order, following `process_output` and then `bust_a_prompt`:
 

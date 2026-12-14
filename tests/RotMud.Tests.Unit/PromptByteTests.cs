@@ -3,6 +3,7 @@ using System.Text;
 using RotMud.Core.Domain;
 using RotMud.Core.Flags;
 using RotMud.Core.Money;
+using RotMud.Core.Serialization;
 using RotMud.Server.Net;
 
 namespace RotMud.Tests.Unit;
@@ -60,12 +61,40 @@ public class PromptByteTests
     }
 
     [Fact]
-    public void DefaultPromptRendersHitManaAndMove()
+    public void LoadedDefaultPromptRendersHitManaAndMove()
     {
         (DescriptorData session, Character character) = CreatePlayingSession();
-        character.Level = 1;
+        character.Prompt = Character.DefaultPrompt;
+
+        Assert.Equal("<100hp 100m 100mv>", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void LoadedDefaultPromptUsesColoursWhenColourIsEnabled()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Act = (ActFlags)(ulong)PlayerFlags.Colour;
+        character.Prompt = Character.DefaultPrompt;
+
+        Assert.Equal(
+            "<\u001b[1;31m100hp \u001b[1;35m100m \u001b[1;32m100mv\u001b[0m>",
+            FlushPrompt(session));
+    }
+
+    [Fact]
+    public void EmptyPromptUsesTheBustAPromptFallback()
+    {
+        (DescriptorData session, _) = CreatePlayingSession();
 
         Assert.Equal("<100hp 100m 100mv> ", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void NewPlayerStartsWithTheLoadedDefaultPrompt()
+    {
+        CharacterSaveData save = NewPlayer.Create("Fresh", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(Character.DefaultPrompt, save.Prompt);
     }
 
     [Fact]
@@ -137,6 +166,16 @@ public class PromptByteTests
         (DescriptorData session, Character character) = CreatePlayingSession();
         character.Prompt = "%h";
         character.Prefix = "!";
+        character.Comm |= CommFlags.Afk;
+
+        Assert.Equal("<AFK> ", FlushPrompt(session));
+    }
+
+    [Fact]
+    public void AfkReplacesTheLoadedDefaultPrompt()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        character.Prompt = Character.DefaultPrompt;
         character.Comm |= CommFlags.Afk;
 
         Assert.Equal("<AFK> ", FlushPrompt(session));
@@ -298,6 +337,71 @@ public class PromptByteTests
         victim.Vitals.Stun = 2;
 
         Assert.Contains("is stunned.", FlushPrompt(session), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BattleBlockShowsMetersInADarkRoomWithInfravision()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        Room room = new(new RoomData { Vnum = 1, Name = "Dark Street", Description = "" });
+        room.Flags = RoomFlags.Dark;
+
+        Character victim = new(2, "orc")
+        {
+            Level = 3,
+            ShortDescription = "an orc"
+        };
+        victim.MoveToRoom(room);
+        character.MoveToRoom(room);
+        character.AffectedBy |= AffectedBy.Infrared;
+        character.Fighting = victim;
+
+        string output = FlushPrompt(session);
+
+        Assert.Contains("Orc: [**********]\r\n", output, StringComparison.Ordinal);
+        Assert.Contains("You: [**********]\r\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BattleBlockShowsMetersWhenALitRoomOverridesDarkness()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        Room room = new(new RoomData { Vnum = 1, Name = "Dark Street", Description = "" });
+        room.Flags = RoomFlags.Dark;
+        room.Light = 1;
+
+        Character victim = new(2, "orc")
+        {
+            Level = 3,
+            ShortDescription = "an orc"
+        };
+        victim.MoveToRoom(room);
+        character.MoveToRoom(room);
+        character.Fighting = victim;
+
+        string output = FlushPrompt(session);
+
+        Assert.Contains("Orc: [**********]\r\n", output, StringComparison.Ordinal);
+        Assert.Contains("You: [**********]\r\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BattleBlockStaysHiddenWhenTheVictimIsUnseenInTheDark()
+    {
+        (DescriptorData session, Character character) = CreatePlayingSession();
+        Room room = new(new RoomData { Vnum = 1, Name = "Dark Street", Description = "" });
+        room.Flags = RoomFlags.Dark;
+
+        Character victim = new(2, "orc")
+        {
+            Level = 3,
+            ShortDescription = "an orc"
+        };
+        victim.MoveToRoom(room);
+        character.MoveToRoom(room);
+        character.Fighting = victim;
+
+        Assert.Equal("<100hp 100m 100mv> ", FlushPrompt(session));
     }
 
     [Fact]

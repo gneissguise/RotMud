@@ -8,10 +8,10 @@ export const ProtocolVersion = 1;
 
 export const MaxLine = 254;
 
-// PromptWriter.DefaultPrompt is `<%hhp %mm %vmv> ` with no trailing newline. The anchor is the
-// point of this matcher: a regression that appends a line break must fail here instead of timing
-// out every command.
-export const PromptPattern = /<\d+hp \d+m \d+mv> $/;
+// The loaded default prompt is `<{R%hhp {M%mm {G%vmv{x>` with no trailing newline. The anchor is
+// the point of this matcher: a regression that appends a line break must fail here instead of
+// timing out every command.
+export const PromptPattern = /<\d+hp \d+m \d+mv>$/;
 
 const Prompt = PromptPattern;
 const NamePrompt = /What name do you wish to use\? $/;

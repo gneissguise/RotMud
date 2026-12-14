@@ -243,6 +243,23 @@ public class CharacterSaveDataTests
     }
 
     [Fact]
+    public void ApplyTo_WithWorld_GivesAnEmptyPromptTheLoadedDefault()
+    {
+        MudWorld world = CreateWorldWith();
+        CharacterSaveData save = CharacterSaveData.FromCharacter(
+            new Character(1, "Ameroth"),
+            StoredAt) with
+        {
+            Prompt = "",
+        };
+        Character restored = new(99, "placeholder");
+
+        save.ApplyTo(restored, world);
+
+        Assert.Equal(Character.DefaultPrompt, restored.Prompt);
+    }
+
+    [Fact]
     public void ApplyTo_RestoresTheDocumentOntoACharacter()
     {
         Character original = BuildCharacter();

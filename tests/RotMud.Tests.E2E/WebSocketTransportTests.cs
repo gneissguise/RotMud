@@ -23,7 +23,7 @@ namespace RotMud.Tests.E2E;
 [Trait("Speed", "Slow")]
 public class WebSocketTransportTests : IClassFixture<RotMudServerFactory>
 {
-    private const string DefaultPrompt = "<100hp 100m 100mv> ";
+    private const string DefaultPrompt = "<100hp 100m 100mv>";
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
