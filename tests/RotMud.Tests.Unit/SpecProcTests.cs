@@ -88,10 +88,10 @@ public class SpecProcTests
             .SelectMany(area => area.Mobiles)
             .Count(prototype => prototype.SpecFun != SpecFun.None);
 
-        // The 62 listed files name 532 mobiles, one line each, and every one of them binds.
+        // The 63 listed files name 536 mobiles, one line each, and every one of them binds.
         // Two procedures, spec_boaz and spec_cast_clan_adept, are reachable only through the
         // OLC editor, which is why the corpus never exercises them.
-        Assert.Equal(532, bound);
+        Assert.Equal(536, bound);
     }
 
     [Fact]

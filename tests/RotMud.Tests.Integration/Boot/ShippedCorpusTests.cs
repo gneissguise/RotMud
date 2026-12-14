@@ -5,7 +5,7 @@ namespace RotMud.Tests.Integration;
 
 /// <summary>
 /// Loads every file listed in <c>content/area/area.lst</c> in order. The
-/// shipped list has 62 files plus the <c>$</c> terminator; the helper files
+/// shipped list has 63 files plus the <c>$</c> terminator; the helper files
 /// contain only <c>#HELPS</c> or <c>#SOCIALS</c> and have no area records.
 /// </summary>
 /// <remarks>
@@ -27,9 +27,9 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
         IReadOnlyList<AreaFile> areas = AreaCorpusLoader.LoadDirectory(areaDirectory);
         List<string> files = [.. areas.Select(area => area.Header.FileName)];
 
-        Assert.Equal(62, areas.Count);
+        Assert.Equal(63, areas.Count);
         Assert.Equal("help.are", Path.GetFileName(files[0]));
-        Assert.Equal("fanatics.are", Path.GetFileName(files[^1]));
+        Assert.Equal("sesamest.are", Path.GetFileName(files[^1]));
 
         int mobiles = 0;
         int objects = 0;
@@ -42,7 +42,7 @@ public sealed class ShippedCorpusTests(ITestOutputHelper output)
         {
             string file = Path.GetFileName(area.Header.FileName);
 
-            Assert.Equal(AreaFlavor.Rot14, area.Flavor);
+            Assert.Equal(file == "sesamest.are" ? AreaFlavor.Rom24 : AreaFlavor.Rot14, area.Flavor);
             Assert.False(string.IsNullOrWhiteSpace(area.Header.FileName), $"{file} has no file name.");
             Assert.False(string.IsNullOrWhiteSpace(area.Header.Name), $"{file} has no header name.");
 

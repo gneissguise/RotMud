@@ -48,7 +48,8 @@ internal sealed class MobileReader : ISectionReader
 
             ulong act = lexer.ReadFlag() | (ulong)ActFlags.IsNpc | (ulong)raceEntry.Act;
             ulong affected = lexer.ReadFlag() | (ulong)raceEntry.Affected;
-            ulong shielded = lexer.ReadFlag() | (ulong)raceEntry.Shielded;
+            ulong shielded = (context._romMobileLayout ? 0 : lexer.ReadFlag())
+                | (ulong)raceEntry.Shielded;
             int alignment = lexer.ReadNumber();
             int group = lexer.ReadNumber();
             int level = lexer.ReadNumber();

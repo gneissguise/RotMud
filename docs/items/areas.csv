@@ -56,3 +56,4 @@ stonebow.are,StoneBow Dale,13000,13199,192,58,23,6,109,64.5,7,1,0,64,12,1,9,None
 sacrifice.are,Sacrifice,13500,13699,120,2,3,32,46,39.0,1,1,0,3,3,0,9,None,LOCK} Veng Sacrifice
 pirate.are,Pirate Ship,16000,16199,98,17,61,35,60,47.2,1,2,0,67,170,16,9,None,5 60} Lance Pirate Ship
 fanatics.are,Fanatics' Tower,19900,19999,100,43,24,82,132,106.9,0,43,0,183,43,0,9,None,0 140} Artema Fanatics' Tower
+sesamest.are,Sesame Street,24000,24099,61,31,51,35,51,41.0,0,4,0,35,56,0,9,None,[35 50] Lenny Sesame Street

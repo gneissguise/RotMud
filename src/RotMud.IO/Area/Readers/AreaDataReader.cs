@@ -83,11 +83,19 @@ internal sealed class AreaDataReader : ISectionReader
     {
         context.RequireNoHeader(ref lexer);
 
-        ReadOnlySpan<char> formatString = lexer.ReadTildeString();
-        context._flavor = Rom24Normalizer.DetectFlavor(formatString);
-        string fileName = Context.ReadString(ref lexer);
-        string name = Context.ReadString(ref lexer);
-        string credits = Context.ReadString(ref lexer);
+        string first = Context.ReadString(ref lexer);
+        string second = Context.ReadString(ref lexer);
+        string third = Context.ReadString(ref lexer);
+        AreaSpanLexer lookahead = lexer;
+        char next = lookahead.ReadLetter();
+        bool unmarkedRom = first.EndsWith(".are", StringComparison.OrdinalIgnoreCase)
+            && (char.IsAsciiDigit(next) || next is '-' or '+');
+
+        context._romMobileLayout = unmarkedRom;
+        context._flavor = unmarkedRom ? AreaFlavor.Rom24 : Rom24Normalizer.DetectFlavor(first);
+        string fileName = unmarkedRom ? first : second;
+        string name = unmarkedRom ? second : third;
+        string credits = unmarkedRom ? third : Context.ReadString(ref lexer);
         int minVnum = lexer.ReadNumber();
         int maxVnum = lexer.ReadNumber();
 

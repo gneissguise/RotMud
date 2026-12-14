@@ -27,7 +27,7 @@ namespace RotMud.IO.Area;
 /// MobProgs, closed by <c>#$</c>.
 /// </para>
 /// <para>
-/// Four deliberate departures from <c>olc_save.c</c>, each because the source loses data:
+/// Deliberate departures from <c>olc_save.c</c>, each because the source loses data:
 /// </para>
 /// <list type="bullet">
 /// <item>
@@ -53,6 +53,11 @@ namespace RotMud.IO.Area;
 /// <description>
 /// Record order is the loaded order rather than a vnum sweep. The source sweeps vnums and walks
 /// its hash bucket lists, which reorders rooms on every save for no gain.
+/// </description>
+/// </item>
+/// <item>
+/// <description>
+/// Object, give, and equip resets retain their second argument instead of replacing it with zero.
 /// </description>
 /// </item>
 /// </list>
@@ -500,7 +505,8 @@ public static class AreaWriter
                 return;
 
             case 'O':
-                text.Append("O 0 ").Append(reset.Arg1).Append(" 0 ").Append(reset.Arg3).Append('\n');
+                text.Append("O 0 ").Append(reset.Arg1).Append(' ').Append(reset.Arg2).Append(' ');
+                text.Append(reset.Arg3).Append('\n');
                 return;
 
             case 'P':
@@ -509,11 +515,12 @@ public static class AreaWriter
                 return;
 
             case 'G':
-                text.Append("G 0 ").Append(reset.Arg1).Append(" 0\n");
+                text.Append("G 0 ").Append(reset.Arg1).Append(' ').Append(reset.Arg2).Append('\n');
                 return;
 
             case 'E':
-                text.Append("E 0 ").Append(reset.Arg1).Append(" 0 ").Append(reset.Arg3).Append('\n');
+                text.Append("E 0 ").Append(reset.Arg1).Append(' ').Append(reset.Arg2).Append(' ');
+                text.Append(reset.Arg3).Append('\n');
                 return;
 
             case 'R':

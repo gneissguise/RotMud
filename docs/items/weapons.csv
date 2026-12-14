@@ -319,3 +319,11 @@ vnum,name,type,level,dice,avg_damage,attack,flags,affects,weight,value,area
 19911,L.80 Physical Power,sword,80,10d16,85,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
 19912,L.90 Physical Power,sword,90,10d18,95,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
 19913,L.100 Physical Power,sword,100,10d20,105,slice,sharp vorpal poison,hit roll +15; strength +2; affect flags: detect_invis,5,0,fanatics.are
+24000,A rubber ducky,exotic,44,5d10,27.5,scratch,none,hit roll +4; damage roll +4; armor class -10,70,20240,sesamest.are
+24005,An acoustic guitar,exotic,42,5d10,27.5,none,none,intelligence +2; hit roll +4; damage roll +4,70,15876,sesamest.are
+24008,A microphone,exotic,39,5d9,25,slice,none,dexterity +2; hit roll +4; damage roll +3,70,17220,sesamest.are
+24011,A lasso,exotic,45,5d10,27.5,slap,none,hit roll +3; damage roll +3,70,23783,sesamest.are
+24018,A spatula,exotic,36,5d9,25,charge,none,strength +2; hit roll +5; damage roll +5,70,15200,sesamest.are
+24019,Big Bird's beak,exotic,41,5d10,27.5,pierce,none,intelligence -1; hit roll +2; damage roll +2,70,17028,sesamest.are
+24020,A garbage can lid,exotic,44,5d10,27.5,peck,none,armor class -25; hit roll +4; damage roll +4,70,20700,sesamest.are
+24033,A fork,exotic,45,5d10,27.5,stab,none,intelligence +2; mana +25; hit roll +6; hit roll +3; damage roll +6; damage roll +2,70,19458,sesamest.are

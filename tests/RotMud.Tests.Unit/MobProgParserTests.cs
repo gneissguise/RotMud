@@ -337,12 +337,12 @@ public class MobProgParserTests
     [Fact]
     public void EveryMobProgRecordTheShippedCorpusCarriesParses()
     {
-        // The 62 area files listed in area.lst carry 59 #MOBPROGS sections and not one program
+        // The 63 area files listed in area.lst carry 59 #MOBPROGS sections and not one program
         // between them, so this guard has nothing to prove yet. It is here because 5.6 loads these
         // blocks for real, and a program that cannot parse must be found before a mobile binds it.
         IReadOnlyList<AreaFile> areas = AreaCorpusLoader.LoadDirectory(CorpusAreaDirectory());
 
-        Assert.Equal(62, areas.Count);
+        Assert.Equal(63, areas.Count);
 
         int programs = 0;
         foreach (AreaFile area in areas)

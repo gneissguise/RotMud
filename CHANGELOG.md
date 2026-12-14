@@ -7,6 +7,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Sesame Street, a level 35 to 50 area reached from the Haon Dor forest trail.
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
@@ -6972,3 +6978,7 @@ drain terminal writes before waiting for a new prompt.
 join the same ignore file as the upstream xterm.js blobs, the staged diff scans clean, and a
 generated high-entropy string in a scratch repository is still reported, so the exceptions remain
 narrow. The fixture file is unchanged, so its fingerprints stay complete.
+
+2026-12-14: [Implemented] - Registered Sesame Street and linked its bus stop to Haon Dor room 6001.
+The loader supports its unmarked ROM header and mobile layout without modifying the supplied area.
+Area saves preserve the second argument of object, give, and equip resets for round trips.

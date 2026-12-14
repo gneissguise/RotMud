@@ -637,6 +637,12 @@ E
 trail~
 The forest trail winds east-west through the trees.
 ~
+D0
+A path leads north toward a neglected street. A warning marks it as dangerous
+for inexperienced adventurers.
+~
+~
+0 -1 24000
 D1
 The trail continues eastwards out of the forest.
 ~

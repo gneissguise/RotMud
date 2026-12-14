@@ -5,8 +5,7 @@ using RotMud.IO.Area;
 namespace RotMud.Tests.Unit;
 
 /// <summary>
-/// Behavioral tests for <see cref="Rom24Normalizer"/>. The loader-level cases
-/// use synthetic headers because the shipped corpus is ROT 1.4, not ROM 2.4.
+/// Behavioral tests for <see cref="Rom24Normalizer"/> and legacy area loading.
 /// </summary>
 [Trait("Suite", "Unit")]
 [Trait("Speed", "Fast")]
@@ -95,6 +94,48 @@ public class Rom24NormalizerTests
         MobileData mobile = Assert.Single(area.Mobiles);
 
         Assert.Equal(AreaFlavor.Rom24, area.Flavor);
+        Assert.Equal(AffectedBy.None, mobile.AffectedBy);
+        Assert.True(mobile.ShieldedBy.HasFlag(ShieldFlags.Sanctuary));
+    }
+
+    [Fact]
+    public void Load_UnmarkedRomHeader_ReadsMobileWithoutShieldField()
+    {
+        const string text =
+            "#AREA\n" +
+            "street.are~\n" +
+            "The Street~\n" +
+            "[35 50] Builder~\n" +
+            "24000 24099\n" +
+            "#MOBILES\n" +
+            "#24005\n" +
+            "guard~\n" +
+            "the guard~\n" +
+            "A guard stands here.~\n" +
+            "A watchful guard.~\n" +
+            "human~\n" +
+            "AB H -500 7\n" +
+            "40 3 15d10+1850 99d1+1 4d8+13 punch\n" +
+            "-13 -13 -13 4\n" +
+            "0 0 0 0\n" +
+            "stand stand male 1722\n" +
+            "0 0 medium 0\n" +
+            "#0\n" +
+            "#$\n";
+
+        AreaFile area = AreaLoader.Load(text, "street.are");
+        MobileData mobile = Assert.Single(area.Mobiles);
+
+        Assert.Equal(AreaFlavor.Rom24, area.Flavor);
+        Assert.Equal("street.are", area.Header.FileName);
+        Assert.Equal("The Street", area.Header.Name);
+        Assert.Equal("[35 50] Builder", area.Header.Credits);
+        Assert.Equal(24000, area.Header.MinVnum);
+        Assert.Equal(24099, area.Header.MaxVnum);
+        Assert.Equal(-500, mobile.Alignment);
+        Assert.Equal(7, mobile.Group);
+        Assert.Equal(40, mobile.Level);
+        Assert.Equal(3, mobile.HitRoll);
         Assert.Equal(AffectedBy.None, mobile.AffectedBy);
         Assert.True(mobile.ShieldedBy.HasFlag(ShieldFlags.Sanctuary));
     }

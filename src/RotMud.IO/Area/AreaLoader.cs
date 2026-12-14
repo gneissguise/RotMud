@@ -134,6 +134,8 @@ public static class AreaLoader
 
         internal AreaHeader? _header;
         internal AreaFlavor _flavor = AreaFlavor.Rot14;
+        // Marked ROM headers already supported ROT-shaped mobile records; unmarked ROM omits shields.
+        internal bool _romMobileLayout;
 
         /// <summary>Creates a context for one file.</summary>
         /// <param name="sourceName">File name used in diagnostics.</param>

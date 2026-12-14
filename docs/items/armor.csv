@@ -513,3 +513,24 @@ vnum,name,type,level,ac_pierce,ac_bash,ac_slash,ac_exotic,ac_sum,affects,weight,
 19951,L.80 Magical Robe,about,80,18,18,18,18,72,damage roll +6; hit roll +4; moves +125; mana +125; hp +125; intelligence +2,0,0,fanatics.are
 19952,L.90 Magical Robe,about,90,22,22,22,22,88,damage roll +8; hit roll +6; moves +150; mana +150; hp +150; intelligence +3,0,0,fanatics.are
 19953,L.100 Magical Robe,about,100,25,25,25,25,100,damage roll +12; hit roll +10; moves +175; mana +175; hp +175; intelligence +4,0,0,fanatics.are
+24001,A striped shirt,body,39,10,10,10,0,30,dexterity +2; armor class -5,40,14820,sesamest.are
+24006,Super Grover's Cape,about,38,11,11,11,0,33,strength +2; moves +50; hit roll +2; damage roll +2,30,15498,sesamest.are
+24007,Super Grover's Helmet,head,40,11,11,11,0,33,armor class -20; strength +1; wisdom +1; hit roll +2; damage roll +2,40,15129,sesamest.are
+24009,A monacle,head,45,9,9,9,0,27,intelligence +2; armor class -10,20,20304,sesamest.are
+24010,The Count's Cape,about,45,10,10,10,0,30,wisdom +1; mana +25; armor class -15; hit roll +2; damage roll +2,30,20304,sesamest.are
+24012,A cowboy hat,head,46,12,12,12,0,36,intelligence -1; armor class -10; hit roll +2,30,19044,sesamest.are
+24013,Cowboy boots,feet,45,12,12,12,0,36,constitution +1; moves +20; armor class -20; hit roll +1; damage roll +1,40,20304,sesamest.are
+24014,A magnifying glass,hold,3,10,10,10,0,30,dexterity +2; wisdom +2; mana +15; armor class -20; hit roll +1,30,14652,sesamest.are
+24015,A tweed overcoat,about,36,10,10,10,0,30,intelligence +2; armor class -20,78,14440,sesamest.are
+24017,A chef's hat,head,37,10,10,10,0,30,strength +1,30,14820,sesamest.are
+24021,A garbage can,about,44,12,12,12,0,36,armor class -50; moves -50; hit roll +2; damage roll +1,60,20250,sesamest.are
+24022,A hair net,head,36,10,10,10,0,30,none,20,18960,sesamest.are
+24023,A frog collar,neck,39,11,11,11,0,33,intelligence +2; armor class -30; hit roll +3; damage roll +3,30,17640,sesamest.are
+24024,A sparkling sequenned jacket,about,39,11,11,11,0,33,wisdom -1; mana +25; armor class +20; hit roll +3; damage roll +2,50,17640,sesamest.are
+24025,A banana in your ear,head,43,9,9,9,-3,24,intelligence -1; hit roll +2,30,15745,sesamest.are
+24026,Ernie's nose,head,43,12,12,12,0,36,none,20,15787,sesamest.are
+24029,A white lab coat,about,36,10,10,10,0,30,intelligence +2; wisdom +2; armor class -30,30,13680,sesamest.are
+24034,A leader's ring,finger,44,12,12,12,0,36,wisdom +2; strength +1; mana +20; armor class -15; hit roll +2; damage roll +2,20,19458,sesamest.are
+24035,A leader's bracelet,wrist,43,12,12,12,0,36,constitution +2; mana +15; armor class -15; hit roll +3; damage roll +2,20,18630,sesamest.are
+24036,A ring of evilness,finger,36,10,10,10,0,30,strength +2; armor class -20; hit roll +4; damage roll +3,10,15873,sesamest.are
+24037,A bandana bracelet,wrist,39,11,11,11,0,33,intelligence -1; wisdom -1; armor class -30; hit roll +1; damage roll +1,30,15990,sesamest.are

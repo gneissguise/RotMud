@@ -277,3 +277,13 @@ vnum,name,type,level,stats,affects,weight,value,area
 19900,a Mystical Waterfall,fountain,104,99999/99999 units of icewine,none,60,0,fanatics.are
 19902,Parchment of Health,scroll,102,"level 102: mass healing, mass healing, mass healing, mass healing",none,1,0,fanatics.are
 19914,Treasure of Fanatics' Tower,potion,99,"level 110: energy drain, quest pill, lightning breath, lightning breath",none,5,0,fanatics.are
+24002,A loaf of bread,food,40,"fullness 10, nourishment 10",none,20,15000,sesamest.are
+24003,A carton of milk,drink,36,12/12 units of milk,none,20,12700,sesamest.are
+24004,A stick of butter,food,38,"fullness 20, nourishment 20",none,20,14734,sesamest.are
+24027,A mud pie,food,35,"fullness 10, nourishment 8, poisoned",none,5,20500,sesamest.are
+24028,Funky pants,food,40,"fullness 11, nourishment 11",armor class -20,30,18060,sesamest.are
+24030,Some dark magic dust,pill,35,"level 35: bless, cure light, cure serious, haste",none,10,13680,sesamest.are
+24032,A peanut butter sandwich,food,46,"fullness 20, nourishment 10",none,1,19458,sesamest.are
+24039,Freshly baked chocolate chip cookie,food,40,"fullness 50, nourishment 50",none,10,12678,sesamest.are
+24049,A glass of milk,drink,39,2/2 units of milk,none,20,15935,sesamest.are
+24050,A glass of water,drink,38,2/2 units of water,none,20,14673,sesamest.are

@@ -13,8 +13,8 @@ out. Run from the repository root:
 --check writes nothing and exits 1 if the CSV on disk differs from what the
 script would emit.
 
-The header comes from #AREADATA (Name, Builders, Credits, Security, VNUMs) or the
-legacy #AREA record (format, file, name, credits, and the two vnum bounds). The
+The header comes from #AREADATA (Name, Builders, Credits, Security, VNUMs) or a
+legacy #AREA record, with or without a format string. The
 level range is computed from the #MOBILES prototypes: level_min and level_max are
 the smallest and largest level present, and level_avg is their mean. A level-0
 mobile is included, because the source stores it like any other level; areas that
@@ -120,16 +120,21 @@ def parse_areadata(cursor):
 
 def parse_legacy_area(cursor):
     """The #AREA record, which carries no builders and defaults security to 9."""
-    cursor.read_tilde_string()  # format string
-    cursor.read_tilde_string()  # file name
-    name = cursor.read_tilde_string()
-    credits = cursor.read_tilde_string()
+    first = cursor.read_tilde_string()
+    second = cursor.read_tilde_string()
+    third = cursor.read_tilde_string()
+    cursor.skip_whitespace()
+    next_char = cursor.text[cursor.pos:cursor.pos + 1]
+    unmarked_rom = first.lower().endswith(".are") and next_char in "0123456789+-" and bool(next_char)
+    name = second if unmarked_rom else third
+    credits = third if unmarked_rom else cursor.read_tilde_string()
 
     return {
         "name": name,
         "builders": "None",
         "credits": credits,
         "security": 9,
+        "unmarked_rom": unmarked_rom,
         "vnum_min": cursor.read_number(),
         "vnum_max": cursor.read_number(),
     }
@@ -141,7 +146,7 @@ def format_average(levels):
     return str(average.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
-def parse_mobiles(cursor):
+def parse_mobiles(cursor, unmarked_rom=False):
     """Reads every #MOBILES record and returns its level."""
     levels = []
 
@@ -159,7 +164,8 @@ def parse_mobiles(cursor):
 
         cursor.read_word()  # act
         cursor.read_word()  # affected
-        cursor.read_word()  # shielded
+        if not unmarked_rom:
+            cursor.read_word()  # shielded
         cursor.read_number()  # alignment
         cursor.read_number()  # group
         level = cursor.read_number()
@@ -407,7 +413,7 @@ def read_area(path):
         elif section == "AREA":
             header = parse_legacy_area(cursor)
         elif section == "MOBILES":
-            levels.extend(parse_mobiles(cursor))
+            levels.extend(parse_mobiles(cursor, header is not None and header.get("unmarked_rom", False)))
         elif section == "OBJECTS":
             while True:
                 cursor.skip_whitespace()

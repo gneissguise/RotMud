@@ -64,9 +64,10 @@ updated for Phases 12 and 13 on 2026-11-25; it is not carried forward from an ea
 
 | Surface | State |
 | --- | --- |
+| Shipped world content | Sesame Street is linked from Haon Dor; additional areas remain future work |
 | `cmd_table` rows | All 306 bound, in source order. The table holds 308 entries, because the port adds `eval` and `remort` after the last source row |
 | `skill_table` rows that carry a spell routine | All bound |
-| `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 532 times |
+| `spec_table` special procedures | All 25 bound; the shipped corpus assigns 23 of them 536 times |
 | Oasis OLC | The stack, the string editor, the five entry points, both editors, the save commands, and the writer. `olc_mpcode.c` belongs to the MobProg row |
 | MobProg tooling (`mob`, `mpedit`, `mpdump`, `mpstat`) | Bound in Phase 5 |
 | Open milestones | Phase 18 release cut 18.18 is in progress; Phase 0 milestone 0.9 (CI) remains optional |

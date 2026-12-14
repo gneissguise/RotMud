@@ -137,7 +137,7 @@ public sealed class WorldAssemblerTests(ITestOutputHelper output)
         MudWorld world = WorldAssembler.Assemble(files);
 
         Assert.Equal(files.Count, world.Areas.Count);
-        Assert.Equal(62, files.Count);
+        Assert.Equal(63, files.Count);
         Assert.True(world.Rooms.Count > 0, "The assembled world had no rooms.");
         Assert.Equal(244, world.Socials.Count);
 
@@ -187,6 +187,17 @@ public sealed class WorldAssemblerTests(ITestOutputHelper output)
         Assert.True(resolved > 0, "No exit resolved to a room.");
         Assert.True(noMob > 0, "No room was flagged ROOM_NO_MOB.");
         Assert.Empty(world.Diagnostics);
+    }
+
+    [Fact]
+    public void Assemble_ConnectsSesameStreetAndHaonDor()
+    {
+        MudWorld world = WorldAssembler.Assemble(AreaCorpusLoader.LoadDirectory(CorpusAreaDirectory()));
+
+        Room trail = Assert.IsType<Room>(world.GetRoom(6001));
+        Room busStop = Assert.IsType<Room>(world.GetRoom(24000));
+        Assert.Same(busStop, trail.Exits[0]?.ToRoom);
+        Assert.Same(trail, busStop.Exits[2]?.ToRoom);
     }
 
     private static AreaFile MakeFile(int minVnum, int maxVnum, params int[] roomVnums)

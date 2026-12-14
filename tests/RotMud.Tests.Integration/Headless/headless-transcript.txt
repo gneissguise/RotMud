@@ -1,4 +1,4 @@
-world: 62 areas, 4072 rooms, 1341 mobiles, 1677 objects, 0 diagnostics
+world: 63 areas, 4133 rooms, 1372 mobiles, 1728 objects, 0 diagnostics
 mobprogs: 0 programs, 0 failures
 mobprog: command:say hello | mob:echo hello
 > look
