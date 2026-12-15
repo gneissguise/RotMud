@@ -255,13 +255,14 @@ cursed character therefore returns clean today. `AffectedBy` and `ShieldedBy` **
 is worse than storing neither: the flag bit survives without the record that justifies it, and no
 tick will ever expire it.
 
-**Deliberate differences.** Four differences are intentional. They are recorded here so no later
+**Deliberate differences.** Five differences are intentional. They are recorded here so no later
 scan chases them:
 
 - **Detach on socket death.** The port detaches a character whose socket dies (6.7), where ROT leaves it link-dead for `check_reconnect`. That is also why only the disconnect half of the `links` pair belongs to 2.92.
 - **Login banner.** The banner is `LoginOptions.Banner`, not a random pick of `greeting1` to `greeting5`. The shipped entries in `rot.are` are the literal text `This is Greeting #1`, and the Diku notice must appear whether or not a builder replaced them.
 - **Area vnum range.** The area loader trusts the `#AREADATA` vnum range, where `assign_area_vnum` widens it from every record it loads. No file in the 62-file corpus has a record outside its declared range, so the difference only appears in a hand-edited file.
 - **Duplicate vnums.** The loader refuses a duplicate vnum with an exception, where the C logs `Load_mobiles: vnum %d duplicated.` and continues.
+- **No damage anti-cheat.** `Fight.DamageCore` no longer caps damage at 1200, prints the cheat warning, or extracts the wielder's weapon, where `fight.c` does. The normal 35 and 80 compression steps still apply.
 
 **More dead code.** Six more C functions join the dead-code list, none reachable:
 

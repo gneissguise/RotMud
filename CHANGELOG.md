@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New and loaded players now use the original C coloured default prompt.
 
+### Removed
+
+- The 1200-damage anti-cheat no longer caps damage, prints the cheat warning, or destroys the
+  wielder's weapon.
+
 ### Fixed
 
 - Battle health meters now respect infravision, holylight, and room lighting in dark areas.
@@ -7006,3 +7011,9 @@ Running the C server in a dark room with a lit war banner printed `Too dark to t
 dark neighbouring exit while `look` showed the current room normally. `RoomInfoCommandTests` now
 pins the same behaviour with a carried lit torch, and the world-and-time reference records the
 scope of a carried light.
+
+2026-12-15: [Architectural Decision] - Removed the 1200-damage anti-cheat from `Fight.DamageCore`, a
+deliberate deviation from `rot14-src/src/fight.c:1118-1132` and `:1557-1570`. Damage above 1200 is
+no longer capped, no cheat warning is printed, and the wielder's weapon is no longer extracted. The
+normal 35 and 80 compression steps and mitigation still apply. `CombatHandlerTests` pins that a
+5000-damage blow lands above the old cap and keeps the weapon.

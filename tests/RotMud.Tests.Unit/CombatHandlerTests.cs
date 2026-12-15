@@ -220,7 +220,7 @@ public class CombatHandlerTests
     }
 
     [Fact]
-    public void Damage_StopsAtTheCheatCapAndTakesTheWeaponAway()
+    public void Damage_AboveTheOldCheatCap_IsNotCappedAndKeepsTheWeapon()
     {
         (MudWorld world, Character player, Character mobile) = Setup();
         RecordingSink sink = new();
@@ -244,11 +244,13 @@ public class CombatHandlerTests
         mobile.Vitals.Hit = 5000;
         mobile.Vitals.MaxHit = 5000;
 
-        fight.Damage(player, mobile, 5000, AttackTable.TypeHit, DamageClass.Slash, true);
+        bool landed = fight.Damage(player, mobile, 5000, AttackTable.TypeHit, DamageClass.Slash, true);
 
-        Assert.Contains("shouldn't cheat", sink.TextFor(player));
-        Assert.Null(player.GetEquipment(WearSlots.Wield));
-        Assert.DoesNotContain(weapon, world.GameObjects);
+        Assert.True(landed);
+        Assert.DoesNotContain("shouldn't cheat", sink.TextFor(player));
+        Assert.Same(weapon, player.GetEquipment(WearSlots.Wield));
+        Assert.Contains(weapon, world.GameObjects);
+        Assert.True(5000 - mobile.Vitals.Hit > 1200);
     }
 
     [Fact]

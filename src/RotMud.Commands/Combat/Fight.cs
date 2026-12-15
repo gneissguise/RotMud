@@ -46,9 +46,6 @@ public sealed partial class Fight
     /// <summary><c>PULSE_VIOLENCE</c>: pulses between combat rounds.</summary>
     public const int PulseViolence = PulseConstants.PulseViolence;
 
-    /// <summary>The damage above which the source stops trusting the attacker.</summary>
-    private const int CheatDamageCap = 1200;
-
     /// <summary>Longest combat message the engine builds, in characters.</summary>
     private const int MessageBufferLength = 256;
 
@@ -556,22 +553,6 @@ public sealed partial class Fight
         if (victim.Position == Positions.Dead)
         {
             return false;
-        }
-
-        if (dam > CheatDamageCap && damageType >= AttackTable.TypeHit && !(actor?.IsImmortal ?? false))
-        {
-            dam = CheatDamageCap;
-
-            if (actor is not null)
-            {
-                SendToCharacter.WriteLine(ContextFor(actor), "{cYou {z{Breally{x{c shouldn't cheat.{x");
-
-                if (actor.GetEquipment(WearSlots.Wield) is GameObject weapon)
-                {
-                    weapon.Detach();
-                    _world.RemoveGameObject(weapon);
-                }
-            }
         }
 
         // The two compression steps, in this order. Reversing them changes every big hit.
