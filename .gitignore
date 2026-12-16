@@ -72,3 +72,6 @@ k6-summary.json
 __pycache__/
 *.pyc
 node_modules/
+
+# Private notes
+.notes/
